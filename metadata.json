@@ -1,0 +1,5 @@
+{
+  "name": "Veritas News Scanner",
+  "description": "A high-fidelity news verification tool that scans reputable international sources, performs cross-referenced fact-checking, and synthesizes objective, evidence-based reports.",
+  "requestFramePermissions": []
+}
