@@ -44,3 +44,25 @@
   I download arrivano da `pikaso.cdnpk.net`.
 - Rigenerare il pacchetto: `python3 build_hd_pack.py drcreep.d64 uscita --preview anteprima.png`.
 - Sorgenti AI su fondo magenta `#FF00FF` in `sorgenti_ai/`.
+
+## Audio (ricerca del 7/12/2026, da fare dopo la grafica)
+
+Nel codice:
+- Effetti: tutti passano da `cCreep::sound_PlayEffect()` (13 ID in `creep.h`): sparo del cannone, botola,
+  timer del campo di forza, porta, teletrasporto, cambio destinazione, interruttore dei fulmini,
+  Frankenstein, lampeggio, chiusura mappa, nastro trasportatore, mummia, chiave.
+- Musica: SID emulato (reSID), file MUSIC0-8 letti dal D64.
+- Integrazione: per i WAV basta SDL2 (`SDL_LoadWAV` + mixer semplice); per gli OGG serve
+  `stb_vorbis` (singolo file, pubblico dominio). Si può usare `data/hd/audio/` con un file per ID e il
+  SID come ripiego, come per la grafica.
+
+Fonti libere individuate (licenza da ricontrollare su ogni pagina prima dell'uso):
+- Effetti CC0: Kenney "Sci-Fi Sounds" e "Digital Audio" (laser, zap, macchinari);
+  OpenGameArt "horror hit soundpack 1", "theremin laser sfx", "63 digital sound effects";
+  itch.io "Free Horror SFX Vol. 1" (liminal-space-dev, CC0).
+- Musica: OpenGameArt "Horror Loop" (CC0); "Organ" (CC-BY-SA 3.0, vero organo in loop);
+  Kevin MacLeod / incompetech (CC-BY 4.0, ha brani horror con organo); Toccata e Fuga di Bach
+  (composizione di pubblico dominio: serve un'incisione esplicitamente PD, es. Musopen/Cantorion).
+- Theremin: nessun brano CC0 trovato; solo effetti (OpenGameArt) e librerie a pagamento.
+- In alternativa: generare con Magnific (`audio_music_generate`, `audio_sfx_generate`)
+  la colonna sonora organo + theremin e gli effetti su misura (verificare la disponibilità nel piano gratuito).
