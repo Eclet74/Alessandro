@@ -17,6 +17,8 @@
    stile moderno, coerente con il resto della grafica.
    - Titolo con porte e testi "The Castles of Doctor Creep / by Ed Hobbs / nome castello /
      press action or menu": ora le porte sono HD, mentre i testi e lo sfondo nero sono originali.
+   - Inserire i crediti audio (obbligatori per la licenza CC-BY 4.0) nelle nuove schermate:
+     testo in `run/data/audio/crediti.txt` (Kevin MacLeod, incompetech.com, CC-BY 4.0 + effetti CC0).
    - Immagini delle istruzioni: `keyboard.bmp` e `joystick.bmp`. Aggiungere il nuovo tasto porta
      (Shift destro / 9 del tastierino).
 
@@ -45,7 +47,9 @@
 - Rigenerare il pacchetto: `python3 build_hd_pack.py drcreep.d64 uscita --preview anteprima.png`.
 - Sorgenti AI su fondo magenta `#FF00FF` in `sorgenti_ai/`.
 
-## Audio (ricerca del 7/12/2026, da fare dopo la grafica)
+## Audio (7/12/2026): FATTO, vedi tools/audio e run/data/audio
+
+Note della ricerca iniziale:
 
 Nel codice:
 - Effetti: tutti passano da `cCreep::sound_PlayEffect()` (13 ID in `creep.h`): sparo del cannone, botola,

@@ -27,6 +27,7 @@
 #include "sound.h"
 #include "creep.h"
 #include "resid-0.16/sid.h"
+#include "hd/hdAudio.h"
 
 // Call back from Audio Device to fill audio output buffer
 void cSound_AudioCallback(void *userdata, Uint8 *stream, int len) {
@@ -79,6 +80,7 @@ void cSound::audioBufferFill( short *pBuffer, int pBufferSize ) {
 		return;
 
 	byte *musicBuffer = mCreep->musicBufferGet();
+	short *bufferStart = pBuffer;
 	memset( pBuffer, 0, pBufferSize );
 
 	// Convert buffer size in bytes, to the size in words (each sample is 1 word)
@@ -114,6 +116,10 @@ void cSound::audioBufferFill( short *pBuffer, int pBufferSize ) {
 
   		// Clock the SID for 'samplesRemaining', only will do all if there is enough cpu cycles remaining
   		int sampleCount = mSID->clock(mCyclesRemaining, pBuffer, samplesRemaining);
+
+		// No timer running (nothing playing): leave the rest silent instead of spinning
+		if( sampleCount <= 0 && mCyclesRemaining <= 0 )
+			break;
 	
 		//mTicks -= sampleCount;
 
@@ -123,6 +129,9 @@ void cSound::audioBufferFill( short *pBuffer, int pBufferSize ) {
 		// Increase buffer by the number of samples just calculated
   		pBuffer += sampleCount;
   	}
+
+	// Modern music/effects sharing this device (when a second device can't be opened)
+	cHDAudio::get().mixExternal( bufferStart, pBufferSize, mAudioSpec->freq, mAudioSpec->channels );
 }
 
 // Write to the SID Registers
@@ -172,7 +181,8 @@ void cSound::playback( bool pStart ) {
 		SDL_PauseAudioDevice(mVal, 0);
 		mFinalCount = 0;
 	} else {
-		// Stop
-		SDL_PauseAudioDevice(mVal, 1);
+		// Stop (the device keeps running when it also carries the modern music)
+		if( !cHDAudio::get().external() )
+			SDL_PauseAudioDevice(mVal, 1);
 	}
 }

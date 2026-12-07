@@ -1,0 +1,34 @@
+# The Castles of Dr. Creep - audio moderno
+# Se questa cartella esiste, musica ed effetti sostituiscono il suono del C64.
+# Ogni effetto senza file resta quello originale. Rinominare la cartella per
+# tornare al suono originale.
+#
+# volume_musica V          0..1
+# volume_effetti V         0..1
+# musica titolo FILE...    brani della presentazione (in sequenza, a ciclo)
+# musica gioco FILE...     brani durante il gioco (in sequenza, a ciclo)
+# effetto N FILE           effetto sonoro N del gioco:
+#   0 cannone a raggi      1 botola              2 timer campo di forza
+#   3 porta che si apre    4 teletrasporto       5 cambio destinazione
+#   6 interruttore fulmini 7 Frankenstein        8 morte (lampeggio)
+#   9 uscita dalla mappa  10 nastro trasportatore 11 mummia  12 chiave
+
+volume_musica 0.6
+volume_effetti 0.9
+
+musica titolo titolo.ogg
+musica gioco gioco_1.ogg gioco_2.ogg gioco_3.ogg
+
+effetto 0 cannone.ogg
+effetto 1 botola.ogg
+effetto 2 timer.ogg
+effetto 3 porta.ogg
+effetto 4 teletrasporto.ogg
+effetto 5 destinazione.ogg
+effetto 6 fulmini.ogg
+effetto 7 frankenstein.ogg
+effetto 8 morte.ogg
+effetto 9 mappa.ogg
+effetto 10 nastro.ogg
+effetto 11 mummia.ogg
+effetto 12 chiave.ogg

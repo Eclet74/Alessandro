@@ -35,6 +35,9 @@
 
 #include "debug.h"
 #include "hd/hdRenderer.h"
+#include "hd/hdAudio.h"
+
+extern const char *gDataPath;
 
 #ifdef WIN32
 #include <fcntl.h>
@@ -265,8 +268,12 @@ void cCreep::start( int pStartLevel, bool pUnlimited ) {
 	if(pUnlimited)
 		mUnlimitedLives = 0xFF;
 
-	if(!mSound)
+	if(!mSound) {
 		mSound = new cSound( this );
+		// Modern music and effects, if data/audio/audio.txt exists
+		if( cHDAudio::get().init( gDataPath ) && cHDAudio::get().external() )
+			mSound->playback( true );
+	}
 
 	for( count = 0xC8; ;) {
 		
@@ -878,6 +885,7 @@ bool cCreep::Intro() {
 	mMenuScreenCount = 0;
 	mIntro = true;
 	byte_D10 = 0;
+	cHDAudio::get().musicSet( cHDAudio::eMusic_Title );
 
     // The intro screen loop
 	do {
@@ -1014,6 +1022,7 @@ bool cCreep::Intro() {
 	mMusicPlaying = 0;
 	mIntro = false;
 	mMusicBuffer = 0;
+	cHDAudio::get().musicSet( cHDAudio::eMusic_Game );
 
 	// Disable music playback
 	mSound->playback( false );
@@ -1213,6 +1222,10 @@ musicUpdate:;
 // C49 : Music Change
 void cCreep::musicChange() {
 	byte*						MusicPtr = 0;
+
+	// The modern soundtrack replaces the SID intro music
+	if( cHDAudio::get().hasMusic() )
+		return;
 
 	mMusicCurrent[5]++;
 	
@@ -4730,6 +4743,10 @@ void cCreep::sound_PlayEffect( char pA ) {
 		return;
 
 	if( mDisableSoundEffects == 1 )
+		return;
+
+	// Modern effect available: play it instead of the SID one
+	if( cHDAudio::get().effectPlay( pA ) )
 		return;
 
 	if( mPlayingSound >= 0 )

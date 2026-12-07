@@ -40,3 +40,16 @@ CONTROLLI
 
   I salvataggi vengono scritti come file D64 in data\save e sono compatibili
   con il gioco originale per C64.
+
+AUDIO MODERNO
+  La cartella data\audio contiene una colonna sonora e nuovi effetti sonori
+  (organo, theremin, cori) che sostituiscono il suono del C64:
+    - presentazione: "Graveyard Shift"
+    - durante il gioco, a rotazione: "Halls of the Undead", "Phantom from
+      Space", "Supernatural Radio A"
+  Volumi, brani ed effetti si regolano in data\audio\audio.txt.
+  Per tornare al suono originale rinominare o cancellare data\audio.
+
+  Musica: Kevin MacLeod (incompetech.com), licenza Creative Commons
+  Attribution 4.0. Effetti: OpenGameArt.org, licenza CC0 (pubblico dominio).
+  Dettagli in data\audio\crediti.txt.
