@@ -1,0 +1,68 @@
+The Castles of Dr. Creep - pacchetto asset grafici
+==================================================
+
+IMPORTANTE: sprite, oggetti e tile del gioco NON sono nei sorgenti del motore.
+Il motore li legge dal file "OBJECT" contenuto nell'immagine disco originale
+(.D64). Per questo il pacchetto contiene un ESTRATTORE: gli dai il tuo .D64 e
+lui esporta tutta la grafica in PNG.
+
+CARTELLE
+--------
+1_estrattore/
+    CreepAssets.exe   Estrattore (Windows, nessuna installazione)
+    char.rom          Set di caratteri C64 usato dal gioco
+
+    Uso:  copia il .D64 di Dr. Creep in questa cartella e fai doppio clic
+          su CreepAssets.exe. In alternativa, da prompt dei comandi:
+              CreepAssets.exe "C:\percorso\drcreep.d64" C:\uscita
+
+    Risultato (cartella "asset_estratti"):
+      indice.html            anteprima di tutte le immagini (apri nel browser)
+      indice.csv             elenco: ID, tipo, dimensioni, colori, flag sprite
+      immagini_1x\           PNG a risoluzione originale, sfondo trasparente
+         bitmap\             oggetti e tile della stanza (porte, mattoni,
+                             pavimenti, scale, pali, chiavi, interruttori...)
+         sprite\            personaggi animati (giocatori, mummie,
+                             Frankenstein, ecc.): un file per ogni fotogramma
+         maschere\           immagini senza dati colore (es. testi)
+      immagini_4x\           le stesse ingrandite 4 volte (pixel nitidi)
+      grezzo_scala_grigi\    i soli pixel, in 3 livelli di grigio: utili per
+                             ricolorare o come livello guida
+      titolo\                schermata del titolo
+      font\, palette\        font e palette C64
+      file_disco.csv         elenco dei file presenti sul disco
+
+2_font_e_palette/
+    font\c64_charset.png     i 512 caratteri C64 (8x8)
+    palette\                 i 16 colori C64 come usati dal motore:
+                             c64.gpl (GIMP/Aseprite/Krita), c64.json, c64.hex
+                             (Lospec/Pixelorama), c64_palette.png
+
+3_progetti_castelli_originali/
+    I fogli di progetto disegnati a mano da Ed Hobbs per ogni castello:
+    mappa (map.jpg) e ogni stanza (roomN.jpg) su griglia di coordinate.
+    Aprire index.html per sfogliarli. drcreep.jpg = copertina originale.
+
+4_screenshot/
+    Schermate del gioco e dell'editor (riferimento per colori e composizione).
+
+5_interfaccia/
+    Schemi dei comandi tastiera/joystick e icona dell'applicazione.
+
+NOTE PER LA RIELABORAZIONE
+--------------------------
+- Proporzioni: il C64 multicolor ha pixel larghi il doppio. Nei PNG ogni pixel
+  multicolor e' gia' raddoppiato in orizzontale, quindi le proporzioni sono
+  quelle viste a schermo (320x200).
+- Sprite: i colori 01 e 11 sono fissi per tutti gli sprite (Rosso chiaro e
+  Verde chiaro), il colore 10 cambia da sprite a sprite (colonna "colore"
+  di indice.csv). Gli sprite con doppia_larghezza/doppia_altezza = 1 vengono
+  ingranditi 2x dal gioco.
+- Gli ID corrispondono a quelli usati nel codice (src/creep.cpp): sostituendo
+  un'immagine con lo stesso ID e dimensioni si puo' tenere la stessa logica.
+- Il tipo (bitmap/sprite/maschera) e' dedotto dallo spazio occupato da ogni
+  immagine nel file OBJECT: in rari casi un elemento puo' finire nella
+  cartella sbagliata; la versione in scala di grigi e' sempre corretta.
+
+Copyright: la grafica del gioco originale (1984) appartiene ai rispettivi
+titolari. Il motore DrCreep e questo estrattore sono software GPL v3.
