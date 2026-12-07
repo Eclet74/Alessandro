@@ -36,6 +36,7 @@ public:
 
 	word					 mX,		mY, _maxX, _maxY, currentWidth, currentHeight;
 	byte					 _color,		_multiColor0,	_multiColor1;
+	int						 mImageID;		// graphic ID (used by the HD renderer)
 
 	void					 drawMulti( byte *pBuffer );
 	void					 drawSingle( byte *pBuffer );

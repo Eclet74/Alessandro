@@ -28,6 +28,9 @@
 #include "bitmapMulticolor.h"
 #include "screen.h"
 #include "creep.h"
+#include "../hd/hdRenderer.h"
+
+extern const char *gDataPath;
 #include <time.h>
 
 const word gWidth = 366, gHeight = 272;
@@ -62,6 +65,9 @@ cScreen::cScreen( string pWindowTitle ) {
 	mWindow->InitWindow( pWindowTitle );
 
 	mSurface	= new cScreenSurface( gWidth, gHeight );
+
+	// Optional HD graphics (data/hd/hd.txt enables it)
+	cHDRenderer::get().init( mWindow->GetRenderer(), gDataPath );
 	mBitmap		= new cBitmapMulticolor();
 
 	// Create the SDL surfaces 
@@ -252,6 +258,9 @@ void cScreen::windowTitleUpdate() {
 }
 
 void cScreen::refresh() {
+	cHDRenderer &hd = cHDRenderer::get();
+	bool hdRedraw = (mBitmapRedraw || mSpriteRedraw || mTextRedraw);
+	bool hdText = mTextRedraw;
 
 	if(( mBitmapRedraw || mSpriteRedraw) && !mTextRedraw) {
 		mSurface->WipeBuffer();
@@ -270,7 +279,13 @@ void cScreen::refresh() {
 		mTextRedraw = false;
 	}
 
-	mWindow->RenderAt(mSurface, cPosition(8, 15));
+	if( hd.enabled() ) {
+		// The original surface is still built (collisions depend on it), the HD frame is shown instead
+		if( hdRedraw )
+			hd.compose( mSurface, mBitmap->mSurface, mBitmapBuffer, mSprites, mBackgroundColors, hdText );
+		hd.present( mWindow->GetRenderer(), 8, 15, (int) mWindow->GetScreenSize().mWidth, (int) mWindow->GetScreenSize().mHeight );
+	} else
+		mWindow->RenderAt(mSurface, cPosition(8, 15));
 
 	if(mCursorOn) {
 		size_t x =  ((mCursorX) * 2 ) * mScale;

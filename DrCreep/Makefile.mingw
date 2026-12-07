@@ -14,7 +14,7 @@ LDFLAGS  := -static -mwindows -L$(SDL2)/lib -lmingw32 -lSDL2main $(SDL2)/lib/lib
             -luuid -ladvapi32 -lsetupapi -lshell32 -ldinput8
 
 SRCS := $(wildcard src/*.cpp src/vic-ii/*.cpp src/sound/*.cpp src/resid-0.16/*.cpp \
-          src/graphics/*.cpp src/castle/*.cpp src/castle/objects/*.cpp)
+          src/graphics/*.cpp src/castle/*.cpp src/castle/objects/*.cpp src/hd/*.cpp)
 OBJS := $(patsubst src/%.cpp,build/obj/%.o,$(SRCS)) build/obj/creep_res.o
 
 all: build/DrCreep.exe

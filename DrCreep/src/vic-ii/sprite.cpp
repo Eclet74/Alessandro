@@ -31,6 +31,7 @@ cSprite::cSprite( ) {
 	_maxX = 24;
 
 	mX = mY = _color = 0;
+	mImageID = -1;
 
 	_multiColor0 = 0x0A;
 	_multiColor1 = 0x0D;

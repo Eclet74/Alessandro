@@ -63,7 +63,10 @@ bool cWindow::InitWindow(const std::string& pWindowTitle) {
 		return false;
 	}
 
-	mRenderer = SDL_CreateRenderer(mWindow, -1, SDL_RENDERER_SOFTWARE);
+	// Hardware renderer when available (needed for smooth HD graphics), software as fallback
+	mRenderer = SDL_CreateRenderer(mWindow, -1, SDL_RENDERER_ACCELERATED);
+	if (!mRenderer)
+		mRenderer = SDL_CreateRenderer(mWindow, -1, SDL_RENDERER_SOFTWARE);
 	if (!mRenderer) {
 		std::cout << "Failed to create rendered\n";
 		exit(1);

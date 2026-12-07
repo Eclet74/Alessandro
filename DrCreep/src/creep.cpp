@@ -34,6 +34,7 @@
 #include "sound/sound.h"
 
 #include "debug.h"
+#include "hd/hdRenderer.h"
 
 #ifdef WIN32
 #include <fcntl.h>
@@ -161,6 +162,7 @@ void cCreep::titleDisplay() {
 	buffer += 0x02;	
 
 	mScreen->bitmapLoad( buffer,  buffer + 0x1F40, buffer + 0x2328, 1 );
+	cHDRenderer::get().titleModeSet( true );
 	
 	for (int i = 0; i < 0x15; ++i) {
 		hw_IntSleep(1);
@@ -654,6 +656,9 @@ void cCreep::mainLoop() {
 void cCreep::screenClear() {
 
 	mScreen->clear(0);
+	cHDRenderer::get().stampsClear();
+	cHDRenderer::get().roomModeSet( false );
+	cHDRenderer::get().titleModeSet( false );
 
 	// Disable all sprites
 	mScreen->spriteDisable();
@@ -676,6 +681,7 @@ void cCreep::screenClear() {
 void cCreep::roomLoad() {
 	
 	screenClear();
+	cHDRenderer::get().roomModeSet( true );
 
 	word_30 = 0xC000;
 
@@ -3645,6 +3651,10 @@ void cCreep::screenDraw( word pDecodeMode, word pGfxID, byte pGfxPosX, byte pGfx
 
 	mScreen->bitmapRedrawSet();
 
+	// HD renderer: remember which image is drawn where
+	if( pDecodeMode != 1 )
+		cHDRenderer::get().stampAdd( pGfxID, pGfxPosX, pGfxPosY, &mMemory[ readLEWord( &mMemory[ 0x603B + (pGfxID << 1) ] ) ] );
+
 	if( pDecodeMode	!= 0 ) {
 		// Draw Text
 		word word_38 = pTxtCurrentID;
@@ -4888,6 +4898,7 @@ void cCreep::hw_SpritePrepare( byte pSpriteNumber ) {
 	word_30 = readLEWord( &mMemory[ word_38 ] );
 	
 	mRoomSprites[pSpriteNumber].spriteFlags = mMemory[ word_30 + 2 ];
+	mScreen->spriteGet( pSpriteNumber )->mImageID = mRoomSprites[pSpriteNumber].spriteImageID;
 	
 	tmpWidth = mMemory[ word_30 ];
 	mRoomSprites[pSpriteNumber].mCollisionWidth = tmpWidth << 2;
