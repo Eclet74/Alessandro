@@ -15,6 +15,22 @@ AVVIO
   i castelli, la grafica e i suoni del gioco sono letti da quel disco.
 
 CONTROLLI
+  Giocatore 1: frecce = movimento   Ctrl destro = azione/fuoco
+               Shift destro = esci dalla porta (equivale a joystick su+destra)
+  Giocatore 2: tastierino 8/4/6/2 = movimento   0 = azione/fuoco
+               9 = esci dalla porta
+
+  COME SI GIOCA (dal manuale originale)
+  Porte:        per uscire da una porta APERTA mettersi davanti e spingere
+                il joystick in alto a DESTRA (Su+Destra oppure il tasto porta
+                qui sopra). Il solo "Su" non basta: e' cosi' anche sul C64.
+  Campanelli:   davanti al campanello premere azione: la porta accanto si apre.
+  Serrature:    come i campanelli, ma serve la chiave dello stesso colore
+                (le chiavi si raccolgono con azione).
+  Teletrasporto: entrare nella cabina e tenere premuto Su: l'oblo' cambia
+                colore; premere azione per arrivare al disco dello stesso colore.
+  Pali e scale: Giu' per scendere dai pali (non si risalgono), Su/Giu' sulle scale.
+
   Generali:  F4 = Editor castello corrente   F5 = Editor castello vuoto
              F6/F7 = Joystick giocatore 1/2  F10 = Schermo intero
              - / + = Riduci / ingrandisci finestra

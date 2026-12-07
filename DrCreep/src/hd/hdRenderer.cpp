@@ -50,7 +50,7 @@ bool cHDRenderer::init(SDL_Renderer *pRenderer, const std::string &pDataPath) {
     return true;
 }
 
-// hd.txt:  "scala N" | "sfondo_luminosita F" | "tinta gfx|spr ID SLOT"   (# = comment)
+// hd.txt:  "scala N" | "sfondo_luminosita F" | "tinta gfx|spr ID SLOT" | "luce gfx ID SLOT DX DY"   (# = comment)
 void cHDRenderer::configLoad() {
     std::ifstream f(mPath + "hd.txt");
     std::string line;
@@ -70,6 +70,10 @@ void cHDRenderer::configLoad() {
                 if (kind == "gfx") mTintGfx[id] = { slot };
                 else if (kind == "spr") mTintSpr[id] = { slot };
             }
+        } else if (key == "luce") {
+            std::string kind; int id, slot, dx, dy;
+            if (ss >> kind >> id >> slot >> dx >> dy && kind == "gfx")
+                mLightGfx[id] = { slot, dx, dy };
         }
     }
 }
@@ -242,6 +246,7 @@ void cHDRenderer::blit(const sTexture *pTex, int pX, int pY, const uint8_t *pMas
 }
 
 void cHDRenderer::compose(cScreenSurface *pSurface, cScreenSurface *pBitmap, const uint8_t *pBitmapMemory,
+                          const uint8_t *pColorData, const uint8_t *pColorRam,
                           cSprite **pSprites, const std::vector<sBackgroundColor> &pBackground, bool pTextScreen) {
     const int S = mScale;
     mFrameW = (int)pSurface->GetWidth() * S;
@@ -333,8 +338,23 @@ void cHDRenderer::compose(cScreenSurface *pSurface, cScreenSurface *pBitmap, con
         }
 
     // HD images, in drawing order
-    for (auto &d : draws)
+    for (auto &d : draws) {
         blit(d.second, (BMP_X + d.first->cellX * 8) * S, (BMP_Y + d.first->py) * S);
+        // Live light overlay: colour read from the C64 colour memory now (the game recolours
+        // some objects, e.g. the teleport booth, by changing only the colour data)
+        auto lr = mLightGfx.find(d.first->id);
+        if (lr == mLightGfx.end() || !pColorData || !pColorRam)
+            continue;
+        int cx = d.first->cellX + lr->second.dx, cy = (d.first->py >> 3) + lr->second.dy;
+        if (cx < 0 || cx >= 40 || cy < 0 || cy >= 25)
+            continue;
+        uint8_t sc = pColorData[cy * 40 + cx], cr = pColorRam[cy * 40 + cx];
+        int col = lr->second.slot == 1 ? (sc >> 4) : lr->second.slot == 2 ? (sc & 15) : (cr & 15);
+        std::ostringstream ln; ln << "gfx_" << d.first->id << "_luce";
+        sTexture *lt = textureGet(ln.str(), d.first->w * 8 * S, d.first->h * S, col);
+        if (lt)
+            blit(lt, (BMP_X + d.first->cellX * 8) * S, (BMP_Y + d.first->py) * S);
+    }
 
     // Sprites (same order as cScreen::spriteDraw)
     sScreenPiece *pieces = pBitmap->screenPiecesGet();

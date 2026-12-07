@@ -29,6 +29,11 @@ LA CARTELLA data/hd/
                                          dell'immagine con il colore che il gioco
                                          assegna a runtime (S = 1,2,3 coppia di
                                          bit C64; 0 = colore dello sprite)
+                    luce gfx ID S DX DY  disegna gfx_ID_luce.png sopra l'immagine ID,
+                                         colorata con il colore ATTUALE della cella
+                                         (DX,DY) relativa all'immagine (serve quando
+                                         il gioco cambia solo i colori, es. l'oblo'
+                                         del teletrasporto che mostra la destinazione)
   backdrop.png    sfondo delle stanze (qualsiasi risoluzione, viene adattato)
   gfx_N.png       immagine N delle stanze
   spr_N.png       sprite N
@@ -38,6 +43,9 @@ Regole per i PNG:
   * le proporzioni devono essere quelle dell'immagine originale (vedi il
     pacchetto asset estratti: stesso numero, stessa forma). La risoluzione
     e' libera: il gioco ridimensiona;
+  * cicli di camminata: il gioco usa 3-5 = giocatore verso destra, 0-2 verso
+    sinistra; mummia 78-80 destra, 75-77 sinistra; Frankenstein 132-134
+    destra, 135-137 sinistra;
   * sprite: la texture copre tutta la superficie hardware C64, 24x21 pixel
     (48 di larghezza se "doppia larghezza", 42 di altezza se "doppia
     altezza"), con l'immagine in alto a sinistra;
@@ -53,7 +61,7 @@ PRINCIPALI ID
   53,61 campo di forza (sprite)   63 timer del campo di forza (64 = cifre, lasciato originale)
   68 ankh                69-80 mummia        81-87 chiavi       88 serratura
   95/96 comandi          97-104 cannone a raggi   109 binario del cannone
-  111 teletrasporto      113 lampada teletrasporto 114 destinazione teletrasporto
+  111 teletrasporto (+ gfx_111_luce.png)            114 destinazione teletrasporto
   125-131 nastro trasportatore  132-143 Frankenstein   144/145 bara
   0-5 giocatore che cammina  30-35 restringimento  38,151-154 esultanza
   46-49 arrampicata

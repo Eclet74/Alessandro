@@ -27,6 +27,7 @@ struct sPlayerInput {
     signed int			mJoystick;
 	bool			 mRight, mLeft, mUp, mDown;
 	bool			 mButton;
+	bool			 mDoor;		// "door" key: joystick up+right (exit through an open door)
 
 	sPlayerInput() {
         mJoystick = -1;
@@ -34,7 +35,7 @@ struct sPlayerInput {
 	}
 
 	void clear() {
-		mRight = mLeft = mUp = mDown = mButton = false;
+		mRight = mLeft = mUp = mDown = mButton = mDoor = false;
 	}
 };
 

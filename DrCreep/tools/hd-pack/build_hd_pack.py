@@ -215,7 +215,13 @@ def place(obj, box_wh, rect, mode='contain', anchor='bc'):
     return canvas
 
 def mirror(img):
+    if isinstance(img, bob): return bob(img.img[:, ::-1].copy())
     return img[:, ::-1].copy()
+
+class bob:
+    """Marks the 'passing' frame of a walk cycle: fit_id raises it by one original pixel."""
+    def __init__(self, img): self.img = img
+    def __getitem__(self, k): return self.img[k]
 
 def rotate90(img, k=1):
     return np.rot90(img, k).copy()
@@ -390,7 +396,16 @@ def main():
         kind = kind or ('spr' if gd.is_sprite(i) else 'gfx')
         box = gd.box(i)
         r = rect or gd.bbox(i)
-        put_gfx(i, place(obj, box, r, mode, anchor), kind)
+        lift = isinstance(obj, bob)
+        img = place(obj.img if lift else obj, box, r, mode, anchor)
+        if lift:                                 # one original pixel higher
+            img = np.concatenate([img[SC:], np.zeros((SC,) + img.shape[1:], img.dtype)], 0)
+        put_gfx(i, img, kind)
+
+    def union(ids):
+        """Common box for the frames of one animation, so the figure keeps the same size."""
+        bb = [gd.bbox(i) for i in ids]
+        return (min(b[0] for b in bb), min(b[1] for b in bb), max(b[2] for b in bb), max(b[3] for b in bb))
 
     def sheet(name, merge=12):
         rgba = key_magenta(load_rgb(name))
@@ -432,6 +447,27 @@ def main():
     # --- teleport ------------------------------------------------------------------
     rgba, objs = sheet('teleport.jpg')
     fit_id(111, crop(rgba, max(objs, key=lambda b: (b[2] - b[0]) * (b[3] - b[1]))), 'fill')
+    # porthole light: the game shows the selected destination by recolouring the booth's
+    # window cells; the engine tints this overlay with that live colour ("luce" in hd.txt)
+    booth = made[('gfx', 111)]
+    lum = booth[..., :3].mean(-1)
+    Hb, Wb = lum.shape
+    dark = (lum < 70) & (booth[..., 3] > 200)
+    dark[:, int(Wb * 0.6):] = False                       # front face only
+    lab, n = ndimage.label(dark)
+    big = 1 + int(np.argmax(ndimage.sum(dark, lab, range(1, n + 1))))
+    win = ndimage.binary_fill_holes(lab == big)
+    ys, xs = np.nonzero(win)
+    cyw, cxw, rw = ys.mean(), xs.mean(), np.sqrt(win.sum() / np.pi)
+    yy, xx = np.mgrid[0:Hb, 0:Wb].astype(np.float32)
+    dd = np.hypot(yy - cyw, xx - cxw) / rw
+    light = np.zeros((Hb, Wb, 4), np.float32)
+    inner = np.clip((1.0 - dd) * rw * 0.5, 0, 1)
+    glowv = np.clip(1.0 - 0.55 * dd, 0, 1)
+    spec = np.exp(-(((xx - cxw) / rw + 0.35) ** 2 + ((yy - cyw) / rw + 0.4) ** 2) / 0.03)
+    light[..., :3] = np.clip(glowv * 230 + spec * 60, 0, 255)[..., None]
+    light[..., 3] = np.clip(inner * (0.8 + 0.2 * glowv), 0, 1) * 255
+    save(light, os.path.join(args.out, 'gfx_111_luce.png'))
 
     # --- keys (fixed colours of the original) and lock (runtime tint) ------------------
     rgba, objs = sheet('keys.jpg', merge=6)
@@ -469,13 +505,15 @@ def main():
     # --- characters --------------------------------------------------------------------
     rgba, objs = sheet('player.jpg')
     pl = [crop(rgba, b) for b in objs]
-    walk = pl[:3]; cheer = pl[-1]
+    # stride / legs together (raised) / stride: a readable 3-frame cycle
+    walk = [pl[0], bob(pl[3]), pl[2]]; cheer = pl[-1]
     rgba, objs = sheet('climb.jpg')
     cl = [crop(rgba, b) for b in objs]
     pclimb, fclimb = cl[:2], cl[2]
-    for n in range(3):
-        fit_id(n, walk[n], kind='spr')
-        fit_id(n + 3, mirror(walk[n]), kind='spr')
+    ur, ul = union(range(3, 6)), union(range(0, 3))
+    for n in range(3):                       # engine: 3-5 = walking right, 0-2 = walking left
+        fit_id(n + 3, walk[n], kind='spr', rect=ur)
+        fit_id(n, mirror(walk[n]), kind='spr', rect=ul)
     fit_id(38, cheer, kind='spr')
     fit_id(46, pclimb[0], kind='spr'); fit_id(47, pclimb[1], kind='spr')
     fit_id(48, mirror(pclimb[0]), kind='spr'); fit_id(49, mirror(pclimb[1]), kind='spr')
@@ -491,18 +529,19 @@ def main():
     mw = [crop(left, b) for b in components(left)][:3]
     lying = rgba.copy(); lying[:, :int(Wm * 0.70)] = 0; lying[:int(Hm * 0.55)] = 0
     lie = crop(lying, (0, 0, Wm, Hm))
-    for n in range(3):
-        fit_id(75 + n, mw[n], kind='spr')
-        fit_id(78 + n, mirror(mw[n]), kind='spr')
+    mw = [mw[0], bob(mw[1]), mw[2]]
+    for n in range(3):                       # engine: 78-80 = walking right, 75-77 = walking left
+        fit_id(78 + n, mw[n], kind='spr', rect=union(range(78, 81)))
+        fit_id(75 + n, mirror(mw[n]), kind='spr', rect=union(range(75, 78)))
     for i in range(69, 75):
         fit_id(i, lie, 'contain', 'bl', kind='spr')
 
     rgba, objs = sheet('frankie.jpg')
     fr = [crop(rgba, b) for b in objs]
-    fwalk = [fr[0], fr[1], fr[0]]
+    fwalk = [fr[0], bob(fr[1]), fr[0]]       # engine: 132-134 = walking right, 135-137 = left
     for n in range(3):
-        fit_id(132 + n, fwalk[n], kind='spr')
-        fit_id(135 + n, mirror(fwalk[n]), kind='spr')
+        fit_id(132 + n, fwalk[n], kind='spr', rect=union(range(132, 135)))
+        fit_id(135 + n, mirror(fwalk[n]), kind='spr', rect=union(range(135, 138)))
     fit_id(138, fclimb, kind='spr'); fit_id(139, mirror(fclimb), kind='spr')
     fit_id(140, fclimb, kind='spr'); fit_id(141, mirror(fclimb), kind='spr')
     fit_id(142, fr[-1], kind='spr'); fit_id(143, fr[0], kind='spr')
@@ -517,7 +556,7 @@ def main():
         put_gfx(i, reskin(gd.decode(i), 'metal', seed=i), 'spr' if gd.is_sprite(i) else 'gfx')
     for i in (125, 126, 127, 128, 129, 130, 131):             # conveyor belt and controls
         put_gfx(i, reskin(gd.decode(i), 'metal', neutral=(15,), seed=i))
-    for i in (62, 66, 67, 113):                           # small machine parts
+    for i in (62, 66, 67):                                    # small machine parts
         put_gfx(i, reskin(gd.decode(i), 'metal', neutral=(15,), seed=i), 'spr' if gd.is_sprite(i) else 'gfx')
     # teleport destination marker: one colour (bit pair 1, set by the game) -> neutral glass orb
     x0, y0, x1, y1 = gd.bbox(114); bw, bh = gd.box(114)
@@ -548,7 +587,7 @@ def main():
     tints = ['tinta gfx 8 2      # porta aperta: colore della stanza di destinazione',
              'tinta gfx 9 2      # campanello: colore della porta',
              'tinta gfx 88 2     # serratura: colore della chiave',
-             'tinta gfx 113 1    # lampada del teletrasporto',
+             'luce gfx 111 1 1 1 # oblo\' del teletrasporto: colore vivo della cella (+1,+1)',
              'tinta gfx 114 1    # destinazione del teletrasporto']
     for i in (27, 28, 29, 40, 41, 43, 44, 125, 126, 127, 128, 129, 130, 131, 62, 66, 67):
         tints.append(f'tinta gfx {i} 2')
@@ -560,6 +599,8 @@ def main():
                 '# sfondo_luminosita F : luminosita\' dello sfondo delle stanze (0..1)\n'
                 '# tinta gfx|spr ID S  : colora le parti grigio neutro dell\'immagine ID con il colore\n'
                 '#                       assegnato dal gioco (S=1,2,3 coppia di bit C64; 0 = colore sprite)\n'
+                '# luce gfx ID S DX DY  : disegna gfx_ID_luce.png sopra l\'immagine ID, colorata con il colore\n'
+                '#                       ATTUALE della cella (DX,DY) relativa all\'immagine (coppia di bit S)\n'
                 'scala 4\nsfondo_luminosita 0.75\n\n' + '\n'.join(tints) + '\n')
 
     print(f'{len(made)} immagini HD create in {args.out}')

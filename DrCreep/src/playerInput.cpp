@@ -403,6 +403,11 @@ void cPlayerInput::KeyboardInputSet1( sPlayerInput *pInput ) {
 
 			break;
 
+		// Exit through an open door (the original needs joystick up+right)
+		case SDL_SCANCODE_RSHIFT:
+				pInput->mDoor = pressed;
+			break;
+
 		default:
 			break;
 	}
@@ -448,6 +453,11 @@ void cPlayerInput::KeyboardInputSet2( sPlayerInput *pInput ) {
 			else
 				pInput->mUp = false;
 
+			break;
+
+		// Exit through an open door (joystick up+right)
+		case SDL_SCANCODE_KP_9:
+			pInput->mDoor = ( mEvent.mType == eEvent_KeyDown );
 			break;
 
 		default:

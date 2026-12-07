@@ -11,6 +11,7 @@
  *     spr_NNN.png   replacement for sprite image NNN
  *     backdrop.png  background painted behind every room
  *     title.png     title screen
+ *     gfx_NNN_luce.png  overlay drawn over gfx NNN, tinted with the live cell colour ("luce" in hd.txt)
  *     hd.txt        options and dynamic tints (see hd/LEGGIMI-HD.txt)
  */
 
@@ -43,6 +44,7 @@ private:
         uint8_t screenColor, colorRam;
     };
     struct sTintRule { int slot; };     // 1,2,3 = bit pair of the C64 colour data, 0 = sprite colour
+    struct sLightRule { int slot, dx, dy; };  // overlay tinted with the LIVE colour of cell (+dx, +dy)
 
     bool                      mEnabled = false;
     int                       mScale = 4;
@@ -58,6 +60,7 @@ private:
     std::map<std::string, sTexture*>  mTextures;      // key "gfx_12" / "spr_3" / tinted "gfx_12#5"
     std::map<std::string, bool>       mMissing;
     std::map<int, sTintRule>          mTintGfx, mTintSpr;
+    std::map<int, sLightRule>         mLightGfx;
     float                             mBackdropDim = 1.0f;
 
     sTexture   *textureGet(const std::string &pName, int pW, int pH, int pTint);
@@ -80,6 +83,7 @@ public:
 
     // Build the HD frame from the original engine state
     void        compose(cScreenSurface *pSurface, cScreenSurface *pBitmap, const uint8_t *pBitmapMemory,
+                        const uint8_t *pColorData, const uint8_t *pColorRam,
                         cSprite **pSprites, const std::vector<sBackgroundColor> &pBackground, bool pTextScreen);
     void        present(SDL_Renderer *pRenderer, int pSrcX, int pSrcY, int pSrcW, int pSrcH);
 };

@@ -1493,6 +1493,12 @@ void cCreep::KeyboardJoystickMonitor( byte pA ) {
 
 		if( input->mDown )
 			X ^= 0x02;
+
+		// "Door" key = up+right, unless those directions are already held
+		if( input->mDoor ) {
+			if( !input->mUp )    X ^= 0x01;
+			if( !input->mRight ) X ^= 0x08;
+		}
 	}
 
 	X &= 0x0F;
