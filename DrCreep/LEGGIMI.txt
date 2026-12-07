@@ -1,0 +1,26 @@
+The Castles of Dr. Creep - versione Windows
+===========================================
+
+Reimplementazione open source (C++/SDL2, licenza GPL v3) di Robert Crossfield
+del gioco Commodore 64 del 1984 di Ed Hobbs, ottenuta dal reverse engineering
+del codice macchina 6502 originale.
+
+AVVIO
+  1. Copiare l'immagine disco originale del gioco (file .D64 di
+     "The Castles of Dr. Creep") nella cartella "data".
+     Il nome del file e' libero, l'estensione deve restare .D64.
+  2. Avviare DrCreep.exe.
+
+  Senza il file .D64 il programma mostra un messaggio d'errore e si chiude:
+  i castelli, la grafica e i suoni del gioco sono letti da quel disco.
+
+CONTROLLI
+  Generali:  F4 = Editor castello corrente   F5 = Editor castello vuoto
+             F6/F7 = Joystick giocatore 1/2  F10 = Schermo intero
+             - / + = Riduci / ingrandisci finestra
+  Intro:     F1 = Opzioni   F3 = Record
+  Mappa:     F1 = Salva partita   F2 = Carica partita
+  In gioco:  Esc = Suicidio   F1 = Pausa
+
+  I salvataggi vengono scritti come file D64 in data\save e sono compatibili
+  con il gioco originale per C64.

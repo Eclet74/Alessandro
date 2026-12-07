@@ -1,0 +1,36 @@
+# Build Windows (64 bit) di "The Castles of Dr. Creep" con MinGW-w64 + SDL2
+# Uso:  make -f Makefile.mingw SDL2=/percorso/SDL2-x.y.z/x86_64-w64-mingw32
+
+CROSS   ?= x86_64-w64-mingw32-
+CXX     := $(CROSS)g++
+WINDRES := $(CROSS)windres
+SDL2    ?= ../SDL2/x86_64-w64-mingw32
+
+CXXFLAGS := -std=gnu++14 -O2 -w -DWIN32 -DNDEBUG -DUNICODE -D_UNICODE \
+            -D_CRT_SECURE_NO_WARNINGS -Isrc -I$(SDL2)/include/SDL2 -Dmain=SDL_main
+# Link completamente statico: un unico DrCreep.exe senza DLL esterne
+LDFLAGS  := -static -mwindows -L$(SDL2)/lib -lmingw32 -lSDL2main $(SDL2)/lib/libSDL2.a \
+            -lm -lkernel32 -luser32 -lgdi32 -lwinmm -limm32 -lole32 -loleaut32 -lversion \
+            -luuid -ladvapi32 -lsetupapi -lshell32 -ldinput8
+
+SRCS := $(wildcard src/*.cpp src/vic-ii/*.cpp src/sound/*.cpp src/resid-0.16/*.cpp \
+          src/graphics/*.cpp src/castle/*.cpp src/castle/objects/*.cpp)
+OBJS := $(patsubst src/%.cpp,build/obj/%.o,$(SRCS)) build/obj/creep_res.o
+
+all: build/DrCreep.exe
+
+build/obj/%.o: src/%.cpp
+	@mkdir -p $(dir $@)
+	$(CXX) $(CXXFLAGS) -c $< -o $@
+
+build/obj/creep_res.o: win/creep.rc win/icon1.ico
+	@mkdir -p $(dir $@)
+	$(WINDRES) $< -O coff -o $@
+
+build/DrCreep.exe: $(OBJS)
+	$(CXX) -o $@ $(OBJS) $(LDFLAGS)
+
+clean:
+	rm -rf build
+
+.PHONY: all clean
