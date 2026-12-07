@@ -1,0 +1,91 @@
+THE CASTLES OF DR. CREEP - GRAFICA HD
+=====================================
+
+Atmosfera: un castello gotico maledetto che ospita il laboratorio di uno
+scienziato pazzo degli anni '50 (pietra viola e muschio, ottone, valvole,
+quadranti, scariche elettriche verdi e viola).
+
+COME FUNZIONA
+-------------
+Il gioco disegna sempre la grafica C64 originale (serve per collisioni,
+priorita' degli sprite e logica). Se esiste la cartella data/hd/ con il file
+hd.txt, il nuovo renderer HD ricompone ogni fotogramma ad alta risoluzione:
+
+  * ogni immagine disegnata dal gioco ha un numero (ID); se in data/hd/ c'e'
+    gfx_ID.png (grafica delle stanze) o spr_ID.png (sprite) viene usata
+    quella al posto dei pixel C64;
+  * backdrop.png e' lo sfondo dipinto dietro tutte le stanze;
+  * cio' che non ha un PNG resta con i pixel originali (es. testi, mappa,
+    alcune piccole parti): il gioco resta sempre completo e giocabile.
+
+Per tornare alla grafica originale basta rinominare o cancellare data/hd/.
+
+LA CARTELLA data/hd/
+--------------------
+  hd.txt          impostazioni:
+                    scala N              risoluzione interna (pixel C64 x N), 2..8
+                    sfondo_luminosita F  luminosita' dello sfondo (0..1)
+                    tinta gfx|spr ID S   colora le parti GRIGIO NEUTRO
+                                         dell'immagine con il colore che il gioco
+                                         assegna a runtime (S = 1,2,3 coppia di
+                                         bit C64; 0 = colore dello sprite)
+  backdrop.png    sfondo delle stanze (qualsiasi risoluzione, viene adattato)
+  gfx_N.png       immagine N delle stanze
+  spr_N.png       sprite N
+
+Regole per i PNG:
+  * trasparenza tramite canale alfa (PNG RGBA);
+  * le proporzioni devono essere quelle dell'immagine originale (vedi il
+    pacchetto asset estratti: stesso numero, stessa forma). La risoluzione
+    e' libera: il gioco ridimensiona;
+  * sprite: la texture copre tutta la superficie hardware C64, 24x21 pixel
+    (48 di larghezza se "doppia larghezza", 42 di altezza se "doppia
+    altezza"), con l'immagine in alto a sinistra;
+  * le parti che devono prendere il colore deciso dal gioco (pavimenti,
+    scale, chiavi/serrature, porte aperte, giocatori 1/2...) vanno disegnate
+    in grigio neutro e aggiunte con una riga "tinta" in hd.txt.
+
+PRINCIPALI ID
+-------------
+  6 cornice porta        7 saracinesca       8 porta aperta     9 campanello
+  27-29 passerelle       40-44 scale a pioli 36,39,50,52 pali
+  51 sfera al plasma     54 interruttore fulmini  57-60 fulmini (sprite)
+  53,61 campo di forza (sprite)   63 timer del campo di forza (64 = cifre, lasciato originale)
+  68 ankh                69-80 mummia        81-87 chiavi       88 serratura
+  95/96 comandi          97-104 cannone a raggi   109 binario del cannone
+  111 teletrasporto      113 lampada teletrasporto 114 destinazione teletrasporto
+  125-131 nastro trasportatore  132-143 Frankenstein   144/145 bara
+  0-5 giocatore che cammina  30-35 restringimento  38,151-154 esultanza
+  46-49 arrampicata
+
+RIGENERARE IL PACCHETTO
+-----------------------
+  python3 build_hd_pack.py drcreep.d64 cartella_uscita [--preview anteprima.png]
+
+Lo script (Python 3 con numpy, scipy, Pillow) usa:
+  * il .D64 originale, per forme e ingombri esatti di ogni immagine (il D64
+    non e' incluso nel repository: va fornito da voi);
+  * le immagini generate con Magnific in sorgenti_ai/ (soggetti su fondo
+    magenta #FF00FF, che lo script scontorna automaticamente);
+  * ridisegni procedurali per pezzi piccoli e ripetuti (passerelle, scale,
+    nastri), per i fulmini, il campo di forza e le sfere del teletrasporto.
+
+AGGIUNGERE O RIFARE UN ASSET CON MAGNIFIC / CHATGPT
+---------------------------------------------------
+  1. generate l'immagine con un prompt nello stile, per esempio:
+       "game sprite of <oggetto>, gothic haunted castle meets 1950s mad
+        scientist laboratory, brass, riveted steel, glowing vacuum tubes,
+        painterly 2D game art, side view, centered, on flat solid magenta
+        #FF00FF background, no shadow on background"
+     (usate come immagine di riferimento backdrop.png o un asset esistente
+      per mantenere lo stile);
+  2. salvatela in sorgenti_ai/ e aggiungete in build_hd_pack.py una chiamata
+     fit_id(ID, oggetto) come per gli altri asset; oppure, senza script,
+     scontornatela a mano e salvatela direttamente come data/hd/gfx_ID.png;
+  3. avviate il gioco: le modifiche sono immediate.
+
+Restano con la grafica originale (candidati a una versione HD):
+  * gli ID 10-21, 37, 42, 45, 55, 56, 64, 65, 115-120, 123, 124, 146-150,
+    155, 157-159 (piccoli pezzi, cifre e animazioni secondarie);
+  * la mappa del castello, i testi e le scritte della schermata del titolo
+    (le porte del titolo sono gia' HD).
