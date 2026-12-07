@@ -17,7 +17,7 @@
  *      * sprite (cCreep::hw_SpritePrepare): flag = colore (bit 0-3), multicolor 0x10,
  *        priorita' 0x20, doppia altezza 0x40, doppia larghezza 0x80; multicolor fissi $0A e $0D
  *
- *  Uso:  CreepAssets.exe [file.d64] [cartella_uscita]
+ *  Uso:  CreepAssets.exe [file.d64] [cartella_uscita] [colore_stanza 0-15]
  *        senza argomenti cerca un .d64 nella cartella corrente e in "data".
  *
  *  Licenza: GPL v3 (come il motore DrCreep). stb_image_write.h: pubblico dominio.
@@ -29,6 +29,7 @@
 #include <cstdio>
 #include <cstdint>
 #include <cstring>
+#include <cstdlib>
 #include <string>
 #include <vector>
 #include <map>
@@ -261,6 +262,25 @@ static Image decodeCharset(const std::vector<byte> &rom) {
     return img;
 }
 
+// Replica di cCreep::roomSetColours (creep.cpp): il gioco scrive il colore della stanza
+// dentro i dati colore di muri, pavimenti e porte prima di disegnarli.
+static const int ROOM_COLOR_ADDRS[] = {
+    0x6481,0x648E,0x649B,0x65CC,0x65CE,0x6EAE,0x6EAF,0x6EB0,0x6EC6,0x6EC7,0x6EC8,0x6EDB,0x6EDC,0x6EDD,
+    0x6EED,0x6EEE,0x6EEF,0x6EFC,0x6EFD,0x6EFE,0x6F08,0x6F09,0x6F0A};
+static void roomSetColours(std::vector<byte> &mem, int color) {
+    byte c = (byte)(((color & 15) << 4) | (color & 15));
+    for (int a : ROOM_COLOR_ADDRS) mem[a] = c;
+    for (int y = 0; y < 8; ++y) mem[0x6FB2 + y] = mem[0x6FF5 + y] = mem[0x7038 + y] = mem[0x707B + y] = c;
+    mem[0x6584] = (byte)((c & 0x0F) | 0x10);
+    mem[0x659B] = mem[0x65CD] = (byte)((c & 0xF0) | 0x01);
+}
+static bool usesRoomColor(int from, int to) {   // [from, to)
+    auto in = [&](int a) { return a >= from && a < to; };
+    for (int a : ROOM_COLOR_ADDRS) if (in(a)) return true;
+    for (int y = 0; y < 8; ++y) if (in(0x6FB2 + y) || in(0x6FF5 + y) || in(0x7038 + y) || in(0x707B + y)) return true;
+    return in(0x6584) || in(0x659B) || in(0x65CD);
+}
+
 static std::string hex(int v, int digits) {
     char buf[16]; snprintf(buf, sizeof buf, "%0*X", digits, v); return buf;
 }
@@ -311,6 +331,7 @@ static int run(int argc, char **argv) {
         return 1;
     }
     fs::path out = argc > 2 ? fs::path(argv[2]) : fs::path("asset_estratti");
+    int roomColor = argc > 3 ? atoi(argv[3]) & 15 : 0x0D;   // colore stanza predefinito: verde chiaro
 
     D64 disk;
     if (!disk.load(d64path)) { std::cout << "Impossibile leggere " << d64path.string() << " (non e' un D64 valido?)\n"; return 1; }
@@ -360,6 +381,8 @@ static int run(int argc, char **argv) {
     size_t n = std::min(obj.size() - 2, (size_t)(0x10000 - loadAddr));
     memcpy(&mem[loadAddr], obj.data() + 2, n);
     int memEnd = loadAddr + (int)n;
+    std::vector<byte> memOriginal = mem;
+    roomSetColours(mem, roomColor);
     std::cout << "OBJECT: " << n << " byte caricati a $" << hex(loadAddr, 4) << "\n";
 
     // Lettura della tabella: si ferma quando la tabella raggiungerebbe i dati puntati
@@ -389,7 +412,7 @@ static int run(int argc, char **argv) {
     }
 
     std::ofstream csv(out / "indice.csv");
-    csv << "id;id_hex;tipo;larghezza_byte;altezza;larghezza_px;flag_hex;colore;multicolor;doppia_larghezza;doppia_altezza;indirizzo;file\n";
+    csv << "id;id_hex;tipo;larghezza_byte;altezza;larghezza_px;flag_hex;colore;multicolor;doppia_larghezza;doppia_altezza;colore_stanza;indirizzo;file\n";
     std::ostringstream html;
     html << "<!DOCTYPE html><html lang=\"it\"><head><meta charset=\"utf-8\"><title>Dr. Creep - asset grafici</title>"
             "<style>body{background:#1b1b1f;color:#ddd;font:13px system-ui,sans-serif;margin:24px}"
@@ -397,7 +420,8 @@ static int run(int argc, char **argv) {
             ".c img{image-rendering:pixelated;background:repeating-conic-gradient(#333 0 25%,#3c3c44 0 50%) 0 0/16px 16px;display:block;margin:0 auto 6px}"
             ".t{color:#9ad284}.s{color:#70a4b2}.m{color:#9a6759}</style></head><body>"
             "<h1>The Castles of Dr. Creep &ndash; asset grafici estratti</h1>"
-            "<p>Immagini a 4x. Verde = bitmap (oggetti/tile con colori), azzurro = sprite, rosso = maschere/testi senza colore.</p><div class=\"g\">";
+            "<p>Immagini a 4x. Verde = bitmap (oggetti/tile con colori), azzurro = sprite, rosso = maschere/testi senza colore. "
+            "&#9679; = prende il colore della stanza (varianti in colori_stanza/).</p><div class=\"g\">";
 
     int counts[3] = {0, 0, 0};
     for (auto &e : entries) {
@@ -405,11 +429,14 @@ static int run(int argc, char **argv) {
         int need = 3 + e.w * e.h;
         int cellRows = ((e.h - 1) >> 3) + 1;
         int needColor = need + 2 * e.w * cellRows;
-        if (need > e.gap && e.gap > 0 && e.ptr + need > memEnd) continue;
-        if (e.gap >= needColor) e.kind = K_BITMAP;
-        else if (e.w <= 3) e.kind = K_SPRITE;
+        if (e.ptr + need > memEnd) continue;
+        // Gli sprite hanno sempre un colore nel byte di flag e al massimo 3 byte x 21 righe (hardware VIC-II).
+        // Le immagini bitmap hanno flag 0; i loro dati colore possono sovrapporsi all'immagine successiva
+        // (risparmio di memoria dell'originale), quindi non si puo' usare lo spazio libero per classificarle.
+        if (e.flags != 0 && e.w <= 3 && e.h <= 21) e.kind = K_SPRITE;
+        else if (e.ptr + needColor <= memEnd) e.kind = K_BITMAP;
         else e.kind = K_MASK;
-
+        bool roomDep = e.kind == K_BITMAP && usesRoomColor(e.ptr + need, e.ptr + needColor);
         const byte *m = &mem[e.ptr];
         bool hiresSprite = e.kind == K_SPRITE && !(e.flags & 0x10);
         Image img = e.kind == K_BITMAP ? decodeBitmap(m, e.w, e.h)
@@ -420,16 +447,25 @@ static int run(int argc, char **argv) {
         img.save(out / "immagini_1x" / folder / (base + ".png"));
         img.scaled(4).save(out / "immagini_4x" / folder / (base + ".png"));
         decodeRaw(m, e.w, e.h, hiresSprite).save(out / "grezzo_scala_grigi" / folder / (base + ".png"));
+        if (roomDep) {
+            // Varianti nei 16 colori stanza possibili
+            for (int c = 0; c < 16; ++c) {
+                std::vector<byte> tmp = memOriginal;
+                roomSetColours(tmp, c);
+                decodeBitmap(&tmp[e.ptr], e.w, e.h).scaled(4).save(
+                    out / "colori_stanza" / (base) / (base + "_colore_" + std::string(c < 10 ? "0" : "") + std::to_string(c) + ".png"));
+            }
+        }
         counts[e.kind]++;
 
         csv << e.id << ";" << hex(e.id, 2) << ";" << kindName(e.kind) << ";" << e.w << ";" << e.h << ";" << e.w * 8 << ";"
             << hex(e.flags, 2) << ";" << (e.flags & 15) << ";" << ((e.flags & 0x10) ? 1 : 0) << ";"
-            << ((e.flags & 0x80) ? 1 : 0) << ";" << ((e.flags & 0x40) ? 1 : 0) << ";$" << hex(e.ptr, 4) << ";"
+            << ((e.flags & 0x80) ? 1 : 0) << ";" << ((e.flags & 0x40) ? 1 : 0) << ";" << (roomDep ? 1 : 0) << ";$" << hex(e.ptr, 4) << ";"
             << "immagini_1x/" << folder << "/" << base << ".png\n";
         const char *cls = e.kind == K_BITMAP ? "t" : e.kind == K_SPRITE ? "s" : "m";
         html << "<div class=\"c\"><img src=\"immagini_4x/" << folder << "/" << base << ".png\" width=\"" << img.w * 4
              << "\" height=\"" << img.h * 4 << "\"><span class=\"" << cls << "\">#" << e.id << " ($" << hex(e.id, 2) << ")</span><br>"
-             << img.w << "&times;" << img.h << "</div>";
+             << img.w << "&times;" << img.h << (roomDep ? " &#9679;" : "") << "</div>";
     }
     html << "</div></body></html>\n";
     std::ofstream(out / "indice.html") << html.str();

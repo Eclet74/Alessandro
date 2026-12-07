@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Crea DrCreep-Asset-Grafici.zip: estrattore Windows + asset gia' disponibili nello zip DrCreep-master.
-# Uso: ./crea-pacchetto.sh /percorso/DrCreep-master [cartella_uscita]
+# Uso: ./crea-pacchetto.sh /percorso/DrCreep-master [cartella_uscita] [file.d64]
+# Se si passa il .D64, la grafica estratta viene inclusa in 0_asset_estratti.
 set -euo pipefail
 SRC="$(cd "$1" && pwd)"; OUT="$(mkdir -p "${2:-build}" && cd "${2:-build}" && pwd)"
 HERE="$(cd "$(dirname "$0")" && pwd)"
@@ -17,6 +18,9 @@ python3 -I -c "open('$OUT/vuoto.d64','wb').write(bytes(174848))"
 (cd "$OUT" && cp "$SRC/run/data/char.rom" . && ./creep_assets vuoto.d64 tmp_out >/dev/null || true)
 mkdir -p "$P/2_font_e_palette"
 cp -r "$OUT/tmp_out/font" "$OUT/tmp_out/palette" "$P/2_font_e_palette/"
+if [ -n "${3:-}" ]; then
+  (cd "$OUT" && ./creep_assets "$(cd "$(dirname "$3")" && pwd)/$(basename "$3")" "$P/0_asset_estratti")
+fi
 rm -rf "$OUT/tmp_out" "$OUT/vuoto.d64" "$OUT/char.rom" "$OUT/creep_assets"
 
 # 3. Progetti originali dei castelli (fogli a mano di Ed Hobbs) + copertina

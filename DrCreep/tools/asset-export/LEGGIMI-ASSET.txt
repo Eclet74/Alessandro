@@ -8,13 +8,18 @@ lui esporta tutta la grafica in PNG.
 
 CARTELLE
 --------
+0_asset_estratti/
+    La grafica gia' estratta dal tuo .D64 (stesso contenuto descritto sotto
+    per l'estrattore). Apri indice.html per vedere tutto.
+
 1_estrattore/
     CreepAssets.exe   Estrattore (Windows, nessuna installazione)
     char.rom          Set di caratteri C64 usato dal gioco
 
     Uso:  copia il .D64 di Dr. Creep in questa cartella e fai doppio clic
           su CreepAssets.exe. In alternativa, da prompt dei comandi:
-              CreepAssets.exe "C:\percorso\drcreep.d64" C:\uscita
+              CreepAssets.exe "C:\percorso\drcreep.d64" C:\uscita [colore 0-15]
+          (l'ultimo numero e' il colore stanza da usare, predefinito 13)
 
     Risultato (cartella "asset_estratti"):
       indice.html            anteprima di tutte le immagini (apri nel browser)
@@ -28,6 +33,9 @@ CARTELLE
       immagini_4x\           le stesse ingrandite 4 volte (pixel nitidi)
       grezzo_scala_grigi\    i soli pixel, in 3 livelli di grigio: utili per
                              ricolorare o come livello guida
+      colori_stanza\         muri, pavimenti e porte prendono il colore della
+                             stanza: qui ognuno e' esportato nei 16 colori
+                             (nelle altre cartelle usano il verde chiaro)
       titolo\                schermata del titolo
       font\, palette\        font e palette C64
       file_disco.csv         elenco dei file presenti sul disco
@@ -60,9 +68,13 @@ NOTE PER LA RIELABORAZIONE
   ingranditi 2x dal gioco.
 - Gli ID corrispondono a quelli usati nel codice (src/creep.cpp): sostituendo
   un'immagine con lo stesso ID e dimensioni si puo' tenere la stessa logica.
-- Il tipo (bitmap/sprite/maschera) e' dedotto dallo spazio occupato da ogni
-  immagine nel file OBJECT: in rari casi un elemento puo' finire nella
-  cartella sbagliata; la versione in scala di grigi e' sempre corretta.
+- Il tipo (bitmap/sprite) e' dedotto dal byte di flag di ogni immagine. Alcune
+  immagini (es. #148, #149) sono modificate dal gioco durante l'esecuzione e
+  possono apparire con colori strani; la versione in scala di grigi e' sempre
+  fedele ai pixel originali.
+- Nel file OBJECT i dati colore di alcune immagini si sovrappongono
+  all'immagine successiva (trucco dell'originale per risparmiare memoria):
+  e' normale e l'estrattore lo gestisce come il gioco.
 
 Copyright: la grafica del gioco originale (1984) appartiene ai rispettivi
 titolari. Il motore DrCreep e questo estrattore sono software GPL v3.
