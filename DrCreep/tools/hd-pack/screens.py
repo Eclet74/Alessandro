@@ -254,3 +254,34 @@ def title_full(path, W, H, src=None):
     ratio (e.g. 1464x1088) is used as it is."""
     src = src or os.path.join(SRC, 'title_full.webp')
     Image.open(src).convert('RGB').resize((W, H), Image.LANCZOS).save(path)
+
+
+def map_background(path, W, H):
+    """Map screen background (whole window, 366x272 engine pixels): the castle plan drawn on
+    dark blue-violet blueprint paper, with a fine grid every 8 engine pixels (the map rooms
+    are made of 8x8 squares), a vignette and the warm light of a lantern from the top left."""
+    import numpy as np
+    rng = np.random.default_rng(7)
+    yy, xx = np.mgrid[0:H, 0:W].astype(np.float32)
+    u, v = xx / W, yy / H
+    base = np.array([28, 30, 58], np.float32)
+    img = np.ones((H, W, 3), np.float32) * base
+    # paper fibres
+    n = rng.normal(0, 1, (H // 4 + 1, W // 4 + 1)).astype(np.float32)
+    n = np.asarray(Image.fromarray(((n * 20) + 128).clip(0, 255).astype(np.uint8)).resize((W, H), Image.BICUBIC), np.float32) - 128
+    img += n[..., None] * 0.18
+    # grid: 8 engine px (the map rooms use 8x8 squares), stronger every 32
+    ex, ey = xx / W * 366 - 8 + 0.5, yy / H * 272 - 15 + 0.5        # C64 bitmap coordinates
+    px = W / 366.0
+    def lines(period, width):
+        dx = np.abs(((ex + 24) % period) - period / 2) * px
+        dy = np.abs(((ey + 50) % period) - period / 2) * px
+        return np.clip(1 - (np.minimum(period / 2 * px - dx, period / 2 * px - dy) / width), 0, 1)
+    img += lines(8, 0.9)[..., None] * np.array([40, 52, 90], np.float32) * 0.35
+    img += lines(32, 1.4)[..., None] * np.array([60, 80, 130], np.float32) * 0.45
+    # lantern light from the top left, vignette
+    glow = np.exp(-(((u - 0.12) / 0.55) ** 2 + ((v - 0.05) / 0.45) ** 2))
+    img += glow[..., None] * np.array([70, 48, 22], np.float32)
+    vig = 1 - 0.55 * np.clip(np.hypot(u - 0.5, v - 0.5) / 0.72, 0, 1) ** 2
+    img *= vig[..., None]
+    Image.fromarray(img.clip(0, 255).astype(np.uint8)).save(path)

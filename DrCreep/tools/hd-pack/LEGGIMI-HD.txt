@@ -45,7 +45,10 @@ LA CARTELLA data/hd/
                   leva_fulmini_0/1, campanello_0/1 (tinto col colore della porta),
                   timer_campo_0..8 (0 = campo acceso, 8..1 = conto alla rovescia),
                   comando_cannone_0..2 (fermo/su/giu'), comando_nastro_0..2
-                  (fermo/sinistra/destra)
+                  (fermo/sinistra/destra), emettitore_0/1 (campo di forza spento/
+                  acceso), tomba_0/1 (tomba della mummia chiusa/aperta)
+  mappa_sfondo.png sfondo della mappa (pianta del castello su carta blu); le stanze
+                  e le porte della mappa sono disegnate dal renderer
   gfx_ID_davanti.png parte dell'immagine ID che copre gli sprite "dietro lo sfondo"
                   (solo per gli ID elencati con "davanti gfx ID" in hd.txt)
   font/           font TrueType dei testi del gioco (Google Fonts, SIL OFL):
@@ -98,7 +101,8 @@ Lo script (Python 3 con numpy, scipy, Pillow) usa:
     posa a passo lungo (i generatori di immagini disegnano solo quella);
   * props.py: oggetti con stato (botola, comando della botola, leva a coltello
     della macchina dei fulmini, campanello, timer del campo di forza, comandi
-    del cannone e del nastro);
+    del cannone e del nastro, emettitore del campo, tomba della mummia) e pezzi
+    procedurali (fotogrammi del nastro, cremagliera del cannone);
   * screens.py: schermate dei comandi (run/keyboard.bmp, run/joystick.bmp,
     con i crediti audio) e sfondo del titolo; font liberi (SIL OFL) in font/.
 

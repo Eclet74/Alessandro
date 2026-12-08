@@ -183,6 +183,18 @@ void cHDRenderer::stampsClear() {
     mStamps.clear();
     mHoles.clear();
     mObjects.clear();
+    mMapRooms.clear();
+    mMapDoors.clear();
+}
+
+void cHDRenderer::mapRoom(int pPosX, int pPosY, int pCells, int pRows, int pColor) {
+    if (!mEnabled)
+        return;
+    sMapRoom r;
+    r.cellX = (pPosX - 0x10) >> 2;
+    r.py = pPosY >= 0xDC ? pPosY - 256 : pPosY;
+    r.w = pCells; r.h = pRows; r.col = pColor & 15;
+    mMapRooms.push_back(r);
 }
 
 void cHDRenderer::objectSet(const char *pType, int pIndex, int pPosX, int pPosY, int pState, int pTint) {
@@ -219,6 +231,20 @@ void cHDRenderer::holeAdd(int pId, int pPosX, int pPosY, const uint8_t *pImage) 
     stampFill(pId, pPosX, pPosY, pImage, s.w, s.h, s.cellX, s.py);
     if (!s.w || !s.h)
         return;
+    if (mMapMode && pId >= 0x0E && pId <= 0x11) {
+        // map: a door between rooms (the game erases a notch in the room edge)
+        sMapDoor d{ 9999, 9999, -9999, -9999 };
+        for (int r = 0; r < s.h; ++r)
+            for (int c = 0; c < s.w; ++c)
+                for (int p = 0; p < 4; ++p)
+                    if ((pImage[3 + r * s.w + c] >> (6 - p * 2)) & 3) {
+                        int x = (s.cellX + c) * 8 + p * 2, y = s.py + r;
+                        d.x0 = std::min(d.x0, x); d.y0 = std::min(d.y0, y);
+                        d.x1 = std::max(d.x1, x + 2); d.y1 = std::max(d.y1, y + 1);
+                    }
+        if (d.x1 > d.x0)
+            mMapDoors.push_back(d);
+    }
     std::ostringstream name; name << "buco_" << pId;
     if (!textureGet(name.str(), s.w * 8 * mScale, s.h * mScale, -1))
         return;                                 // no HD hole: a plain erase
@@ -249,6 +275,8 @@ void cHDRenderer::stampAdd(int pId, int pPosX, int pPosY, const uint8_t *pImage)
         s.ch = mPendCh; s.tcol = mPendCol; s.tfont = mPendFont;
     }
     mPendCh = -1;
+    if (pId == 0x93 && !mPendTime.empty())      // time display: drawn as text
+        s.label = mPendTime;
     // an empty image (e.g. the pole piece drawn through a walkway) draws nothing: it must not
     // replace the image already at this place (a space of a text does)
     if (s.ch < 0 && std::all_of(s.bits.begin(), s.bits.end(), [](uint8_t b) { return b == 0; }))
@@ -564,6 +592,11 @@ void cHDRenderer::compose(cScreenSurface *pSurface, cScreenSurface *pBitmap, con
         }
     }
 
+    // Map: full window background (the castle plan)
+    if (mMapMode)
+        if (sTexture *t = textureGet("mappa_sfondo", 366 * S, 272 * S, -1))
+            blit(t, 8 * S, 15 * S);
+
     // Room backdrop
     if (mRoomMode) {
         if (sTexture *t = textureGet("backdrop", 320 * S, 200 * S, -1)) {
@@ -587,6 +620,7 @@ void cHDRenderer::compose(cScreenSurface *pSurface, cScreenSurface *pBitmap, con
     // Which stamps are still on screen and have an HD texture
     std::fill(mCover.begin(), mCover.end(), 0);
     std::vector<std::pair<const sStamp *, sTexture *>> draws;
+    std::vector<const sStamp *> labels;
     mHoleMap.assign(40 * 200, 0);
     for (const auto &h : mHoles)
         for (int r = 0; r < h.h; ++r) {
@@ -608,6 +642,13 @@ void cHDRenderer::compose(cScreenSurface *pSurface, cScreenSurface *pBitmap, con
                 continue;                       // characters: see textRuns
             if (!stampValid(s, pBitmapMemory))
                 continue;
+            if (!s.label.empty() && mFontBody.ok) {
+                labels.push_back(&s);
+                for (int r = 0; r < s.h; ++r)
+                    for (int x = std::max(0, s.cellX * 8); x < std::min(320, (s.cellX + s.w) * 8); ++x)
+                        if (s.py + r >= 0 && s.py + r < 200) mCover[(s.py + r) * 320 + x] = 1;
+                continue;
+            }
             int tint = -1;
             auto tr = mTintGfx.find(s.id);
             if (tr != mTintGfx.end())
@@ -631,6 +672,13 @@ void cHDRenderer::compose(cScreenSurface *pSurface, cScreenSurface *pBitmap, con
             }
         }
     }
+
+    // Map rooms replace the C64 squares
+    if (mMapMode)
+        for (const auto &r : mMapRooms)
+            for (int y = std::max(0, r.py); y < std::min(200, r.py + r.h * 8); ++y)
+                for (int x = std::max(0, r.cellX * 8); x < std::min(320, (r.cellX + r.w) * 8); ++x)
+                    mCover[y * 320 + x] = 1;
 
     // Text lines printed by the game: their C64 pixels are replaced by TrueType text
     std::vector<sTextRun> runs;
@@ -672,6 +720,9 @@ void cHDRenderer::compose(cScreenSurface *pSurface, cScreenSurface *pBitmap, con
             if (!c || c >= 16 || mCover[y * 320 + x]) continue;
             fillBlock((BMP_X + x) * S, (BMP_Y + y) * S, S, S, palColor(c));
         }
+
+    if (mMapMode)
+        mapDraw(S);
 
     // HD images, in drawing order
     for (auto &d : draws) {
@@ -787,6 +838,22 @@ void cHDRenderer::compose(cScreenSurface *pSurface, cScreenSurface *pBitmap, con
             }
             textDraw(font, fontNo, text, cols, x, base, px);
         }
+    }
+
+    // Time displays (map, escape, high scores)
+    for (const sStamp *l : labels) {
+        stbtt_fontinfo *fi = (stbtt_fontinfo *)mFontBody.info.data();
+        int boxW = l->w * 8 * S, boxH = l->h * S;
+        int px = (int)(boxH * 1.45f);
+        int w = textWidth(mFontBody, 2, l->label, px);
+        if (w > boxW) { px = px * boxW / w; w = textWidth(mFontBody, 2, l->label, px); }
+        int ix0, iy0, ix1, iy1;
+        stbtt_GetCodepointBox(fi, '0', &ix0, &iy0, &ix1, &iy1);
+        float capH = iy1 * stbtt_ScaleForPixelHeight(fi, (float)px);
+        int base = (BMP_Y + l->py) * S + (int)((boxH + capH) / 2);
+        int x = (BMP_X + l->cellX * 8) * S + (boxW - w) / 2;
+        std::vector<uint32_t> cols(l->label.size(), 0xFFF2E8D0u);
+        textDraw(mFontBody, 2, l->label, cols, x, base, px);
     }
 
     // Test aid: DRCREEP_LOG prints the player sprite position
@@ -909,4 +976,67 @@ void cHDRenderer::present(SDL_Renderer *pRenderer, int pSrcX, int pSrcY, int pSr
     SDL_UpdateTexture(mTexture, nullptr, mFrame.data(), mFrameW * 4);
     SDL_Rect src = { pSrcX * mScale, pSrcY * mScale, pSrcW * mScale, pSrcH * mScale };
     SDL_RenderCopy(pRenderer, mTexture, &src, nullptr);
+}
+
+
+// ---------------------------------------------------------------------------
+// Map: rooms as stone tiles in the room colour, doors as lit openings
+// ---------------------------------------------------------------------------
+static inline float hashf(int x, int y) {
+    uint32_t h = (uint32_t)x * 374761393u + (uint32_t)y * 668265263u;
+    h = (h ^ (h >> 13)) * 1274126177u;
+    return ((h ^ (h >> 16)) & 0xFFFF) / 65535.0f;
+}
+
+void cHDRenderer::mapDraw(int S) {
+    for (const auto &r : mMapRooms) {
+        uint32_t c = palColor(r.col);
+        float cr = ((c >> 16) & 255) / 255.0f, cg = ((c >> 8) & 255) / 255.0f, cb = (c & 255) / 255.0f;
+        float lum = 0.3f * cr + 0.59f * cg + 0.11f * cb;
+        if (lum < 0.42f) { float k = (0.42f - lum) / (1.0f - lum); cr += (1 - cr) * k; cg += (1 - cg) * k; cb += (1 - cb) * k; }
+        int X0 = (BMP_X + r.cellX * 8) * S, Y0 = (BMP_Y + r.py) * S;
+        int W = r.w * 8 * S, H = r.h * 8 * S;
+        // soft shadow down-right
+        for (int y = Y0 + S; y < Y0 + H + 3 * S; ++y)
+            for (int x = X0 + S; x < X0 + W + 3 * S; ++x) {
+                if (x < X0 + W && y < Y0 + H) continue;
+                float dx = std::max(0.0f, (float)(x - (X0 + W)) / S), dy = std::max(0.0f, (float)(y - (Y0 + H)) / S);
+                float a = 0.55f * std::max(0.0f, 1.0f - std::sqrt(dx * dx + dy * dy) / 3.0f);
+                blendPixel(x, y, 0x000000, a);
+            }
+        for (int y = Y0; y < Y0 + H; ++y)
+            for (int x = X0; x < X0 + W; ++x) {
+                float ex = (float)(x - X0) / S, ey = (float)(y - Y0) / S;
+                float ew = (float)W / S, eh = (float)H / S;
+                int tx = (int)(ex / 8), ty = (int)(ey / 8);
+                float k = 1.10f - 0.22f * (ex / ew + ey / eh) * 0.5f;
+                k *= 0.93f + 0.14f * hashf(tx + r.cellX * 7, ty + r.py);              // tile
+                k *= 0.95f + 0.10f * hashf((int)(ex * 1.5f) + 1000, (int)(ey * 1.5f)); // grain
+                float mx = std::fmod(ex, 8.0f), my = std::fmod(ey, 8.0f);
+                if (mx < 0.45f || my < 0.45f) k *= 0.72f;                             // joints
+                else if (mx < 0.9f || my < 0.9f) k *= 1.10f;                          // lit tile edge
+                float d = std::min(std::min(ex, ey), std::min(ew - ex, eh - ey));
+                float R = cr * k, G = cg * k, B = cb * k;
+                if (d < 0.6f) { R = 0.06f; G = 0.05f; B = 0.07f; }                     // outline
+                else if (d < 1.5f) { R *= 0.42f; G *= 0.42f; B *= 0.42f; }             // wall
+                else if (d < 2.0f && (ex < 2.0f || ey < 2.0f)) { R = R * 0.6f + 0.4f; G = G * 0.6f + 0.4f; B = B * 0.6f + 0.4f; }
+                uint32_t rgb = ((uint32_t)(std::min(1.0f, R) * 255) << 16) | ((uint32_t)(std::min(1.0f, G) * 255) << 8) | (uint32_t)(std::min(1.0f, B) * 255);
+                blendPixel(x, y, rgb, 1.0f);
+            }
+    }
+    // doors: warm light in the opening, a little glow around it
+    for (const auto &d : mMapDoors) {
+        float cx0 = (float)(BMP_X + d.x0), cy0 = (float)(BMP_Y + d.y0), cx1 = (float)(BMP_X + d.x1), cy1 = (float)(BMP_Y + d.y1);
+        int x0 = (int)((cx0 - 3) * S), y0 = (int)((cy0 - 3) * S), x1 = (int)((cx1 + 3) * S), y1 = (int)((cy1 + 3) * S);
+        for (int y = y0; y < y1; ++y)
+            for (int x = x0; x < x1; ++x) {
+                float ex = (float)x / S, ey = (float)y / S;
+                float dx = std::max(0.0f, std::max(cx0 - ex, ex - cx1)), dy = std::max(0.0f, std::max(cy0 - ey, ey - cy1));
+                float dd = std::sqrt(dx * dx + dy * dy);
+                if (dd < 0.01f)
+                    blendPixel(x, y, 0xFFD27A, 1.0f);
+                else
+                    blendPixel(x, y, 0xFFB040, 0.55f * std::max(0.0f, 1.0f - dd / 2.6f));
+            }
+    }
 }

@@ -44,6 +44,7 @@ private:
         std::vector<uint8_t> bits;  // pixel data at draw time (for validation)
         uint8_t screenColor, colorRam;
         int seq = 0;                // drawing order
+        std::string label;          // time display (image $93): drawn as text
         bool hole = false;          // an erase mask with an HD "buco_ID" image (see holeAdd)
         int ch = -1;                // text character (ASCII) drawn by StringPrint, -1 = image
         int tcol = 1, tfont = 1;    // its C64 colour and size (1..3 = 8/16/24 pixel rows)
@@ -86,6 +87,13 @@ private:
     // Depth: images that stay in front of sprites placed "behind the background"
     std::map<int, bool>               mFrontGfx;
     std::vector<sObject>              mObjects;
+    struct sMapRoom { int cellX, py, w, h, col; };
+    struct sMapDoor { int x0, y0, x1, y1; };
+    std::vector<sMapRoom>             mMapRooms;
+    std::vector<sMapDoor>             mMapDoors;
+    bool                              mMapMode = false;
+    std::string                       mPendTime;
+    void        mapDraw(int S);
     std::map<std::string, sObjectRule> mObjectRules;
     std::vector<uint8_t>              mBehindMask;    // HD frame: pixel of a sprite drawn behind
     // Text drawn by the game (StringPrint) rendered with TrueType fonts
@@ -129,6 +137,9 @@ public:
     // State of a scene object (pPosX/pPosY in screenDraw units); a new state replaces the old one
     void        objectSet(const char *pType, int pIndex, int pPosX, int pPosY, int pState, int pTint = -1);
     void        roomModeSet(bool pOn) { mRoomMode = pOn; }
+    void        mapModeSet(bool pOn) { mMapMode = pOn; }
+    void        mapRoom(int pPosX, int pPosY, int pCells, int pRows, int pColor);
+    void        timeTextSet(const char *pText) { mPendTime = pText; }
     void        introTitleSet(bool pOn) { mIntroTitle = pOn; }
     void        titleModeSet(bool pOn) { mTitleMode = pOn; }
 

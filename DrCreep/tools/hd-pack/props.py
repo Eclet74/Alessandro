@@ -357,3 +357,135 @@ def conveyor_control(state, sc):
     if state:
         out = _glow(out, sc, (4.6 if state == 1 else 19.4, 5.0), lit, radius=2.6, strength=0.5)
     return out
+
+
+def belt_frame(k, sc):
+    """Conveyor belt frame k = 0..3 (original images 126..129, 64x6): rubber belt with yellow
+    and black hazard stripes on the top face, steel front with rollers. The game shows the
+    frames in increasing order while the belt moves left: the stripes move 2 px left a frame."""
+    c = Canvas(64, 6, sc)
+    # top face (slight perspective: the back edge is shifted right like the walkways)
+    c.poly([(1.0, 0.2), (64.0, 0.2), (63.0, 3.2), (0.0, 3.2)], (30, 28, 26, 255))
+    s = c.layer()
+    off = -2.0 * k
+    for n in range(-2, 12):
+        x = n * 8.0 + off
+        s.poly([(x + 1.0, 3.2), (x + 5.0, 3.2), (x + 6.6, 0.2), (x + 2.6, 0.2)], (238, 192, 36, 255))
+    c.paste(s, lambda: c.mask([[(1.0, 0.4), (64.0, 0.4), (63.0, 3.0), (0.0, 3.0)]]))
+    c.line([(1.0, 0.25), (64.0, 0.25)], (12, 12, 12, 255), 0.35)
+    c.line([(0.0, 3.2), (63.0, 3.2)], (250, 230, 160, 160), 0.25)        # lit front edge of the belt
+    # steel front with rollers turning with the belt
+    c.poly([(0.0, 3.4), (63.0, 3.4), (63.0, 6.0), (0.0, 6.0)], (58, 60, 66, 255))
+    c.line([(0.0, 3.5), (63.0, 3.5)], (130, 134, 140, 255), 0.3)
+    for n in range(8):
+        x = 4.0 + n * 8.0
+        c.circle(x, 4.8, 1.0, (26, 26, 30, 255))
+        c.circle(x, 4.8, 0.7, (150, 150, 156, 255))
+        a = math.radians(-90 * k + 45)                                   # spoke turns with the frame
+        c.line([(x - 0.6 * math.cos(a), 4.8 - 0.6 * math.sin(a)), (x + 0.6 * math.cos(a), 4.8 + 0.6 * math.sin(a))], (40, 40, 44, 255), 0.25)
+    return c.result()
+
+
+def rack_tile(gun_right, sc):
+    """Ray gun rail (original images 95 and 96, 8x8 stacked vertically): a toothed steel rack
+    on a dark back plate, the teeth on the side of the gun; seamless from tile to tile."""
+    c = Canvas(8, 8, sc)
+    def X(x):
+        return x if gun_right else 8 - x
+    # back plate with bolts
+    c.poly([(X(0.6), 0), (X(4.6), 0), (X(4.6), 8), (X(0.6), 8)], (44, 44, 52, 255))
+    c.line([(X(0.8), 0), (X(0.8), 8)], (90, 90, 100, 255), 0.3)
+    c.circle(X(2.0), 4.0, 0.45, (150, 150, 160, 255))
+    # rack bar
+    c.poly([(X(3.0), 0), (X(5.4), 0), (X(5.4), 8), (X(3.0), 8)], (120, 122, 128, 255))
+    c.line([(X(3.3), 0), (X(3.3), 8)], (200, 202, 208, 255), 0.35)
+    # teeth: two per tile, trapezoids pointing to the gun
+    for y in (0.0, 4.0):
+        c.poly([(X(5.4), y + 0.6), (X(7.4), y + 1.3), (X(7.4), y + 2.7), (X(5.4), y + 3.4)], (150, 152, 158, 255),
+               outline=(50, 50, 56, 255), width=0.2)
+        c.line([(X(5.6), y + 1.0), (X(7.2), y + 1.5)], (220, 222, 228, 255), 0.2)
+    return c.result()
+
+
+def emitter(state, sc):
+    """Forcefield emitter (original image 62, 16x6, top of the field): red U-shaped housing with
+    copper coils and a glass nozzle pointing down. 1 = field on (green glow), 0 = off.
+    Box 20x12, placed 2 left and 6 above the original position (field at x 8)."""
+    c = Canvas(20, 12, sc)
+    RED, RED_D, RED_L = (176, 34, 30, 255), (70, 12, 12, 255), (236, 90, 70, 255)
+    # bracket on the wall
+    c.poly([(3.0, 0.6), (17.0, 0.6), (17.0, 2.4), (3.0, 2.4)], (60, 60, 66, 255), outline=(24, 24, 28, 255), width=0.3)
+    # U housing
+    c.poly([(2.0, 2.2), (18.0, 2.2), (18.0, 8.2), (14.0, 11.0), (12.4, 11.0), (12.4, 6.2), (7.6, 6.2), (7.6, 11.0), (6.0, 11.0), (2.0, 8.2)],
+           RED, outline=RED_D, width=0.4)
+    c.line([(2.6, 2.9), (17.4, 2.9)], RED_L, 0.4)
+    for x in (4.0, 16.0):                                                # copper coils on the arms
+        for y in (4.0, 5.4, 6.8):
+            c.line([(x - 1.2, y), (x + 1.2, y)], (210, 130, 60, 255), 0.55)
+    # nozzle between the arms
+    c.poly([(8.6, 6.2), (11.4, 6.2), (11.0, 9.4), (9.0, 9.4)], (40, 44, 48, 255))
+    glass = (120, 255, 140, 255) if state else (40, 70, 48, 255)
+    c.circle(10.0, 9.6, 1.3, glass)
+    c.circle(9.6, 9.2, 0.4, (255, 255, 255, 200 if state else 80))
+    out = c.result()
+    if state:
+        out = _glow(out, sc, (10.0, 10.0), (100, 255, 120), radius=3.2, strength=0.7)
+    return out
+
+
+def tomb(state, sc):
+    """Mummy tomb (original: 5x3 bricks, image 66, with the middle of the second row opened,
+    image 67): sandstone niche with carved hieroglyphs and a painted gold sarcophagus lid.
+    1 = open: the lid is gone, a dark niche. Box 44x28, placed 2 left and 4 above."""
+    c = Canvas(44, 28, sc)
+    SAND, SAND_D, SAND_L = (176, 140, 88, 255), (96, 70, 40, 255), (218, 186, 126, 255)
+    # cornice and pillars
+    c.poly([(0.6, 0.6), (43.4, 0.6), (42.0, 4.0), (2.0, 4.0)], SAND_L, outline=SAND_D, width=0.35)
+    c.poly([(2.0, 4.0), (42.0, 4.0), (42.0, 27.6), (2.0, 27.6)], SAND, outline=SAND_D, width=0.35)
+    # stone joints
+    for y in (11.0, 19.5):
+        c.line([(2.2, y), (41.8, y)], SAND_D, 0.3)
+    for x, y0, y1 in [(9, 4, 11), (22, 4, 11), (35, 4, 11), (15, 11, 19.5), (29, 11, 19.5), (9, 19.5, 27.6), (22, 19.5, 27.6), (35, 19.5, 27.6)]:
+        c.line([(x, y0), (x, y1)], SAND_D, 0.3)
+    # carved glyphs (eyes, birds, ankhs) on the side stones
+    def glyph(x, y, kind):
+        col = (110, 80, 44, 255)
+        if kind == 0:                                                    # eye
+            c.d.ellipse(c.P([(x - 1.4, y - 0.7), (x + 1.4, y + 0.7)]), outline=col, width=max(1, int(0.3 * c.U)))
+            c.circle(x, y, 0.35, col)
+            c.line([(x, y + 0.7), (x - 0.6, y + 1.8)], col, 0.3)
+        elif kind == 1:                                                  # ankh
+            c.d.ellipse(c.P([(x - 0.6, y - 1.8), (x + 0.6, y - 0.6)]), outline=col, width=max(1, int(0.3 * c.U)))
+            c.line([(x, y - 0.6), (x, y + 1.8)], col, 0.3)
+            c.line([(x - 1.0, y - 0.2), (x + 1.0, y - 0.2)], col, 0.3)
+        else:                                                            # bird
+            c.line([(x - 1.2, y + 1.0), (x, y - 0.4), (x + 1.2, y - 0.6)], col, 0.3)
+            c.circle(x + 1.2, y - 0.9, 0.35, col)
+    for (x, y), k in zip([(5.5, 7.5), (15.5, 7.5), (28.5, 7.5), (38.5, 7.5), (5.5, 15.2), (38.5, 15.2),
+                          (5.5, 23.5), (15.5, 23.5), (28.5, 23.5), (38.5, 23.5)], [0, 1, 2, 1, 2, 0, 1, 0, 2, 1]):
+        glyph(x, y, k)
+    # the niche (where the mummy comes out): x 10..34, y 11..20
+    c.poly([(10.0, 11.4), (34.0, 11.4), (34.0, 19.5), (10.0, 19.5)], SAND_D)
+    if state == 0:
+        # gold sarcophagus lid lying in the niche
+        GOLD, GOLD_D, BLUE = (222, 170, 60, 255), (120, 80, 20, 255), (40, 70, 150, 255)
+        c.d.rounded_rectangle(c.P([(10.8, 12.0), (33.2, 19.0)]), radius=3.2 * c.U, fill=GOLD,
+                              outline=GOLD_D, width=max(1, int(0.3 * c.U)))
+        for x in range(15, 27, 2):                                       # bands of the wrapping
+            c.line([(x, 12.4), (x, 18.6)], BLUE, 0.5)
+        c.circle(29.5, 15.5, 2.6, (200, 150, 80, 255), outline=GOLD_D, width=0.25)   # face
+        c.poly([(27.6, 13.2), (31.4, 13.2), (32.6, 17.8), (26.4, 17.8)], None, outline=BLUE, width=0.6)  # headdress
+        c.circle(28.8, 15.0, 0.35, (20, 20, 30, 255)); c.circle(30.2, 15.0, 0.35, (20, 20, 30, 255))
+        c.line([(29.5, 17.6), (29.5, 18.8)], BLUE, 0.6)
+        c.line([(11.5, 12.6), (32.5, 12.6)], (255, 230, 150, 200), 0.3)
+    else:
+        # open: dark niche, the lid's shadow, cobwebs
+        c.poly([(10.6, 12.0), (33.4, 12.0), (33.4, 19.0), (10.6, 19.0)], (12, 10, 10, 255))
+        c.poly([(10.6, 12.0), (33.4, 12.0), (32.0, 13.6), (12.0, 13.6)], (34, 28, 22, 255))
+        web = (200, 200, 210, 110)
+        c.line([(10.8, 15.0), (13.6, 12.2)], web, 0.2)
+        c.line([(10.8, 13.4), (12.2, 12.2)], web, 0.2)
+        c.line([(33.2, 15.4), (30.4, 12.2)], web, 0.2)
+    # steps / base
+    c.poly([(1.0, 26.0), (43.0, 26.0), (43.0, 28.0), (1.0, 28.0)], SAND_D)
+    return c.result()

@@ -676,6 +676,7 @@ void cCreep::screenClear() {
 	mScreen->clear(0);
 	cHDRenderer::get().stampsClear();
 	cHDRenderer::get().roomModeSet( false );
+	cHDRenderer::get().mapModeSet( false );
 	cHDRenderer::get().titleModeSet( false );
 	cHDRenderer::get().introTitleSet( false );
 
@@ -1559,6 +1560,10 @@ void cCreep::convertTimerToTime( const sPlayerTime& pTime ) {
 	convertTimeToNumber( pTime.Minutes(), 3 );
 	
 	convertTimeToNumber( pTime.Hours(), 0 );
+
+	char txt[16];
+	snprintf( txt, sizeof( txt ), "%02X:%02X:%02X", (unsigned) (pTime.Hours() & 0xFF), (unsigned) (pTime.Minutes() & 0xFF), (unsigned) (pTime.Seconds() & 0xFF) );
+	cHDRenderer::get().timeTextSet( txt );
 
 }
 
@@ -3187,6 +3192,7 @@ bool cCreep::mapDisplay() {
 	byte gfxPosX, gfxPosY;
 
 	screenClear();
+	cHDRenderer::get().mapModeSet( true );
 	
 	Sleep(300);
 	eventProcess( true );
@@ -4194,6 +4200,7 @@ void cCreep::mapRoomDraw() {
 				screenDraw(1, 0, 0, 0, 0x0D );
 				mTxtY_0 += 0x08;
 			}
+			cHDRenderer::get().mapRoom( roomX, roomY, roomHeight, roomWidth, mMemory[ 0x63E7 ] );
 
 			// 133E
 			byte_13EA = sub_6009( 0 );
@@ -6031,6 +6038,7 @@ void cCreep::obj_Forcefield_Timer_Execute( byte pObjectNumber ) {
 	// 4633
 	mRoomAnim[pObjectNumber].mFlags ^= ITM_EXECUTE;
 	mMemory[ 0x4750 + mRoomObjects[pObjectNumber].objNumber ] = 1;
+	cHDRenderer::get().objectSet( "emettitore", mRoomObjects[pObjectNumber].objNumber, 0, 0, 1 );
 }
 
 // Lightning Machine Setup
@@ -6136,6 +6144,7 @@ void cCreep::obj_Forcefield_Prepare() {
 
 		// Draw top of forcefield
 		screenDraw( 0, 0x3E, gfxPosX, gfxPosY, 0 );
+		cHDRenderer::get().objectSet( "emettitore", ForcefieldCount, gfxPosX, gfxPosY, 1 );
 		
 		++ForcefieldCount;
 		mObjectPtr += 0x04;
@@ -6170,6 +6179,7 @@ void cCreep::obj_Mummy_Prepare( ) {
 		
 		gfxPosY = mMemory[ mObjectPtr + 4 ];
 		gfxCurrentID = 0x42;
+		cHDRenderer::get().objectSet( "tomba", ObjectNumber, mMemory[ mObjectPtr + 3 ], gfxPosY, mMemory[ mObjectPtr ] != 1 ? 1 : 0 );
 
 		for( YCount = 3; YCount; --YCount ) {
 			
@@ -6424,6 +6434,7 @@ void cCreep::obj_Mummy_Infront( byte pSpriteNumber, byte pObjectNumber ) {
 		return;
 
 	mMemory[ word_40 ] = 2;
+	cHDRenderer::get().objectSet( "tomba", mRoomObjects[pObjectNumber].objNumber, 0, 0, 1 );
 	mMemory[ word_40 + 5 ] = mMemory[ word_40 + 3 ] + 4;
 	// 47ED
 	mMemory[ word_40 + 6 ] = mMemory[ word_40 + 4 ] + 7;
@@ -6980,6 +6991,7 @@ void cCreep::obj_Forcefield_Timer_InFront( byte pSpriteNumber, byte pObjectNumbe
 	screenDraw( 1, 0, 0, 0, mRoomAnim[pObjectNumber].mGfxID);
 
 	mMemory[ 0x4750 + mRoomObjects[pObjectNumber].objNumber ] = 0;
+	cHDRenderer::get().objectSet( "emettitore", mRoomObjects[pObjectNumber].objNumber, 0, 0, 0 );
 }
 
 // 4990: In front of key

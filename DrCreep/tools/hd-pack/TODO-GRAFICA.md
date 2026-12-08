@@ -11,8 +11,12 @@ Obiettivo finale di stile: vedi riferimenti/OBIETTIVO-GRAFICO.md (immagini obiet
   timer del campo di forza (quadrante ottagonale, spie del conto alla rovescia e lancetta), comando del
   cannone (frecce su/giu' accese), comando del nastro (frecce e leva). Da verificare in gioco il
   comando del nastro (provato solo l'aspetto a riposo).
-- Step 4: nastro trasportatore, binario e cannone, campo di forza, tomba della mummia, bara di
-  Frankenstein, mappa.
+- Step 4 FATTO: nastro a strisce gialle e nere con rulli animati, cremagliera dentata del cannone,
+  emettitore rosso a "U" del campo di forza (acceso/spento col timer), tomba egizia della mummia
+  (sarcofago d'oro, si apre quando la mummia esce), mappa HD (carta da progetto, stanze in pietra
+  colorate, porte illuminate) e tempo con font TrueType (mappa, fuga, record).
+  Restano: bara di Frankenstein (immagine AI attuale, da migliorare), porta d'uscita (tetto a
+  gradini C64), ingranaggio del cannone sulla cremagliera.
 
 **8/12/2026: fatti i punti 1-5 e i cicli di camminata** (vedi sotto). Restano le voci "Notate durante i test" non segnate come fatte.
 

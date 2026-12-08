@@ -620,6 +620,7 @@ def main():
     import screens                       # intro title background with the new logo
     screens.title_intro(os.path.join(args.out, 'titolo_intro.png'), 320 * SC // 2, 200 * SC // 2)
     screens.title_full(os.path.join(args.out, 'titolo_schermo.png'), 366 * SC // 2, 272 * SC // 2)
+    screens.map_background(os.path.join(args.out, 'mappa_sfondo.png'), 366 * SC // 2, 272 * SC // 2)
 
     # --- doors ------------------------------------------------------------------
     rgba, objs = sheet('doorframe.jpg')
@@ -787,12 +788,19 @@ def main():
     for st in range(3):
         save(props.raygun_control(st, SC), os.path.join(args.out, f'comando_cannone_{st}.png'))
         save(props.conveyor_control(st, SC), os.path.join(args.out, f'comando_nastro_{st}.png'))
+    for st in (0, 1):
+        save(props.emitter(st, SC), os.path.join(args.out, f'emettitore_{st}.png'))
+        save(props.tomb(st, SC), os.path.join(args.out, f'tomba_{st}.png'))
+    # images replaced by procedural pieces with the same box
+    for k in range(4):
+        put_gfx(126 + k, props.belt_frame(k, SC))
+    put_gfx(95, props.rack_tile(False, SC)); put_gfx(96, props.rack_tile(True, SC))
     # the original images of these objects are replaced by the objects: empty textures,
     # empty holes (the trapdoor masks no longer break the HD walkway)
-    for i in (9, 54, 55, 56, 63, 64, 109, 110, 115, 116, 117, 118, 119, 120, 121, 122, 130, 131):
+    for i in (9, 54, 55, 56, 62, 63, 64, 66, 67, 109, 110, 115, 116, 117, 118, 119, 120, 121, 122, 130, 131):
         bw, bh = gd.box(i)
         put_gfx(i, np.zeros((bh * SC, bw * SC, 4), np.float32))
-    for i in (115, 116, 117, 118, 119, 120, 123):
+    for i in (66, 115, 116, 117, 118, 119, 120, 123):
         bw, bh = gd.box(i)
         save(np.zeros((bh * SC, bw * SC, 4), np.float32), os.path.join(args.out, f'buco_{i}.png'))
 
@@ -801,7 +809,7 @@ def main():
              'tinta gfx 88 2     # serratura: colore della chiave',
              'luce gfx 111 1 1 1 # oblo\' del teletrasporto: colore vivo della cella (+1,+1)',
              'tinta gfx 114 1    # destinazione del teletrasporto']
-    for i in (27, 28, 29, 44, 125, 126, 127, 128, 129, 62, 66, 67):
+    for i in (27, 28, 29, 44):
         tints.append(f'tinta gfx {i} 2')
     for i in list(range(0, 6)) + list(range(30, 36)) + [38] + list(range(46, 50)) + list(range(151, 155)):
         tints.append(f'tinta spr {i} 0   # giocatore: colore del giocatore 1/2')
@@ -824,7 +832,9 @@ def main():
                 'oggetto campanello 24 22 0 -2\n'
                 'oggetto timer_campo 24 22 0 0\n'
                 'oggetto comando_cannone 16 24 0 0\n'
-                'oggetto comando_nastro 24 12 0 0\n\n' + '\n'.join(tints) + '\n')
+                'oggetto comando_nastro 24 12 0 0\n'
+                'oggetto emettitore 20 12 -2 -6\n'
+                'oggetto tomba 44 28 -2 -4\n\n' + '\n'.join(tints) + '\n')
 
     print(f'{len(made)} immagini HD create in {args.out}')
 
