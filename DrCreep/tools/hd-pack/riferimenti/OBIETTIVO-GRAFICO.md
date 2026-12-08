@@ -44,3 +44,19 @@ raggiungere a fine sviluppo. Non vanno copiate identiche: indicano lo stile e la
   sagome nitide e leggibili alla risoluzione di gioco.
 - Tutti gli elementi condividono la stessa luce e la stessa prospettiva obliqua (profondità
   verso l'alto a destra), così sembrano parte della stessa scena.
+
+## Mood e personaggi (`mood-1.webp`)
+
+Immagine fornita dall'utente l'8/12/2026 come riferimento per **grafica e atmosfera**
+(illustrazione promozionale, non una stanza di gioco).
+
+- Tono: avventura horror-comica, colorata e "cartoon dipinta" (stile 3D stilizzato), non
+  cupa né realistica. Contrasto forte tra pietra blu-viola fredda e luci calde (torce,
+  lanterne) e verdi/viola elettriche (vasche, bobine di Tesla, scariche).
+- Personaggi espressivi e leggibili: esploratore con cappello e torcia, mummia,
+  Frankenstein nella vasca verde, scheletro, fantasma azzurro traslucido, il Dottor Creep
+  scienziato pazzo con capelli bianchi e mantello.
+- Castello a più piani con sezioni interne a vista: passerelle in legno e ferro rivettato,
+  scale, ingranaggi, catene, porte rinforzate con teschio, sarcofago egizio, bobine di Tesla
+  con archi viola, punte, portali, cartelli di pericolo.
+- Logo: lettere in pietra/ossa con colature verdi, cornice viola con teschio.
