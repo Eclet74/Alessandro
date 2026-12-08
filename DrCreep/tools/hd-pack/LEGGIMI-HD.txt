@@ -40,6 +40,13 @@ LA CARTELLA data/hd/
                   e "press action or menu" sono disegnati con bordi smussati
   buco_ID.png     "buco" disegnato dove il gioco cancella la maschera ID (es. 37:
                   dove un palo attraversa una passerella)
+  TIPO_STATO.png  oggetti con stato comandati dal gioco ("oggetto" in hd.txt):
+                  botola_0..7 (chiusa, apertura, aperta), comando_botola_0/1,
+                  leva_fulmini_0/1
+  gfx_ID_davanti.png parte dell'immagine ID che copre gli sprite "dietro lo sfondo"
+                  (solo per gli ID elencati con "davanti gfx ID" in hd.txt)
+  font/           font TrueType dei testi del gioco (Google Fonts, SIL OFL):
+                  Cinzel Bold per i titoli, Josefin Sans SemiBold per i testi
   gfx_N.png       immagine N delle stanze
   spr_N.png       sprite N
 
@@ -86,6 +93,8 @@ Lo script (Python 3 con numpy, scipy, Pillow) usa:
     le sfere del teletrasporto;
   * legrig.py: ricava la posa "gambe unite" dei cicli di camminata dalla
     posa a passo lungo (i generatori di immagini disegnano solo quella);
+  * props.py: oggetti con stato (botola, comando della botola, leva a coltello
+    della macchina dei fulmini);
   * screens.py: schermate dei comandi (run/keyboard.bmp, run/joystick.bmp,
     con i crediti audio) e sfondo del titolo; font liberi (SIL OFL) in font/.
 

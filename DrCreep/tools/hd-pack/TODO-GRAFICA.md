@@ -1,5 +1,15 @@
 # Sessione grafica: cose da rivedere
 
+**Riscrittura del renderer (8/12/2026)**
+- Step 1 FATTO: profondita' - gli sprite non vengono piu' ritagliati con le sagome C64; davanti/dietro
+  per immagini HD via "davanti gfx ID". Il personaggio sale davanti alle scale.
+- Testi FATTO: tutte le scritte del gioco con font TrueType (Cinzel / Josefin Sans), tutto in inglese.
+- Step 2 FATTO: botole (chiusa/apertura/aperta), comando botola (spie e leva), leva dei fulmini.
+- Step 3: pulsanti e campanelli (stato premuto/porta aperta), timer del campo di forza, comando del
+  raggio, comando del nastro.
+- Step 4: nastro trasportatore, binario e cannone, campo di forza, tomba della mummia, bara di
+  Frankenstein, mappa.
+
 **8/12/2026: fatti i punti 1-5 e i cicli di camminata** (vedi sotto). Restano le voci "Notate durante i test" non segnate come fatte.
 
 ## Segnalate dall'utente

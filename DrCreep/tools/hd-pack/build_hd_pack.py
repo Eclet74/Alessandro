@@ -20,6 +20,7 @@ from scipy import ndimage
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import legrig
+import props
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 SRC = os.path.join(HERE, 'sorgenti_ai')
@@ -767,6 +768,27 @@ def main():
         put_gfx(i, forcefield(gd, i, seed=i * 3), 'spr')
     put_gfx(108, reskin(gd.decode(108), 'solid', seed=108, glow=(255, 80, 60), smooth=0.25), 'spr')
 
+    # --- fonts for the texts of the game (Google Fonts, SIL OFL) --------------------------
+    import shutil
+    os.makedirs(os.path.join(args.out, 'font'), exist_ok=True)
+    for fn in ('Cinzel-Bold.ttf', 'JosefinSans-SemiBold.ttf', 'OFL-Cinzel.txt', 'OFL-josefinsans.txt'):
+        shutil.copy(os.path.join(HERE, 'font', fn), os.path.join(args.out, 'font', fn))
+
+    # --- scene objects with a state (props.py; positions in the "oggetto" lines below) ----
+    for st in range(8):
+        save(props.trapdoor(st, SC), os.path.join(args.out, f'botola_{st}.png'))
+    for st in (0, 1):
+        save(props.trapdoor_control(st, SC), os.path.join(args.out, f'comando_botola_{st}.png'))
+        save(props.knife_switch(st, SC), os.path.join(args.out, f'leva_fulmini_{st}.png'))
+    # the original images of these objects are replaced by the objects: empty textures,
+    # empty holes (the trapdoor masks no longer break the HD walkway)
+    for i in (54, 55, 56, 115, 116, 117, 118, 119, 120, 121, 122):
+        bw, bh = gd.box(i)
+        put_gfx(i, np.zeros((bh * SC, bw * SC, 4), np.float32))
+    for i in (115, 116, 117, 118, 119, 120, 123):
+        bw, bh = gd.box(i)
+        save(np.zeros((bh * SC, bw * SC, 4), np.float32), os.path.join(args.out, f'buco_{i}.png'))
+
     # --- configuration ----------------------------------------------------------------
     tints = ['tinta gfx 8 2      # porta aperta: colore della stanza di destinazione',
              'tinta gfx 9 2      # campanello: colore della porta',
@@ -785,7 +807,14 @@ def main():
                 '#                       assegnato dal gioco (S=1,2,3 coppia di bit C64; 0 = colore sprite)\n'
                 '# luce gfx ID S DX DY  : disegna gfx_ID_luce.png sopra l\'immagine ID, colorata con il colore\n'
                 '#                       ATTUALE della cella (DX,DY) relativa all\'immagine (coppia di bit S)\n'
-                'scala 4\nsfondo_luminosita 0.75\n\n' + '\n'.join(tints) + '\n')
+                '# oggetto TIPO W H DX DY : oggetto con stato (TIPO_STATO.png), riquadro WxH spostato di DX,DY\n'
+                '# davanti gfx ID      : immagine che resta davanti agli sprite "dietro lo sfondo"\n'
+                '# font_titoli / font_testo FILE, testo_minuscolo 0|1 : testi del gioco\n'
+                'scala 4\nsfondo_luminosita 0.75\n'
+                'font_titoli font/Cinzel-Bold.ttf\nfont_testo font/JosefinSans-SemiBold.ttf\ntesto_minuscolo 1\n\n'
+                'oggetto botola 32 32 -4 -4\n'
+                'oggetto comando_botola 12 26 -2 -2\n'
+                'oggetto leva_fulmini 24 28 0 -8\n\n' + '\n'.join(tints) + '\n')
 
     print(f'{len(made)} immagini HD create in {args.out}')
 

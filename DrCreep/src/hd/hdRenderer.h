@@ -23,6 +23,7 @@
 #include <vector>
 #include <map>
 #include <stdint.h>
+#include <cstring>
 
 class cScreenSurface;
 class cSprite;
@@ -44,7 +45,20 @@ private:
         uint8_t screenColor, colorRam;
         int seq = 0;                // drawing order
         bool hole = false;          // an erase mask with an HD "buco_ID" image (see holeAdd)
+        int ch = -1;                // text character (ASCII) drawn by StringPrint, -1 = image
+        int tcol = 1, tfont = 1;    // its C64 colour and size (1..3 = 8/16/24 pixel rows)
     };
+    struct sFont {
+        std::vector<unsigned char> data;
+        std::vector<unsigned char> info;   // stbtt_fontinfo (opaque here)
+        bool ok = false;
+    };
+    struct sGlyph { int w = 0, h = 0, xoff = 0, yoff = 0; std::vector<uint8_t> a; };
+    struct sTextRun { int x, y, w, h, col, font; std::string text; std::vector<uint8_t> cols; bool title; };
+    // Scene object with an explicit state, set by the game logic (trapdoors, switches...):
+    // drawn as TYPE_STATE.png in the box given by "oggetto TYPE W H DX DY" in hd.txt
+    struct sObject { std::string type; int index, cellX, py, state, seq; };
+    struct sObjectRule { int w, h, dx, dy; };
     struct sTintRule { int slot; };     // 1,2,3 = bit pair of the C64 colour data, 0 = sprite colour
     struct sLightRule { int slot, dx, dy; };  // overlay tinted with the LIVE colour of cell (+dx, +dy)
 
@@ -69,6 +83,25 @@ private:
     std::map<int, sLightRule>         mLightGfx;
     float                             mBackdropDim = 1.0f;
 
+    // Depth: images that stay in front of sprites placed "behind the background"
+    std::map<int, bool>               mFrontGfx;
+    std::vector<sObject>              mObjects;
+    std::map<std::string, sObjectRule> mObjectRules;
+    std::vector<uint8_t>              mBehindMask;    // HD frame: pixel of a sprite drawn behind
+    // Text drawn by the game (StringPrint) rendered with TrueType fonts
+    int                               mPendCh = -1, mPendCol = 1, mPendFont = 1;
+    sFont                             mFontTitle, mFontBody;
+    std::string                       mFontTitleFile = "font/Cinzel-Bold.ttf";
+    std::string                       mFontBodyFile = "font/JosefinSans-SemiBold.ttf";
+    bool                              mSentenceCase = true;
+    std::map<uint64_t, sGlyph>        mGlyphs;
+
+    bool        fontLoad(sFont &pFont, const std::string &pFile);
+    const sGlyph *glyphGet(sFont &pFont, int pFontNo, int pCode, int pPx);
+    int         textWidth(sFont &pFont, int pFontNo, const std::string &pText, int pPx);
+    void        textDraw(sFont &pFont, int pFontNo, const std::string &pText, const std::vector<uint32_t> &pColors, int pX, int pBaseline, int pPx);
+    void        textRuns(const uint8_t *pBitmapMemory, std::vector<sTextRun> &pRuns);
+    void        blendPixel(int pX, int pY, uint32_t pRgb, float pA);
     sTexture   *textureGet(const std::string &pName, int pW, int pH, int pTint);
     sTexture   *loadScaled(const std::string &pFile, int pW, int pH);
     void        blit(const sTexture *pTex, int pX, int pY, const uint8_t *pMask = nullptr, int pMaskW = 0);
@@ -88,6 +121,13 @@ public:
     // Erase mask (screenDraw modes 1/2): if data/hd has buco_ID.png it is drawn as a hole in the
     // HD images below it (e.g. where a pole or a ladder goes through a walkway)
     void        holeAdd(int pId, int pPosX, int pPosY, const uint8_t *pImage);
+    // The next image drawn (id 0x95) is the character pCode of a string (cCreep::StringPrint)
+    void        textChar(int pCode, int pColor, int pFont) {
+        // letters, digits and punctuation; other characters (cursor, graphics) keep the C64 look
+        bool ok = (pCode >= 'A' && pCode <= 'Z') || (pCode >= '0' && pCode <= '9') || strchr(" .,!?:;'\"-()/&%+=", pCode);
+        mPendCh = (ok && pCode) ? pCode : -1; mPendCol = pColor; mPendFont = pFont; }
+    // State of a scene object (pPosX/pPosY in screenDraw units); a new state replaces the old one
+    void        objectSet(const char *pType, int pIndex, int pPosX, int pPosY, int pState);
     void        roomModeSet(bool pOn) { mRoomMode = pOn; }
     void        introTitleSet(bool pOn) { mIntroTitle = pOn; }
     void        titleModeSet(bool pOn) { mTitleMode = pOn; }

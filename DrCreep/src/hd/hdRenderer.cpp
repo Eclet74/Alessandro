@@ -5,6 +5,9 @@
 #define STB_IMAGE_IMPLEMENTATION
 #define STBI_ONLY_PNG
 #include "stb_image.h"
+#define STB_TRUETYPE_IMPLEMENTATION
+#define STBTT_STATIC
+#include "stb_truetype.h"
 
 #include "../stdafx.h"
 #include "../vic-ii/sprite.h"
@@ -16,6 +19,7 @@
 #include <algorithm>
 #include <cstring>
 #include <cmath>
+#include <functional>
 
 // Same palette as graphics/screenSurface.cpp
 static const uint8_t gPal[16][3] = {
@@ -47,6 +51,8 @@ bool cHDRenderer::init(SDL_Renderer *pRenderer, const std::string &pDataPath) {
     probe.close();
     configLoad();
     mCover.assign(320 * 200, 0);
+    fontLoad(mFontTitle, mPath + mFontTitleFile);
+    fontLoad(mFontBody, mPath + mFontBodyFile);
     return true;
 }
 
@@ -70,6 +76,19 @@ void cHDRenderer::configLoad() {
                 if (kind == "gfx") mTintGfx[id] = { slot };
                 else if (kind == "spr") mTintSpr[id] = { slot };
             }
+        } else if (key == "davanti") {
+            std::string kind; int id;
+            while (ss >> kind >> id)
+                if (kind == "gfx") mFrontGfx[id] = true;
+        } else if (key == "oggetto") {
+            std::string type; sObjectRule r;
+            if (ss >> type >> r.w >> r.h >> r.dx >> r.dy) mObjectRules[type] = r;
+        } else if (key == "font_titoli") {
+            ss >> mFontTitleFile;
+        } else if (key == "font_testo") {
+            ss >> mFontBodyFile;
+        } else if (key == "testo_minuscolo") {
+            int v; if (ss >> v) mSentenceCase = v != 0;
         } else if (key == "luce") {
             std::string kind; int id, slot, dx, dy;
             if (ss >> kind >> id >> slot >> dx >> dy && kind == "gfx")
@@ -163,6 +182,23 @@ cHDRenderer::sTexture *cHDRenderer::textureGet(const std::string &pName, int pW,
 void cHDRenderer::stampsClear() {
     mStamps.clear();
     mHoles.clear();
+    mObjects.clear();
+}
+
+void cHDRenderer::objectSet(const char *pType, int pIndex, int pPosX, int pPosY, int pState) {
+    if (!mEnabled || !mObjectRules.count(pType))
+        return;
+    for (auto &o : mObjects)
+        if (o.type == pType && o.index == pIndex) {
+            o.state = pState;
+            return;
+        }
+    sObject o;
+    o.type = pType; o.index = pIndex; o.state = pState;
+    o.cellX = (pPosX - 0x10) >> 2;
+    o.py = pPosY >= 0xDC ? pPosY - 256 : pPosY;
+    o.seq = ++mSeq;
+    mObjects.push_back(o);
 }
 
 static void stampFill(int pId, int pPosX, int pPosY, const uint8_t *pImage, int &w, int &h, int &cellX, int &py) {
@@ -208,9 +244,13 @@ void cHDRenderer::stampAdd(int pId, int pPosX, int pPosY, const uint8_t *pImage)
     s.cellX = (pPosX - 0x10) >> 2;
     s.py = pPosY >= 0xDC ? pPosY - 256 : pPosY;
     s.bits.assign(pImage + 3, pImage + 3 + s.w * s.h);
+    if (pId == 0x95 && mPendCh >= 0) {          // a character of a string
+        s.ch = mPendCh; s.tcol = mPendCol; s.tfont = mPendFont;
+    }
+    mPendCh = -1;
     // an empty image (e.g. the pole piece drawn through a walkway) draws nothing: it must not
-    // replace the image already at this place
-    if (std::all_of(s.bits.begin(), s.bits.end(), [](uint8_t b) { return b == 0; }))
+    // replace the image already at this place (a space of a text does)
+    if (s.ch < 0 && std::all_of(s.bits.begin(), s.bits.end(), [](uint8_t b) { return b == 0; }))
         return;
     int cellRows = ((s.h - 1) >> 3) + 1;
     s.screenColor = pImage[3 + s.w * s.h];
@@ -221,7 +261,7 @@ void cHDRenderer::stampAdd(int pId, int pPosX, int pPosY, const uint8_t *pImage)
     mStamps.erase(std::remove_if(mStamps.begin(), mStamps.end(), [&](const sStamp &o) {
         return o.cellX == s.cellX && o.py == s.py; }), mStamps.end());
     mStamps.push_back(s);
-    if (mStamps.size() > 400)
+    if (mStamps.size() > 2000)
         mStamps.erase(mStamps.begin());
 }
 
@@ -229,6 +269,18 @@ void cHDRenderer::stampAdd(int pId, int pPosX, int pPosY, const uint8_t *pImage)
 bool cHDRenderer::stampValid(const sStamp &pStamp, const uint8_t *pBitmap) const {
     if (!pBitmap)
         return false;
+    if (pStamp.ch == ' ' || (pStamp.ch >= 0 && std::all_of(pStamp.bits.begin(), pStamp.bits.end(), [](uint8_t b) { return b == 0; }))) {
+        // a space is still there while its cells stay empty
+        for (int r = 0; r < pStamp.h; ++r) {
+            int y = pStamp.py + r;
+            if (y < 0 || y >= 200) continue;
+            for (int c = 0; c < pStamp.w; ++c) {
+                int x = pStamp.cellX + c;
+                if (x >= 0 && x < 40 && pBitmap[(y >> 3) * 320 + x * 8 + (y & 7)]) return false;
+            }
+        }
+        return true;
+    }
     bool any = false;
     for (int r = 0; r < pStamp.h; ++r) {
         int y = pStamp.py + r;
@@ -337,6 +389,137 @@ void cHDRenderer::blit(const sTexture *pTex, int pX, int pY, const uint8_t *pMas
     }
 }
 
+// ---------------------------------------------------------------------------
+// Text: strings printed by the game, drawn with TrueType fonts (data/hd/font)
+// ---------------------------------------------------------------------------
+bool cHDRenderer::fontLoad(sFont &pFont, const std::string &pFile) {
+    std::ifstream f(pFile, std::ios::binary);
+    if (!f.good())
+        return false;
+    pFont.data.assign(std::istreambuf_iterator<char>(f), std::istreambuf_iterator<char>());
+    pFont.info.assign(sizeof(stbtt_fontinfo), 0);
+    stbtt_fontinfo *fi = (stbtt_fontinfo *)pFont.info.data();
+    pFont.ok = stbtt_InitFont(fi, pFont.data.data(), stbtt_GetFontOffsetForIndex(pFont.data.data(), 0)) != 0;
+    return pFont.ok;
+}
+
+const cHDRenderer::sGlyph *cHDRenderer::glyphGet(sFont &pFont, int pFontNo, int pCode, int pPx) {
+    uint64_t key = ((uint64_t)pFontNo << 48) | ((uint64_t)(uint32_t)pPx << 24) | (uint32_t)pCode;
+    auto it = mGlyphs.find(key);
+    if (it != mGlyphs.end())
+        return &it->second;
+    stbtt_fontinfo *fi = (stbtt_fontinfo *)pFont.info.data();
+    float sc = stbtt_ScaleForPixelHeight(fi, (float)pPx);
+    sGlyph g;
+    unsigned char *bm = stbtt_GetCodepointBitmap(fi, sc, sc, pCode, &g.w, &g.h, &g.xoff, &g.yoff);
+    if (bm) {
+        g.a.assign(bm, bm + g.w * g.h);
+        stbtt_FreeBitmap(bm, nullptr);
+    }
+    return &(mGlyphs[key] = g);
+}
+
+int cHDRenderer::textWidth(sFont &pFont, int pFontNo, const std::string &pText, int pPx) {
+    (void)pFontNo;
+    stbtt_fontinfo *fi = (stbtt_fontinfo *)pFont.info.data();
+    float sc = stbtt_ScaleForPixelHeight(fi, (float)pPx), w = 0;
+    for (size_t i = 0; i < pText.size(); ++i) {
+        int adv, lsb;
+        stbtt_GetCodepointHMetrics(fi, (unsigned char)pText[i], &adv, &lsb);
+        w += adv * sc;
+        if (i + 1 < pText.size())
+            w += stbtt_GetCodepointKernAdvance(fi, (unsigned char)pText[i], (unsigned char)pText[i + 1]) * sc;
+    }
+    return (int)std::ceil(w);
+}
+
+void cHDRenderer::blendPixel(int pX, int pY, uint32_t pRgb, float pA) {
+    if (pA <= 0.0f || pX < 0 || pY < 0 || pX >= mFrameW || pY >= mFrameH) return;
+    if (pA > 1.0f) pA = 1.0f;
+    uint32_t &d = mFrame[(size_t)pY * mFrameW + pX];
+    float ia = 1.0f - pA;
+    uint32_t r = (uint32_t)(((pRgb >> 16) & 255) * pA + ((d >> 16) & 255) * ia);
+    uint32_t g = (uint32_t)(((pRgb >> 8) & 255) * pA + ((d >> 8) & 255) * ia);
+    uint32_t b = (uint32_t)((pRgb & 255) * pA + (d & 255) * ia);
+    d = 0xFF000000u | (r << 16) | (g << 8) | b;
+}
+
+void cHDRenderer::textDraw(sFont &pFont, int pFontNo, const std::string &pText, const std::vector<uint32_t> &pColors, int pX, int pBaseline, int pPx) {
+    stbtt_fontinfo *fi = (stbtt_fontinfo *)pFont.info.data();
+    float sc = stbtt_ScaleForPixelHeight(fi, (float)pPx);
+    const int sh = std::max(1, pPx / 14);
+    for (int pass = 0; pass < 2; ++pass) {
+        float x = (float)pX;
+        for (size_t i = 0; i < pText.size(); ++i) {
+            int code = (unsigned char)pText[i];
+            int adv, lsb;
+            stbtt_GetCodepointHMetrics(fi, code, &adv, &lsb);
+            const sGlyph *g = glyphGet(pFont, pFontNo, code, pPx);
+            int gx = (int)std::lround(x) + g->xoff, gy = pBaseline + g->yoff;
+            for (int y = 0; y < g->h; ++y)
+                for (int xx = 0; xx < g->w; ++xx) {
+                    uint8_t a = g->a[y * g->w + xx];
+                    if (!a) continue;
+                    if (pass == 0) {
+                        blendPixel(gx + xx + sh, gy + y + sh, 0x000000u, a / 255.0f * 0.8f);
+                        blendPixel(gx + xx + sh / 2, gy + y + sh, 0x000000u, a / 255.0f * 0.5f);
+                    } else
+                        blendPixel(gx + xx, gy + y, pColors[i] & 0xFFFFFFu, a / 255.0f);
+                }
+            x += adv * sc;
+            if (i + 1 < pText.size())
+                x += stbtt_GetCodepointKernAdvance(fi, code, (unsigned char)pText[i + 1]) * sc;
+        }
+    }
+}
+
+// Characters still on screen, joined into lines: same row, size and colour, adjacent cells
+void cHDRenderer::textRuns(const uint8_t *pBitmapMemory, std::vector<sTextRun> &pRuns) {
+    std::vector<const sStamp *> chars;
+    for (const auto &s : mStamps)
+        if (s.ch >= 0 && stampValid(s, pBitmapMemory))
+            chars.push_back(&s);
+    std::sort(chars.begin(), chars.end(), [](const sStamp *a, const sStamp *b) {
+        return a->py != b->py ? a->py < b->py : a->cellX < b->cellX; });
+    for (size_t i = 0; i < chars.size();) {
+        const sStamp *f = chars[i];
+        sTextRun run{ f->cellX * 8, f->py, 0, f->h, f->tcol, f->tfont, "", {}, false };
+        int nextX = f->cellX;
+        size_t j = i;
+        for (; j < chars.size(); ++j) {
+            const sStamp *c = chars[j];
+            if (c->py != f->py || c->cellX != nextX || c->h != f->h) break;
+            run.text += (char)c->ch;
+            run.cols.push_back((uint8_t)c->tcol);
+            nextX = c->cellX + c->w;
+        }
+        run.w = nextX * 8 - run.x;
+        i = j;
+        // trim spaces (keep the box, which is what the C64 text covered)
+        size_t a = run.text.find_first_not_of(' '), b = run.text.find_last_not_of(' ');
+        if (a == std::string::npos) continue;
+        int cw = run.text.empty() ? 16 : run.w / (int)run.text.size();
+        run.x += (int)a * cw;
+        run.w = (int)(b - a + 1) * cw;
+        run.text = run.text.substr(a, b - a + 1);
+        run.cols = std::vector<uint8_t>(run.cols.begin() + a, run.cols.begin() + b + 1);
+        run.col = run.cols[0];
+        // words printed separately on the same line, one space apart: one line
+        if (!pRuns.empty()) {
+            sTextRun &p = pRuns.back();
+            if (p.y == run.y && p.h == run.h && run.x > p.x + p.w && run.x - (p.x + p.w) <= 16) {
+                p.text += ' ';
+                p.cols.push_back(run.cols[0]);
+                p.text += run.text;
+                p.cols.insert(p.cols.end(), run.cols.begin(), run.cols.end());
+                p.w = run.x + run.w - p.x;
+                continue;
+            }
+        }
+        pRuns.push_back(run);
+    }
+}
+
 void cHDRenderer::compose(cScreenSurface *pSurface, cScreenSurface *pBitmap, const uint8_t *pBitmapMemory,
                           const uint8_t *pColorData, const uint8_t *pColorRam,
                           cSprite **pSprites, const std::vector<sBackgroundColor> &pBackground, bool pTextScreen) {
@@ -415,6 +598,8 @@ void cHDRenderer::compose(cScreenSurface *pSurface, cScreenSurface *pBitmap, con
                 draws.push_back({ &h, tex });
         }
         for (const auto &s : mStamps) {
+            if (s.ch >= 0)
+                continue;                       // characters: see textRuns
             if (!stampValid(s, pBitmapMemory))
                 continue;
             int tint = -1;
@@ -439,6 +624,21 @@ void cHDRenderer::compose(cScreenSurface *pSurface, cScreenSurface *pBitmap, con
                 }
             }
         }
+    }
+
+    // Text lines printed by the game: their C64 pixels are replaced by TrueType text
+    std::vector<sTextRun> runs;
+    if (mFontBody.ok && mFontTitle.ok) {
+        for (const auto &s : mStamps) {
+            if (s.ch < 0 || !stampValid(s, pBitmapMemory)) continue;
+            for (int r = 0; r < s.h; ++r) {
+                int y = s.py + r;
+                if (y < 0 || y >= 200) continue;
+                for (int x = std::max(0, s.cellX * 8); x < std::min(320, (s.cellX + s.w) * 8); ++x)
+                    mCover[y * 320 + x] = 1;
+            }
+        }
+        textRuns(pBitmapMemory, runs);
     }
 
     std::stable_sort(draws.begin(), draws.end(), [](const std::pair<const sStamp *, sTexture *> &a,
@@ -486,8 +686,114 @@ void cHDRenderer::compose(cScreenSurface *pSurface, cScreenSurface *pBitmap, con
             blit(lt, (BMP_X + d.first->cellX * 8) * S, (BMP_Y + d.first->py) * S);
     }
 
+    // Scene objects (state set by the game)
+    for (const auto &o : mObjects) {
+        const sObjectRule &r = mObjectRules[o.type];
+        std::ostringstream n; n << o.type << "_" << o.state;
+        sTexture *t = textureGet(n.str(), r.w * S, r.h * S, -1);
+        if (!t) t = textureGet(o.type, r.w * S, r.h * S, -1);
+        if (t) blit(t, (BMP_X + o.cellX * 8 + r.dx) * S, (BMP_Y + o.py + r.dy) * S);
+    }
+
+    // Text
+    {
+        // paragraphs: lines touching the line above or below; a paragraph whose lines are all
+        // centred on the screen stays centred
+        std::vector<int> group(runs.size());
+        for (size_t i = 0; i < runs.size(); ++i) group[i] = (int)i;
+        std::function<int(int)> root = [&](int i) { return group[i] == i ? i : group[i] = root(group[i]); };
+        for (size_t i = 0; i < runs.size(); ++i)
+            for (size_t j = i + 1; j < runs.size(); ++j) {
+                const sTextRun &a = runs[i], &b = runs[j];
+                if ((b.y == a.y + a.h || a.y == b.y + b.h) && a.x < b.x + b.w + 24 && b.x < a.x + a.w + 24)
+                    group[root((int)j)] = root((int)i);
+            }
+        std::map<int, bool> groupCentred;
+        for (size_t i = 0; i < runs.size(); ++i) {
+            const sTextRun &r = runs[i];
+            bool c = r.x >= 8 && std::abs(r.x - (320 - (r.x + r.w))) <= 16;
+            auto it = groupCentred.find(root((int)i));
+            groupCentred[root((int)i)] = (it == groupCentred.end() ? true : it->second) && c;
+        }
+        bool capNext = true;
+        for (size_t ri = 0; ri < runs.size(); ++ri) {
+            const sTextRun &r = runs[ri];
+            if (introBg && ((r.y >= 32 && r.y < 64) || (r.y >= 112 && r.y < 120)))
+                continue;                       // the logo and the byline are in the background image
+            // a line with another line just above or below is part of a paragraph
+            int gr = root((int)ri);
+            bool para = false;
+            for (size_t j = 0; j < runs.size(); ++j)
+                if (j != ri && root((int)j) == gr) para = true;
+            bool centered = para ? groupCentred[gr] : std::abs(r.x - (320 - (r.x + r.w))) <= 16;
+            bool title = r.font >= 2 || (centered && !para);
+            sFont &font = title ? mFontTitle : mFontBody;
+            int fontNo = title ? 1 : 2;
+            std::string text = r.text;
+            if (!title && mSentenceCase) {
+                for (size_t i = 0; i < text.size(); ++i) {
+                    char c = text[i];
+                    if (c >= 'A' && c <= 'Z') {
+                        bool word = (i == 0 || text[i - 1] == ' ') && (i + 1 == text.size() || text[i + 1] == ' ' || text[i + 1] == '\'');
+                        bool name = false;
+                        if (i == 0 || text[i - 1] == ' ')
+                            for (const char *n : { "FRANKENSTEIN", "CREEP", "DOCTOR", "DR", "HOBBS", "ED" }) {
+                                size_t l = strlen(n);
+                                if (text.compare(i, l, n) == 0 && (i + l == text.size() || !isalpha((unsigned char)text[i + l]))) name = true;
+                            }
+                        if (!capNext && !(c == 'I' && word) && !name) text[i] = (char)(c - 'A' + 'a');
+                        if (name) {     // keep the rest of the name as is, then lower case
+                            size_t e = i; while (e < text.size() && isalpha((unsigned char)text[e])) ++e;
+                            for (size_t k = i + 1; k < e; ++k) text[k] = (char)tolower((unsigned char)text[k]);
+                            i = e - 1;
+                        }
+                        capNext = false;
+                    } else if (c == '.' || c == '!' || c == '?')
+                        capNext = true;
+                    else if (c >= '0' && c <= '9')
+                        capNext = false;
+                }
+            } else
+                capNext = true;
+            stbtt_fontinfo *fi = (stbtt_fontinfo *)font.info.data();
+            int boxW = r.w * S, boxH = r.h * S;
+            int px = (int)(boxH * (title ? (para ? 1.05f : 1.3f) : 1.15f));
+            int ix0, iy0, ix1, iy1;
+            stbtt_GetCodepointBox(fi, 'H', &ix0, &iy0, &ix1, &iy1);
+            int w = textWidth(font, fontNo, text, px);
+            if (w > boxW) { px = px * boxW / w; w = textWidth(font, fontNo, text, px); }
+            float capH = iy1 * stbtt_ScaleForPixelHeight(fi, (float)px);
+            int top = (BMP_Y + r.y) * S;
+            int base = top + (int)((boxH + capH) / 2);
+            int x = (BMP_X + r.x) * S;
+            if (centered) x = (BMP_X + r.x) * S + (boxW - w) / 2;
+            // dark C64 colours are hard to read on the dark walls: lighten them
+            std::vector<uint32_t> cols;
+            for (uint8_t ci : r.cols) {
+                uint32_t c = palColor(ci);
+                float cr = ((c >> 16) & 255) / 255.0f, cg = ((c >> 8) & 255) / 255.0f, cb = (c & 255) / 255.0f;
+                float lum = 0.3f * cr + 0.59f * cg + 0.11f * cb;
+                if (lum < 0.55f) {
+                    float k = (0.55f - lum) / (1.0f - lum);
+                    cr += (1 - cr) * k; cg += (1 - cg) * k; cb += (1 - cb) * k;
+                }
+                cols.push_back(0xFF000000u | ((uint32_t)(cr * 255) << 16) | ((uint32_t)(cg * 255) << 8) | (uint32_t)(cb * 255));
+            }
+            textDraw(font, fontNo, text, cols, x, base, px);
+        }
+    }
+
+    // Test aid: DRCREEP_LOG prints the player sprite position
+    static const bool sLog = getenv("DRCREEP_LOG") != nullptr;
+    static int sLogCount = 0;
+    if (sLog && pSprites[0] && (++sLogCount % 5) == 0) {
+        printf("SPR 0 img %d x %d y %d\n", pSprites[0]->mImageID, (int)pSprites[0]->mX, (int)pSprites[0]->mY);
+        fflush(stdout);
+    }
+
     // Sprites (same order as cScreen::spriteDraw)
     sScreenPiece *pieces = pBitmap->screenPiecesGet();
+    mBehindMask.assign((size_t)mFrameW * mFrameH, 0);
     for (int i = 7; i >= 0; --i) {
         cSprite *sp = pSprites[i];
         if (!sp || !sp->_rEnabled || !sp->_surface)
@@ -504,8 +810,11 @@ void cHDRenderer::compose(cScreenSurface *pSurface, cScreenSurface *pBitmap, con
             if (!sp->_rPriority) return false;
             int bx = sx - BMP_X, by = sy - BMP_Y;
             if (bx < 0 || by < 0 || bx >= 320 || by >= 200) return false;
+            // HD images do not hide sprites (see "davanti" below); original pixels still do
+            if (mCover[by * 320 + bx]) return false;
             return pieces[by * pBitmap->GetWidth() + bx].mPriority == ePriority_Foreground;
         };
+        const bool behind = sp->_rPriority;
         if (tex) {
             for (int y = 0; y < tex->h; ++y) {
                 int dy = (int)sp->mY * S + y;
@@ -516,6 +825,7 @@ void cHDRenderer::compose(cScreenSurface *pSurface, cScreenSurface *pBitmap, con
                     uint32_t s = tex->px[(size_t)y * tex->w + x];
                     uint32_t a = s >> 24;
                     if (!a || hidden(dx / S, dy / S)) continue;
+                    if (behind) mBehindMask[(size_t)dy * mFrameW + dx] = 1;
                     uint32_t &d = mFrame[(size_t)dy * mFrameW + dx];
                     if (a == 255) { d = s; continue; }
                     uint32_t ia = 255 - a;
@@ -535,7 +845,38 @@ void cHDRenderer::compose(cScreenSurface *pSurface, cScreenSurface *pBitmap, con
                     if (sx < BMP_X || sx >= BMP_X + 320) continue;
                     if (hidden(sx, sy)) continue;
                     fillBlock(sx * S, sy * S, S, S, palColor(c));
+                    if (behind)
+                        for (int yy = sy * S; yy < (sy + 1) * S && yy < mFrameH; ++yy)
+                            for (int xx = sx * S; xx < (sx + 1) * S && xx < mFrameW; ++xx)
+                                mBehindMask[(size_t)yy * mFrameW + xx] = 1;
                 }
+        }
+    }
+
+    // Images in front: drawn again over the sprites that are behind the background
+    // (gfx_ID_davanti.png, if present, is the part in front; otherwise the whole image)
+    for (auto &d : draws) {
+        if (d.first->hole || !mFrontGfx.count(d.first->id))
+            continue;
+        std::ostringstream fn; fn << "gfx_" << d.first->id << "_davanti";
+        const sTexture *ft = textureGet(fn.str(), d.first->w * 8 * S, d.first->h * S, -1);
+        if (!ft) ft = d.second;
+        int ox = (BMP_X + d.first->cellX * 8) * S, oy = (BMP_Y + d.first->py) * S;
+        for (int y = 0; y < ft->h; ++y) {
+            int dy = oy + y;
+            if (dy < 0 || dy >= mFrameH) continue;
+            for (int x = 0; x < ft->w; ++x) {
+                int dx = ox + x;
+                if (dx < 0 || dx >= mFrameW || !mBehindMask[(size_t)dy * mFrameW + dx]) continue;
+                uint32_t s = ft->px[(size_t)y * ft->w + x], a = s >> 24;
+                if (!a) continue;
+                uint32_t &dp = mFrame[(size_t)dy * mFrameW + dx];
+                uint32_t ia = 255 - a;
+                uint32_t r = ((s >> 16) & 255) + (((dp >> 16) & 255) * ia) / 255;
+                uint32_t g = ((s >> 8) & 255) + (((dp >> 8) & 255) * ia) / 255;
+                uint32_t b = (s & 255) + ((dp & 255) * ia) / 255;
+                dp = 0xFF000000u | (std::min(r, 255u) << 16) | (std::min(g, 255u) << 8) | std::min(b, 255u);
+            }
         }
     }
 

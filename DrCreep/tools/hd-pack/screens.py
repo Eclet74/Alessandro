@@ -107,45 +107,45 @@ def header(img, sub):
     glow_text(img, (W // 2, 14), 'The Castles of', font('UnifrakturMaguntia-Book.ttf', 58), GOLD, anchor='ma')
     glow_text(img, (W // 2, 70), 'Doctor Creep', font('Creepster-Regular.ttf', 92), GREEN,
               glow=(40, 160, 40), anchor='ma', radius=14)
-    glow_text(img, (W // 2, 168), sub, font('PirataOne-Regular.ttf', 44), PALE, anchor='ma')
+    glow_text(img, (W // 2, 168), sub, font('Cinzel-Bold.ttf', 40), PALE, anchor='ma')
 
 
 def footer(img, text):
     W, H = img.size
-    ImageDraw.Draw(img).text((W // 2, H - 34), text, font=font('IMFeENrm28P.ttf', 28), fill=DIM + (255,), anchor='mm')
+    ImageDraw.Draw(img).text((W // 2, H - 34), text, font=font('JosefinSans-SemiBold.ttf', 26), fill=DIM + (255,), anchor='mm')
 
 
 def keyboard_screen(path):
     W, H = 1400, 1050
     img = wall_background(W, H)
-    header(img, 'Comandi da tastiera')
-    pf = font('PirataOne-Regular.ttf', 40)
+    header(img, 'Keyboard controls')
+    pf = font('Cinzel-Bold.ttf', 36)
     kf = font('Cinzel.ttf', 22, 'Bold')
-    tf = font('IMFeENrm28P.ttf', 31)
-    panel(img, (40, 235, 690, 575), 'Giocatore 1', pf)
-    rows(img, 70, 312, [(['←', '↑', '↓', '→'], 'movimento'),
-                        (['Ctrl destro'], 'azione / fuoco'),
-                        (['Shift destro'], 'esci dalla porta'),
-                        (['Esc'], 'ricomincia la stanza')], kf, tf, gap=66)
-    panel(img, (710, 235, 1360, 575), 'Giocatore 2', pf)
-    rows(img, 740, 312, [(['8', '4', '2', '6'], 'movimento (tastierino)'),
-                         (['0'], 'azione / fuoco'),
-                         (['9'], 'esci dalla porta')], kf, tf, gap=66)
-    panel(img, (40, 595, 1360, 1000), 'Come si gioca', pf)
-    hf = font('IMFeENrm28P.ttf', 29); gf = font('PirataOne-Regular.ttf', 31)
-    tips = [('Porte', 'davanti a una porta aperta: Su+Destra (o il tasto porta) per passare'),
-            ('Campanelli', 'davanti al campanello premi azione: la porta accanto si apre'),
-            ('Chiavi', 'raccoglile con azione; aprono la serratura dello stesso colore'),
-            ('Teletrasporto', 'nella cabina tieni Su per scegliere il colore, poi azione'),
-            ('Pali e scale', 'Giu\' per scivolare dai pali; Su e Giu\' sulle scale'),
-            ('Generali', 'F1 menu/pausa  F2 comandi  F3 record  F10 schermo intero  -/+ finestra')]
+    tf = font('JosefinSans-SemiBold.ttf', 29)
+    panel(img, (40, 235, 690, 575), 'Player 1', pf)
+    rows(img, 70, 312, [(['←', '↑', '↓', '→'], 'move'),
+                        (['Right Ctrl'], 'action / fire'),
+                        (['Right Shift'], 'go through a door'),
+                        (['Esc'], 'restart the room')], kf, tf, gap=66)
+    panel(img, (710, 235, 1360, 575), 'Player 2', pf)
+    rows(img, 740, 312, [(['8', '4', '2', '6'], 'move (numeric keypad)'),
+                         (['0'], 'action / fire'),
+                         (['9'], 'go through a door')], kf, tf, gap=66)
+    panel(img, (40, 595, 1360, 1000), 'How to play', pf)
+    hf = font('JosefinSans-SemiBold.ttf', 27); gf = font('Cinzel-Bold.ttf', 27)
+    tips = [('Doors', 'in front of an open door: Up+Right (or the door key) to go through'),
+            ('Doorbells', 'stand in front of a doorbell and press action: its door opens'),
+            ('Keys', 'pick them up with action; they open the lock of the same colour'),
+            ('Teleport', 'in the booth hold Up to choose the colour, then press action'),
+            ('Poles', 'Down to slide down a pole; Up and Down on ladders'),
+            ('General', 'F1 menu/pause  F2 controls  F3 high scores  F10 full screen  -/+ window')]
     y = 655
     d = ImageDraw.Draw(img)
     for k, v in tips:
         d.text((80, y), k, font=gf, fill=GOLD + (255,))
         d.text((300, y + 2), v, font=hf, fill=PALE + (255,))
         y += 50
-    footer(img, 'premi azione per continuare')
+    footer(img, 'press action to continue')
     img.convert('RGB').save(path)
 
 
@@ -180,11 +180,11 @@ def gamepad(img, cx, cy, s=1.0):
 def joystick_screen(path):
     W, H = 1400, 1050
     img = wall_background(W, H)
-    header(img, 'Comandi con il joypad')
-    tf = font('IMFeENrm28P.ttf', 32)
+    header(img, 'Gamepad controls')
+    tf = font('JosefinSans-SemiBold.ttf', 30)
     pos = gamepad(img, 440, 440, 1.0)
     d = ImageDraw.Draw(img)
-    labels = [('Y', 'ritorna'), ('X', 'menu / salva'), ('B', 'annulla'), ('A', 'azione / fuoco')]
+    labels = [('Y', 'back'), ('X', 'menu / save'), ('B', 'cancel'), ('A', 'action / fire')]
     y = 300
     for k, t in labels:
         x, yb, c = pos[k]
@@ -192,24 +192,24 @@ def joystick_screen(path):
         d.ellipse((822, y + 8, 838, y + 24), fill=c + (255,))
         d.text((850, y + 16), t, font=tf, fill=c + (255,), anchor='lm')
         y += 58
-    d.text((850, y + 30), 'levetta / croce: movimento', font=tf, fill=PALE + (255,), anchor='lm')
-    d.text((850, y + 76), 'Su+Destra: esci dalla porta', font=tf, fill=PALE + (255,), anchor='lm')
-    d.text((850, y + 122), 'dorsali: finestra - / +', font=tf, fill=PALE + (255,), anchor='lm')
+    d.text((850, y + 30), 'stick / d-pad: move', font=tf, fill=PALE + (255,), anchor='lm')
+    d.text((850, y + 76), 'Up+Right: go through a door', font=tf, fill=PALE + (255,), anchor='lm')
+    d.text((850, y + 122), 'shoulder buttons: window - / +', font=tf, fill=PALE + (255,), anchor='lm')
     # audio credits (CC-BY 4.0 requires them)
-    pf = font('PirataOne-Regular.ttf', 40)
-    panel(img, (40, 680, 1360, 990), 'Crediti audio', pf)
-    cf = font('IMFeENrm28P.ttf', 27); gf = font('PirataOne-Regular.ttf', 29)
-    lines = [('Musica', '"Graveyard Shift", "Halls of the Undead", "Phantom from Space",'),
+    pf = font('Cinzel-Bold.ttf', 36)
+    panel(img, (40, 680, 1360, 990), 'Credits', pf)
+    cf = font('JosefinSans-SemiBold.ttf', 25); gf = font('Cinzel-Bold.ttf', 26)
+    lines = [('Music', '"Graveyard Shift", "Halls of the Undead", "Phantom from Space",'),
              ('', '"Supernatural Radio A" - Kevin MacLeod (incompetech.com)'),
              ('', 'Licensed under Creative Commons: By Attribution 4.0 License'),
-             ('Effetti', 'CC0: Zane Little Music, Kenney, artisticdude, psychhead_ (OpenGameArt.org)'),
-             ('Caratteri', 'Creepster, UnifrakturMaguntia, Pirata One, IM Fell English, Cinzel - SIL OFL')]
+             ('Sounds', 'CC0: Zane Little Music, Kenney, artisticdude, psychhead_ (OpenGameArt.org)'),
+             ('Fonts', 'Creepster, UnifrakturMaguntia, Cinzel, Josefin Sans (Google Fonts) - SIL OFL')]
     y = 740
     for k, v in lines:
         d.text((80, y), k, font=gf, fill=GOLD + (255,))
         d.text((250, y + 2), v, font=cf, fill=PALE + (255,))
         y += 46
-    footer(img, 'premi azione per continuare')
+    footer(img, 'press action to continue')
     img.convert('RGB').save(path)
 
 
@@ -236,7 +236,7 @@ def title_intro(path, W, H):
               anchor='ma', radius=6 * k / 4)
     glow_text(img, (W // 2, 33 * k), 'Doctor Creep', font('Creepster-Regular.ttf', int(30 * k)), GREEN,
               glow=(40, 170, 40), anchor='ma', radius=5 * k)
-    glow_text(img, (W // 2, 111 * k), 'by Ed Hobbs', font('IMFeENrm28P.ttf', int(12 * k)), PALE,
+    glow_text(img, (W // 2, 111 * k), 'by Ed Hobbs', font('JosefinSans-SemiBold.ttf', int(11 * k)), PALE,
               anchor='ma', radius=2 * k)
     img.convert('RGB').save(path)
 
@@ -245,4 +245,4 @@ if __name__ == '__main__':
     out = sys.argv[1] if len(sys.argv) > 1 else os.path.join(ROOT, 'run')
     keyboard_screen(os.path.join(out, 'keyboard.bmp'))
     joystick_screen(os.path.join(out, 'joystick.bmp'))
-    print('Schermate dei comandi create in', out)
+    print('Control screens written to', out)

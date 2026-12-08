@@ -212,6 +212,12 @@ void cCreep::run( int pArgCount, char *pArgs[] ) {
 		playLevel = atoi( lvl.c_str() );
 	}
 
+	// Test aid: DRCREEP_CASTLE=n selects castle n (as -l), DRCREEP_ROOM=room[:door] the start room
+	if( getenv( "DRCREEP_CASTLE" ) ) {
+		playLevel = atoi( getenv( "DRCREEP_CASTLE" ) );
+		unlimited = true;
+	}
+
 	// Level numbers begin at 1 in the list, but 0 in the actual game
 	if(playLevel)
 		--playLevel;
@@ -606,11 +612,16 @@ void cCreep::StringPrint_StringInput() {
 }
 
 // 2772:
+// Text typed by the player (file names, high score names) keeps the original fixed-width look
+static bool gHDTextInput = false;
+
 void cCreep::StringPrint_Character() {
 	mMemory[ 0x27A2 ] |= 0x80;
 
 	mObjectPtr = 0x27A2;
+	gHDTextInput = true;
 	StringPrint();
+	gHDTextInput = false;
 }
 
 // 27A8
@@ -2957,6 +2968,12 @@ void cCreep::Game() {
 		mMemory[ 0x780A ] = mMemory[ 0x7804 ];	// Player2 Start Room
 		mMemory[ 0x780B ] = mMemory[ 0x7805 ];	// Player1 Start Door
 		mMemory[ 0x780C ] = mMemory[ 0x7806 ];	// Player2 Start Door
+		if( const char *dbgRoom = getenv( "DRCREEP_ROOM" ) ) {
+			int r = 0, d = 0;
+			sscanf( dbgRoom, "%d:%d", &r, &d );
+			mMemory[ 0x7809 ] = mMemory[ 0x780A ] = (byte) r;
+			mMemory[ 0x780B ] = mMemory[ 0x780C ] = (byte) d;
+		}
 		mMemory[ 0x7811 ] = 0;
 		mMemory[ 0x780F ] = 1;
 
@@ -3624,6 +3641,8 @@ void cCreep::StringPrint() {
 			word_30 += A;
 		}
 
+		if( !gHDTextInput )
+			cHDRenderer::get().textChar( mMemory[ mObjectPtr ] & 0x7F, mTextColor, mTextFontt );
 		screenDraw( 2, 0x95, gfxPosX, gfxPosY, 0x94 );
 
 		if( ((char) mMemory[ mObjectPtr ]) < 0 )
@@ -5962,6 +5981,7 @@ void cCreep::obj_Lightning_Switch_InFront( byte pSpriteNumber, byte pObjectNumbe
 		A = 0x37;
 	}
 
+	cHDRenderer::get().objectSet( "leva_fulmini", mRoomObjects[pObjectNumber].objNumber, 0, 0, (mMemory[ word_30 ] & LIGHTNING_IS_ON) ? 1 : 0 );
 	Draw_RoomAnimObject( A, mRoomAnim[pObjectNumber].mX, mRoomAnim[pObjectNumber].mY, 0, pObjectNumber );
 
 	sound_PlayEffect( SOUND_LIGHTNING_SWITCHED );
@@ -6024,6 +6044,7 @@ void cCreep::obj_Lightning_Prepare() {
 			gfxPosY += 0x08;
 
 			mRoomAnim[X].mObjectType = OBJECT_TYPE_LIGHTNING_CONTROL;
+			cHDRenderer::get().objectSet( "leva_fulmini", LightningCount, mMemory[ mObjectPtr + 1 ], mMemory[ mObjectPtr + 2 ], (mMemory[ mObjectPtr ] & LIGHTNING_IS_ON) ? 1 : 0 );
 			if( mMemory[ mObjectPtr ] & LIGHTNING_IS_ON )
 				A = 0x37;
 			else
@@ -6187,6 +6208,8 @@ void cCreep::obj_TrapDoor_Prepare( ) {
 		object_Create( X );
 		mRoomAnim[X].mObjectType = OBJECT_TYPE_TRAPDOOR_PANEL;
 		mRoomObjects[X].objNumber = byte_5381;
+		cHDRenderer::get().objectSet( "botola", byte_5381, mMemory[ mObjectPtr + 1 ], mMemory[ mObjectPtr + 2 ], (mMemory[ mObjectPtr ] & TRAPDOOR_OPEN) ? 7 : 0 );
+		cHDRenderer::get().objectSet( "comando_botola", byte_5381, mMemory[ mObjectPtr + 3 ], mMemory[ mObjectPtr + 4 ], (mMemory[ mObjectPtr ] & TRAPDOOR_OPEN) ? 1 : 0 );
 
 		if( !(mMemory[ mObjectPtr ] & TRAPDOOR_OPEN) ) {
 			// 51BC
@@ -6245,6 +6268,8 @@ void cCreep::obj_TrapDoor_Switch_Execute( byte pObjectNumber ) {
 
 		byte A = mRoomObjects[pObjectNumber].Object_field_2;
 
+		// HD: opening, frames 1..6, then 7 = open
+		cHDRenderer::get().objectSet( "botola", mRoomObjects[pObjectNumber].objNumber, 0, 0, A == 0x78 ? 7 : A - 0x73 + 1 );
 		obj_TrapDoor_PlaySound( A );
 		screenDraw( 1, 0, 0, 0, A );
 		if( mRoomObjects[pObjectNumber].Object_field_2 != 0x78 ) {
@@ -6262,6 +6287,8 @@ void cCreep::obj_TrapDoor_Switch_Execute( byte pObjectNumber ) {
 		
 		byte A = mRoomObjects[pObjectNumber].Object_field_2;
 
+		// HD: closing, frames 6..1, then 0 = closed
+		cHDRenderer::get().objectSet( "botola", mRoomObjects[pObjectNumber].objNumber, 0, 0, A == 0x73 ? 0 : A - 0x73 + 1 );
 		obj_TrapDoor_PlaySound( A );
 		screenDraw( 0, A, mMemory[ word_40 + 1 ], mMemory[ word_40 + 2 ], 0 );
 		if( mRoomObjects[pObjectNumber].Object_field_2 != 0x73 ) {
@@ -7238,6 +7265,7 @@ void cCreep::obj_TrapDoor_Switch_Check( byte pA ) {
 	byte gfxPosX = mMemory[ word_40 + 3 ];
 	byte gfxPosY = mMemory[ word_40 + 4 ];
 
+	cHDRenderer::get().objectSet( "comando_botola", pA, gfxPosX, gfxPosY, (mMemory[ word_40 ] & TRAPDOOR_OPEN) ? 1 : 0 );
 	screenDraw( 0, 0x7A, gfxPosX, gfxPosY, 0 );
 
 	word_40 = SavedWord40;
