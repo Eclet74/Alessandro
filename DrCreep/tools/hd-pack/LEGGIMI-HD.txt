@@ -35,6 +35,11 @@ LA CARTELLA data/hd/
                                          il gioco cambia solo i colori, es. l'oblo'
                                          del teletrasporto che mostra la destinazione)
   backdrop.png    sfondo delle stanze (qualsiasi risoluzione, viene adattato)
+  titolo_intro.png sfondo della schermata del titolo (logo, castello); i testi C64
+                  del logo e di "by Ed Hobbs" vengono nascosti, il nome del castello
+                  e "press action or menu" sono disegnati con bordi smussati
+  buco_ID.png     "buco" disegnato dove il gioco cancella la maschera ID (es. 37:
+                  dove un palo attraversa una passerella)
   gfx_N.png       immagine N delle stanze
   spr_N.png       sprite N
 
@@ -75,8 +80,14 @@ Lo script (Python 3 con numpy, scipy, Pillow) usa:
     non e' incluso nel repository: va fornito da voi);
   * le immagini generate con Magnific in sorgenti_ai/ (soggetti su fondo
     magenta #FF00FF, che lo script scontorna automaticamente);
-  * ridisegni procedurali per pezzi piccoli e ripetuti (passerelle, scale,
-    nastri), per i fulmini, il campo di forza e le sfere del teletrasporto.
+  * ridisegni procedurali per pezzi piccoli e ripetuti (passerelle a lastre
+    di pietra, scale in legno, pali, nastri), per la cabina del teletrasporto
+    (stessa geometria obliqua dell'originale), i fulmini, il campo di forza e
+    le sfere del teletrasporto;
+  * legrig.py: ricava la posa "gambe unite" dei cicli di camminata dalla
+    posa a passo lungo (i generatori di immagini disegnano solo quella);
+  * screens.py: schermate dei comandi (run/keyboard.bmp, run/joystick.bmp,
+    con i crediti audio) e sfondo del titolo; font liberi (SIL OFL) in font/.
 
 AGGIUNGERE O RIFARE UN ASSET CON MAGNIFIC / CHATGPT
 ---------------------------------------------------

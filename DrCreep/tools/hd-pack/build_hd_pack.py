@@ -18,6 +18,9 @@ import numpy as np
 from PIL import Image
 from scipy import ndimage
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import legrig
+
 HERE = os.path.dirname(os.path.abspath(__file__))
 SRC = os.path.join(HERE, 'sorgenti_ai')
 SC = 8                       # output scale (engine surface pixels -> PNG pixels)
@@ -143,7 +146,8 @@ def key_magenta(rgb):
         if li in border or sl is None: continue
         reg = lab[sl] == li
         mean = rgb[sl][reg].mean(axis=0)
-        if np.linalg.norm(mean - bgc0) < 75:
+        small_magenta = reg.sum() < 0.002 * m.size and m[sl][reg].mean() > 90
+        if np.linalg.norm(mean - bgc0) < 75 or small_magenta:
             bg[sl] |= reg
     alpha = (~bg).astype(np.float32)
     edge = ndimage.binary_dilation(bg, iterations=3) & ~bg
@@ -301,6 +305,197 @@ def reskin(idx, style='solid', neutral=(), seed=1, glow=None, smooth=0.35):
         out = add_glow(out, glow)
     return out
 
+def _smooth_mask(m, sigma):
+    """Upscaled 0/1 class mask -> smooth anti-aliased silhouette (stair steps become slopes).
+    Edge padding keeps the borders of tile pieces continuous."""
+    pad = int(sigma * 3) + 2
+    mp = np.pad(m.astype(np.float32), pad, mode='edge')
+    sm = ndimage.gaussian_filter(mp, sigma)[pad:-pad, pad:-pad]
+    return np.clip((sm - 0.5) * 3.0 + 0.5, 0, 1)
+
+def _up(idx):
+    return np.repeat(np.repeat(idx, SC, 0), SC, 1)
+
+def stone_noise(H, W, seed):
+    n = (value_noise(H, W, max(2, SC // 2), seed) * 0.45 + value_noise(H, W, SC, seed + 3) * 0.35 +
+         value_noise(H, W, SC * 3, seed + 9) * 0.20)
+    rng = np.random.RandomState(seed + 50)
+    pits = ndimage.gaussian_filter((rng.rand(H, W) > 0.985).astype(np.float32), SC * 0.15)
+    return n - pits * 2.5
+
+def walkway_piece(idx, seed, top=(15,), face=(9,), seams=True):
+    """Rough stone slab. top: colours of the walking surface (neutral, tinted with the room
+    colour by the engine), face: the front/side faces (darker neutral). Oblique edges are
+    smoothed; every 8-pixel piece is one slab, with seams following the oblique projection
+    (depth goes up and to the right)."""
+    h, w = idx.shape
+    H, W = h * SC, w * SC
+    big = _up(idx)
+    mt = _smooth_mask(np.isin(big, top), SC * 1.1)
+    mf = _smooth_mask(np.isin(big, face), SC * 1.1)
+    alpha = np.clip(mt + mf, 0, 1)
+    yy, xx = np.mgrid[0:H, 0:W].astype(np.float32)
+    n = stone_noise(H, W, seed)
+    topc = 0.66 + (n - 0.5) * 0.42 + (yy / H) * 0.10          # a little lighter towards the front
+    facec = 0.34 + (n - 0.5) * 0.30 - (yy / H) * 0.06
+    lum = topc * mt / np.maximum(alpha, 1e-3) + facec * (alpha - mt).clip(0) / np.maximum(alpha, 1e-3)
+    # front edge of the walking surface catches the light
+    edge = np.clip(mt - ndimage.shift(mt, (SC * 0.5, 0), order=1, mode='nearest'), 0, 1)
+    lum += edge * 0.18
+    if seams:
+        # slab seams: oblique on the top (x + y = const), vertical on the front face
+        topH = 6 * SC
+        d_top = np.abs(((xx + yy) % W) - 0) ; d_top = np.minimum(d_top, W - d_top)
+        d_face = np.minimum(xx, W - xx)
+        seam = np.where(yy < topH, np.exp(-(d_top / (SC * 0.35)) ** 2), np.exp(-(d_face / (SC * 0.35)) ** 2))
+        lum -= seam * 0.30
+        hl = np.where(yy < topH, np.exp(-((d_top - SC * 0.7) / (SC * 0.35)) ** 2), 0)
+        lum += hl * 0.06
+    lum = np.clip(lum, 0.05, 1.0)
+    out = np.zeros((H, W, 4), np.float32)
+    out[..., :3] = (lum * 255)[..., None] * np.array([1.0, 1.0, 1.02])
+    out[..., 3] = alpha * 255
+    return out
+
+def pole_piece(w, h, x0, x1, seed=0):
+    """Vertical iron pole between engine columns x0..x1: a shaded cylinder, identical on every row
+    so that the stacked pieces join without seams."""
+    H, W = h * SC, w * SC
+    cx, r = (x0 + x1) / 2 * SC, (x1 - x0) / 2 * SC * 1.15
+    xx = np.arange(W, dtype=np.float32)
+    u = (xx - cx) / r
+    inside = np.clip((1 - np.abs(u)) * r * 0.8, 0, 1)
+    nz = np.sqrt(np.clip(1 - u ** 2, 0, 1))
+    light = 0.25 + 0.55 * np.clip(nz * 0.8 - u * 0.45, 0, 1) + 0.5 * np.exp(-((u + 0.35) / 0.18) ** 2)
+    col = np.array([150, 152, 160], np.float32) * light[:, None] / 0.8
+    out = np.zeros((H, W, 4), np.float32)
+    out[..., :3] = np.clip(col, 0, 255)[None]
+    out[..., 3] = (inside * 255)[None]
+    return out
+
+def ladder_piece(idx, seed, walkway=False):
+    """Wooden ladder (rails and rungs = colour 1); with walkway=True the 15/9 parts are a stone
+    walkway with the opening the ladder goes through."""
+    h, w = idx.shape
+    H, W = h * SC, w * SC
+    big = _up(idx)
+    out = np.zeros((H, W, 4), np.float32)
+    if walkway:
+        ww = walkway_piece(np.where(np.isin(idx, (15, 9)), idx, -1), seed, seams=False)
+        # the opening: dark pit inside the walkway rows
+        rows = np.isin(idx, (15, 9)).any(1)
+        hole = np.zeros((h, w), bool)
+        for y in range(h):
+            if not rows[y]: continue
+            xs = np.nonzero(np.isin(idx[y], (15, 9)))[0]
+            hole[y, xs.min():xs.max() + 1] |= idx[y, xs.min():xs.max() + 1] < 0
+        hm = _smooth_mask(_up(hole.astype(np.int8)), SC * 0.8)
+        pit = np.zeros_like(out); pit[..., :3] = 14; pit[..., 3] = hm * 255
+        out = ww
+        a = pit[..., 3:] / 255
+        out[..., :3] = pit[..., :3] * a + out[..., :3] * (1 - a); out[..., 3:] = np.maximum(out[..., 3:], pit[..., 3:])
+    m = _smooth_mask(big == 1, SC * 0.45)
+    yy, xx = np.mgrid[0:H, 0:W].astype(np.float32)
+    grain = value_noise(H, W, SC, seed) * 0.6 + value_noise(H, W, max(2, SC // 3), seed + 1) * 0.4
+    # bevel from the shape
+    f = ndimage.gaussian_filter(m, SC * 0.5); gy, gx = np.gradient(f)
+    shade = np.clip((-gx - gy) * SC * 1.2, -0.5, 0.5)
+    wood = np.array([128, 84, 46], np.float32)
+    lum = 0.9 + shade + (grain - 0.5) * 0.35
+    rgb = wood * lum[..., None]
+    a = m[..., None]
+    out[..., :3] = rgb * a + out[..., :3] * (1 - a)
+    out[..., 3] = np.maximum(out[..., 3], m * 255)
+    edge = m - ndimage.grey_erosion(m, size=(3, 3))
+    out[..., :3] *= (1 - 0.5 * np.clip(edge * 2, 0, 1))[..., None]
+    return np.clip(out, 0, 255)
+
+def hole_image(idx, extra_pole=None, seed=0):
+    """Dark opening shaped like an erase mask (all set pixels), drawn over the HD walkway."""
+    h, w = idx.shape
+    H, W = h * SC, w * SC
+    m = _smooth_mask(_up((idx >= 0).astype(np.int8)), SC * 0.7)
+    yy = np.mgrid[0:H, 0:W][0].astype(np.float32)
+    out = np.zeros((H, W, 4), np.float32)
+    lum = 10 + 22 * (yy / H)
+    out[..., :3] = lum[..., None]
+    out[..., 3] = m * 255
+    if extra_pole is not None:
+        p = pole_piece(w, h, *extra_pole)
+        a = p[..., 3:] / 255
+        out[..., :3] = p[..., :3] * a + out[..., :3] * (1 - a)
+        out[..., 3:] = np.maximum(out[..., 3:], p[..., 3:])
+    return out
+
+def teleport_booth():
+    """Teleport booth on the exact geometry of the original image 111 (32x32 engine pixels):
+    flat front face 0..23 x 8..32 with an arched doorway, top and right side faces receding at
+    45 degrees, 6 pixels deep, like the walkways. Returns (booth, lamp_overlay), RGBA at SC."""
+    K = 4                                       # supersampling
+    U = SC * K
+    W = H = 32 * U
+    from PIL import ImageDraw
+    def P(pts): return [(x * U, y * U) for x, y in pts]
+    def layer(): return Image.new('RGBA', (W, H), (0, 0, 0, 0))
+    base = layer(); d = ImageDraw.Draw(base)
+    front = P([(0, 8), (23, 8), (23, 32), (0, 32)])
+    top = P([(0, 8), (6, 2), (29, 2), (23, 8)])
+    side = P([(23, 8), (29, 2), (29, 26), (23, 32)])
+    d.polygon(front, fill=(226, 222, 208, 255))
+    d.polygon(top, fill=(238, 236, 226, 255))
+    d.polygon(side, fill=(150, 148, 142, 255))
+    img = np.asarray(base, np.float32)
+    yy, xx = np.mgrid[0:H, 0:W].astype(np.float32) / U
+    # shading: front lit from the upper left, side in shadow, enamel noise
+    n = value_noise(H // K, W // K, SC, 5) ; n = np.asarray(Image.fromarray((n * 255).astype(np.uint8)).resize((W, H), Image.BICUBIC), np.float32) / 255
+    fm = (xx < 23) & (yy >= 8)
+    img[..., :3] *= (1 + (n[..., None] - 0.5) * 0.08)
+    img[fm, :3] *= (1.04 - 0.10 * (yy[fm] - 8) / 24)[:, None]
+    sm = (xx >= 23) & (yy > 2)
+    img[sm, :3] *= (0.95 - 0.15 * (yy[sm] - 8) / 24)[:, None]
+    out = Image.fromarray(np.clip(img, 0, 255).astype(np.uint8), 'RGBA')
+    d = ImageDraw.Draw(out)
+    brass, dark_brass, line = (186, 140, 62, 255), (120, 84, 34, 255), (60, 52, 46, 255)
+    # panel seams and rivets on the front
+    for y in (14, 26):
+        d.line(P([(0.6, y), (22.4, y)]), fill=(170, 166, 154, 255), width=K * 2)
+    for x, y in [(1.3, 9.6), (21.7, 9.6), (1.3, 30.6), (21.7, 30.6), (1.3, 20), (21.7, 20)]:
+        d.ellipse(P([(x - 0.45, y - 0.45), (x + 0.45, y + 0.45)]), fill=(140, 136, 126, 255))
+    # brass trim: roof edge and plinth
+    d.polygon(P([(0, 8), (23, 8), (23, 9), (0, 9)]), fill=brass)
+    d.polygon(P([(23, 8), (29, 2), (29, 3), (23, 9)]), fill=dark_brass)
+    d.polygon(P([(0, 30.6), (23, 30.6), (23, 32), (0, 32)]), fill=dark_brass)
+    d.polygon(P([(23, 30.6), (29, 24.6), (29, 26), (23, 32)]), fill=(90, 62, 26, 255))
+    # doorway: arch 5..18, from y 11 to the floor, brass frame
+    x0, x1, yt, yb = 4.6, 18.4, 11.0, 30.6
+    r = (x1 - x0) / 2
+    d.rectangle(P([(x0, yt + r), (x1, yb)]), fill=brass)
+    d.ellipse(P([(x0, yt), (x1, yt + 2 * r)]), fill=brass)
+    f = 1.0
+    d.rectangle(P([(x0 + f, yt + r), (x1 - f, yb)]), fill=(18, 16, 20, 255))
+    d.ellipse(P([(x0 + f, yt + f), (x1 - f, yt + 2 * r - f)]), fill=(18, 16, 20, 255))
+    # inner right wall of the doorway catches a little light (depth)
+    d.polygon(P([(x1 - f - 1.6, yt + r), (x1 - f, yt + r - 0.8), (x1 - f, yb), (x1 - f - 1.6, yb)]), fill=(46, 42, 48, 255))
+    # outlines
+    for poly in (front, top, side):
+        d.line(poly + [poly[0]], fill=line, width=K * 2, joint='curve')
+    # roof beacon: brass base + glass dome (neutral, the overlay gives the colour)
+    cx, cy = 14.5, 5.0
+    d.ellipse(P([(cx - 3.4, cy - 0.9), (cx + 3.4, cy + 1.1)]), fill=dark_brass)
+    d.ellipse(P([(cx - 2.7, cy - 3.6), (cx + 2.7, cy + 1.6)]), fill=(150, 150, 156, 255))
+    d.chord(P([(cx - 2.7, cy - 3.6), (cx + 2.7, cy + 1.6)]), 0, 180, fill=(150, 150, 156, 255))
+    d.ellipse(P([(cx - 1.6, cy - 3.0), (cx - 0.4, cy - 1.8)]), fill=(235, 235, 240, 255))
+    booth = np.asarray(out.resize((32 * SC, 32 * SC), Image.LANCZOS), np.float32)
+    # lamp overlay: glass dome glowing + halo
+    lamp = layer(); dl = ImageDraw.Draw(lamp)
+    dl.ellipse(P([(cx - 2.7, cy - 3.6), (cx + 2.7, cy + 1.6)]), fill=(240, 240, 240, 235))
+    dl.ellipse(P([(cx - 1.6, cy - 3.0), (cx - 0.4, cy - 1.8)]), fill=(255, 255, 255, 255))
+    lamp = np.asarray(lamp.resize((32 * SC, 32 * SC), Image.LANCZOS), np.float32)
+    glow = ndimage.gaussian_filter(lamp[..., 3], SC * 1.6)
+    lamp[..., 3] = np.clip(np.maximum(lamp[..., 3], glow * 1.4), 0, 255)
+    lamp[..., :3] = np.where(lamp[..., 3:] > 0, np.maximum(lamp[..., :3], 230), 0)
+    return booth, lamp
+
 def add_glow(img, color, radius=None):
     radius = radius or SC * 1.2
     a = img[..., 3] / 255.0
@@ -421,6 +616,9 @@ def main():
     tt.crop(((w - cw) // 2, 0, (w - cw) // 2 + cw, h)).resize((320 * SC // 2, 200 * SC // 2), Image.LANCZOS) \
       .save(os.path.join(args.out, 'title.png'))
 
+    import screens                       # intro title background with the new logo
+    screens.title_intro(os.path.join(args.out, 'titolo_intro.png'), 320 * SC // 2, 200 * SC // 2)
+
     # --- doors ------------------------------------------------------------------
     rgba, objs = sheet('doorframe.jpg')
     frame = crop(rgba, max(objs, key=lambda b: (b[2] - b[0]) * (b[3] - b[1])))
@@ -436,8 +634,8 @@ def main():
     od[..., :3] = (40 + 200 * glowv ** 1.4)[..., None]
     od[..., 3] = 255
     put_gfx(8, od)
-    rgba, objs = sheet('doorbell.jpg')
-    fit_id(9, crop(rgba, objs[0]), 'contain', 'c')
+    rgba, objs = sheet('doorbell2.png')
+    fit_id(9, crop(rgba, objs[0]), 'contain', 'c', rect=(0, 0) + gd.box(9))
 
     # --- lightning machine ---------------------------------------------------------
     rgba, objs = sheet('lightning.jpg')
@@ -445,28 +643,10 @@ def main():
     fit_id(54, crop(rgba, objs[-1]), 'fill')
 
     # --- teleport ------------------------------------------------------------------
-    rgba, objs = sheet('teleport.jpg')
-    fit_id(111, crop(rgba, max(objs, key=lambda b: (b[2] - b[0]) * (b[3] - b[1]))), 'fill')
-    # porthole light: the game shows the selected destination by recolouring the booth's
-    # window cells; the engine tints this overlay with that live colour ("luce" in hd.txt)
-    booth = made[('gfx', 111)]
-    lum = booth[..., :3].mean(-1)
-    Hb, Wb = lum.shape
-    dark = (lum < 70) & (booth[..., 3] > 200)
-    dark[:, int(Wb * 0.6):] = False                       # front face only
-    lab, n = ndimage.label(dark)
-    big = 1 + int(np.argmax(ndimage.sum(dark, lab, range(1, n + 1))))
-    win = ndimage.binary_fill_holes(lab == big)
-    ys, xs = np.nonzero(win)
-    cyw, cxw, rw = ys.mean(), xs.mean(), np.sqrt(win.sum() / np.pi)
-    yy, xx = np.mgrid[0:Hb, 0:Wb].astype(np.float32)
-    dd = np.hypot(yy - cyw, xx - cxw) / rw
-    light = np.zeros((Hb, Wb, 4), np.float32)
-    inner = np.clip((1.0 - dd) * rw * 0.5, 0, 1)
-    glowv = np.clip(1.0 - 0.55 * dd, 0, 1)
-    spec = np.exp(-(((xx - cxw) / rw + 0.35) ** 2 + ((yy - cyw) / rw + 0.4) ** 2) / 0.03)
-    light[..., :3] = np.clip(glowv * 230 + spec * 60, 0, 255)[..., None]
-    light[..., 3] = np.clip(inner * (0.8 + 0.2 * glowv), 0, 1) * 255
+    booth, light = teleport_booth()
+    put_gfx(111, booth)
+    # 112: a white bar the game puts on the booth front (invisible white-on-white on the C64)
+    put_gfx(112, np.zeros((SC, 8 * SC, 4), np.float32))
     save(light, os.path.join(args.out, 'gfx_111_luce.png'))
 
     # --- keys (fixed colours of the original) and lock (runtime tint) ------------------
@@ -505,8 +685,8 @@ def main():
     # --- characters --------------------------------------------------------------------
     rgba, objs = sheet('player.jpg')
     pl = [crop(rgba, b) for b in objs]
-    # stride / legs together (raised) / stride: a readable 3-frame cycle
-    walk = [pl[0], bob(pl[3]), pl[2]]; cheer = pl[-1]
+    # stride / legs together / stride: the passing pose is rigged from the stride (legrig.py)
+    walk = legrig.walk_cycle(pl[0], pl[2]); cheer = pl[-1]
     rgba, objs = sheet('climb.jpg')
     cl = [crop(rgba, b) for b in objs]
     pclimb, fclimb = cl[:2], cl[2]
@@ -514,7 +694,7 @@ def main():
     for n in range(3):                       # engine: 3-5 = walking right, 0-2 = walking left
         fit_id(n + 3, walk[n], kind='spr', rect=ur)
         fit_id(n, mirror(walk[n]), kind='spr', rect=ul)
-    fit_id(38, cheer, kind='spr')
+    fit_id(38, pclimb[0], kind='spr')         # sliding down a pole: hands up, holding on
     fit_id(46, pclimb[0], kind='spr'); fit_id(47, pclimb[1], kind='spr')
     fit_id(48, mirror(pclimb[0]), kind='spr'); fit_id(49, mirror(pclimb[1]), kind='spr')
     for n, i in enumerate(range(151, 155)):
@@ -529,7 +709,7 @@ def main():
     mw = [crop(left, b) for b in components(left)][:3]
     lying = rgba.copy(); lying[:, :int(Wm * 0.70)] = 0; lying[:int(Hm * 0.55)] = 0
     lie = crop(lying, (0, 0, Wm, Hm))
-    mw = [mw[0], bob(mw[1]), mw[2]]
+    mw = legrig.walk_cycle(mw[0], mw[2])
     for n in range(3):                       # engine: 78-80 = walking right, 75-77 = walking left
         fit_id(78 + n, mw[n], kind='spr', rect=union(range(78, 81)))
         fit_id(75 + n, mirror(mw[n]), kind='spr', rect=union(range(75, 78)))
@@ -538,7 +718,7 @@ def main():
 
     rgba, objs = sheet('frankie.jpg')
     fr = [crop(rgba, b) for b in objs]
-    fwalk = [fr[0], bob(fr[1]), fr[0]]       # engine: 132-134 = walking right, 135-137 = left
+    fwalk = legrig.walk_cycle(fr[0], fr[1])  # engine: 132-134 = walking right, 135-137 = left
     for n in range(3):
         fit_id(132 + n, fwalk[n], kind='spr', rect=union(range(132, 135)))
         fit_id(135 + n, mirror(fwalk[n]), kind='spr', rect=union(range(135, 138)))
@@ -547,11 +727,15 @@ def main():
     fit_id(142, fr[-1], kind='spr'); fit_id(143, fr[0], kind='spr')
 
     # --- tile pieces redrawn from the original shapes -------------------------------------------
-    for i in (27, 28, 29):                                    # walkways (room colour)
-        put_gfx(i, reskin(gd.decode(i), 'stone', neutral=(15,), seed=i))
-    for i in (40, 41, 43, 44):                                # ladders
-        put_gfx(i, reskin(gd.decode(i), 'metal', neutral=(15,), seed=i))
-    for i in (36, 39, 52, 50, 112, 121, 110):                 # poles, pole pieces, small bars
+    for i in (27, 28, 29):                                    # walkways: stone slabs (room colour)
+        put_gfx(i, walkway_piece(gd.decode(i), seed=11))
+    for i in (40, 41, 43):                                    # ladders: wood
+        put_gfx(i, ladder_piece(gd.decode(i), seed=i))
+    put_gfx(44, ladder_piece(gd.decode(44), seed=44, walkway=True))   # ladder through a walkway
+    put_gfx(36, pole_piece(8, 8, 2, 4), 'gfx')                # sliding pole: seamless cylinder
+    # where a pole goes through a walkway the game erases this mask (37): draw it as an opening
+    save(hole_image(gd.decode(37), extra_pole=(10, 12)), os.path.join(args.out, 'buco_37.png'))
+    for i in (39, 52, 50, 112, 121, 110):                     # small bars
         if (('gfx', i) in made) or gd.info(i)[1] == 0: continue
         put_gfx(i, reskin(gd.decode(i), 'metal', seed=i), 'spr' if gd.is_sprite(i) else 'gfx')
     for i in (125, 126, 127, 128, 129, 130, 131):             # conveyor belt and controls
@@ -589,7 +773,7 @@ def main():
              'tinta gfx 88 2     # serratura: colore della chiave',
              'luce gfx 111 1 1 1 # oblo\' del teletrasporto: colore vivo della cella (+1,+1)',
              'tinta gfx 114 1    # destinazione del teletrasporto']
-    for i in (27, 28, 29, 40, 41, 43, 44, 125, 126, 127, 128, 129, 130, 131, 62, 66, 67):
+    for i in (27, 28, 29, 44, 125, 126, 127, 128, 129, 130, 131, 62, 66, 67):
         tints.append(f'tinta gfx {i} 2')
     for i in list(range(0, 6)) + list(range(30, 36)) + [38] + list(range(46, 50)) + list(range(151, 155)):
         tints.append(f'tinta spr {i} 0   # giocatore: colore del giocatore 1/2')

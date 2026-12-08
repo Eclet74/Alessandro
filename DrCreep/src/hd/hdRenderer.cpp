@@ -162,6 +162,37 @@ cHDRenderer::sTexture *cHDRenderer::textureGet(const std::string &pName, int pW,
 // ---------------------------------------------------------------------------
 void cHDRenderer::stampsClear() {
     mStamps.clear();
+    mHoles.clear();
+}
+
+static void stampFill(int pId, int pPosX, int pPosY, const uint8_t *pImage, int &w, int &h, int &cellX, int &py) {
+    (void)pId;
+    w = pImage[0];
+    h = pImage[1];
+    // Same arithmetic as screenDraw: X in units of 4 (one 8-pixel cell), Y >= $DC is above the screen
+    cellX = (pPosX - 0x10) >> 2;
+    py = pPosY >= 0xDC ? pPosY - 256 : pPosY;
+}
+
+void cHDRenderer::holeAdd(int pId, int pPosX, int pPosY, const uint8_t *pImage) {
+    if (!mEnabled)
+        return;
+    sStamp s;
+    s.id = pId;
+    stampFill(pId, pPosX, pPosY, pImage, s.w, s.h, s.cellX, s.py);
+    if (!s.w || !s.h)
+        return;
+    std::ostringstream name; name << "buco_" << pId;
+    if (!textureGet(name.str(), s.w * 8 * mScale, s.h * mScale, -1))
+        return;                                 // no HD hole: a plain erase
+    s.bits.assign(pImage + 3, pImage + 3 + s.w * s.h);
+    s.hole = true;
+    s.seq = ++mSeq;
+    mHoles.erase(std::remove_if(mHoles.begin(), mHoles.end(), [&](const sStamp &o) {
+        return o.id == s.id && o.cellX == s.cellX && o.py == s.py; }), mHoles.end());
+    mHoles.push_back(s);
+    if (mHoles.size() > 200)
+        mHoles.erase(mHoles.begin());
 }
 
 void cHDRenderer::stampAdd(int pId, int pPosX, int pPosY, const uint8_t *pImage) {
@@ -177,9 +208,14 @@ void cHDRenderer::stampAdd(int pId, int pPosX, int pPosY, const uint8_t *pImage)
     s.cellX = (pPosX - 0x10) >> 2;
     s.py = pPosY >= 0xDC ? pPosY - 256 : pPosY;
     s.bits.assign(pImage + 3, pImage + 3 + s.w * s.h);
+    // an empty image (e.g. the pole piece drawn through a walkway) draws nothing: it must not
+    // replace the image already at this place
+    if (std::all_of(s.bits.begin(), s.bits.end(), [](uint8_t b) { return b == 0; }))
+        return;
     int cellRows = ((s.h - 1) >> 3) + 1;
     s.screenColor = pImage[3 + s.w * s.h];
     s.colorRam = pImage[3 + s.w * s.h + s.w * cellRows];
+    s.seq = ++mSeq;
 
     // A new image at the same place replaces the previous one (animation frames)
     mStamps.erase(std::remove_if(mStamps.begin(), mStamps.end(), [&](const sStamp &o) {
@@ -203,6 +239,8 @@ bool cHDRenderer::stampValid(const sStamp &pStamp, const uint8_t *pBitmap) const
             uint8_t b = pStamp.bits[r * pStamp.w + c];
             if (!b) continue;
             uint8_t m = pBitmap[(y >> 3) * 320 + x * 8 + (y & 7)];
+            if (!mHoleMap.empty())
+                m |= mHoleMap[y * 40 + x];
             if ((m & b) != b)
                 return false;
             any = true;
@@ -219,6 +257,60 @@ void cHDRenderer::fillBlock(int pX, int pY, int pW, int pH, uint32_t pColor) {
         uint32_t *row = &mFrame[(size_t)y * mFrameW];
         for (int x = std::max(0, pX); x < std::min(mFrameW, pX + pW); ++x)
             row[x] = pColor;
+    }
+}
+
+// C64 pixels (colour index per pixel, 0 = none) drawn with anti-aliased, rounded edges and a
+// soft drop shadow: used for the text of the intro screen
+void cHDRenderer::smoothPixels(const std::vector<uint8_t> &pCol) {
+    const int S = mScale;
+    int x0 = 320, y0 = 200, x1 = -1, y1 = -1;
+    for (int y = 0; y < 200; ++y)
+        for (int x = 0; x < 320; ++x)
+            if (pCol[y * 320 + x]) { x0 = std::min(x0, x); x1 = std::max(x1, x); y0 = std::min(y0, y); y1 = std::max(y1, y); }
+    if (x1 < 0)
+        return;
+    auto occ = [&](int x, int y) -> float {
+        if (x < 0 || y < 0 || x >= 320 || y >= 200) return 0.0f;
+        return pCol[y * 320 + x] ? 1.0f : 0.0f;
+    };
+    auto sample = [&](float fx, float fy) -> float {      // bilinear occupancy
+        int ix = (int)std::floor(fx), iy = (int)std::floor(fy);
+        float tx = fx - ix, ty = fy - iy;
+        return (occ(ix, iy) * (1 - tx) + occ(ix + 1, iy) * tx) * (1 - ty) +
+               (occ(ix, iy + 1) * (1 - tx) + occ(ix + 1, iy + 1) * tx) * ty;
+    };
+    auto blend = [&](int ox, int oy, uint32_t rgb, float a) {
+        if (a <= 0.0f || ox < 0 || oy < 0 || ox >= mFrameW || oy >= mFrameH) return;
+        uint32_t &d = mFrame[(size_t)oy * mFrameW + ox];
+        float ia = 1.0f - a;
+        uint32_t r = (uint32_t)(((rgb >> 16) & 255) * a + ((d >> 16) & 255) * ia);
+        uint32_t g = (uint32_t)(((rgb >> 8) & 255) * a + ((d >> 8) & 255) * ia);
+        uint32_t b = (uint32_t)((rgb & 255) * a + (d & 255) * ia);
+        d = 0xFF000000u | (r << 16) | (g << 8) | b;
+    };
+    const int sh = std::max(1, S / 2);
+    for (int pass = 0; pass < 2; ++pass) {
+        int off = pass == 0 ? sh : 0;
+        for (int oy = (y0 - 1) * S; oy < (y1 + 2) * S; ++oy)
+            for (int ox = (x0 - 1) * S; ox < (x1 + 2) * S; ++ox) {
+                float fx = (ox - off + 0.5f) / S - 0.5f, fy = (oy - off + 0.5f) / S - 0.5f;
+                float v = sample(fx, fy);
+                if (v <= 0.30f) continue;
+                float a = std::min(1.0f, std::max(0.0f, (v - 0.30f) / 0.30f));
+                a = a * a * (3 - 2 * a);
+                if (pass == 0) { blend((BMP_X * S) + ox, (BMP_Y * S) + oy, 0x000000u, a * 0.75f); continue; }
+                int nx = std::min(319, std::max(0, (int)std::lround(fx))), ny = std::min(199, std::max(0, (int)std::lround(fy)));
+                uint8_t c = pCol[ny * 320 + nx];
+                if (!c) {                              // take the colour of an occupied neighbour
+                    for (int k = 0; k < 4 && !c; ++k) {
+                        int ax = nx + (k == 0) - (k == 1), ay = ny + (k == 2) - (k == 3);
+                        if (ax >= 0 && ay >= 0 && ax < 320 && ay < 200) c = pCol[ay * 320 + ax];
+                    }
+                    if (!c) continue;
+                }
+                blend((BMP_X * S) + ox, (BMP_Y * S) + oy, palColor(c) & 0xFFFFFFu, a);
+            }
     }
 }
 
@@ -264,7 +356,13 @@ void cHDRenderer::compose(cScreenSurface *pSurface, cScreenSurface *pBitmap, con
         return;
     }
 
+    // Intro title screen: painted background with the logo (titolo_intro.png)
+    sTexture *introBg = mIntroTitle ? textureGet("titolo_intro", 320 * S, 200 * S, -1) : nullptr;
+    if (introBg)
+        blit(introBg, BMP_X * S, BMP_Y * S);
+
     // Raster background bands (intro)
+    if (!introBg)
     for (const auto &b : pBackground)
         for (int y = b.mStart; y < b.mStop; ++y)
             fillBlock(BMP_X * S, y * S, ((int)pSurface->GetWidth() - 26 - 20) * S, S, palColor(b.mColor));
@@ -300,7 +398,22 @@ void cHDRenderer::compose(cScreenSurface *pSurface, cScreenSurface *pBitmap, con
     // Which stamps are still on screen and have an HD texture
     std::fill(mCover.begin(), mCover.end(), 0);
     std::vector<std::pair<const sStamp *, sTexture *>> draws;
+    mHoleMap.assign(40 * 200, 0);
+    for (const auto &h : mHoles)
+        for (int r = 0; r < h.h; ++r) {
+            int y = h.py + r;
+            if (y < 0 || y >= 200) continue;
+            for (int c = 0; c < h.w; ++c) {
+                int x = h.cellX + c;
+                if (x >= 0 && x < 40) mHoleMap[y * 40 + x] |= h.bits[r * h.w + c];
+            }
+        }
     if (!mTitleMode) {
+        for (const auto &h : mHoles) {
+            std::ostringstream name; name << "buco_" << h.id;
+            if (sTexture *tex = textureGet(name.str(), h.w * 8 * S, h.h * S, -1))
+                draws.push_back({ &h, tex });
+        }
         for (const auto &s : mStamps) {
             if (!stampValid(s, pBitmapMemory))
                 continue;
@@ -328,8 +441,25 @@ void cHDRenderer::compose(cScreenSurface *pSurface, cScreenSurface *pBitmap, con
         }
     }
 
+    std::stable_sort(draws.begin(), draws.end(), [](const std::pair<const sStamp *, sTexture *> &a,
+                                                    const std::pair<const sStamp *, sTexture *> &b) {
+        return a.first->seq < b.first->seq; });
+
     // Original bitmap pixels not replaced by an HD texture
     const uint8_t *bmp = pBitmap->GetSurfaceBuffer();
+    if (introBg) {
+        // the logo and the byline are in the background image: hide their C64 text, draw the
+        // rest (castle name, "press action or menu") with smooth edges and a shadow
+        std::vector<uint8_t> col(320 * 200, 0);
+        for (int y = 0; y < 200; ++y) {
+            if ((y >= 32 && y < 64) || (y >= 112 && y < 120)) continue;
+            for (int x = 0; x < 320; ++x) {
+                uint8_t c = bmp[y * pBitmap->GetWidth() + x];
+                if (c && c < 16 && !mCover[y * 320 + x]) col[y * 320 + x] = c;
+            }
+        }
+        smoothPixels(col);
+    } else
     for (int y = 0; y < 200; ++y)
         for (int x = 0; x < 320; ++x) {
             uint8_t c = bmp[y * pBitmap->GetWidth() + x];

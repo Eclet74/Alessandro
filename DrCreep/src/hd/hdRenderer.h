@@ -42,6 +42,8 @@ private:
         int w, h;                   // bytes / rows
         std::vector<uint8_t> bits;  // pixel data at draw time (for validation)
         uint8_t screenColor, colorRam;
+        int seq = 0;                // drawing order
+        bool hole = false;          // an erase mask with an HD "buco_ID" image (see holeAdd)
     };
     struct sTintRule { int slot; };     // 1,2,3 = bit pair of the C64 colour data, 0 = sprite colour
     struct sLightRule { int slot, dx, dy; };  // overlay tinted with the LIVE colour of cell (+dx, +dy)
@@ -54,7 +56,11 @@ private:
     int                       mFrameW = 0, mFrameH = 0;
     bool                      mRoomMode = false;
     bool                      mTitleMode = false;
+    bool                      mIntroTitle = false;   // intro screen with logo, doors and castle name
     std::vector<sStamp>       mStamps;
+    std::vector<sStamp>       mHoles;
+    std::vector<uint8_t>      mHoleMap;    // 320x200 bitmap bits cleared by a known hole
+    int                       mSeq = 0;
     std::vector<uint8_t>      mCover;      // 320x200
 
     std::map<std::string, sTexture*>  mTextures;      // key "gfx_12" / "spr_3" / tinted "gfx_12#5"
@@ -67,6 +73,7 @@ private:
     sTexture   *loadScaled(const std::string &pFile, int pW, int pH);
     void        blit(const sTexture *pTex, int pX, int pY, const uint8_t *pMask = nullptr, int pMaskW = 0);
     void        fillBlock(int pX, int pY, int pW, int pH, uint32_t pColor);
+    void        smoothPixels(const std::vector<uint8_t> &pCol);
     void        configLoad();
     bool        stampValid(const sStamp &pStamp, const uint8_t *pBitmap) const;
 
@@ -78,7 +85,11 @@ public:
 
     void        stampsClear();
     void        stampAdd(int pId, int pPosX, int pPosY, const uint8_t *pImage);
+    // Erase mask (screenDraw modes 1/2): if data/hd has buco_ID.png it is drawn as a hole in the
+    // HD images below it (e.g. where a pole or a ladder goes through a walkway)
+    void        holeAdd(int pId, int pPosX, int pPosY, const uint8_t *pImage);
     void        roomModeSet(bool pOn) { mRoomMode = pOn; }
+    void        introTitleSet(bool pOn) { mIntroTitle = pOn; }
     void        titleModeSet(bool pOn) { mTitleMode = pOn; }
 
     // Build the HD frame from the original engine state

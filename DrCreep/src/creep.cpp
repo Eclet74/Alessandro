@@ -666,6 +666,7 @@ void cCreep::screenClear() {
 	cHDRenderer::get().stampsClear();
 	cHDRenderer::get().roomModeSet( false );
 	cHDRenderer::get().titleModeSet( false );
+	cHDRenderer::get().introTitleSet( false );
 
 	// Disable all sprites
 	mScreen->spriteDisable();
@@ -905,6 +906,7 @@ bool cCreep::Intro() {
 				mMenuScreenCount = 0;
 			}
 
+			cHDRenderer::get().introTitleSet( false );
 			roomLoad();
 		} else {
 			mObjectPtr = 0x0D1A;
@@ -930,6 +932,7 @@ bool cCreep::Intro() {
 
 			screenClear();
 			roomPrepare( );
+			cHDRenderer::get().introTitleSet( true );	// after roomPrepare, which resets the HD modes
 		}
 
 		// 0BE1 
@@ -1021,6 +1024,7 @@ bool cCreep::Intro() {
 	// 0CDD
 	mMusicPlaying = 0;
 	mIntro = false;
+	cHDRenderer::get().introTitleSet( false );
 	mMusicBuffer = 0;
 	cHDAudio::get().musicSet( cHDAudio::eMusic_Game );
 
@@ -3671,6 +3675,8 @@ void cCreep::screenDraw( word pDecodeMode, word pGfxID, byte pGfxPosX, byte pGfx
 	mScreen->bitmapRedrawSet();
 
 	// HD renderer: remember which image is drawn where
+	if( pDecodeMode != 0 )
+		cHDRenderer::get().holeAdd( pTxtCurrentID, mTxtX_0, mTxtY_0, &mMemory[ readLEWord( &mMemory[ 0x603B + (pTxtCurrentID << 1) ] ) ] );
 	if( pDecodeMode != 1 )
 		cHDRenderer::get().stampAdd( pGfxID, pGfxPosX, pGfxPosY, &mMemory[ readLEWord( &mMemory[ 0x603B + (pGfxID << 1) ] ) ] );
 
