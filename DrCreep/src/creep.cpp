@@ -5276,6 +5276,11 @@ void cCreep::obj_Door_Execute( byte pObjectNumber ) {
 		mRoomObjects[pObjectNumber].Object_field_1 = 1;
 		mRoomObjects[pObjectNumber].Object_field_2 = 0x0E;
 
+		// HD: the doorbells of this door stay pressed
+		for( byte Y = 0; Y < MAX_OBJECTS; ++Y )
+			if( mRoomAnim[Y].mObjectType == OBJECT_TYPE_DOOR_BUTTON && mRoomObjects[Y].objNumber == mRoomObjects[pObjectNumber].objNumber )
+				cHDRenderer::get().objectSet( "campanello", Y, 0, 0, 1 );
+
 		word_40 = (mRoomObjects[pObjectNumber].objNumber << 3) + mRoomDoorPtr;
 		
 		mMemory[ word_40 + 2 ] |= 0x80;
@@ -5663,6 +5668,7 @@ void cCreep::obj_RayGun_Prepare() {
 		gfxPosY = mMemory[ mObjectPtr + 6 ];
 
 		Draw_RoomAnimObject( 0x6D, gfxPosX, gfxPosY, 0, X );
+		cHDRenderer::get().objectSet( "comando_cannone", mRaygunCount, gfxPosX, gfxPosY, 0 );
 
 		mRoomObjects[X].objNumber = mRaygunCount;
 
@@ -5915,6 +5921,13 @@ void cCreep::obj_Door_Button_Prepare() {
 
 		mMemory[ 0x63D6 ] = A;
 		Draw_RoomAnimObject( gfxCurrentID, gfxPosX, gfxPosY, 0, X);
+		{
+			bool open = false;
+			for( unsigned char Y = 0; Y < MAX_OBJECTS; ++Y )
+				if( mRoomAnim[Y].mObjectType == OBJECT_TYPE_DOOR && mRoomObjects[Y].objNumber == mRoomObjects[X].objNumber )
+					open = mRoomObjects[Y].Object_field_1 != 0;
+			cHDRenderer::get().objectSet( "campanello", X, gfxPosX, gfxPosY, open ? 1 : 0, mMemory[ 0x63D2 ] & 0x0F );
+		}
 		mObjectPtr += 0x03;
 	}
 
@@ -6009,6 +6022,7 @@ void cCreep::obj_Forcefield_Timer_Execute( byte pObjectNumber ) {
 	}
 
 	screenDraw( 0, 0x40, mRoomAnim[pObjectNumber].mX, mRoomAnim[pObjectNumber].mY, 0 );
+	cHDRenderer::get().objectSet( "timer_campo", pObjectNumber, 0, 0, mRoomObjects[pObjectNumber].Object_field_2 );
 	if( mRoomObjects[pObjectNumber].Object_field_2 != 0 ) {
 		mRoomObjects[pObjectNumber].Object_field_1 = 0x1E;
 		return;
@@ -6100,6 +6114,7 @@ void cCreep::obj_Forcefield_Prepare() {
 
 		// Draw outside of timer
 		screenDraw( 0, 0x3F, gfxPosX, gfxPosY, 0 );
+		cHDRenderer::get().objectSet( "timer_campo", X, gfxPosX, gfxPosY, 0 );
 
 		// 46EA
 		gfxPosX += 4;
@@ -6339,6 +6354,8 @@ void cCreep::obj_Conveyor_Execute( byte pObjectNumber ) {
 			byte gfxPosX = mMemory[ word_40 + 3 ];
 			byte gfxPosY = mMemory[ word_40 + 4 ];
 			screenDraw( 0, 0x82, gfxPosX, gfxPosY, 0 );
+			cHDRenderer::get().objectSet( "comando_nastro", mRoomObjects[pObjectNumber].objNumber, gfxPosX, gfxPosY,
+				!(A & CONVEYOR_TURNED_ON) ? 0 : (A & CONVEYOR_MOVING_RIGHT) ? 2 : 1 );
 
 			sound_PlayEffect( SOUND_CONVEYOR_SWITCH );
 	}
@@ -6550,6 +6567,8 @@ void cCreep::obj_Conveyor_Prepare() {
 		}
 
 		screenDraw( gfxDecodeMode, gfxCurrentID, gfxPosX, gfxPosY, 0 );
+		cHDRenderer::get().objectSet( "comando_nastro", byte_5649, gfxPosX, gfxPosY,
+			!(mMemory[ mObjectPtr ] & CONVEYOR_TURNED_ON) ? 0 : (mMemory[ mObjectPtr ] & CONVEYOR_MOVING_RIGHT) ? 2 : 1 );
 		gfxPosX = mMemory[ mObjectPtr + 3] + 0x04;
 		gfxPosY = mMemory[ mObjectPtr + 4] + 0x08;
 
@@ -6954,6 +6973,7 @@ void cCreep::obj_Forcefield_Timer_InFront( byte pSpriteNumber, byte pObjectNumbe
 	mMemory[ 0x6889 ] = mMemory[ 0x688A ] = mMemory[ 0x688B ] = 0x55;
 	mMemory[ 0x688C ] = mMemory[ 0x688D ] = mMemory[ 0x688E ] = 0x55;
 	mMemory[ 0x688F ] = mMemory[ 0x6890 ] = 0x55;
+	cHDRenderer::get().objectSet( "timer_campo", pObjectNumber, 0, 0, 8 );
 
 	mTxtX_0 = mRoomAnim[pObjectNumber].mX;
 	mTxtY_0 = mRoomAnim[pObjectNumber].mY;
@@ -7169,6 +7189,7 @@ void cCreep::obj_RayGun_Control_Update( byte pA ) {
 
 	byte gfxPosX = mMemory[ word_40 + 5 ];
 	byte gfxPosY = mMemory[ word_40 + 6 ];
+	cHDRenderer::get().objectSet( "comando_cannone", word_40 - mRoomRayGunPtr, gfxPosX, gfxPosY, pA == 0x5C ? 1 : pA == 0xC2 ? 2 : 0 );
 
 	screenDraw( 0, 0x6E, gfxPosX, gfxPosY, 0 );
 	mMemory[ 0x6DBF ] = pA << 4;

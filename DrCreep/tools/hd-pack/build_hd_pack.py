@@ -781,9 +781,15 @@ def main():
     for st in (0, 1):
         save(props.trapdoor_control(st, SC), os.path.join(args.out, f'comando_botola_{st}.png'))
         save(props.knife_switch(st, SC), os.path.join(args.out, f'leva_fulmini_{st}.png'))
+        save(props.doorbell(st, SC), os.path.join(args.out, f'campanello_{st}.png'))
+    for st in range(9):
+        save(props.forcefield_timer(st, SC), os.path.join(args.out, f'timer_campo_{st}.png'))
+    for st in range(3):
+        save(props.raygun_control(st, SC), os.path.join(args.out, f'comando_cannone_{st}.png'))
+        save(props.conveyor_control(st, SC), os.path.join(args.out, f'comando_nastro_{st}.png'))
     # the original images of these objects are replaced by the objects: empty textures,
     # empty holes (the trapdoor masks no longer break the HD walkway)
-    for i in (54, 55, 56, 115, 116, 117, 118, 119, 120, 121, 122):
+    for i in (9, 54, 55, 56, 63, 64, 109, 110, 115, 116, 117, 118, 119, 120, 121, 122, 130, 131):
         bw, bh = gd.box(i)
         put_gfx(i, np.zeros((bh * SC, bw * SC, 4), np.float32))
     for i in (115, 116, 117, 118, 119, 120, 123):
@@ -792,11 +798,10 @@ def main():
 
     # --- configuration ----------------------------------------------------------------
     tints = ['tinta gfx 8 2      # porta aperta: colore della stanza di destinazione',
-             'tinta gfx 9 2      # campanello: colore della porta',
              'tinta gfx 88 2     # serratura: colore della chiave',
              'luce gfx 111 1 1 1 # oblo\' del teletrasporto: colore vivo della cella (+1,+1)',
              'tinta gfx 114 1    # destinazione del teletrasporto']
-    for i in (27, 28, 29, 44, 125, 126, 127, 128, 129, 130, 131, 62, 66, 67):
+    for i in (27, 28, 29, 44, 125, 126, 127, 128, 129, 62, 66, 67):
         tints.append(f'tinta gfx {i} 2')
     for i in list(range(0, 6)) + list(range(30, 36)) + [38] + list(range(46, 50)) + list(range(151, 155)):
         tints.append(f'tinta spr {i} 0   # giocatore: colore del giocatore 1/2')
@@ -815,7 +820,11 @@ def main():
                 'font_titoli font/Cinzel-Bold.ttf\nfont_testo font/JosefinSans-SemiBold.ttf\ntesto_minuscolo 1\n\n'
                 'oggetto botola 32 32 -4 -4\n'
                 'oggetto comando_botola 12 26 -2 -2\n'
-                'oggetto leva_fulmini 24 28 0 -8\n\n' + '\n'.join(tints) + '\n')
+                'oggetto leva_fulmini 24 28 0 -8\n'
+                'oggetto campanello 24 22 0 -2\n'
+                'oggetto timer_campo 24 22 0 0\n'
+                'oggetto comando_cannone 16 24 0 0\n'
+                'oggetto comando_nastro 24 12 0 0\n\n' + '\n'.join(tints) + '\n')
 
     print(f'{len(made)} immagini HD create in {args.out}')
 

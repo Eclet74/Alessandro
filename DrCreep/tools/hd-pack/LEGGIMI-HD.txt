@@ -42,7 +42,10 @@ LA CARTELLA data/hd/
                   dove un palo attraversa una passerella)
   TIPO_STATO.png  oggetti con stato comandati dal gioco ("oggetto" in hd.txt):
                   botola_0..7 (chiusa, apertura, aperta), comando_botola_0/1,
-                  leva_fulmini_0/1
+                  leva_fulmini_0/1, campanello_0/1 (tinto col colore della porta),
+                  timer_campo_0..8 (0 = campo acceso, 8..1 = conto alla rovescia),
+                  comando_cannone_0..2 (fermo/su/giu'), comando_nastro_0..2
+                  (fermo/sinistra/destra)
   gfx_ID_davanti.png parte dell'immagine ID che copre gli sprite "dietro lo sfondo"
                   (solo per gli ID elencati con "davanti gfx ID" in hd.txt)
   font/           font TrueType dei testi del gioco (Google Fonts, SIL OFL):
@@ -94,7 +97,8 @@ Lo script (Python 3 con numpy, scipy, Pillow) usa:
   * legrig.py: ricava la posa "gambe unite" dei cicli di camminata dalla
     posa a passo lungo (i generatori di immagini disegnano solo quella);
   * props.py: oggetti con stato (botola, comando della botola, leva a coltello
-    della macchina dei fulmini);
+    della macchina dei fulmini, campanello, timer del campo di forza, comandi
+    del cannone e del nastro);
   * screens.py: schermate dei comandi (run/keyboard.bmp, run/joystick.bmp,
     con i crediti audio) e sfondo del titolo; font liberi (SIL OFL) in font/.
 

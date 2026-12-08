@@ -57,7 +57,7 @@ private:
     struct sTextRun { int x, y, w, h, col, font; std::string text; std::vector<uint8_t> cols; bool title; };
     // Scene object with an explicit state, set by the game logic (trapdoors, switches...):
     // drawn as TYPE_STATE.png in the box given by "oggetto TYPE W H DX DY" in hd.txt
-    struct sObject { std::string type; int index, cellX, py, state, seq; };
+    struct sObject { std::string type; int index, cellX, py, state, seq, tint; };
     struct sObjectRule { int w, h, dx, dy; };
     struct sTintRule { int slot; };     // 1,2,3 = bit pair of the C64 colour data, 0 = sprite colour
     struct sLightRule { int slot, dx, dy; };  // overlay tinted with the LIVE colour of cell (+dx, +dy)
@@ -127,7 +127,7 @@ public:
         bool ok = (pCode >= 'A' && pCode <= 'Z') || (pCode >= '0' && pCode <= '9') || strchr(" .,!?:;'\"-()/&%+=", pCode);
         mPendCh = (ok && pCode) ? pCode : -1; mPendCol = pColor; mPendFont = pFont; }
     // State of a scene object (pPosX/pPosY in screenDraw units); a new state replaces the old one
-    void        objectSet(const char *pType, int pIndex, int pPosX, int pPosY, int pState);
+    void        objectSet(const char *pType, int pIndex, int pPosX, int pPosY, int pState, int pTint = -1);
     void        roomModeSet(bool pOn) { mRoomMode = pOn; }
     void        introTitleSet(bool pOn) { mIntroTitle = pOn; }
     void        titleModeSet(bool pOn) { mTitleMode = pOn; }

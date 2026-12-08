@@ -185,16 +185,17 @@ void cHDRenderer::stampsClear() {
     mObjects.clear();
 }
 
-void cHDRenderer::objectSet(const char *pType, int pIndex, int pPosX, int pPosY, int pState) {
+void cHDRenderer::objectSet(const char *pType, int pIndex, int pPosX, int pPosY, int pState, int pTint) {
     if (!mEnabled || !mObjectRules.count(pType))
         return;
     for (auto &o : mObjects)
         if (o.type == pType && o.index == pIndex) {
             o.state = pState;
+            if (pTint >= 0) o.tint = pTint;
             return;
         }
     sObject o;
-    o.type = pType; o.index = pIndex; o.state = pState;
+    o.type = pType; o.index = pIndex; o.state = pState; o.tint = pTint;
     o.cellX = (pPosX - 0x10) >> 2;
     o.py = pPosY >= 0xDC ? pPosY - 256 : pPosY;
     o.seq = ++mSeq;
@@ -695,8 +696,8 @@ void cHDRenderer::compose(cScreenSurface *pSurface, cScreenSurface *pBitmap, con
     for (const auto &o : mObjects) {
         const sObjectRule &r = mObjectRules[o.type];
         std::ostringstream n; n << o.type << "_" << o.state;
-        sTexture *t = textureGet(n.str(), r.w * S, r.h * S, -1);
-        if (!t) t = textureGet(o.type, r.w * S, r.h * S, -1);
+        sTexture *t = textureGet(n.str(), r.w * S, r.h * S, o.tint);
+        if (!t) t = textureGet(o.type, r.w * S, r.h * S, o.tint);
         if (t) blit(t, (BMP_X + o.cellX * 8 + r.dx) * S, (BMP_Y + o.py + r.dy) * S);
     }
 
@@ -791,8 +792,10 @@ void cHDRenderer::compose(cScreenSurface *pSurface, cScreenSurface *pBitmap, con
     // Test aid: DRCREEP_LOG prints the player sprite position
     static const bool sLog = getenv("DRCREEP_LOG") != nullptr;
     static int sLogCount = 0;
-    if (sLog && pSprites[0] && (++sLogCount % 5) == 0) {
-        printf("SPR 0 img %d x %d y %d\n", pSprites[0]->mImageID, (int)pSprites[0]->mX, (int)pSprites[0]->mY);
+    if (sLog && (++sLogCount % 5) == 0) {
+        for (int i = 0; i < 8; ++i)
+            if (pSprites[i])
+                printf("SPR %d img %d x %d y %d\n", i, pSprites[i]->mImageID, (int)pSprites[i]->mX, (int)pSprites[i]->mY);
         fflush(stdout);
     }
 
