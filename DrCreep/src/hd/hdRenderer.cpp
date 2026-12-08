@@ -13,6 +13,7 @@
 #include "../vic-ii/sprite.h"
 #include "../vic-ii/screen.h"
 #include "hdRenderer.h"
+#include "../version.h"
 
 #include <fstream>
 #include <sstream>
@@ -557,6 +558,16 @@ void cHDRenderer::compose(cScreenSurface *pSurface, cScreenSurface *pBitmap, con
     mFrameH = (int)pSurface->GetHeight() * S;
     mFrame.assign((size_t)mFrameW * mFrameH, 0xFF000000u);
 
+    // Screens drawn entirely in HD
+    if (mCredits) {
+        creditsDraw(S);
+        return;
+    }
+    if (pTextScreen && mMenuOn && mFontBody.ok && mFontTitle.ok) {
+        menuDraw(S);
+        return;
+    }
+
     // Text screens (menus, high scores): the original surface, enlarged
     if (pTextScreen) {
         const uint8_t *buf = pSurface->GetSurfaceBuffer();
@@ -584,6 +595,8 @@ void cHDRenderer::compose(cScreenSurface *pSurface, cScreenSurface *pBitmap, con
     if (mTitleMode) {
         if (sTexture *t = textureGet("titolo_schermo", 366 * S, 272 * S, -1)) {
             blit(t, 8 * S, 15 * S);
+            if (mIntroHints)
+                hintBar(S, false);
             return;
         }
         if (sTexture *t = textureGet("title", 320 * S, 200 * S, -1)) {
@@ -958,6 +971,9 @@ void cHDRenderer::compose(cScreenSurface *pSurface, cScreenSurface *pBitmap, con
     // Keep the side borders clean, as the original blit does
     fillBlock(0, 0, BMP_X * S, mFrameH, 0xFF000000u);
     fillBlock((BMP_X + 320) * S, 0, mFrameW - (BMP_X + 320) * S, mFrameH, 0xFF000000u);
+
+    if (mIntroHints)
+        hintBar(S, false);
 }
 
 void cHDRenderer::present(SDL_Renderer *pRenderer, int pSrcX, int pSrcY, int pSrcW, int pSrcH) {
@@ -1039,4 +1055,239 @@ void cHDRenderer::mapDraw(int S) {
                     blendPixel(x, y, 0xFFB040, 0.55f * std::max(0.0f, 1.0f - dd / 2.6f));
             }
     }
+}
+
+
+// ---------------------------------------------------------------------------
+// HD screens: options menu, function key bar, credits
+// Coordinates in engine pixels of the visible window (366x272, from (8,15) of the surface)
+// ---------------------------------------------------------------------------
+static const uint32_t COL_GOLD = 0xE2B866, COL_PALE = 0xEDE3CC, COL_DIM = 0x9C93A8, COL_GREEN = 0x8CF08C;
+
+void cHDRenderer::roundRect(float x0, float y0, float x1, float y1, float r, uint32_t rgb, float a) {
+    const int S = mScale;
+    float fx0 = (8 + x0) * S, fy0 = (15 + y0) * S, fx1 = (8 + x1) * S, fy1 = (15 + y1) * S, R = r * S;
+    for (int y = (int)fy0; y < (int)std::ceil(fy1); ++y)
+        for (int x = (int)fx0; x < (int)std::ceil(fx1); ++x) {
+            float px = x + 0.5f, py = y + 0.5f;
+            float dx = std::max(0.0f, std::max(fx0 + R - px, px - (fx1 - R)));
+            float dy = std::max(0.0f, std::max(fy0 + R - py, py - (fy1 - R)));
+            float d = std::sqrt(dx * dx + dy * dy) - R;          // < 0 inside
+            float cov = std::min(1.0f, std::max(0.0f, 0.5f - d));
+            float ex = std::min(1.0f, std::max(0.0f, std::min(px - fx0, fx1 - px) + 0.5f));
+            float ey = std::min(1.0f, std::max(0.0f, std::min(py - fy0, fy1 - py) + 0.5f));
+            cov = std::min(cov, std::min(ex, ey));
+            if (cov > 0) blendPixel(x, y, rgb, a * cov);
+        }
+}
+
+float cHDRenderer::label(sFont &pFont, int pFontNo, const std::string &pText, uint32_t pRgb, float pX, float pBase,
+                         float pSize, int pAlign, float pAlpha, bool pShadow) {
+    const int S = mScale;
+    int px = std::max(4, (int)(pSize * S));
+    int w = textWidth(pFont, pFontNo, pText, px);
+    int x = (int)((8 + pX) * S);
+    if (pAlign == 1) x -= w / 2;
+    else if (pAlign == 2) x -= w;
+    int base = (int)((15 + pBase) * S);
+    stbtt_fontinfo *fi = (stbtt_fontinfo *)pFont.info.data();
+    float sc = stbtt_ScaleForPixelHeight(fi, (float)px);
+    const int sh = std::max(1, px / 14);
+    for (int pass = pShadow ? 0 : 1; pass < 2; ++pass) {
+        float cx = (float)x;
+        for (size_t i = 0; i < pText.size(); ++i) {
+            int code = (unsigned char)pText[i];
+            int adv, lsb;
+            stbtt_GetCodepointHMetrics(fi, code, &adv, &lsb);
+            const sGlyph *g = glyphGet(pFont, pFontNo, code, px);
+            int gx = (int)std::lround(cx) + g->xoff, gy = base + g->yoff;
+            for (int y = 0; y < g->h; ++y)
+                for (int xx = 0; xx < g->w; ++xx) {
+                    uint8_t a = g->a[y * g->w + xx];
+                    if (!a) continue;
+                    if (pass == 0)
+                        blendPixel(gx + xx + sh, gy + y + sh, 0x000000u, a / 255.0f * 0.75f * pAlpha);
+                    else
+                        blendPixel(gx + xx, gy + y, pRgb, a / 255.0f * pAlpha);
+                }
+            cx += adv * sc;
+            if (i + 1 < pText.size())
+                cx += stbtt_GetCodepointKernAdvance(fi, code, (unsigned char)pText[i + 1]) * sc;
+        }
+    }
+    return (float)w / S;
+}
+
+// Function keys, drawn as key caps. On the start screens the Tutorial key is lit.
+void cHDRenderer::hintBar(int S, bool pMenu) {
+    (void)S;
+    if (!mFontBody.ok || !mFontTitle.ok)
+        return;
+    struct K { const char *key, *text; bool lit; };
+    std::vector<K> keys = { { "F1", pMenu ? "Close" : "Options", false }, { "F2", "Controls", false },
+                            { "F3", "Best times", false }, { "F4", "Tutorial", true }, { "F5", "Credits", false },
+                            { "F10", "Full screen", false } };
+    if (pMenu) keys[0] = { "Esc", "Close", false };
+    const float ks = 5.6f, ts = 6.8f, gap = 8.0f, pad = 2.6f;
+    std::vector<float> kw, tw;
+    float total = 0;
+    for (auto &k : keys) {
+        kw.push_back(textWidth(mFontTitle, 1, k.key, (int)(ks * mScale)) / (float)mScale + 2 * pad);
+        tw.push_back(textWidth(mFontBody, 2, k.text, (int)(ts * mScale)) / (float)mScale);
+        total += kw.back() + 3 + tw.back() + gap;
+    }
+    total -= gap;
+    float y0 = 245.5f, y1 = 255.5f;      // the window shows the surface down to about y 258
+    if (!pMenu)
+        roundRect(4, y0 - 2, 362, y1 + 2, 3, 0x07060C, 0.72f);
+    float x = 183 - total / 2;
+    for (size_t i = 0; i < keys.size(); ++i) {
+        bool lit = keys[i].lit;
+        if (lit) roundRect(x - 2, y0 - 1.5f, x + kw[i] + 3 + tw[i] + 2, y1 + 0.5f, 4, 0x2E7A3A, 0.55f);
+        roundRect(x, y0, x + kw[i], y1 - 1, 2.2f, lit ? 0x9CF09C : 0xBFB39A, 1.0f);
+        roundRect(x + 0.6f, y0 + 0.6f, x + kw[i] - 0.6f, y1 - 1.8f, 1.8f, lit ? 0x1E4A26 : 0x2A2433, 1.0f);
+        label(mFontTitle, 1, keys[i].key, lit ? COL_GREEN : COL_GOLD, x + kw[i] / 2, y1 - 3.4f, ks, 1, 1.0f, false);
+        label(mFontBody, 2, keys[i].text, lit ? 0xFFFFFF : COL_PALE, x + kw[i] + 3, y1 - 3.0f, ts, 0);
+        x += kw[i] + 3 + tw[i] + gap;
+    }
+}
+
+void cHDRenderer::menuDraw(int S) {
+    // background: the title picture, dark, under a violet veil
+    if (sTexture *t = textureGet("menu_sfondo", 366 * S, 272 * S, -1))
+        blit(t, 8 * S, 15 * S);
+    else if (sTexture *t2 = textureGet("mappa_sfondo", 366 * S, 272 * S, -1))
+        blit(t2, 8 * S, 15 * S);
+
+    label(mFontTitle, 1, "Options", COL_GOLD, 183, 27, 19, 1);
+    label(mFontBody, 2, "Arrows or joystick: move    Action: select    Esc: close", COL_DIM, 183, 38, 6.8f, 1);
+
+    auto isTutorial = [](const std::string &n) {
+        std::string l; for (char c : n) l += (char)tolower((unsigned char)c);
+        return l == "tutorial"; };
+
+    // --- game options ---
+    roundRect(13, 44, 179, 138, 5, COL_GOLD, 0.30f);
+    roundRect(13.6f, 44.6f, 178.4f, 137.4f, 4.6f, 0x0C0A16, 0.80f);
+    label(mFontTitle, 1, "Game", COL_GOLD, 24, 57, 9, 0);
+    int row = 0;
+    std::vector<int> castles;
+    int tutorial = -1;
+    for (size_t i = 0; i < mMenuItems.size(); ++i) {
+        const sMenuEntry &e = mMenuItems[i];
+        if (e.action == 2) {
+            if (isTutorial(e.text)) tutorial = (int)i; else castles.push_back((int)i);
+            continue;
+        }
+        float y = 75 + row * 15.5f;
+        bool sel = (int)i == mMenuSel;
+        if (sel) {
+            roundRect(19, y - 11, 173, y + 4.5f, 3, COL_GOLD, 0.28f);
+            roundRect(19, y - 11, 21.2f, y + 4.5f, 1, COL_GOLD, 0.95f);
+        }
+        const char *txt = e.action == 3 ? "Load saved game" : e.action == 4 ? "Best times" :
+                          e.action == 0 ? "Unlimited lives" : e.action == 1 ? "Close menu" : e.text.c_str();
+        label(mFontBody, 2, txt, sel ? 0xFFFFFF : COL_PALE, 27, y, 9.5f, 0);
+        if (e.action == 0) {                    // ON / OFF switch
+            roundRect(132, y - 9, 168, y + 2.5f, 5.5f, mMenuUnlimited ? 0x2F8A3C : 0x3A3442, 1.0f);
+            float kx = mMenuUnlimited ? 157 : 143;
+            roundRect(kx - 10, y - 8, kx + 10, y + 1.5f, 4.7f, mMenuUnlimited ? 0x9CF09C : 0x8A8296, 1.0f);
+            label(mFontTitle, 1, mMenuUnlimited ? "ON" : "OFF", mMenuUnlimited ? 0x123A18 : 0x24202C, kx, y - 0.8f, 6.5f, 1, 1.0f, false);
+        }
+        ++row;
+    }
+
+    // --- tutorial card ---
+    bool tsel = tutorial >= 0 && tutorial == mMenuSel;
+    roundRect(187, 44, 353, 138, 5, tsel ? COL_GREEN : 0x4E9A58, tsel ? 0.85f : 0.45f);
+    roundRect(187.7f, 44.7f, 352.3f, 137.3f, 4.5f, tsel ? 0x15301C : 0x0C1610, 0.88f);
+    label(mFontTitle, 1, "New to the castles?", COL_GOLD, 197, 57, 7.5f, 0);
+    label(mFontTitle, 1, "Tutorial", tsel ? 0xFFFFFF : COL_GREEN, 197, 79, 16, 0);
+    if (tutorial >= 0 && tutorial == mMenuLoaded)
+        label(mFontBody, 2, "loaded", COL_GOLD, 343, 57, 7, 2);
+    const char *tl[] = { "Fourteen rooms, one for every", "object of the castles.",
+                         "Press F4 on the title screens", "to start it straight away." };
+    for (int i = 0; i < 4; ++i)
+        label(mFontBody, 2, tl[i], COL_PALE, 197, 95 + i * 10 + (i >= 2 ? 3 : 0), 7.2f, 0, i >= 2 ? 0.8f : 1.0f);
+
+    // --- castles ---
+    roundRect(13, 144, 353, 236, 5, COL_GOLD, 0.30f);
+    roundRect(13.6f, 144.6f, 352.4f, 235.4f, 4.6f, 0x0C0A16, 0.80f);
+    label(mFontTitle, 1, "Castles", COL_GOLD, 24, 157, 9, 0);
+    if (mMenuLoaded >= 0 && mMenuLoaded < (int)mMenuItems.size())
+        label(mFontBody, 2, "Loaded: " + mMenuItems[mMenuLoaded].text, COL_DIM, 343, 157, 7, 2);
+    int cols = 3, rows = ((int)castles.size() + cols - 1) / cols;
+    float rh = rows > 5 ? 64.0f / rows : 13.0f;
+    for (size_t n = 0; n < castles.size(); ++n) {
+        int i = castles[n];
+        float x = 24 + (n % cols) * 110.0f, y = 174 + (n / cols) * rh;
+        bool sel = i == mMenuSel, loaded = i == mMenuLoaded;
+        if (sel) {
+            roundRect(x - 5, y - 9, x + 102, y + 3.5f, 3, COL_GOLD, 0.28f);
+            roundRect(x - 5, y - 9, x - 3, y + 3.5f, 1, COL_GOLD, 0.95f);
+        }
+        if (loaded) roundRect(x + 0.5f, y - 4.8f, x + 3.5f, y - 1.8f, 1.5f, COL_GOLD, 1.0f);
+        std::string nm = mMenuItems[i].text;
+        for (size_t k = 0; k < nm.size(); ++k)
+            nm[k] = (char)(k == 0 ? toupper((unsigned char)nm[k]) : tolower((unsigned char)nm[k]));
+        label(mFontBody, 2, nm, sel ? 0xFFFFFF : loaded ? COL_GOLD : COL_PALE, x + 6, y, 8.5f, 0);
+    }
+
+    hintBar(S, true);
+    label(mFontBody, 2, "HD " DRCREEP_HD_VERSION, COL_DIM, 350, 242, 5.5f, 2, 0.8f);
+}
+
+void cHDRenderer::creditsDraw(int S) {
+    if (sTexture *t = textureGet("crediti_sfondo", 366 * S, 272 * S, -1))
+        blit(t, 8 * S, 15 * S);
+    if (!mFontBody.ok || !mFontTitle.ok)
+        return;
+    // kind: 0 big title, 1 subtitle, 2 role, 3 name, 4 note, 5 space
+    struct L { int kind; const char *text; };
+    static const L lines[] = {
+        { 0, "The Castles of" }, { 0, "Doctor Creep" }, { 1, "HD Edition  -  version " DRCREEP_HD_VERSION }, { 5, "" }, { 5, "" },
+        { 2, "Original game" }, { 3, "Ed Hobbs" }, { 4, "Commodore 64, 1984  -  published by Broderbund Software" }, { 5, "" },
+        { 2, "Open source C++ reimplementation" }, { 3, "Robert Crossfield (segrax)" },
+        { 4, "reverse engineered from the original 6502 code  -  GNU GPL v3" },
+        { 4, "castle builder and the castle maps used for this remake" }, { 5, "" },
+        { 2, "HD remake" }, { 3, "Claude (Anthropic)" },
+        { 4, "HD renderer, depth layers and objects with state" },
+        { 4, "procedural props, map, menus, texts and credits" },
+        { 4, "audio integration and Windows build" }, { 5, "" },
+        { 2, "Project, art direction and testing" }, { 3, "Alessandro" }, { 5, "" },
+        { 2, "HD artwork" }, { 3, "AI images generated with Magnific" },
+        { 4, "rooms, characters and objects, redrawn and fitted to the original shapes" }, { 5, "" },
+        { 2, "Music" }, { 3, "Kevin MacLeod  (incompetech.com)" },
+        { 4, "Graveyard Shift  -  Halls of the Undead" }, { 4, "Phantom from Space  -  Supernatural Radio A" },
+        { 4, "Creative Commons: By Attribution 4.0" }, { 5, "" },
+        { 2, "Sound effects" }, { 3, "Zane Little Music  -  Kenney  -  artisticdude  -  psychhead_" },
+        { 4, "CC0, from OpenGameArt.org" }, { 5, "" },
+        { 2, "Fonts" }, { 3, "Cinzel  -  Natanael Gama" }, { 3, "Josefin Sans  -  Santiago Orozco" },
+        { 3, "Creepster  -  Font Diner" }, { 3, "UnifrakturMaguntia  -  j. 'mach' wust" },
+        { 4, "Google Fonts, SIL Open Font License" }, { 5, "" },
+        { 2, "Built with" }, { 3, "SDL2  -  reSID by Dag Lem" }, { 3, "stb_image and stb_truetype by Sean Barrett" }, { 5, "" }, { 5, "" },
+        { 1, "Thank you for playing" }, { 4, "Escape the castles, if you can..." },
+    };
+    const float speed = 15.0f;                      // engine pixels per second
+    float t = (SDL_GetTicks() - mCreditsStart) / 1000.0f;
+    float y = 258 - t * speed;
+    for (const L &l : lines) {
+        float h = l.kind == 0 ? 26 : l.kind == 1 ? 15 : l.kind == 2 ? 14 : l.kind == 3 ? 13 : l.kind == 4 ? 10 : 9;
+        if (l.kind == 2) y += 4;
+        float base = y + h * 0.75f;
+        y += h;
+        if (base < -10 || base > 300 || l.kind == 5) continue;
+        float a = std::min(1.0f, std::max(0.0f, (base - 16) / 40.0f)) * std::min(1.0f, std::max(0.0f, (246 - base) / 40.0f));
+        if (a <= 0) continue;
+        switch (l.kind) {
+        case 0: label(mFontTitle, 1, l.text, COL_GOLD, 183, base, 24, 1, a); break;
+        case 1: label(mFontBody, 2, l.text, COL_PALE, 183, base, 10, 1, a); break;
+        case 2: label(mFontTitle, 1, l.text, COL_GOLD, 183, base, 8.5f, 1, a); break;
+        case 3: label(mFontBody, 2, l.text, 0xFFFFFF, 183, base, 11, 1, a); break;
+        default: label(mFontBody, 2, l.text, COL_DIM, 183, base, 7.5f, 1, a); break;
+        }
+    }
+    if (y < -10)
+        mCreditsDone = true;
+    label(mFontBody, 2, "Esc or action: back", COL_DIM, 350, 253, 6, 2, 0.7f);
 }

@@ -47,6 +47,8 @@ LA CARTELLA data/hd/
                   comando_cannone_0..2 (fermo/su/giu'), comando_nastro_0..2
                   (fermo/sinistra/destra), emettitore_0/1 (campo di forza spento/
                   acceso), tomba_0/1 (tomba della mummia chiusa/aperta)
+  menu_sfondo.png  sfondo del menu delle opzioni HD (F1); crediti_sfondo.png sfondo
+                  dei titoli di coda (F5): entrambi dall'immagine del titolo
   mappa_sfondo.png sfondo della mappa (pianta del castello su carta blu); le stanze
                   e le porte della mappa sono disegnate dal renderer
   gfx_ID_davanti.png parte dell'immagine ID che copre gli sprite "dietro lo sfondo"

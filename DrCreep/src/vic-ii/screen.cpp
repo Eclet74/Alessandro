@@ -281,7 +281,7 @@ void cScreen::refresh() {
 
 	if( hd.enabled() ) {
 		// The original surface is still built (collisions depend on it), the HD frame is shown instead
-		if( hdRedraw )
+		if( hdRedraw || hd.animating() )
 			hd.compose( mSurface, mBitmap->mSurface, mBitmapBuffer, mBitmapColorData, mBitmapColorRam, mSprites, mBackgroundColors, hdText );
 		hd.present( mWindow->GetRenderer(), 8, 15, (int) mWindow->GetScreenSize().mWidth, (int) mWindow->GetScreenSize().mHeight );
 	} else

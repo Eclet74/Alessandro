@@ -94,6 +94,18 @@ private:
     bool                              mMapMode = false;
     std::string                       mPendTime;
     void        mapDraw(int S);
+
+    // HD screens drawn entirely by the renderer: options menu, function key bar, credits
+    bool                              mMenuOn = false, mMenuUnlimited = false, mIntroHints = false;
+    int                               mMenuSel = -1, mMenuLoaded = -1;
+    bool                              mCredits = false, mCreditsDone = false;
+    uint32_t                          mCreditsStart = 0;
+    void        menuDraw(int S);
+    void        hintBar(int S, bool pMenu);
+    void        creditsDraw(int S);
+    void        roundRect(float x0, float y0, float x1, float y1, float r, uint32_t rgb, float a);
+    float       label(sFont &pFont, int pFontNo, const std::string &pText, uint32_t pRgb, float pX, float pBase,
+                      float pSize, int pAlign, float pAlpha = 1.0f, bool pShadow = true);
     std::map<std::string, sObjectRule> mObjectRules;
     std::vector<uint8_t>              mBehindMask;    // HD frame: pixel of a sprite drawn behind
     // Text drawn by the game (StringPrint) rendered with TrueType fonts
@@ -138,6 +150,16 @@ public:
     void        objectSet(const char *pType, int pIndex, int pPosX, int pPosY, int pState, int pTint = -1);
     void        roomModeSet(bool pOn) { mRoomMode = pOn; }
     void        mapModeSet(bool pOn) { mMapMode = pOn; }
+    struct sMenuEntry { std::string text; int action; };
+    std::vector<sMenuEntry>           mMenuItems;
+    void        menuSet(bool pOn, const std::vector<sMenuEntry> &pItems, int pSelected, int pLoaded, bool pUnlimited) {
+        mMenuOn = pOn; mMenuItems = pItems; mMenuSel = pSelected; mMenuLoaded = pLoaded; mMenuUnlimited = pUnlimited; }
+    void        menuOff() { mMenuOn = false; }
+    void        introHintsSet(bool pOn) { mIntroHints = pOn; }
+    void        creditsStart() { mCredits = true; mCreditsDone = false; mCreditsStart = SDL_GetTicks(); }
+    void        creditsStop() { mCredits = false; }
+    bool        creditsDone() const { return mCreditsDone; }
+    bool        animating() const { return mCredits; }
     void        mapRoom(int pPosX, int pPosY, int pCells, int pRows, int pColor);
     void        timeTextSet(const char *pText) { mPendTime = pText; }
     void        introTitleSet(bool pOn) { mIntroTitle = pOn; }

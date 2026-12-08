@@ -1,0 +1,13 @@
+# Versioni del remake HD
+
+Il numero di versione e' in `src/version.h` (`DRCREEP_HD_VERSION`) e compare nel menu delle
+opzioni e in testa ai titoli di coda (F5). Va aumentato a ogni nuova implementazione:
+MINOR per nuove funzioni o step grafici, PATCH per correzioni.
+
+| Versione | Contenuto |
+|---|---|
+| 0.1.0 | Strati di profondita', scale e pali (step 1); testi del gioco con font TrueType in inglese |
+| 0.2.0 | Botole, comando della botola, leva dei fulmini (step 2) |
+| 0.3.0 | Campanelli, timer del campo di forza, comandi del cannone e del nastro (step 3) |
+| 0.4.0 | Nastro, cremagliera, emettitore del campo, tomba della mummia, mappa HD (step 4) |
+| 0.5.0 | Menu delle opzioni HD, barra dei tasti funzione, F4 Tutorial, F5 titoli di coda |

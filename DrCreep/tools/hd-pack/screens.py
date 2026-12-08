@@ -138,7 +138,7 @@ def keyboard_screen(path):
             ('Keys', 'pick them up with action; they open the lock of the same colour'),
             ('Teleport', 'in the booth hold Up to choose the colour, then press action'),
             ('Poles', 'Down to slide down a pole; Up and Down on ladders'),
-            ('General', 'F1 menu/pause  F2 controls  F3 high scores  F10 full screen  -/+ window')]
+            ('General', 'F1 menu/pause  F2 controls  F3 best times  F4 tutorial  F5 credits  F10 full screen')]
     y = 655
     d = ImageDraw.Draw(img)
     for k, v in tips:
@@ -285,3 +285,23 @@ def map_background(path, W, H):
     vig = 1 - 0.55 * np.clip(np.hypot(u - 0.5, v - 0.5) / 0.72, 0, 1) ** 2
     img *= vig[..., None]
     Image.fromarray(img.clip(0, 255).astype(np.uint8)).save(path)
+
+
+def menu_backgrounds(menu_path, credits_path, W, H, src=None):
+    """Backgrounds of the HD options menu and of the credits (whole window, 366x272 engine
+    pixels): the title picture, blurred and darkened under a violet veil (menu), and almost
+    black with only the moon and the castle showing through (credits)."""
+    import numpy as np
+    from PIL import ImageFilter
+    src = src or os.path.join(SRC, 'title_full.webp')
+    im = Image.open(src).convert('RGB').resize((W, H), Image.LANCZOS)
+    yy, xx = np.mgrid[0:H, 0:W].astype(np.float32)
+    vig = 1 - 0.6 * np.clip(np.hypot(xx / W - 0.5, yy / H - 0.5) / 0.7, 0, 1) ** 2
+    a = np.asarray(im.filter(ImageFilter.GaussianBlur(W / 160)), np.float32)
+    veil = np.array([26, 18, 44], np.float32)
+    m = (a * 0.38 + veil * 0.62) * vig[..., None]
+    Image.fromarray(m.clip(0, 255).astype(np.uint8)).save(menu_path)
+    b = np.asarray(im.filter(ImageFilter.GaussianBlur(W / 400)), np.float32)
+    lum = b.mean(axis=2, keepdims=True)
+    c = (b * 0.05 + lum * 0.03) * vig[..., None] + np.array([4, 3, 8], np.float32)
+    Image.fromarray(c.clip(0, 255).astype(np.uint8)).save(credits_path)

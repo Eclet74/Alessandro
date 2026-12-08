@@ -31,6 +31,7 @@
 #include "castle/objects/object.hpp"
 #include "castleManager.h"
 #include "creep.h"
+#include "version.h"
 #include "sound/sound.h"
 
 #include "debug.h"
@@ -166,6 +167,7 @@ void cCreep::titleDisplay() {
 
 	mScreen->bitmapLoad( buffer,  buffer + 0x1F40, buffer + 0x2328, 1 );
 	cHDRenderer::get().titleModeSet( true );
+	cHDRenderer::get().introHintsSet( true );
 	
 	for (int i = 0; i < 0x15; ++i) {
 		hw_IntSleep(1);
@@ -899,6 +901,7 @@ bool cCreep::Intro() {
 	mIntro = true;
 	byte_D10 = 0;
 	cHDAudio::get().musicSet( cHDAudio::eMusic_Title );
+	cHDRenderer::get().introHintsSet( true );
 
     // The intro screen loop
 	do {
@@ -993,12 +996,33 @@ bool cCreep::Intro() {
 			// Display Keymap
 			if (mInput->f2Get()) {
 
+				cHDRenderer::get().introHintsSet( false );
 				DisplayControls();
+				cHDRenderer::get().introHintsSet( true );
+			}
+
+			// HD: Tutorial on F4 (starts the game in the Tutorial castle)
+			if( mInput->f4Get() ) {
+				int t = tutorialCastle();
+				if( t >= 0 && ChangeLevel( 0x10 + t * 4 ) ) {
+					byte_D10 = 0;				// one player
+					mJoyButtonState = 1;
+					break;
+				}
+			}
+
+			// HD: credits on F5
+			if( mInput->f5Get() ) {
+				creditsShow();
+				cHDRenderer::get().introHintsSet( true );
+				mScreen->bitmapRedrawSet();
+				continue;
 			}
 
 			// Display Highscores on F3
 			if( mInput->f3Get() ) {
 
+				cHDRenderer::get().introHintsSet( false );
 				DisableSpritesAndStopSound();
 				gameHighScores();
 
@@ -1013,7 +1037,16 @@ bool cCreep::Intro() {
 
 			if( mRunStopPressed == true ) {
 
+				cHDRenderer::get().introHintsSet( false );
 				optionsMenu();
+				cHDRenderer::get().introHintsSet( true );
+
+				if( mTutorialRequested ) {
+					mTutorialRequested = false;
+					byte_D10 = 0;					// one player
+					mJoyButtonState = 1;
+					break;
+				}
 
 				if( mSaveGameLoaded == 1 ) {
 					mJoyButtonState = 1;
@@ -1036,6 +1069,7 @@ bool cCreep::Intro() {
 	// 0CDD
 	mMusicPlaying = 0;
 	mIntro = false;
+	cHDRenderer::get().introHintsSet( false );
 	cHDRenderer::get().introTitleSet( false );
 	mMusicBuffer = 0;
 	cHDAudio::get().musicSet( cHDAudio::eMusic_Game );
@@ -1296,6 +1330,7 @@ s2238:
 		
 		// Decode the background as text
 		mScreen->bitmapRedrawSet( false );
+		optionsMenuHD();
 		mScreen->drawStandardText( &mMemory[ 0x400 ], 0x1000, &mMemory[ 0xD800 ]);
 
         // 
@@ -1315,8 +1350,27 @@ s2238:
 			if( mRestorePressed ) {
 				mRestorePressed = false;
 
+				cHDRenderer::get().menuOff();
 				DisableSpritesAndStopSound();
 				return;
+			}
+
+			// HD: F4 = play the Tutorial, F5 = credits
+			if( mInput->f4Get() ) {
+				int t = tutorialCastle();
+				if( t >= 0 && ChangeLevel( 0x10 + t * 4 ) ) {
+					mTutorialRequested = true;
+					mCastleChanged = 1;
+					cHDRenderer::get().menuOff();
+					DisableSpritesAndStopSound();
+					return;
+				}
+			}
+			if( mInput->f5Get() ) {
+				creditsShow();
+				optionsMenuHD();
+				mScreen->drawStandardText( &mMemory[ 0x400 ], 0x1000, &mMemory[ 0xD800 ]);
+				continue;
 			}
 
             // No joystick button?
@@ -1407,6 +1461,7 @@ s2238:
                 case eMenuAction_ExitMenu:{
                 default:
                    //inputWait();
+				    cHDRenderer::get().menuOff();
 				    DisableSpritesAndStopSound();
 				    return;
                        }
@@ -1415,11 +1470,13 @@ s2238:
                     X = mOptionsMenuCurrentItem;
 					ChangeLevel(X);
 					mCastleChanged = 1;
+					cHDRenderer::get().menuOff();
                     return;
                        }
 
                 case eMenuAction_ResumeGame:{
 
+                    cHDRenderer::get().menuOff();
                     gamePositionLoad();
 				
                     goto s2238;
@@ -1429,6 +1486,7 @@ s2238:
                     if( mMemory[ 0x2399 ] == 0xFF )
 						continue;
 
+					cHDRenderer::get().menuOff();
 					DisableSpritesAndStopSound();
 					gameHighScores();
 
@@ -1446,9 +1504,70 @@ s2238:
 			}// Button Pressed
 			
 			// Decode the background as text
+			optionsMenuHD();
 			mScreen->drawStandardText( &mMemory[ 0x400 ], 0x1000, &mMemory[ 0xD800 ]);
 		}
 	}
+}
+
+// HD: the options menu is drawn by the renderer from the menu items and the game state
+void cCreep::optionsMenuHD() {
+	std::vector<cHDRenderer::sMenuEntry> items;
+	for( int X = 0; X <= mMemory[ 0x239A ]; X += 4 ) {
+		cHDRenderer::sMenuEntry e;
+		e.action = (int8_t) mMemory[ 0xBA02 + X ];
+		if( e.action == eMenuAction_ChangeLevel ) {
+			cCastleInfo *castle = mCastleManager->castleInfoGet( (X - 0x10) / 4 );
+			e.text = castle ? castle->nameGet() : "";
+		}
+		items.push_back( e );
+	}
+	int loaded = mMemory[ 0x2399 ] == 0xFF ? -1 : mMemory[ 0x2399 ] / 4;
+	cHDRenderer::get().menuSet( true, items, mOptionsMenuCurrentItem / 4, loaded, mUnlimitedLives != 0 );
+}
+
+int cCreep::tutorialCastle() {
+	for( int i = 0; i < 0x18; ++i ) {
+		cCastleInfo *castle = mCastleManager->castleInfoGet( i );
+		if( !castle )
+			break;
+		std::string n = castle->nameGet();
+		for( auto &c : n ) c = (char) tolower( (unsigned char) c );
+		if( n == "tutorial" )
+			return i;
+	}
+	return -1;
+}
+
+// HD: credits roll; action, Esc or F5 go back
+void cCreep::creditsShow() {
+	cHDRenderer &hd = cHDRenderer::get();
+	hd.introHintsSet( false );
+	hd.creditsStart();
+
+	// wait for F5 to be released
+	while( mInput->f5Get() && !mQuit ) {
+		interruptWait( 1 );
+		hw_Update();
+	}
+	for( ;; ) {
+		interruptWait( 1 );
+		hw_Update();
+		KeyboardJoystickMonitor( 0 );
+		if( mJoyButtonState || mRestorePressed || mInput->f5Get() || hd.creditsDone() || mQuit )
+			break;
+	}
+	// wait until the key or button is released, so it does not act on the screen below
+	do {
+		interruptWait( 1 );
+		hw_Update();
+		KeyboardJoystickMonitor( 0 );
+	} while( (mJoyButtonState || mInput->f5Get()) && !mQuit );
+
+	mRestorePressed = false;
+	mJoyButtonState = 0;
+	hd.creditsStop();
+	mScreen->bitmapRedrawSet();
 }
 
 void cCreep::menuUpdate( size_t pCastleNumber ) {

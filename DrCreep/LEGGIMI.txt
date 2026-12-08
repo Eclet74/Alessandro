@@ -31,10 +31,11 @@ CONTROLLI
                 colore; premere azione per arrivare al disco dello stesso colore.
   Pali e scale: Giu' per scendere dai pali (non si risalgono), Su/Giu' sulle scale.
 
-  Generali:  F4 = Editor castello corrente   F5 = Editor castello vuoto
+  Generali:  F4 = Tutorial (dalle schermate di avvio e dal menu)
+             F5 = Titoli di coda (crediti e versione)
              F6/F7 = Joystick giocatore 1/2  F10 = Schermo intero
              - / + = Riduci / ingrandisci finestra
-  Intro:     F1 = Opzioni   F3 = Record
+  Intro:     F1 = Opzioni   F2 = Comandi   F3 = Record
   Mappa:     F1 = Salva partita   F2 = Carica partita
   In gioco:  Esc = Suicidio   F1 = Pausa
 

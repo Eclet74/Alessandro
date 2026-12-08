@@ -438,6 +438,10 @@ public:
 		void	 musicPtrsSet();
 
 		void	 optionsMenu();							// In-Game Options Menu
+		void	 optionsMenuHD();						// HD: hands the menu state to the renderer
+		void	 creditsShow();							// HD: credits roll (F5)
+		int		 tutorialCastle();						// HD: castle number of the Tutorial, -1 if missing
+		bool	 mTutorialRequested = false;			// HD: F4 pressed in the options menu
 
 		void	 screenClear();							// Clear the screen
 		void	 screenDraw(  word pDecodeMode, word pGfxID, byte pGfxPosX, byte pGfxPosY, byte pTxtCurrentID );

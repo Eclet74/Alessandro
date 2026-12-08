@@ -14,6 +14,11 @@ Nei prompt delle immagini generate riprendere stile, palette e luci descritti l√
 possibile caricare le immagini di riferimento come riferimento di stile.
 
 Altre regole del progetto:
+- Versione: a ogni nuova implementazione aumentare `DRCREEP_HD_VERSION` in `DrCreep/src/version.h`
+  (MINOR per nuove funzioni o step grafici, PATCH per correzioni) e aggiungere una riga in
+  `DrCreep/tools/hd-pack/VERSIONI.md`. La versione compare nel menu e nei titoli di coda (F5).
+- Crediti: i titoli di coda (F5) sono in `cHDRenderer::creditsDraw` (`DrCreep/src/hd/hdRenderer.cpp`);
+  aggiornarli quando si aggiungono asset, musiche, font o librerie di terzi.
 - Tutti i testi nel gioco sono in inglese; i font vengono da Google Fonts (SIL OFL).
 - Non committare il D64 originale n√© il pacchetto grafico derivato (`data/hd`): si
   consegnano solo nello zip.
