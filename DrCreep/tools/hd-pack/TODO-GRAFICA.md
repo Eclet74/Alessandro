@@ -1,5 +1,7 @@
 # Sessione grafica: cose da rivedere
 
+Obiettivo finale di stile: vedi riferimenti/OBIETTIVO-GRAFICO.md (immagini obiettivo-1/2).
+
 **Riscrittura del renderer (8/12/2026)**
 - Step 1 FATTO: profondita' - gli sprite non vengono piu' ritagliati con le sagome C64; davanti/dietro
   per immagini HD via "davanti gfx ID". Il personaggio sale davanti alle scale.

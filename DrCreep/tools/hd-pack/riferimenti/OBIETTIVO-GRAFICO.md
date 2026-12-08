@@ -1,0 +1,46 @@
+# Obiettivo grafico di fine sviluppo (riferimento)
+
+Immagini fornite dall'utente l'8/12/2026 come **livello di dettaglio e di integrazione** da
+raggiungere a fine sviluppo. Non vanno copiate identiche: indicano lo stile e la qualità.
+
+- `obiettivo-1.webp` - stanza con scale, botole, comandi delle botole, cannone su cremagliera,
+  bare di Frankenstein, macchina dei fulmini, nastro trasportatore.
+- `obiettivo-2.webp` - stanza con pali, campi di forza, timer del campo di forza, campanelli,
+  porte, serratura, laboratorio con bobina di Tesla.
+
+## Caratteristiche da raggiungere
+
+**Ambiente**
+- Sfondo profondo e "vissuto": muro di pietra scura con finestre gotiche (luna, castello,
+  fulmini), catene, tubi di rame con valvole e manometri, lanterne e lampade che fanno luce
+  calda, nebbia sul fondo.
+- Arredi di laboratorio anni '50 integrati nello sfondo tra le passerelle: ampolle verdi,
+  vasche con figure in liquido verde, quadri elettrici, ritratti di Frankenstein, schemi.
+- Luci colorate (verde acido, viola, arancio) che illuminano gli oggetti vicini.
+
+**Passerelle**
+- Lastre di pietra con spessore visibile (piano superiore e fronte), bordo in metallo
+  rivettato, tinta della stanza (viola, grigio...).
+- Buchi puliti dove passano pali e scale, con il bordo della lastra intorno.
+
+**Oggetti di gioco** (riconoscibili e coerenti tra loro)
+- Scale: legno/rame con pioli; il personaggio ci sale davanti.
+- Pali: tubo di metallo lucido che attraversa le passerelle.
+- Botole: tramoggia metallica sotto la passerella con cartello di pericolo giallo.
+- Comando botola: pannello di ottone con spia rossa in alto, verde in basso e leva.
+- Campanelli: placca gialla con simbolo di pericolo e pulsante colorato (colore della porta).
+- Porte: arco di pietra con cancello e lanterne verdi ai lati.
+- Serratura: piastra d'acciaio tipo cassaforte con toppa di ottone.
+- Campo di forza: emettitore rosso a "U" e raggio verde elettrico.
+- Timer del campo di forza: quadrante ottagonale di ottone con anello di spie e lancetta.
+- Leva dei fulmini: interruttore a coltello su piastra.
+- Macchina dei fulmini: tubo di vetro verde con scariche e sfera al plasma viola.
+- Cannone a raggi: pistola stile anni '50 su cremagliera dentata con ingranaggio.
+- Nastro trasportatore: fascia a strisce gialle e nere.
+- Bare di Frankenstein: bara in legno con la figura in rilievo.
+
+**Resa**
+- Illustrazione dipinta dettagliata, con ombre, riflessi metallici e luci locali, ma con
+  sagome nitide e leggibili alla risoluzione di gioco.
+- Tutti gli elementi condividono la stessa luce e la stessa prospettiva obliqua (profondità
+  verso l'alto a destra), così sembrano parte della stessa scena.
