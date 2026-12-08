@@ -1254,7 +1254,7 @@ void cHDRenderer::creditsDraw(int S) {
         { 4, "HD renderer, depth layers and objects with state" },
         { 4, "procedural props, map, menus, texts and credits" },
         { 4, "audio integration and Windows build" }, { 5, "" },
-        { 2, "Project, art direction and testing" }, { 3, "Alessandro" }, { 5, "" },
+        { 2, "Project, art direction and testing" }, { 3, "Alessandro Olivieri  aka  Eclet74" }, { 5, "" },
         { 2, "HD artwork" }, { 3, "AI images generated with Magnific" },
         { 4, "rooms, characters and objects, redrawn and fitted to the original shapes" }, { 5, "" },
         { 2, "Music" }, { 3, "Kevin MacLeod  (incompetech.com)" },
@@ -1266,6 +1266,13 @@ void cHDRenderer::creditsDraw(int S) {
         { 3, "Creepster  -  Font Diner" }, { 3, "UnifrakturMaguntia  -  j. 'mach' wust" },
         { 4, "Google Fonts, SIL Open Font License" }, { 5, "" },
         { 2, "Built with" }, { 3, "SDL2  -  reSID by Dag Lem" }, { 3, "stb_image and stb_truetype by Sean Barrett" }, { 5, "" }, { 5, "" },
+        { 2, "Disclaimer" },
+        { 4, "This is an amateur, non-commercial fan project." },
+        { 4, "It is not meant to be distributed or sold." },
+        { 4, "It was made as a tribute to the original game by Ed Hobbs" },
+        { 4, "and as a study of what Claude Code can do." },
+        { 4, "The original game remains the property of its rights holders:" },
+        { 4, "an original copy of the game disk is needed to play." }, { 5, "" }, { 5, "" },
         { 1, "Thank you for playing" }, { 4, "Escape the castles, if you can..." },
     };
     const float speed = 15.0f;                      // engine pixels per second
