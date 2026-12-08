@@ -550,8 +550,13 @@ void cHDRenderer::compose(cScreenSurface *pSurface, cScreenSurface *pBitmap, con
         for (int y = b.mStart; y < b.mStop; ++y)
             fillBlock(BMP_X * S, y * S, ((int)pSurface->GetWidth() - 26 - 20) * S, S, palColor(b.mColor));
 
-    // Title screen
+    // Title screen: full window picture (titolo_schermo.png, the whole visible area 366x272
+    // from (8,15), as cScreen presents it), else the picture in the C64 screen area
     if (mTitleMode) {
+        if (sTexture *t = textureGet("titolo_schermo", 366 * S, 272 * S, -1)) {
+            blit(t, 8 * S, 15 * S);
+            return;
+        }
         if (sTexture *t = textureGet("title", 320 * S, 200 * S, -1)) {
             blit(t, BMP_X * S, BMP_Y * S);
             return;

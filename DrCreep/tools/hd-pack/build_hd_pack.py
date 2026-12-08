@@ -619,6 +619,7 @@ def main():
 
     import screens                       # intro title background with the new logo
     screens.title_intro(os.path.join(args.out, 'titolo_intro.png'), 320 * SC // 2, 200 * SC // 2)
+    screens.title_full(os.path.join(args.out, 'titolo_schermo.png'), 366 * SC // 2, 272 * SC // 2)
 
     # --- doors ------------------------------------------------------------------
     rgba, objs = sheet('doorframe.jpg')

@@ -246,3 +246,11 @@ if __name__ == '__main__':
     keyboard_screen(os.path.join(out, 'keyboard.bmp'))
     joystick_screen(os.path.join(out, 'joystick.bmp'))
     print('Control screens written to', out)
+
+
+def title_full(path, W, H, src=None):
+    """Full-window title screen (the whole visible window, borders included: 366x272 engine
+    pixels, ratio 1.346). The picture is simply stretched to that size; a picture made in that
+    ratio (e.g. 1464x1088) is used as it is."""
+    src = src or os.path.join(SRC, 'title_full.webp')
+    Image.open(src).convert('RGB').resize((W, H), Image.LANCZOS).save(path)
