@@ -145,6 +145,11 @@ Lo script (Python 3 con numpy, scipy, Pillow) usa:
     tubo di vetro con energia animata, lampada a gabbia identica su cabina e
     ricevitori, aloni additivi, lampi di trasporto);
   * plasma.py: macchina dei fulmini animata (tubo_plasma, sfera_plasma);
+  * climb.py: scale di rame (montanti e pioli tondi, riflessi caldi, ombra sul
+    muro) e pali d'acciaio lucido; dove una scala attraversa una passerella
+    (gfx 41, 44) la lastra resta intera dietro la scala (maschere 42 e 45 vuote,
+    il motore non sostituisce la passerella con il pezzo della scala); dove un
+    palo la attraversa (buco_37) un'asola con collare di ferro rivettato;
   * doors.py: porte come tunnel in prospettiva (calcolato con un raycast: volta,
     pareti a conci, pavimento a lastre, costoloni), cancello che sale, figure di
     spalle e di fronte da sorgenti_ai/door_walk.jpg;

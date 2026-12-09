@@ -690,12 +690,27 @@ def main():
     # --- tile pieces redrawn from the original shapes -------------------------------------------
     for i in (27, 28, 29):                                    # walkways: stone slabs (room colour)
         put_gfx(i, walkway_piece(gd.decode(i), seed=11))
-    for i in (40, 41, 43):                                    # ladders: wood
-        put_gfx(i, ladder_piece(gd.decode(i), seed=i))
-    put_gfx(44, ladder_piece(gd.decode(44), seed=44, walkway=True))   # ladder through a walkway
-    put_gfx(36, pole_piece(8, 8, 2, 4), 'gfx')                # sliding pole: seamless cylinder
-    # where a pole goes through a walkway the game erases this mask (37): draw it as an opening
-    save(hole_image(gd.decode(37), extra_pole=(10, 12)), os.path.join(args.out, 'buco_37.png'))
+    # ladders and poles (climb.py): copper ladders in front of whole walkways, steel poles
+    import climb
+    for i in (40, 43):
+        put_gfx(i, climb.ladder(gd.decode(i), SC))
+    # a ladder crossing a walkway (41 at the bottom, 44 through it): the whole slab behind
+    # (the same piece 28, tinted with the room colour), the ladder in front
+    slab = made[('gfx', 28)]
+    for i, base in ((41, slab[:gd.box(41)[1] * SC]), (44, np.concatenate([slab] * 3, axis=1))):
+        lad = climb.ladder(gd.decode(i), SC)
+        a = lad[..., 3:] / 255
+        img = base.copy()
+        img[..., :3] = lad[..., :3] * a + img[..., :3] * (1 - a)
+        img[..., 3:] = np.maximum(img[..., 3:], lad[..., 3:])
+        put_gfx(i, img)
+    put_gfx(36, climb.pole(8, 8, 2, 4, SC), 'gfx')
+    # where a pole goes through a walkway the game erases this mask (37): slot with a collar
+    save(climb.pole_slot(gd.decode(37), 10, 12, SC), os.path.join(args.out, 'buco_37.png'))
+    # the erase masks around a ladder crossing a walkway (42, 45): the walkway stays whole
+    for i in (42, 45):
+        bw, bh = gd.box(i)
+        save(np.zeros((bh * SC, bw * SC, 4), np.float32), os.path.join(args.out, f'buco_{i}.png'))
     for i in (39, 52, 50, 112, 121, 110):                     # small bars
         if (('gfx', i) in made) or gd.info(i)[1] == 0: continue
         put_gfx(i, reskin(gd.decode(i), 'metal', seed=i), 'spr' if gd.is_sprite(i) else 'gfx')
@@ -749,6 +764,7 @@ def main():
              ]
     for i in (27, 28, 29, 44):
         tints.append(f'tinta gfx {i} 2')
+    tints.append('tinta gfx 41 1     # piede della scala: la lastra e\' nel nibble alto')
     for i in list(range(0, 6)) + list(range(30, 36)) + [38] + list(range(46, 50)) + list(range(151, 155)):
         tints.append(f'tinta spr {i} 0   # giocatore: colore del giocatore 1/2')
     with open(os.path.join(args.out, 'hd.txt'), 'w') as f:

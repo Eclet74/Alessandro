@@ -1,0 +1,180 @@
+"""
+Ladders and sliding poles (riferimenti/obiettivo-1.webp, obiettivo-2.webp).
+
+  ladders  copper / brass: two round rails and round rungs, warm highlight on the left, dark
+           outline, a soft shadow on the wall behind; where a ladder crosses a walkway it simply
+           passes in front of the stone (the walkway stays whole: the erase masks 42 and 45 of
+           the original game get empty HD holes)
+  poles    polished steel tube with a sharp highlight and a cold reflection; where a pole goes
+           through a walkway: a slot with a riveted iron collar, the pole going down into it
+
+Every piece is the same on every row, so the stacked 8-pixel pieces join without seams.
+"""
+import numpy as np
+from scipy import ndimage
+
+COPPER = np.array((186, 102, 50), np.float32)
+COPPER_HI = np.array((255, 196, 128), np.float32)
+COPPER_DK = np.array((84, 38, 18), np.float32)
+OUTLINE = np.array((22, 14, 12), np.float32)
+STEEL = np.array((128, 134, 150), np.float32)
+STEEL_HI = np.array((246, 250, 255), np.float32)
+STEEL_DK = np.array((34, 36, 46), np.float32)
+STEEL_REF = np.array((110, 120, 170), np.float32)   # cold reflection of the castle stone
+IRON = np.array((58, 56, 64), np.float32)
+IRON_HI = np.array((132, 128, 140), np.float32)
+
+
+def _cyl(u):
+    """Shading of a cylinder seen from the front, u in -1..1 across it (light from upper left)."""
+    nz = np.sqrt(np.clip(1 - u * u, 0, 1))
+    diff = np.clip(0.35 + 0.65 * (nz * 0.75 - u * 0.55), 0, 1)
+    spec = np.exp(-((u + 0.38) / 0.16) ** 2)
+    rim = np.exp(-((u - 0.78) / 0.14) ** 2)           # reflected light on the shadow side
+    return diff, spec, rim
+
+
+def _blend(dst, rgb, a):
+    a = np.clip(a, 0, 1)[..., None]
+    dst[..., :3] = rgb * a + dst[..., :3] * (1 - a)
+    dst[..., 3] = np.maximum(dst[..., 3], a[..., 0] * 255)
+
+
+def _metal(diff, spec, rim, base, hi, dk, ref=None):
+    col = dk + (base - dk) * diff[..., None] * 1.25
+    col = col + (hi - col) * np.clip(spec, 0, 1)[..., None]
+    if ref is not None:
+        col = col + (ref - col) * (0.45 * np.clip(rim, 0, 1))[..., None]
+    return np.clip(col, 0, 255)
+
+
+def _ladder_geometry(idx):
+    """Rails (columns) and rungs (rows) of an original ladder piece (colour 1)."""
+    one = idx == 1
+    h, w = idx.shape
+    colcount = one.sum(0)
+    rails = [x for x in range(w) if colcount[x] >= h - 1]
+    # group adjacent rail columns
+    groups = []
+    for x in rails:
+        if groups and x == groups[-1][-1] + 1:
+            groups[-1].append(x)
+        else:
+            groups.append([x])
+    railc = [(g[0] + g[-1] + 1) / 2 for g in groups]
+    rungs = []
+    if len(railc) >= 2:
+        x0, x1 = int(railc[0]) + 1, int(railc[-1]) - 1
+        for y in range(h):
+            if one[y, x0:x1].all():
+                rungs.append(y + 0.5)
+    return railc, rungs
+
+
+def ladder(idx, sc):
+    h, w = idx.shape
+    H, W = h * sc, w * sc
+    railc, rungs = _ladder_geometry(idx)
+    out = np.zeros((H, W, 4), np.float32)
+    if len(railc) < 2:
+        return out
+    yy, xx = np.mgrid[0:H, 0:W].astype(np.float32)
+    xe, ye = (xx + 0.5) / sc, (yy + 0.5) / sc           # engine pixel coordinates
+    rr, gr = 0.85, 0.68                                 # rail and rung half thickness
+    xl, xr = railc[0], railc[-1]
+    # soft shadow on the wall (to the right, the light comes from the upper left)
+    sh = np.zeros((H, W), np.float32)
+    for c in (xl, xr):
+        sh = np.maximum(sh, np.clip(1 - np.abs(xe - c - 0.9) / 1.2, 0, 1))
+    for y in rungs:
+        rung_y = ((ye - y - 0.6) % h)
+        d = np.minimum(rung_y, h - rung_y)
+        sh = np.maximum(sh, np.clip(1 - d / 0.9, 0, 1) * ((xe > xl) & (xe < xr + 0.9)))
+    out[..., 3] = sh * 0.38 * 255
+    # rungs (behind the rails), rows repeat every piece
+    for y in rungs:
+        dy = ye - y
+        u = dy / gr
+        m = (np.abs(u) < 1.25) & (xe > xl) & (xe < xr)
+        diff, spec, rim = _cyl(np.clip(u, -1, 1))
+        # a rung is lit from above: highlight on its upper half, darker towards the rails
+        endk = np.clip(np.minimum(xe - xl, xr - xe) / 1.4, 0.55, 1)
+        col = _metal(diff * endk, spec * 0.9, rim, COPPER, COPPER_HI, COPPER_DK)
+        a = np.clip(1.25 - np.abs(u), 0, 1) * m
+        edge = np.clip((np.abs(u) - 0.85) / 0.4, 0, 1)
+        col = col * (1 - edge[..., None]) + OUTLINE * edge[..., None]
+        _blend(out, col, a)
+    # rails
+    for c in (xl, xr):
+        u = (xe - c) / rr
+        diff, spec, rim = _cyl(np.clip(u, -1, 1))
+        col = _metal(diff, spec, rim, COPPER, COPPER_HI, COPPER_DK)
+        # rivets where the rungs meet the rail
+        for y in rungs:
+            dy = (ye - y)
+            col = col + (COPPER_HI - col) * (np.exp(-((xe - c + 0.2) ** 2 + dy ** 2) / 0.12) * 0.55)[..., None]
+        edge = np.clip((np.abs(u) - 0.8) / 0.4, 0, 1)
+        col = col * (1 - edge[..., None]) + OUTLINE * edge[..., None]
+        _blend(out, col, np.clip(1.25 - np.abs(u), 0, 1))
+    return out
+
+
+def pole(w, h, x0, x1, sc):
+    """Polished steel pole between engine columns x0..x1 (a little thicker than the original)."""
+    H, W = h * sc, w * sc
+    cx, r = (x0 + x1) / 2, (x1 - x0) / 2 * 0.72 + 0.35
+    xe = (np.arange(W, dtype=np.float32) + 0.5) / sc
+    u = (xe - cx) / r
+    diff, spec, rim = _cyl(np.clip(u, -1, 1))
+    col = _metal(diff, spec * 1.1, rim, STEEL, STEEL_HI, STEEL_DK, STEEL_REF)
+    edge = np.clip((np.abs(u) - 0.78) / 0.4, 0, 1)
+    col = col * (1 - edge[:, None]) + OUTLINE * edge[:, None]
+    a = np.clip(1.25 - np.abs(u), 0, 1)
+    # faint shadow on the wall to the right
+    sh = np.clip(1 - np.abs(xe - cx - r - 0.5) / 1.0, 0, 1) * 0.3
+    out = np.zeros((H, W, 4), np.float32)
+    out[..., :3] = col[None]
+    out[..., 3] = (np.maximum(a, sh) * 255)[None]
+    out[..., :3] = np.where((a >= sh)[None, :, None], out[..., :3], 0)
+    return out
+
+
+def pole_slot(mask_idx, pole_x0, pole_x1, sc):
+    """Pole going through a walkway: the erase mask (37) becomes a slot with an iron collar."""
+    h, w = mask_idx.shape
+    H, W = h * sc, w * sc
+    full = mask_idx >= 0
+    for y in range(h):                       # the original leaves the pole column out: close it
+        xs = np.nonzero(full[y])[0]
+        if len(xs):
+            # a square slot around the pole (the original opening is twice as wide), oblique
+            # like the slab top
+            c = (xs.min() + xs.max() + 1) / 2 + (pole_x0 + pole_x1) / 2 - (xs.min() + xs.max() + 1) / 2 \
+                + (h / 2 - 0.5 - y) * 2.0
+            x0, x1 = int(round(c - 4)), int(round(c + 4))
+            full[y] = False
+            full[y, max(0, x0):min(w, x1)] = True
+    m = np.repeat(np.repeat(full.astype(np.float32), sc, 0), sc, 1)
+    m = ndimage.gaussian_filter(m, sc * 0.35)
+    m = np.clip((m - 0.5) * 3 + 0.5, 0, 1)
+    out = np.zeros((H, W, 4), np.float32)
+    yy, xx = np.mgrid[0:H, 0:W].astype(np.float32)
+    xe, ye = (xx + 0.5) / sc, (yy + 0.5) / sc
+    # the collar: iron plate on the slab (the mask shape), the opening inside it
+    inner = ndimage.binary_erosion(m > 0.5, iterations=int(sc * 0.9))
+    inner = ndimage.gaussian_filter(inner.astype(np.float32), sc * 0.25)
+    plate = IRON + (IRON_HI - IRON) * np.clip(0.4 + 0.6 * (1 - ye / h), 0, 1)[..., None]
+    rng = np.random.default_rng(3)
+    plate = plate * (0.92 + 0.08 * rng.random((H, W)))[..., None]
+    # rivets along the plate
+    for rx in np.arange(1.5, w - 1, 3.0):
+        d2 = (xe - rx - (h - ye) * 0.65) ** 2 + (ye - h * 0.5) ** 2
+        plate = plate + (IRON_HI * 1.4 - plate) * np.clip(np.exp(-d2 / 0.18) * 0.8, 0, 1)[..., None]
+    _blend(out, np.clip(plate, 0, 255), m)
+    pit = np.array((8, 8, 12), np.float32) + np.array((18, 16, 24), np.float32) * (ye / h)[..., None]
+    _blend(out, pit, inner)
+    # the pole, going down into the slot
+    p = pole(w, h, pole_x0, pole_x1, sc)
+    pa = p[..., 3] / 255 * np.clip(m * 1.5, 0, 1)
+    _blend(out, p[..., :3], pa * (p[..., :3].sum(-1) > 0))
+    return np.clip(out, 0, 255)

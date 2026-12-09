@@ -565,9 +565,11 @@ void cHDRenderer::stampAdd(int pId, int pPosX, int pPosY, const uint8_t *pImage)
     s.colorRam = pImage[3 + s.w * s.h + s.w * cellRows];
     s.seq = ++mSeq;
 
-    // A new image at the same place replaces the previous one (animation frames)
-    mStamps.erase(std::remove_if(mStamps.begin(), mStamps.end(), [&](const sStamp &o) {
-        return o.cellX == s.cellX && o.py == s.py; }), mStamps.end());
+    // A new image at the same place replaces the previous one (animation frames); a ladder
+    // crossing a walkway (0x29, 0x2C) is drawn over the walkway, which stays
+    if (pId != 0x29 && pId != 0x2C)
+        mStamps.erase(std::remove_if(mStamps.begin(), mStamps.end(), [&](const sStamp &o) {
+            return o.cellX == s.cellX && o.py == s.py; }), mStamps.end());
     mStamps.push_back(s);
     if (mStamps.size() > 2000)
         mStamps.erase(mStamps.begin());
