@@ -115,6 +115,7 @@ private:
     std::vector<sMapRoom>             mMapRooms;
     std::vector<sMapDoor>             mMapDoors;
     bool                              mMapMode = false;
+    bool                              mEscapeMode = false;   // castle escape screen (fuga_sfondo.png)
     std::string                       mPendTime;
     void        mapDraw(int S);
 
@@ -208,6 +209,7 @@ public:
     void        objectPing(const char *pType, int pIndex);
     void        roomModeSet(bool pOn) { mRoomMode = pOn; }
     void        mapModeSet(bool pOn) { mMapMode = pOn; }
+    void        escapeModeSet(bool pOn) { mEscapeMode = pOn; }
     struct sMenuEntry { std::string text; int action; };
     std::vector<sMenuEntry>           mMenuItems;
     void        menuSet(bool pOn, const std::vector<sMenuEntry> &pItems, int pSelected, int pLoaded, bool pUnlimited) {

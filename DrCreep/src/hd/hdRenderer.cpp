@@ -1114,8 +1114,13 @@ void cHDRenderer::compose(cScreenSurface *pSurface, cScreenSurface *pBitmap, con
     if (introBg)
         blit(introBg, BMP_X * S, BMP_Y * S);
 
+    // Castle escape: full window night landscape (fuga_sfondo.png) in place of the road bands
+    sTexture *escapeBg = mEscapeMode ? textureGet("fuga_sfondo", 366 * S, 272 * S, -1) : nullptr;
+    if (escapeBg)
+        blit(escapeBg, 8 * S, 15 * S);
+
     // Raster background bands (intro)
-    if (!introBg)
+    if (!introBg && !escapeBg)
     for (const auto &b : pBackground)
         for (int y = b.mStart; y < b.mStop; ++y)
             fillBlock(BMP_X * S, y * S, ((int)pSurface->GetWidth() - 26 - 20) * S, S, palColor(b.mColor));
@@ -1141,7 +1146,7 @@ void cHDRenderer::compose(cScreenSurface *pSurface, cScreenSurface *pBitmap, con
             blit(t, 8 * S, 15 * S);
 
     // Room backdrop
-    if (mRoomMode) {
+    if (mRoomMode && !escapeBg) {
         if (sTexture *t = textureGet("backdrop", 320 * S, 200 * S, -1)) {
             if (mBackdropDim < 0.999f) {
                 std::ostringstream k; k << "backdrop_dim";
@@ -1164,6 +1169,7 @@ void cHDRenderer::compose(cScreenSurface *pSurface, cScreenSurface *pBitmap, con
     std::fill(mCover.begin(), mCover.end(), 0);
     std::vector<std::pair<const sStamp *, sTexture *>> draws;
     std::vector<const sStamp *> labels;
+    int crownX0 = 320, crownX1 = 0, crownY0 = 200, crownY1 = 0;   // escape screen crowns (C64 pixels)
     mHoleMap.assign(40 * 200, 0);
     for (const auto &h : mHoles)
         for (int r = 0; r < h.h; ++r) {
@@ -1183,6 +1189,11 @@ void cHDRenderer::compose(cScreenSurface *pSurface, cScreenSurface *pBitmap, con
         for (const auto &s : mStamps) {
             if (s.ch >= 0)
                 continue;                       // characters: see textRuns
+            if (escapeBg && s.label.empty()) {  // the castle's crowns: replaced by fuga_corone
+                crownX0 = std::min(crownX0, s.cellX * 8); crownX1 = std::max(crownX1, (s.cellX + s.w) * 8);
+                crownY0 = std::min(crownY0, s.py); crownY1 = std::max(crownY1, s.py + s.h);
+                continue;
+            }
             if (!stampValid(s, pBitmapMemory))
                 continue;
             if (!s.label.empty() && mFontBody.ok) {
@@ -1256,7 +1267,7 @@ void cHDRenderer::compose(cScreenSurface *pSurface, cScreenSurface *pBitmap, con
             }
         }
         smoothPixels(col);
-    } else
+    } else if (!escapeBg)                      // (escape: only text and crowns, both in HD)
     for (int y = 0; y < 200; ++y)
         for (int x = 0; x < 320; ++x) {
             uint8_t c = bmp[y * pBitmap->GetWidth() + x];
@@ -1285,6 +1296,16 @@ void cHDRenderer::compose(cScreenSurface *pSurface, cScreenSurface *pBitmap, con
         if (lt)
             blit(lt, (BMP_X + d.first->cellX * 8) * S, (BMP_Y + d.first->py) * S);
     }
+
+    // Escape screen: the gold crowns of the painted landscape, fitted where the castle drew its own
+    if (escapeBg && crownX1 > crownX0 && crownY1 > crownY0) {
+            float bw = (float)(crownX1 - crownX0), bh = (float)(crownY1 - crownY0);
+            float k = std::min(bw * 1.15f / 456.0f, bh / 245.0f);
+            int w = (int)(456 * k * S), h = (int)(245 * k * S);
+            if (sTexture *t = textureGet("fuga_corone", w, h, -1))
+                blit(t, (int)((BMP_X + (crownX0 + crownX1) / 2.0f) * S) - w / 2,
+                        (int)((BMP_Y + (crownY0 + crownY1) / 2.0f) * S) - h / 2);
+        }
 
     // Scene objects (state set by the game)
     mAnimObjects = false;
@@ -1558,9 +1579,20 @@ void cHDRenderer::compose(cScreenSurface *pSurface, cScreenSurface *pBitmap, con
         if (mLayers.count(o.type))
             objectLayers(o, true, S);
 
-    // Keep the side borders clean, as the original blit does
+    // Keep the side borders clean, as the original blit does (escape screen: the landscape
+    // goes on there, drawn again over whatever entered the border, as the C64 border hides it)
     fillBlock(0, 0, BMP_X * S, mFrameH, 0xFF000000u);
     fillBlock((BMP_X + 320) * S, 0, mFrameW - (BMP_X + 320) * S, mFrameH, 0xFF000000u);
+    if (escapeBg)
+        for (int y = 0; y < escapeBg->h; ++y) {
+            int dy = 15 * S + y;
+            if (dy < 0 || dy >= mFrameH) continue;
+            for (int x = 0; x < escapeBg->w; ++x) {
+                int dx = 8 * S + x;
+                if (dx >= BMP_X * S && dx < (BMP_X + 320) * S) { x = (BMP_X + 320) * S - 8 * S - 1; continue; }
+                if (dx >= 0 && dx < mFrameW) mFrame[(size_t)dy * mFrameW + dx] = escapeBg->px[(size_t)y * escapeBg->w + x];
+            }
+        }
 
     if (mIntroHints)
         hintBar(S, false);

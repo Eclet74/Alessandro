@@ -105,6 +105,11 @@ LA CARTELLA data/hd/
                   dei titoli di coda (F5): entrambi dall'immagine del titolo
   mappa_sfondo.png sfondo della mappa (pianta del castello su carta blu); le stanze
                   e le porte della mappa sono disegnate dal renderer
+  fuga_sfondo.png  sfondo della fuga dal castello (paesaggio notturno, finestra intera),
+                  ritagliato da sorgenti_ai/escape_backdrop.png con il camminamento di
+                  pietra all'altezza dei piedi del giocatore; fuga_corone.png le tre
+                  corone d'oro ritagliate dalla stessa immagine: il renderer le mette
+                  al posto delle corone disegnate dal castello (solo se le disegna)
   gfx_ID_davanti.png parte dell'immagine ID che copre gli sprite "dietro lo sfondo"
                   (solo per gli ID elencati con "davanti gfx ID" in hd.txt)
   font/           font TrueType dei testi del gioco (Google Fonts, SIL OFL):

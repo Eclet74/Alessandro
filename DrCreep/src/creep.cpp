@@ -679,6 +679,7 @@ void cCreep::screenClear() {
 	cHDRenderer::get().stampsClear();
 	cHDRenderer::get().roomModeSet( false );
 	cHDRenderer::get().mapModeSet( false );
+	cHDRenderer::get().escapeModeSet( false );
 	cHDRenderer::get().titleModeSet( false );
 	cHDRenderer::get().introTitleSet( false );
 
@@ -3157,6 +3158,15 @@ void cCreep::Game() {
 			}
 		}
 
+		// Test aid: DRCREEP_ESCAPE shows the escape screen of the castle at once
+		static bool dbgEscape = getenv( "DRCREEP_ESCAPE" ) != nullptr;
+		if( dbgEscape ) {
+			dbgEscape = false;
+			mMemory[ 0x1AB2 ] = 0;
+			mMemory[ 0x34D1 ] = 0;		// player sprite slot
+			gameEscapeCastle();
+		}
+
 		// E7D
 		while( mapDisplay() );
 
@@ -4578,6 +4588,7 @@ void cCreep::gameEscapeCastle() {
 		mObjectPtr = readLEWord( &mMemory[ 0x785F ] );
 		roomPrepare();
 	}
+	cHDRenderer::get().escapeModeSet( true );
 
 	byte A = mMemory[ 0x1AB2 ];
 	A += 0x31;
