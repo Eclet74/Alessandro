@@ -682,6 +682,16 @@ def main():
     # stride, arms stretched forward) from sorgenti_ai/mummy_walk.jpg, and the lying mummy
     # sliding out of its tomb from sorgenti_ai/mummy_lying.jpg
     rgba = key_magenta(load_rgb('mummy_walk.jpg'))
+    # (0.18.1) the knee-up pose has a third leg (light, between the raised one and the far
+    # one): cut it out and close the outline of the thigh above it
+    from PIL import ImageDraw
+    cut = Image.new('L', (rgba.shape[1], rgba.shape[0]), 0)
+    ImageDraw.Draw(cut).polygon([(530, 403), (568, 398), (584, 410), (584, 478), (605, 486),
+                                 (645, 505), (645, 552), (530, 552)], fill=255)
+    cut = np.asarray(cut) > 0
+    rgba = rgba.copy(); rgba[cut] = 0
+    edge = ndimage.binary_dilation(cut, iterations=3) & ~cut & (rgba[..., 3] > 40)
+    rgba[edge, :3] = np.array([24, 32, 14], np.float32)
     mobj = sorted(components(rgba), key=lambda b: b[0])[:3]
     def keep_main(img):
         # only the main figure: the boxes also catch the hands of the neighbouring figures
