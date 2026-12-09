@@ -6231,7 +6231,10 @@ void cCreep::obj_Lightning_Prepare() {
 
 				screenDraw( 0, 0x32, gfxPosX, gfxPosY, 0 );
 				// HD: glass tube segment with the plasma flowing down (animated while the machine is on)
-				cHDRenderer::get().objectSet( "tubo_plasma", LightningCount * 32 + segment++, gfxPosX, gfxPosY, 0 );
+				// state: kind * 4 + variant (kind 1 = flange at the top, 2 = brass band every third segment)
+				cHDRenderer::get().objectSet( "tubo_plasma", LightningCount * 32 + segment, gfxPosX, gfxPosY,
+					(segment == 0 ? 1 : (segment % 3 == 0 ? 2 : 0)) * 4 + segment % 3 );
+				++segment;
 				gfxPosY += 0x08;
 			}
 
