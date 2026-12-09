@@ -51,6 +51,7 @@ class cScreen {
 	cSprite					*mSprites[8];
 
 	bool					 mBitmapRedraw, mSpriteRedraw, mTextRedraw;
+	bool					 mHdTextShown = false;	// HD: a text screen (menu) is shown: animations do not redraw over it
 	size_t					 mScale, mDrawDestX, mDrawDestY, mDrawSrcX, mDrawSrcY;
 	string					 mWindowTitle, mLevelName;
 	size_t					 mRoomNumber;

@@ -261,6 +261,10 @@ void cScreen::refresh() {
 	cHDRenderer &hd = cHDRenderer::get();
 	bool hdRedraw = (mBitmapRedraw || mSpriteRedraw || mTextRedraw);
 	bool hdText = mTextRedraw;
+	if( mTextRedraw )
+		mHdTextShown = true;
+	else if( mBitmapRedraw || mSpriteRedraw )
+		mHdTextShown = false;
 
 	if(( mBitmapRedraw || mSpriteRedraw) && !mTextRedraw) {
 		mSurface->WipeBuffer();
@@ -281,7 +285,7 @@ void cScreen::refresh() {
 
 	if( hd.enabled() ) {
 		// The original surface is still built (collisions depend on it), the HD frame is shown instead
-		if( hdRedraw || hd.animating() )
+		if( hdRedraw || (hd.animating() && !mHdTextShown) )
 			hd.compose( mSurface, mBitmap->mSurface, mBitmapBuffer, mBitmapColorData, mBitmapColorRam, mSprites, mBackgroundColors, hdText );
 		hd.present( mWindow->GetRenderer(), 8, 15, (int) mWindow->GetScreenSize().mWidth, (int) mWindow->GetScreenSize().mHeight );
 	} else
