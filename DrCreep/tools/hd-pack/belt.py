@@ -6,8 +6,10 @@ number goes up while the belt moves left and down while it moves right, one step
 game ticks. The object gets state = direction * 4 + frame (direction 0 = stopped, 1 = left,
 2 = right), so each image knows which way the arrows point and how far the track has moved.
 
-Box 64x20 on the belt position: rows 0..5.6 the top of the track seen from above (track
-plates with yellow chevrons pointing where it moves), below it the track seen from the side,
+Box 64x20 on the belt position, in the oblique projection of the walkways (depth up and to
+the right, 1:1): rows 0..6 the top of the track (track plates with oblique joints and yellow
+chevrons pointing where it moves), rows 6..8 a steel skirt in the plane of the walkway front
+faces, below it the track seen from the side,
 a loop around two toothed drive sprockets at the ends and road wheels under the chassis beam,
 hanging under the walkway like the hatch of a trapdoor.
 Every frame the track moves 2 px; the link pattern repeats every 8 px and the loop is 136 px
@@ -18,7 +20,8 @@ import math
 from props import Canvas, BRASS, BRASS_LIGHT, BRASS_DARK
 
 W, H = 64, 20
-TOP = 5.6                      # bottom of the top face / top of the track loop
+TOP = 6.0                      # front edge of the top face (as the walkways: top 0..6, face 6..8)
+FACE = 8.0                     # bottom of the walkway front face: the steel skirt covers 6..8
 R_MID = 5.5                    # radius of the track centre line around the sprockets
 THICK = 1.2
 CY = TOP + R_MID + THICK / 2   # sprocket centres
@@ -90,8 +93,6 @@ def belt(direction, k, sc):
     spin = math.degrees(off / R_MID)      # sprockets turn with it (negative = anticlockwise)
 
     # --- the track from the side -------------------------------------------------------
-    # dark lip under the top face, over the whole width (covers the walkway face at the ends)
-    c.poly([(0.0, TOP - 0.2), (64.0, TOP - 0.2), (64.0, TOP + 2.0), (0.0, TOP + 2.0)], (24, 24, 28, 255))
     # chassis inside the loop: dark plate and a riveted beam (hides what is behind)
     c.d.rounded_rectangle(c.P([(C1, TOP + THICK), (C2, CY + R_MID - THICK * 0.5)]), radius=2 * c.U,
                           fill=(30, 30, 34, 255))
@@ -133,29 +134,43 @@ def belt(direction, k, sc):
         x = C1 + (C2 - C1) * (n + 1) / 5
         _wheel(c, x, CY + R_MID - THICK / 2 - rr - 0.05, rr, spin * R_MID / rr, spokes=4, hub=STEEL_LIGHT)
 
-    # --- the top of the track, seen from above -----------------------------------------
+    # --- steel skirt in the plane of the walkway front faces (rows 6..8) ---------------
+    c.poly([(0.0, TOP), (64.0, TOP), (64.0, FACE), (0.0, FACE)], STEEL, outline=STEEL_DARK, width=0.22)
+    c.line([(0.0, TOP + 0.25), (64.0, TOP + 0.25)], STEEL_LIGHT, 0.25)
+    c.line([(0.0, FACE - 0.15), (64.0, FACE - 0.15)], (14, 14, 16, 255), 0.3)
+    for n in range(8):
+        x = 4.0 + n * 8.0
+        c.circle(x, (TOP + FACE) / 2, 0.34, STEEL_LIGHT, outline=STEEL_DARK, width=0.1)
+
+    # --- the top of the track, in the oblique projection of the walkways ----------------
+    # depth goes up and to the right, 1 px right for each px up (the seams of the slabs)
+    def P(x, y):
+        return (x + (TOP - y), y)
     c.poly([(0.0, 0.0), (64.0, 0.0), (64.0, TOP), (0.0, TOP)], (34, 34, 38, 255))
     s = c.layer()
-    for n in range(-2, 36):
+    for n in range(-6, 36):
         x = n * 2.0 + (off % 8.0)
         col = (66, 66, 72, 255) if n % 2 else (52, 52, 58, 255)
-        s.poly([(x, 0.3), (x + 1.85, 0.3), (x + 1.85, TOP - 0.3), (x, TOP - 0.3)], col)
-        s.line([(x + 0.1, 0.4), (x + 0.1, TOP - 0.4)], (98, 98, 106, 255), 0.18)
-    if direction:
-        for n in range(-2, 10):
-            x = n * 8.0 + (off % 8.0) + 3.0
+        s.poly([P(x, TOP - 0.3), P(x + 1.85, TOP - 0.3), P(x + 1.85, 0.3), P(x, 0.3)], col)
+        s.line([P(x + 0.1, TOP - 0.4), P(x + 0.1, 0.4)], (98, 98, 106, 255), 0.18)
+    for n in range(-3, 10):
+        x = n * 8.0 + (off % 8.0) + 1.0
+        if direction:
+            # flat painted arrow on the plates (shaft and head), sheared like the floor
             d = -1 if direction == 1 else 1
-            tip, back = (x + d * 1.4, TOP / 2), x - d * 1.4
-            for sh, col in ((0.18, (0, 0, 0, 150)), (0.0, YELLOW)):
-                s.line([(back + sh, 0.9 + sh), (tip[0] + sh, tip[1] + sh), (back + sh, TOP - 0.9 + sh)], col, 0.75)
-    else:
-        for n in range(-2, 10):                  # stopped: plain yellow bars across the plates
-            x = n * 8.0 + (off % 8.0) + 3.0
-            s.line([(x, 1.0), (x, TOP - 1.0)], (150, 120, 40, 255), 0.5)
+            m = TOP / 2
+            shape = [(-2.2, m - 0.45), (0.3, m - 0.45), (0.3, m - 1.35), (2.4, m), (0.3, m + 1.35),
+                     (0.3, m + 0.45), (-2.2, m + 0.45)]
+            pts = [P(x + d * u, v) for u, v in shape]
+            s.poly([(px + 0.2, py + 0.2) for px, py in pts], (0, 0, 0, 140))
+            s.poly(pts, YELLOW, outline=(120, 80, 10, 255), width=0.12)
+        else:                                    # stopped: plain bars across the plates
+            s.line([P(x, TOP - 1.0), P(x, 1.0)], (150, 120, 40, 255), 0.5)
     c.paste(s, lambda: c.mask([[(0.0, 0.25), (64.0, 0.25), (64.0, TOP - 0.25), (0.0, TOP - 0.25)]]))
-    # steel side rails along the back and front edges
+    # steel rails along the back and front edges, oblique end caps where the walkways meet it
     c.line([(0.0, 0.2), (64.0, 0.2)], STEEL_LIGHT, 0.4)
     c.line([(0.0, TOP - 0.15), (64.0, TOP - 0.15)], STEEL_DARK, 0.3)
-    for x in (0.4, 63.6):
-        c.line([(x, 0.0), (x, TOP)], STEEL, 0.8)
+    c.poly([(0.0, 0.0), (TOP + 1.3, 0.0), (1.3, TOP), (0.0, TOP)], STEEL, outline=STEEL_DARK, width=0.18)
+    c.line([(TOP + 1.1, 0.15), (1.1, TOP - 0.1)], STEEL_LIGHT, 0.2)
+    c.poly([(62.7, TOP), (64.0, TOP), (64.0, TOP - 1.3)], STEEL, outline=STEEL_DARK, width=0.18)
     return c.result()
