@@ -35,9 +35,15 @@ LA CARTELLA data/hd/
                                          il gioco cambia solo i colori)
                     strato ... / colore_luce ...  vedi sotto (oggetti a strati)
   backdrop.png    sfondo delle stanze (qualsiasi risoluzione, viene adattato)
-  titolo_intro.png sfondo della schermata del titolo (logo, castello); i testi C64
-                  del logo e di "by Ed Hobbs" vengono nascosti, il nome del castello
-                  e "press action or menu" sono disegnati con bordi smussati
+  titolo_intro.png sfondo della schermata del titolo (lo stesso muro del gioco,
+                  logo e "by Ed Hobbs"); i testi C64 vengono nascosti, il nome del
+                  castello e "press action or menu" sono disegnati con bordi smussati.
+                  Al centro il renderer anima una scena con gli elementi del gioco:
+                  una passerella fra due porte, il giocatore che entra da una e
+                  fugge dall'altra inseguito a caso da una mummia o da Frankenstein,
+                  e a ogni giro (circa 10 s) una variante casuale: passerella
+                  semplice, tapis roulant che lo trascina o botola che si apre
+                  dietro di lui e fa cadere l'inseguitore
   buco_ID.png     "buco" disegnato dove il gioco cancella la maschera ID (es. 37:
                   dove un palo attraversa una passerella)
   TIPO_STATO.png  oggetti con stato comandati dal gioco ("oggetto" in hd.txt):
@@ -194,4 +200,4 @@ Restano con la grafica originale (candidati a una versione HD):
   * gli ID 10-21, 37, 42, 45, 55, 56, 64, 65, 115-120, 123, 124, 146-150,
     155, 157-159 (piccoli pezzi, cifre e animazioni secondarie);
   * la mappa del castello, i testi e le scritte della schermata del titolo
-    (le porte del titolo sono gia' HD).
+    (la scena animata del titolo usa gia' gli oggetti HD).

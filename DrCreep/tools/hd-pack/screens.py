@@ -214,29 +214,28 @@ def joystick_screen(path):
 
 
 def title_intro(path, W, H):
-    """Background of the intro title screen (engine 320x200, drawn at W x H): the castle at
-    night, darkened, with the logo in the band of 'THE CASTLES OF / DOCTOR CREEP' (rows 32-63)
-    and the byline in the band of 'BY ED HOBBS' (rows 112-119). The doors (rows 72-104), the
+    """Background of the intro title screen (engine 320x200, drawn at W x H): the room backdrop
+    of the game (stone wall, pipes) a little darker, with the logo in the band of
+    'THE CASTLES OF / DOCTOR CREEP' (rows 12-63) and the byline under the scene (row 120).
+    The scene (walkway between two doors, rows 64-112: see cHDRenderer::introSceneDraw), the
     castle name (row 160) and 'PRESS ACTION OR MENU' (row 192) are drawn by the game on top."""
-    src = Image.open(os.path.join(SRC, 'title.jpg')).convert('RGB')
+    src = Image.open(os.path.join(SRC, 'backdrop.png')).convert('RGB')
     sw, sh = src.size
-    # keep the right part (castle, moon, tower), the left part has the old painted title
-    crop = src.crop((int(sw * 0.42), 0, sw, int((sw * 0.58) / 1.6)))
-    bg = crop.resize((W, H), Image.LANCZOS).filter(ImageFilter.GaussianBlur(W / 900))
-    a = np.asarray(bg, np.float32) * 0.42
+    cw = int(sh * 1.6)
+    bg = src.crop(((sw - cw) // 2, 0, (sw - cw) // 2 + cw, sh)).resize((W, H), Image.LANCZOS)
+    a = np.asarray(bg, np.float32) * 0.62
     yy = np.mgrid[0:H, 0:W][0].astype(np.float32) / H
-    a *= (1 - 0.5 * np.clip((yy - 0.55) / 0.45, 0, 1))[..., None]       # darker towards the bottom
+    xx = np.mgrid[0:H, 0:W][1].astype(np.float32) / W
+    a *= (1 - 0.45 * np.clip((0.33 - yy) / 0.33, 0, 1))[..., None]      # darker behind the logo
+    a *= (1 - 0.35 * np.clip((yy - 0.62) / 0.38, 0, 1))[..., None]      # and towards the bottom
+    a *= (1 - 0.35 * (np.abs(xx - 0.5) * 2) ** 2)[..., None]            # vignette at the sides
     img = Image.fromarray(np.clip(a, 0, 255).astype(np.uint8)).convert('RGBA')
     k = H / 200.0
-    # stone ledge the doors stand on (doors: rows 72..104)
-    d = ImageDraw.Draw(img)
-    d.rectangle((0, 104 * k, W, 110 * k), fill=(40, 34, 46, 255))
-    d.rectangle((0, 104 * k, W, 105.2 * k), fill=(92, 84, 96, 255))
-    glow_text(img, (W // 2, 17 * k), 'The Castles of', font('UnifrakturMaguntia-Book.ttf', int(17 * k)), GOLD,
+    glow_text(img, (W // 2, 12 * k), 'The Castles of', font('UnifrakturMaguntia-Book.ttf', int(17 * k)), GOLD,
               anchor='ma', radius=6 * k / 4)
-    glow_text(img, (W // 2, 33 * k), 'Doctor Creep', font('Creepster-Regular.ttf', int(30 * k)), GREEN,
+    glow_text(img, (W // 2, 28 * k), 'Doctor Creep', font('Creepster-Regular.ttf', int(30 * k)), GREEN,
               glow=(40, 170, 40), anchor='ma', radius=5 * k)
-    glow_text(img, (W // 2, 111 * k), 'by Ed Hobbs', font('JosefinSans-SemiBold.ttf', int(11 * k)), PALE,
+    glow_text(img, (W // 2, 120 * k), 'by Ed Hobbs', font('JosefinSans-SemiBold.ttf', int(11 * k)), PALE,
               anchor='ma', radius=2 * k)
     img.convert('RGB').save(path)
 

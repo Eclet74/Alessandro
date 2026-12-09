@@ -744,6 +744,176 @@ void cHDRenderer::blitBlend(const sTexture *pTex, int pX, int pY, int pMode, uin
 }
 
 // Layers of a scene object for one pass (behind or in front of the sprites)
+// ---------------------------------------------------------------------------
+// Intro title scene: the player runs from one door to the other, chased by a monster, across
+// a random element of the game. Everything is made of the game's own HD images.
+// ---------------------------------------------------------------------------
+namespace {
+    const int   kSceneWalkY = 96;                 // walkway row (C64 pixels); doors stand on it
+    const int   kSceneDoorX[2] = { 16, 264 };     // door boxes (40x32)
+    const int   kSceneBeltX = 128, kSceneTrapX = 152;
+    const float kSceneFeet = kSceneWalkY + 3.0f;  // feet of the figures on the walkway
+    const uint32_t kSceneLoop = 10500;            // ms, then a new random variant
+
+    uint32_t sceneRand() {
+        static uint32_t s = 0;
+        if (!s) s = (SDL_GetTicks() * 2654435761u) | 1u;
+        s ^= s << 13; s ^= s >> 17; s ^= s << 5;
+        return s;
+    }
+}
+
+void cHDRenderer::introTitleSet(bool pOn) {
+    if (pOn && !mIntroTitle)
+        introSceneStart(SDL_GetTicks());
+    mIntroTitle = pOn;
+}
+
+void cHDRenderer::introSceneStart(uint32_t pNow) {
+    static const int walk[] = { 4, 6, 11, 12 };           // walkway (room) colours
+    static const int lamp[] = { 5, 2, 7, 14, 4, 13, 8 };  // colours of the next rooms
+    mScene = sScene();
+    mScene.t0 = mScene.last = pNow;
+    mScene.trap = (int)(sceneRand() % 3);                 // 0 nothing, 1 conveyor belt, 2 trapdoor
+    mScene.chaser = (int)(sceneRand() % 2);               // 0 mummy, 1 Frankenstein
+    mScene.walkCol = walk[sceneRand() % 4];
+    mScene.doorCol[0] = lamp[sceneRand() % 7];
+    mScene.doorCol[1] = lamp[sceneRand() % 7];
+    mScene.px = kSceneDoorX[0] + 20.0f;
+    mScene.cx = kSceneDoorX[0] + 20.0f;
+}
+
+// HD sprite image (pW x pH C64 pixels), its point (pAx, pAy) at (pX, pY), scaled around it,
+// faded, hidden below row pClipY (C64 pixels, < 0 = no clip)
+void cHDRenderer::sceneSprite(const std::string &pName, float pX, float pY, int pW, int pH,
+                              float pScale, float pAlpha, int pClipY) {
+    const int S = mScale;
+    sTexture *t = textureGet(pName, pW * S, pH * S, -1);
+    if (!t || pAlpha <= 0.0f || pScale <= 0.0f)
+        return;
+    // anchor: middle of the figure (x), feet (y)
+    bool mummy = pName == "spr_78" || pName == "spr_79" || pName == "spr_80";
+    float ax = mummy ? 11.5f : 7.5f;                  // the walking figures: columns 2..13 (mummy 3 bytes)
+    float ay = 20.0f;
+    float ox = (BMP_X + pX - ax * pScale) * S, oy = (BMP_Y + pY - ay * pScale) * S;
+    int w = (int)(t->w * pScale + 0.5f), h = (int)(t->h * pScale + 0.5f);
+    int clip = pClipY >= 0 ? (BMP_Y + pClipY) * S : mFrameH;
+    uint32_t ka = (uint32_t)(std::min(1.0f, pAlpha) * 256);
+    for (int y = 0; y < h; ++y) {
+        int dy = (int)oy + y;
+        if (dy < 0 || dy >= mFrameH || dy >= clip) continue;
+        int sy = std::min(t->h - 1, (int)(y / pScale));
+        for (int x = 0; x < w; ++x) {
+            int dx = (int)ox + x;
+            if (dx < 0 || dx >= mFrameW) continue;
+            int sx = std::min(t->w - 1, (int)(x / pScale));
+            uint32_t sp = t->px[(size_t)sy * t->w + sx];
+            uint32_t a = ((sp >> 24) * ka) >> 8;
+            if (!a) continue;
+            uint32_t r = (((sp >> 16) & 255) * ka) >> 8, g = (((sp >> 8) & 255) * ka) >> 8, b = ((sp & 255) * ka) >> 8;
+            uint32_t &d = mFrame[(size_t)dy * mFrameW + dx];
+            uint32_t ia = 255 - a;
+            r += (((d >> 16) & 255) * ia) / 255; g += (((d >> 8) & 255) * ia) / 255; b += ((d & 255) * ia) / 255;
+            d = 0xFF000000u | (std::min(r, 255u) << 16) | (std::min(g, 255u) << 8) | std::min(b, 255u);
+        }
+    }
+}
+
+void cHDRenderer::introSceneDraw(int S) {
+    uint32_t now = SDL_GetTicks();
+    if (now - mScene.t0 > kSceneLoop)
+        introSceneStart(now);
+    sScene &sc = mScene;
+    float dt = std::min(50u, now - sc.last) / 1000.0f;
+    sc.last = now;
+    uint32_t t = now - sc.t0;
+    mAnimObjects = true;
+
+    const float pTarget = kSceneDoorX[1] + 20.0f;     // middle of the right door
+    const float pStart = 1000, cStart = 2000;         // ms: walking starts
+    const float pSpeed = 46.0f, cSpeed = sc.chaser ? 40.0f : 36.0f, beltSpeed = 30.0f;
+    auto onBelt = [&](float x) { return sc.trap == 1 && x >= kSceneBeltX && x <= kSceneBeltX + 64; };
+
+    // --- movement ------------------------------------------------------------------
+    if (t >= pStart && !sc.pEnter) {
+        sc.px += (pSpeed + (onBelt(sc.px) ? beltSpeed : 0)) * dt;
+        if (sc.px >= pTarget) { sc.px = pTarget; sc.pEnter = now; }
+    }
+    // trapdoor: opens once the player is past it, the chaser falls in
+    const float trapL = kSceneTrapX + 2.0f, trapR = kSceneTrapX + 16.0f;
+    if (sc.trap == 2 && !sc.trapOpenAt && sc.px > trapR + 10)
+        sc.trapOpenAt = now;
+    int trapState = 0;
+    if (sc.trapOpenAt)
+        trapState = std::min(7, (int)((now - sc.trapOpenAt) / 55));
+    if (t >= cStart && !sc.cEnter && !sc.falling) {
+        sc.cx += (cSpeed + (onBelt(sc.cx) ? beltSpeed : 0)) * dt;
+        if (trapState >= 5 && sc.cx >= trapL && sc.cx <= trapR) { sc.falling = true; sc.fallAt = now; }
+        if (sc.cx >= pTarget) { sc.cx = pTarget; sc.cEnter = now; }
+    }
+
+    // --- walkway, doors, elements ------------------------------------------------------
+    for (int c = 1; c <= 38; ++c) {
+        int id = c == 1 ? 27 : c == 38 ? 29 : 28;
+        std::ostringstream n; n << "gfx_" << id;
+        if (sTexture *tx = textureGet(n.str(), 8 * S, 8 * S, sc.walkCol))
+            blit(tx, (BMP_X + c * 8) * S, (BMP_Y + kSceneWalkY) * S);
+    }
+    for (int d = 0; d < 2; ++d) {
+        if (sTexture *tx = textureGet("gfx_6", 40 * S, 32 * S, -1))
+            blit(tx, (BMP_X + kSceneDoorX[d]) * S, (BMP_Y + kSceneWalkY - 32) * S);
+        uint32_t open = d == 0 ? 0 : 2400;            // the right door opens as the player comes
+        sObject o;
+        o.type = "porta"; o.index = d; o.cellX = kSceneDoorX[d] / 8; o.py = kSceneWalkY - 32;
+        o.seq = 0; o.tint = sc.doorCol[d];
+        o.state = t < open ? 0 : t < open + 800 ? 1 : 2;
+        o.changed = t >= open ? sc.t0 + open : 0;
+        if (mLayers.count(o.type))
+            objectLayers(o, false, S);
+    }
+    auto drawObj = [&](const char *type, int x, int state) {
+        if (!mObjectRules.count(type)) return;
+        const sObjectRule &r = mObjectRules[type];
+        std::ostringstream n; n << type << "_" << state;
+        if (sTexture *tx = textureGet(n.str(), r.w * S, r.h * S, -1))
+            blit(tx, (BMP_X + x + r.dx) * S, (BMP_Y + kSceneWalkY + r.dy) * S);
+    };
+    if (sc.trap == 1)
+        drawObj("nastro", kSceneBeltX, 2 * 4 + (3 - (int)((t / 80) % 4)));
+    if (sc.trap == 2)
+        drawObj("botola", kSceneTrapX, trapState);
+
+    // --- figures -------------------------------------------------------------------------
+    auto figure = [&](bool player, float x, uint32_t enter, float startMs, bool fall) {
+        int frame = (int)((t / 110) % 4);
+        static const int pl[4] = { 3, 4, 5, 4 };
+        int base = player ? 3 : sc.chaser ? 132 : 78;
+        int id = player ? pl[frame] : base + (frame == 3 ? 1 : frame);
+        std::ostringstream n; n << "spr_" << id;
+        float scale = 1.0f, alpha = 1.0f, y = kSceneFeet;
+        if (t < startMs) {                            // coming out of the left door
+            float k = (t - (startMs - 300)) / 300.0f;
+            if (k <= 0) return;
+            alpha = k; scale = 0.7f + 0.3f * k; y -= 2.0f * (1 - k);
+        }
+        if (enter) {                                  // into the right door, away into the tunnel
+            float k = (now - enter) / 700.0f;
+            if (k >= 1) return;
+            alpha = 1 - k; scale = 1 - 0.45f * k; y -= 3.0f * k;
+        }
+        int clip = -1;
+        if (fall) {
+            float ft = (now - sc.fallAt) / 1000.0f;
+            y += 0.5f * 420.0f * ft * ft;
+            clip = kSceneWalkY + 5;
+            if (y - 20 > kSceneWalkY + 5) return;
+        }
+        sceneSprite(n.str(), x, y, 24, 21, scale, alpha, clip);
+    };
+    figure(false, sc.cx, sc.cEnter, cStart, sc.falling);
+    figure(true, sc.px, sc.pEnter, pStart, false);
+}
+
 void cHDRenderer::objectLayers(const sObject &pObj, bool pFront, int S) {
     const sObjectRule &r = mObjectRules[pObj.type];
     const auto &layers = mLayers[pObj.type];
@@ -1004,7 +1174,7 @@ void cHDRenderer::compose(cScreenSurface *pSurface, cScreenSurface *pBitmap, con
                 if (x >= 0 && x < 40) mHoleMap[y * 40 + x] |= h.bits[r * h.w + c];
             }
         }
-    if (!mTitleMode) {
+    if (!mTitleMode && !introBg) {             // (intro title: the scene replaces the doors)
         for (const auto &h : mHoles) {
             std::ostringstream name; name << "buco_" << h.id;
             if (sTexture *tex = textureGet(name.str(), h.w * 8 * S, h.h * S, -1))
@@ -1079,7 +1249,7 @@ void cHDRenderer::compose(cScreenSurface *pSurface, cScreenSurface *pBitmap, con
         // rest (castle name, "press action or menu") with smooth edges and a shadow
         std::vector<uint8_t> col(320 * 200, 0);
         for (int y = 0; y < 200; ++y) {
-            if ((y >= 32 && y < 64) || (y >= 112 && y < 120)) continue;
+            if (y >= 32 && y < 136) continue;       // logo, doors, byline: background and scene
             for (int x = 0; x < 320; ++x) {
                 uint8_t c = bmp[y * pBitmap->GetWidth() + x];
                 if (c && c < 16 && !mCover[y * 320 + x]) col[y * 320 + x] = c;
@@ -1118,6 +1288,9 @@ void cHDRenderer::compose(cScreenSurface *pSurface, cScreenSurface *pBitmap, con
 
     // Scene objects (state set by the game)
     mAnimObjects = false;
+    if (introBg)
+        introSceneDraw(S);
+    else
     for (const auto &o : mObjects) {
         if (mLayers.count(o.type)) {
             mAnimObjects = true;          // time-driven layers (presence, changes, pulses)

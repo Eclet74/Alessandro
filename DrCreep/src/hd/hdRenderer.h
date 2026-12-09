@@ -80,6 +80,21 @@ private:
     bool                      mRoomMode = false;
     bool                      mTitleMode = false;
     bool                      mIntroTitle = false;   // intro screen with logo, doors and castle name
+    // Intro title scene ("scenetta"): a walkway between two doors in front of the room backdrop;
+    // the player comes out of one door and runs to the other chased by a mummy or Frankenstein,
+    // across a random element of the game (nothing, a conveyor belt, a trapdoor). Built with the
+    // game's own HD images; a new random variant every time the title screen comes back.
+    struct sScene {
+        uint32_t t0 = 0, last = 0;
+        int trap = 0, chaser = 0, walkCol = 4, doorCol[2] = { 5, 5 };
+        float px = 0, cx = 0, fallY = 0;      // player / chaser x (C64 pixels), chaser fall
+        bool falling = false;
+        uint32_t trapOpenAt = 0, pEnter = 0, cEnter = 0, fallAt = 0;
+    } mScene;
+    void        introSceneStart(uint32_t pNow);
+    void        introSceneDraw(int S);
+    void        sceneSprite(const std::string &pName, float pX, float pY, int pW, int pH,
+                            float pScale, float pAlpha, int pClipY);
     std::vector<sStamp>       mStamps;
     std::vector<sStamp>       mHoles;
     std::vector<uint8_t>      mHoleMap;    // 320x200 bitmap bits cleared by a known hole
@@ -212,7 +227,7 @@ public:
     bool        deathPlaying() const;
     void        mapRoom(int pPosX, int pPosY, int pCells, int pRows, int pColor);
     void        timeTextSet(const char *pText) { mPendTime = pText; }
-    void        introTitleSet(bool pOn) { mIntroTitle = pOn; }
+    void        introTitleSet(bool pOn);
     void        titleModeSet(bool pOn) { mTitleMode = pOn; }
 
     // Build the HD frame from the original engine state
