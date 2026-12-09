@@ -410,33 +410,6 @@ def conveyor_control(state, sc):
     return out
 
 
-def belt_frame(k, sc):
-    """Conveyor belt frame k = 0..3 (original images 126..129, 64x6): rubber belt with yellow
-    and black hazard stripes on the top face, steel front with rollers. The game shows the
-    frames in increasing order while the belt moves left: the stripes move 2 px left a frame."""
-    c = Canvas(64, 6, sc)
-    # top face (slight perspective: the back edge is shifted right like the walkways)
-    c.poly([(1.0, 0.2), (64.0, 0.2), (63.0, 3.2), (0.0, 3.2)], (30, 28, 26, 255))
-    s = c.layer()
-    off = -2.0 * k
-    for n in range(-2, 12):
-        x = n * 8.0 + off
-        s.poly([(x + 1.0, 3.2), (x + 5.0, 3.2), (x + 6.6, 0.2), (x + 2.6, 0.2)], (238, 192, 36, 255))
-    c.paste(s, lambda: c.mask([[(1.0, 0.4), (64.0, 0.4), (63.0, 3.0), (0.0, 3.0)]]))
-    c.line([(1.0, 0.25), (64.0, 0.25)], (12, 12, 12, 255), 0.35)
-    c.line([(0.0, 3.2), (63.0, 3.2)], (250, 230, 160, 160), 0.25)        # lit front edge of the belt
-    # steel front with rollers turning with the belt
-    c.poly([(0.0, 3.4), (63.0, 3.4), (63.0, 6.0), (0.0, 6.0)], (58, 60, 66, 255))
-    c.line([(0.0, 3.5), (63.0, 3.5)], (130, 134, 140, 255), 0.3)
-    for n in range(8):
-        x = 4.0 + n * 8.0
-        c.circle(x, 4.8, 1.0, (26, 26, 30, 255))
-        c.circle(x, 4.8, 0.7, (150, 150, 156, 255))
-        a = math.radians(-90 * k + 45)                                   # spoke turns with the frame
-        c.line([(x - 0.6 * math.cos(a), 4.8 - 0.6 * math.sin(a)), (x + 0.6 * math.cos(a), 4.8 + 0.6 * math.sin(a))], (40, 40, 44, 255), 0.25)
-    return c.result()
-
-
 def emitter(state, sc):
     """Forcefield emitter (original image 62, 16x6, top of the field): red U-shaped housing with
     copper coils and a glass nozzle pointing down. 1 = field on (green glow), 0 = off.

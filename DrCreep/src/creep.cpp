@@ -6549,6 +6549,7 @@ void cCreep::obj_Conveyor_Execute( byte pObjectNumber ) {
 			screenDraw( 0, 0x82, gfxPosX, gfxPosY, 0 );
 			cHDRenderer::get().objectSet( "comando_nastro", mRoomObjects[pObjectNumber].objNumber, gfxPosX, gfxPosY,
 				!(A & CONVEYOR_TURNED_ON) ? 0 : (A & CONVEYOR_MOVING_RIGHT) ? 2 : 1 );
+			hdConveyor( pObjectNumber, A );
 
 			sound_PlayEffect( SOUND_CONVEYOR_SWITCH );
 	}
@@ -6595,7 +6596,17 @@ void cCreep::obj_Conveyor_Execute( byte pObjectNumber ) {
 		byte gfxPosY = mRoomAnim[pObjectNumber].mY;
 		
 		Draw_RoomAnimObject( gfxCurrentID, gfxPosX, gfxPosY, 0, pObjectNumber );
+		hdConveyor( pObjectNumber, mMemory[ word_40 ] );
 	}
+}
+
+// HD: the belt drawn as a tank track ("nastro"): state = direction * 4 + frame of the original
+// (direction 0 stopped, 1 left, 2 right)
+void cCreep::hdConveyor( byte pObjectNumber, byte pFlags ) {
+	int dir = !(pFlags & CONVEYOR_TURNED_ON) ? 0 : (pFlags & CONVEYOR_MOVING_RIGHT) ? 2 : 1;
+	int frame = (mRoomAnim[pObjectNumber].mGfxID - 0x7E) & 3;
+	cHDRenderer::get().objectSet( "nastro", mRoomObjects[pObjectNumber].objNumber,
+		mRoomAnim[pObjectNumber].mX, mRoomAnim[pObjectNumber].mY, dir * 4 + frame );
 }
 
 // 47A7: In Front Mummy Release
@@ -6735,6 +6746,7 @@ void cCreep::obj_Conveyor_Prepare() {
 		gfxPosY = mTxtY_0;
 		
 		Draw_RoomAnimObject( 0x7E, gfxPosX, gfxPosY, 0x7D, X );
+		hdConveyor( X, mMemory[ mObjectPtr ] );
 		object_Create( X );
 
 		mRoomAnim[X].mObjectType = OBJECT_TYPE_CONVEYOR_CONTROL;

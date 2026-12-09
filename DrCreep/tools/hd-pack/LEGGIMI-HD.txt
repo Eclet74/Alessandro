@@ -48,6 +48,8 @@ LA CARTELLA data/hd/
                   comando_cannone_0..2 (leva al centro/su/giu'), comando_nastro_0..2
                   (fermo/sinistra/destra), emettitore_0/1 (campo di forza spento/
                   acceso), tomba_0/1 (tomba della mummia chiusa/aperta),
+                  nastro_0..11 (tapis roulant a cingolo: stato = direzione * 4 +
+                  fotogramma, direzione 0 fermo, 1 sinistra, 2 destra),
                   ingranaggio_cannone[_s]_0..3 (ingranaggio sulla cremagliera, segue
                   il cannone; stato = y del cannone & 3, _s = cannone a sinistra)
   TIPO_NOME[_fN].png  strati di un oggetto ("strato" in hd.txt, dalla 0.6.0):
@@ -168,6 +170,7 @@ Lo script (Python 3 con numpy, scipy, Pillow) usa:
     della macchina dei fulmini, campanello, timer del campo di forza, comandi
     del cannone e del nastro, emettitore del campo, tomba della mummia) e pezzi
     procedurali (fotogrammi del nastro);
+  * belt.py: tapis roulant disegnato come un cingolo (frecce, ruote dentate);
   * gears.py: cremagliera del cannone, carrello con le ruote dentate che
     ingranano sulla cremagliera e girano di 22,5 gradi per pixel di corsa;
   * screens.py: schermate dei comandi (run/keyboard.bmp, run/joystick.bmp,

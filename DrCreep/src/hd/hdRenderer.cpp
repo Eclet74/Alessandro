@@ -580,10 +580,11 @@ void cHDRenderer::stampAdd(int pId, int pPosX, int pPosY, const uint8_t *pImage)
     // crossing a walkway (0x29, 0x2C) is drawn over the walkway, which stays; the frames of a
     // trapdoor (0x73..0x78, drawn by the "botola" object) replace only each other, not the
     // walkway at the same place
-    auto trap = [](int id) { return id >= 0x73 && id <= 0x78; };
+    // (the same for the frames of a conveyor belt, 0x7E..0x81, drawn by the "nastro" object)
+    auto trap = [](int id) { return (id >= 0x73 && id <= 0x78) || (id >= 0x7E && id <= 0x81); };
     if (pId != 0x29 && pId != 0x2C)
         mStamps.erase(std::remove_if(mStamps.begin(), mStamps.end(), [&](const sStamp &o) {
-            return o.cellX == s.cellX && o.py == s.py && (!trap(pId) || trap(o.id)); }), mStamps.end());
+            return o.cellX == s.cellX && o.py == s.py && (!trap(pId) || (trap(o.id) && (o.id >= 0x7E) == (pId >= 0x7E))); }), mStamps.end());
     mStamps.push_back(s);
     if (mStamps.size() > 2000)
         mStamps.erase(mStamps.begin());

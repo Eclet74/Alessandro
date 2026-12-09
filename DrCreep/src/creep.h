@@ -561,6 +561,7 @@ public:
 		void	 obj_Teleport_InFront( byte pSpriteNumber, byte pObjectNumber );
 		void	 obj_Teleport_SetColour( byte pColor, byte pObjectNumber );
 		void			 hdTeleportReceivers( byte pObjectNumber, word pPtr, int pSelected );
+		void			 hdConveyor( byte pObjectNumber, byte pFlags );
 		
 		void	 obj_TrapDoor_PlaySound( byte pA );
 		void	 obj_TrapDoor_Prepare();

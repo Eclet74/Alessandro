@@ -757,8 +757,14 @@ def main():
         save(props.emitter(st, SC), os.path.join(args.out, f'emettitore_{st}.png'))
         save(props.tomb(st, SC), os.path.join(args.out, f'tomba_{st}.png'))
     # images replaced by procedural pieces with the same box
+    # conveyor belt: the "nastro" object (tank track with arrows), state = direction * 4 + frame;
+    # the original frames draw nothing
+    import belt
+    for d in range(3):
+        for k in range(4):
+            save(belt.belt(d, k, SC), os.path.join(args.out, f'nastro_{d * 4 + k}.png'))
     for k in range(4):
-        put_gfx(126 + k, props.belt_frame(k, SC))
+        put_gfx(126 + k, np.zeros((6 * SC, 64 * SC, 4), np.float32))
     put_gfx(95, gears.rack_tile(False, SC)); put_gfx(96, gears.rack_tile(True, SC))
     # the original images of these objects are replaced by the objects: empty textures,
     # empty holes (the trapdoor masks no longer break the HD walkway)
@@ -798,6 +804,7 @@ def main():
                 'oggetto comando_cannone 16 24 0 0\n'
                 'oggetto ingranaggio_cannone 16 11 -8 0\n'
                 'oggetto ingranaggio_cannone_s 16 11 8 0\n'
+                'oggetto nastro 64 20 0 0\n'
                 'oggetto comando_nastro 24 12 0 0\n'
                 'oggetto emettitore 20 12 -2 -6\n'
                 'oggetto tomba 44 28 -2 -4\n\n' + '\n'.join(teleport_lines) + '\n\n'
