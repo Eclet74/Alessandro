@@ -77,54 +77,91 @@ RIM = (150, 120, 70, 255)
 PIT = (8, 7, 10, 255)
 
 
+STEEL_P = (96, 100, 108)
+STEEL_P_LIGHT = (176, 182, 192)
+STEEL_P_DARK = (30, 32, 38)
+HAZARD = (232, 176, 30, 255)
+
+
 def trapdoor(state, sc, states=7):
-    """Trapdoor in a walkway: 0 = closed (an iron hatch set in the stone), 1..states-1 the panel
-    swinging down on its back hinge, states = open (panel hanging under the walkway, dark pit).
-    Box: 32x32 engine pixels, placed 4 left and 4 above the original position, where the
-    opening is the parallelogram back (12..24, 4) - front (8..20, 10) (erase mask 123)."""
+    """Trapdoor in a walkway: riveted steel hatch, no warning signs; the only colour is a band of
+    yellow and black hazard paint on the front face of the walkway under the opening.
+    0 = closed (two riveted plates flush with the stone, in a riveted steel frame),
+    1..states-1 the hatch swinging down on its back hinge, states = open (hatch hanging under
+    the walkway, dark pit). Box: 32x32 engine pixels, placed 4 left and 4 above the original
+    position; the opening is the parallelogram back (12..24, 4) - front (8..20, 10), the
+    walkway front face is y 10..12."""
     c = Canvas(32, 32, sc)
     B0, B1 = (12.0, 4.0), (24.0, 4.0)            # hinge (back edge)
     F0, F1 = (8.0, 10.0), (20.0, 10.0)           # front edge when closed
     hole = [B0, B1, F1, F0]
     theta = (math.pi / 2) * min(state, states) / states
     v = (F0[0] - B0[0], F0[1] - B0[1])
-    L = 16.0
+    L = 15.0                                     # length of the hatch hanging down
     def front(b):
         return (b[0] + v[0] * math.cos(theta), b[1] + v[1] * math.cos(theta) + L * math.sin(theta))
     if state > 0:
-        # the pit: dark, a little lighter at the back wall
+        # the pit: dark, the inner back wall of the slab a little lighter
         c.poly(hole, PIT)
-        c.poly([B0, B1, _lerp(B1, F1, 0.35), _lerp(B0, F0, 0.35)], (22, 20, 26, 255))
-    # the panel
+        c.poly([B0, B1, _lerp(B1, F1, 0.3), _lerp(B0, F0, 0.3)], (26, 24, 30, 255))
+        c.line([_lerp(B0, F0, 0.3), _lerp(B1, F1, 0.3)], (48, 46, 54, 255), 0.2)
     q0, q1 = front(B0), front(B1)
-    panel = [B0, B1, q1, q0]
-    p = c.layer()
-    shade = 1.0 - 0.45 * math.sin(theta)        # turning away from the light
-    base = tuple(int(v * shade) for v in IRON[:3]) + (255,)
-    p.poly(panel, base, outline=IRON_DARK, width=0.35)
-    # cross braces and rivets on the panel
     def on_panel(s, t):                          # s along the hinge, t towards the free edge
-        a = _lerp(B0, B1, s); b = _lerp(q0, q1, s)
-        return _lerp(a, b, t)
-    lite = tuple(int(v * shade) for v in IRON_LIGHT[:3]) + (255,)
-    p.line([on_panel(0.12, 0.2), on_panel(0.88, 0.8)], lite, 0.45)
-    p.line([on_panel(0.12, 0.8), on_panel(0.88, 0.2)], lite, 0.45)
-    for s, t in [(0.08, 0.18), (0.92, 0.18), (0.08, 0.82), (0.92, 0.82)]:
-        x, y = on_panel(s, t)
-        p.circle(x, y, 0.45, lite)
-    # ring handle near the free edge
-    x, y = on_panel(0.5, 0.82)
-    p.circle(x, y, 0.9, None, outline=(170, 150, 100, 255), width=0.3)
+        return _lerp(_lerp(B0, B1, s), _lerp(q0, q1, s), t)
+    shade = 1.0 - 0.3 * math.sin(theta)          # turning away from the light
+    sh = lambda col, k=1.0: tuple(int(min(255, v * shade * k)) for v in col) + (255,)
+    p = c.layer()
+    # two plates side by side with a seam, bevelled edges
+    for s0, s1 in ((0.0, 0.5), (0.5, 1.0)):
+        quad = [on_panel(s0 + 0.015, 0.02), on_panel(s1 - 0.015, 0.02), on_panel(s1 - 0.015, 0.98), on_panel(s0 + 0.015, 0.98)]
+        p.poly(quad, sh(STEEL_P), outline=sh(STEEL_P_DARK), width=0.25)
+        # lit edge towards the light (back/left), brushed streaks
+        p.line([on_panel(s0 + 0.04, 0.08), on_panel(s1 - 0.04, 0.08)], sh(STEEL_P_LIGHT, 0.95), 0.22)
+        p.line([on_panel(s0 + 0.04, 0.08), on_panel(s0 + 0.04, 0.92)], sh(STEEL_P_LIGHT, 0.8), 0.18)
+        for t in (0.35, 0.6):
+            p.line([on_panel(s0 + 0.1, t), on_panel(s1 - 0.12, t + 0.05)], sh(STEEL_P, 1.18), 0.12)
+        # rivets along the edges
+        for k in range(4):
+            ss = s0 + 0.07 + k * (s1 - s0 - 0.14) / 3
+            for t in (0.16, 0.84):
+                x, y = on_panel(ss, t)
+                p.circle(x + 0.08, y + 0.1, 0.36, sh(STEEL_P_DARK))
+                p.circle(x, y, 0.3, sh(STEEL_P_LIGHT))
+        for t in (0.5,):
+            for ss in (s0 + 0.07, s1 - 0.07):
+                x, y = on_panel(ss, t)
+                p.circle(x + 0.08, y + 0.1, 0.36, sh(STEEL_P_DARK))
+                p.circle(x, y, 0.3, sh(STEEL_P_LIGHT))
+    # thickness of the free edge while it swings down
+    if 0 < state:
+        e0, e1 = on_panel(0.0, 1.0), on_panel(1.0, 1.0)
+        p.poly([e0, e1, (e1[0], e1[1] + 0.6), (e0[0], e0[1] + 0.6)], sh(STEEL_P_DARK, 1.6))
     if state == 0:
         c.paste(p)
     else:
-        # the panel is visible inside the opening and under the walkway (behind its front face)
+        # the hatch is visible inside the opening and under the walkway (behind its front face)
         c.paste(p, lambda: c.mask([hole], below=12.0))
-    # iron rim around the opening: the trapdoor is recognisable even when closed
-    c.line(hole + [hole[0]], RIM, 0.5)
-    c.line([B0, B1], (200, 170, 110, 255), 0.35)
-    for b in (_lerp(B0, B1, 0.2), _lerp(B0, B1, 0.8)):           # hinges
-        c.circle(b[0], b[1], 0.6, (110, 90, 60, 255))
+    # riveted steel frame around the opening
+    c.line(hole + [hole[0]], STEEL_P_DARK + (255,), 0.75)
+    c.line(hole + [hole[0]], (124, 128, 136, 255), 0.4)
+    c.line([B0, B1], (190, 196, 206, 255), 0.25)                    # lit back edge
+    for t in (0.0, 1.0):
+        for s in (0.1, 0.5, 0.9):
+            x, y = _lerp(_lerp(B0, F0, t), _lerp(B1, F1, t), s)
+            c.circle(x, y, 0.28, (200, 204, 212, 255))
+    for b in (_lerp(B0, B1, 0.22), _lerp(B0, B1, 0.78)):          # hinge knuckles
+        c.d.rounded_rectangle(c.P([(b[0] - 1.1, b[1] - 0.55), (b[0] + 1.1, b[1] + 0.55)]), radius=0.4 * c.U,
+                              fill=(70, 72, 80, 255), outline=STEEL_P_DARK + (255,), width=max(1, int(0.12 * c.U)))
+        c.line([(b[0] - 0.9, b[1] - 0.2), (b[0] + 0.9, b[1] - 0.2)], (170, 174, 184, 255), 0.15)
+    # hazard paint on the front face of the walkway, under the opening (the only colour)
+    band = [(F0[0], 10.25), (F1[0], 10.25), (F1[0], 11.85), (F0[0], 11.85)]
+    c.poly(band, (18, 18, 20, 255))
+    st = c.layer()
+    for n in range(-2, 9):
+        x = F0[0] + n * 2.0
+        st.poly([(x, 11.85), (x + 1.0, 11.85), (x + 2.6, 10.25), (x + 1.6, 10.25)], HAZARD)
+    c.paste(st, lambda: c.mask([[(F0[0] + 0.15, 10.4), (F1[0] - 0.15, 10.4), (F1[0] - 0.15, 11.7), (F0[0] + 0.15, 11.7)]]))
+    c.line(band + [band[0]], STEEL_P_DARK + (255,), 0.2)
     return c.result()
 
 

@@ -41,7 +41,8 @@ LA CARTELLA data/hd/
   buco_ID.png     "buco" disegnato dove il gioco cancella la maschera ID (es. 37:
                   dove un palo attraversa una passerella)
   TIPO_STATO.png  oggetti con stato comandati dal gioco ("oggetto" in hd.txt):
-                  botola_0..7 (chiusa, apertura, aperta), comando_botola_0/1,
+                  botola_0..7 (chiusa, apertura, aperta: pannelli d'acciaio rivettati
+                  con fascia gialla e nera sul fronte), comando_botola_0/1,
                   leva_fulmini_0/1, campanello_0/1 (tinto col colore della porta),
                   timer_campo_0..8 (0 = campo acceso, 8..1 = conto alla rovescia),
                   comando_cannone_0..2 (leva al centro/su/giu'), comando_nastro_0..2

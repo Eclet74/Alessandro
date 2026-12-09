@@ -577,10 +577,13 @@ void cHDRenderer::stampAdd(int pId, int pPosX, int pPosY, const uint8_t *pImage)
     s.seq = ++mSeq;
 
     // A new image at the same place replaces the previous one (animation frames); a ladder
-    // crossing a walkway (0x29, 0x2C) is drawn over the walkway, which stays
+    // crossing a walkway (0x29, 0x2C) is drawn over the walkway, which stays; the frames of a
+    // trapdoor (0x73..0x78, drawn by the "botola" object) replace only each other, not the
+    // walkway at the same place
+    auto trap = [](int id) { return id >= 0x73 && id <= 0x78; };
     if (pId != 0x29 && pId != 0x2C)
         mStamps.erase(std::remove_if(mStamps.begin(), mStamps.end(), [&](const sStamp &o) {
-            return o.cellX == s.cellX && o.py == s.py; }), mStamps.end());
+            return o.cellX == s.cellX && o.py == s.py && (!trap(pId) || trap(o.id)); }), mStamps.end());
     mStamps.push_back(s);
     if (mStamps.size() > 2000)
         mStamps.erase(mStamps.begin());
