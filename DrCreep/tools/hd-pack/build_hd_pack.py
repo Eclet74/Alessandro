@@ -21,9 +21,13 @@ from scipy import ndimage
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import legrig
 import props
+import teleport
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 SRC = os.path.join(HERE, 'sorgenti_ai')
+LAMP_RGB = [(40, 40, 44), (255, 255, 255), (255, 60, 44), (60, 230, 255), (214, 84, 255), (70, 255, 90),
+            (70, 110, 255), (255, 236, 60), (255, 146, 32), (200, 120, 50), (255, 140, 150), (130, 130, 140),
+            (180, 180, 190), (170, 255, 150), (140, 170, 255), (222, 222, 232)]
 SC = 8                       # output scale (engine surface pixels -> PNG pixels)
 
 PAL = np.array([
@@ -428,75 +432,6 @@ def hole_image(idx, extra_pole=None, seed=0):
         out[..., 3:] = np.maximum(out[..., 3:], p[..., 3:])
     return out
 
-def teleport_booth():
-    """Teleport booth on the exact geometry of the original image 111 (32x32 engine pixels):
-    flat front face 0..23 x 8..32 with an arched doorway, top and right side faces receding at
-    45 degrees, 6 pixels deep, like the walkways. Returns (booth, lamp_overlay), RGBA at SC."""
-    K = 4                                       # supersampling
-    U = SC * K
-    W = H = 32 * U
-    from PIL import ImageDraw
-    def P(pts): return [(x * U, y * U) for x, y in pts]
-    def layer(): return Image.new('RGBA', (W, H), (0, 0, 0, 0))
-    base = layer(); d = ImageDraw.Draw(base)
-    front = P([(0, 8), (23, 8), (23, 32), (0, 32)])
-    top = P([(0, 8), (6, 2), (29, 2), (23, 8)])
-    side = P([(23, 8), (29, 2), (29, 26), (23, 32)])
-    d.polygon(front, fill=(226, 222, 208, 255))
-    d.polygon(top, fill=(238, 236, 226, 255))
-    d.polygon(side, fill=(150, 148, 142, 255))
-    img = np.asarray(base, np.float32)
-    yy, xx = np.mgrid[0:H, 0:W].astype(np.float32) / U
-    # shading: front lit from the upper left, side in shadow, enamel noise
-    n = value_noise(H // K, W // K, SC, 5) ; n = np.asarray(Image.fromarray((n * 255).astype(np.uint8)).resize((W, H), Image.BICUBIC), np.float32) / 255
-    fm = (xx < 23) & (yy >= 8)
-    img[..., :3] *= (1 + (n[..., None] - 0.5) * 0.08)
-    img[fm, :3] *= (1.04 - 0.10 * (yy[fm] - 8) / 24)[:, None]
-    sm = (xx >= 23) & (yy > 2)
-    img[sm, :3] *= (0.95 - 0.15 * (yy[sm] - 8) / 24)[:, None]
-    out = Image.fromarray(np.clip(img, 0, 255).astype(np.uint8), 'RGBA')
-    d = ImageDraw.Draw(out)
-    brass, dark_brass, line = (186, 140, 62, 255), (120, 84, 34, 255), (60, 52, 46, 255)
-    # panel seams and rivets on the front
-    for y in (14, 26):
-        d.line(P([(0.6, y), (22.4, y)]), fill=(170, 166, 154, 255), width=K * 2)
-    for x, y in [(1.3, 9.6), (21.7, 9.6), (1.3, 30.6), (21.7, 30.6), (1.3, 20), (21.7, 20)]:
-        d.ellipse(P([(x - 0.45, y - 0.45), (x + 0.45, y + 0.45)]), fill=(140, 136, 126, 255))
-    # brass trim: roof edge and plinth
-    d.polygon(P([(0, 8), (23, 8), (23, 9), (0, 9)]), fill=brass)
-    d.polygon(P([(23, 8), (29, 2), (29, 3), (23, 9)]), fill=dark_brass)
-    d.polygon(P([(0, 30.6), (23, 30.6), (23, 32), (0, 32)]), fill=dark_brass)
-    d.polygon(P([(23, 30.6), (29, 24.6), (29, 26), (23, 32)]), fill=(90, 62, 26, 255))
-    # doorway: arch 5..18, from y 11 to the floor, brass frame
-    x0, x1, yt, yb = 4.6, 18.4, 11.0, 30.6
-    r = (x1 - x0) / 2
-    d.rectangle(P([(x0, yt + r), (x1, yb)]), fill=brass)
-    d.ellipse(P([(x0, yt), (x1, yt + 2 * r)]), fill=brass)
-    f = 1.0
-    d.rectangle(P([(x0 + f, yt + r), (x1 - f, yb)]), fill=(18, 16, 20, 255))
-    d.ellipse(P([(x0 + f, yt + f), (x1 - f, yt + 2 * r - f)]), fill=(18, 16, 20, 255))
-    # inner right wall of the doorway catches a little light (depth)
-    d.polygon(P([(x1 - f - 1.6, yt + r), (x1 - f, yt + r - 0.8), (x1 - f, yb), (x1 - f - 1.6, yb)]), fill=(46, 42, 48, 255))
-    # outlines
-    for poly in (front, top, side):
-        d.line(poly + [poly[0]], fill=line, width=K * 2, joint='curve')
-    # roof beacon: brass base + glass dome (neutral, the overlay gives the colour)
-    cx, cy = 14.5, 5.0
-    d.ellipse(P([(cx - 3.4, cy - 0.9), (cx + 3.4, cy + 1.1)]), fill=dark_brass)
-    d.ellipse(P([(cx - 2.7, cy - 3.6), (cx + 2.7, cy + 1.6)]), fill=(150, 150, 156, 255))
-    d.chord(P([(cx - 2.7, cy - 3.6), (cx + 2.7, cy + 1.6)]), 0, 180, fill=(150, 150, 156, 255))
-    d.ellipse(P([(cx - 1.6, cy - 3.0), (cx - 0.4, cy - 1.8)]), fill=(235, 235, 240, 255))
-    booth = np.asarray(out.resize((32 * SC, 32 * SC), Image.LANCZOS), np.float32)
-    # lamp overlay: glass dome glowing + halo
-    lamp = layer(); dl = ImageDraw.Draw(lamp)
-    dl.ellipse(P([(cx - 2.7, cy - 3.6), (cx + 2.7, cy + 1.6)]), fill=(240, 240, 240, 235))
-    dl.ellipse(P([(cx - 1.6, cy - 3.0), (cx - 0.4, cy - 1.8)]), fill=(255, 255, 255, 255))
-    lamp = np.asarray(lamp.resize((32 * SC, 32 * SC), Image.LANCZOS), np.float32)
-    glow = ndimage.gaussian_filter(lamp[..., 3], SC * 1.6)
-    lamp[..., 3] = np.clip(np.maximum(lamp[..., 3], glow * 1.4), 0, 255)
-    lamp[..., :3] = np.where(lamp[..., 3:] > 0, np.maximum(lamp[..., :3], 230), 0)
-    return booth, lamp
-
 def add_glow(img, color, radius=None):
     radius = radius or SC * 1.2
     a = img[..., 3] / 255.0
@@ -647,12 +582,8 @@ def main():
     fit_id(51, crop(rgba, objs[0]), 'fill')
     fit_id(54, crop(rgba, objs[-1]), 'fill')
 
-    # --- teleport ------------------------------------------------------------------
-    booth, light = teleport_booth()
-    put_gfx(111, booth)
-    # 112: a white bar the game puts on the booth front (invisible white-on-white on the C64)
-    put_gfx(112, np.zeros((SC, 8 * SC, 4), np.float32))
-    save(light, os.path.join(args.out, 'gfx_111_luce.png'))
+    # --- teleport: layered objects (teleport.py, "strato" lines in hd.txt) ---------------
+    teleport_lines = teleport.build(args.out, SC, save)
 
     # --- keys (fixed colours of the original) and lock (runtime tint) ------------------
     rgba, objs = sheet('keys.jpg', merge=6)
@@ -747,24 +678,6 @@ def main():
         put_gfx(i, reskin(gd.decode(i), 'metal', neutral=(15,), seed=i))
     for i in (62, 66, 67):                                    # small machine parts
         put_gfx(i, reskin(gd.decode(i), 'metal', neutral=(15,), seed=i), 'spr' if gd.is_sprite(i) else 'gfx')
-    # teleport destination marker: one colour (bit pair 1, set by the game) -> neutral glass orb
-    x0, y0, x1, y1 = gd.bbox(114); bw, bh = gd.box(114)
-    H, W = bh * SC, bw * SC
-    yy, xx = np.mgrid[0:H, 0:W].astype(np.float32) + 0.5
-    cx, cy = (x0 + x1) / 2 * SC, (y0 + y1) / 2 * SC
-    R = min(x1 - x0, y1 - y0) / 2 * SC
-    d = np.hypot(xx - cx, yy - cy) / R
-    orb = np.zeros((H, W, 4), np.float32)
-    a = np.clip((1 - d) * R * 0.7, 0, 1)
-    rim = np.clip((d - 0.78) * R * 0.7, 0, 1)                 # brass ring
-    lx, ly = (xx - cx) / R + 0.35, (yy - cy) / R + 0.4
-    glass = np.clip(0.55 + 0.6 * (1 - d) - 0.25 * np.hypot(lx, ly), 0.25, 1.1)
-    spec = np.exp(-(((xx - cx) / R + 0.3) ** 2 + ((yy - cy) / R + 0.35) ** 2) / 0.02)
-    g = np.clip(glass * 215 + spec * 60, 0, 255)
-    brass = np.array([200, 150, 60], np.float32) * (0.75 + 0.35 * (-(yy - cy) / R))[..., None]
-    orb[..., :3] = g[..., None] * (1 - rim[..., None]) + np.clip(brass, 0, 255) * rim[..., None]
-    orb[..., 3] = a * 255
-    put_gfx(114, orb.clip(0, 255).astype(np.uint8))
     # electric / energy effects
     for i in (57, 58, 59, 60):                                # lightning machine bolts (random frames)
         put_gfx(i, lightning(gd, i, seed=i * 7), 'spr')
@@ -799,7 +712,7 @@ def main():
     put_gfx(95, props.rack_tile(False, SC)); put_gfx(96, props.rack_tile(True, SC))
     # the original images of these objects are replaced by the objects: empty textures,
     # empty holes (the trapdoor masks no longer break the HD walkway)
-    for i in (9, 54, 55, 56, 62, 63, 64, 66, 67, 109, 110, 115, 116, 117, 118, 119, 120, 121, 122, 130, 131):
+    for i in (9, 54, 55, 56, 62, 63, 64, 66, 67, 109, 110, 111, 112, 113, 114, 115, 116, 117, 118, 119, 120, 121, 122, 130, 131):
         bw, bh = gd.box(i)
         put_gfx(i, np.zeros((bh * SC, bw * SC, 4), np.float32))
     for i in (66, 115, 116, 117, 118, 119, 120, 123):
@@ -809,8 +722,7 @@ def main():
     # --- configuration ----------------------------------------------------------------
     tints = ['tinta gfx 8 2      # porta aperta: colore della stanza di destinazione',
              'tinta gfx 88 2     # serratura: colore della chiave',
-             'luce gfx 111 1 1 1 # oblo\' del teletrasporto: colore vivo della cella (+1,+1)',
-             'tinta gfx 114 1    # destinazione del teletrasporto']
+             ]
     for i in (27, 28, 29, 44):
         tints.append(f'tinta gfx {i} 2')
     for i in list(range(0, 6)) + list(range(30, 36)) + [38] + list(range(46, 50)) + list(range(151, 155)):
@@ -836,7 +748,10 @@ def main():
                 'oggetto comando_cannone 16 24 0 0\n'
                 'oggetto comando_nastro 24 12 0 0\n'
                 'oggetto emettitore 20 12 -2 -6\n'
-                'oggetto tomba 44 28 -2 -4\n\n' + '\n'.join(tints) + '\n')
+                'oggetto tomba 44 28 -2 -4\n\n' + '\n'.join(teleport_lines) + '\n\n'
+                '# colore_luce C R G B : colore delle luci (stesso colore = stessa luce, es. cabina e ricevitore)\n'
+                + ''.join(f'colore_luce {i} {r} {g} {b}\n' for i, (r, g, b) in enumerate(LAMP_RGB))
+                + '\n' + '\n'.join(tints) + '\n')
 
     print(f'{len(made)} immagini HD create in {args.out}')
 

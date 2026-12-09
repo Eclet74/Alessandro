@@ -59,6 +59,13 @@ bool cHDRenderer::init(SDL_Renderer *pRenderer, const std::string &pDataPath) {
 
 // hd.txt:  "scala N" | "sfondo_luminosita F" | "tinta gfx|spr ID SLOT" | "luce gfx ID SLOT DX DY"   (# = comment)
 void cHDRenderer::configLoad() {
+    // Lamp colours: vivid versions of the C64 palette, shared by every coloured light so that
+    // two lights with the same game colour look exactly the same (teleport booth and receivers)
+    static const uint8_t lamp[16][3] = {
+        {40,40,44},{255,255,255},{255,60,44},{60,230,255},{214,84,255},{70,255,90},{70,110,255},{255,236,60},
+        {255,146,32},{200,120,50},{255,140,150},{130,130,140},{180,180,190},{170,255,150},{140,170,255},{222,222,232}};
+    for (int i = 0; i < 16; ++i)
+        mLampRgb[i] = 0xFF000000u | (lamp[i][0] << 16) | (lamp[i][1] << 8) | lamp[i][2];
     std::ifstream f(mPath + "hd.txt");
     std::string line;
     while (std::getline(f, line)) {
@@ -84,6 +91,24 @@ void cHDRenderer::configLoad() {
         } else if (key == "oggetto") {
             std::string type; sObjectRule r;
             if (ss >> type >> r.w >> r.h >> r.dx >> r.dy) mObjectRules[type] = r;
+        } else if (key == "strato") {
+            // strato TYPE NAME normale|additivo|moltiplica COLORE(0/1) FRAMES FPS dietro|davanti STATES(*|0,1,..)
+            std::string type, mode, pass, states; sLayer l; int col;
+            if (ss >> type >> l.name >> mode >> col >> l.frames >> l.fps >> pass >> states) {
+                l.mode = mode == "additivo" ? BLEND_ADD : mode == "moltiplica" ? BLEND_MULTIPLY : BLEND_NORMAL;
+                l.colour = col != 0;
+                l.frames = std::max(1, l.frames);
+                l.front = pass == "davanti";
+                if (states != "*") {
+                    std::istringstream st(states); std::string v;
+                    while (std::getline(st, v, ',')) if (!v.empty()) l.states.push_back(atoi(v.c_str()));
+                }
+                mLayers[type].push_back(l);
+            }
+        } else if (key == "colore_luce") {
+            int c, r, g, b;
+            if (ss >> c >> r >> g >> b && c >= 0 && c < 16)
+                mLampRgb[c] = 0xFF000000u | ((r & 255) << 16) | ((g & 255) << 8) | (b & 255);
         } else if (key == "font_titoli") {
             ss >> mFontTitleFile;
         } else if (key == "font_testo") {
@@ -184,6 +209,7 @@ void cHDRenderer::stampsClear() {
     mStamps.clear();
     mHoles.clear();
     mObjects.clear();
+    mAnimObjects = false;
     mMapRooms.clear();
     mMapDoors.clear();
 }
@@ -416,6 +442,60 @@ void cHDRenderer::blit(const sTexture *pTex, int pX, int pY, const uint8_t *pMas
             uint32_t b = (s & 255) + ((d & 255) * ia) / 255;
             row[dx] = 0xFF000000u | (std::min(r, 255u) << 16) | (std::min(g, 255u) << 8) | std::min(b, 255u);
         }
+    }
+}
+
+// Premultiplied texture, multiplied by pRgb, blended with pMode
+void cHDRenderer::blitBlend(const sTexture *pTex, int pX, int pY, int pMode, uint32_t pRgb) {
+    const uint32_t cr = (pRgb >> 16) & 255, cg = (pRgb >> 8) & 255, cb = pRgb & 255;
+    for (int y = 0; y < pTex->h; ++y) {
+        int dy = pY + y;
+        if (dy < 0 || dy >= mFrameH) continue;
+        uint32_t *row = &mFrame[(size_t)dy * mFrameW];
+        const uint32_t *src = &pTex->px[(size_t)y * pTex->w];
+        for (int x = 0; x < pTex->w; ++x) {
+            int dx = pX + x;
+            if (dx < 0 || dx >= mFrameW) continue;
+            uint32_t s = src[x], a = s >> 24;
+            if (!a) continue;
+            uint32_t sr = ((s >> 16) & 255) * cr / 255, sg = ((s >> 8) & 255) * cg / 255, sb = (s & 255) * cb / 255;
+            uint32_t d = row[dx], dr = (d >> 16) & 255, dg = (d >> 8) & 255, db = d & 255, r, g, b;
+            if (pMode == BLEND_ADD) {
+                r = dr + sr; g = dg + sg; b = db + sb;
+            } else if (pMode == BLEND_MULTIPLY) {
+                // d * lerp(1, colour, alpha): shadows and coloured glass
+                r = dr * (255 - a + sr) / 255; g = dg * (255 - a + sg) / 255; b = db * (255 - a + sb) / 255;
+            } else {
+                uint32_t ia = 255 - a;
+                r = sr + dr * ia / 255; g = sg + dg * ia / 255; b = sb + db * ia / 255;
+            }
+            row[dx] = 0xFF000000u | (std::min(r, 255u) << 16) | (std::min(g, 255u) << 8) | std::min(b, 255u);
+        }
+    }
+}
+
+// Layers of a scene object for one pass (behind or in front of the sprites)
+void cHDRenderer::objectLayers(const sObject &pObj, bool pFront, int S) {
+    const sObjectRule &r = mObjectRules[pObj.type];
+    const auto &layers = mLayers[pObj.type];
+    uint32_t now = SDL_GetTicks();
+    for (const auto &l : layers) {
+        if (l.front != pFront)
+            continue;
+        if (!l.states.empty() && std::find(l.states.begin(), l.states.end(), pObj.state) == l.states.end())
+            continue;
+        std::ostringstream n; n << pObj.type << "_" << l.name;
+        if (l.frames > 1) {
+            mAnimObjects = true;
+            // each object has its own phase, so that lights do not pulse all together
+            uint32_t f = (uint32_t)((now + pObj.index * 377u) * l.fps / 1000.0f) % (uint32_t)l.frames;
+            n << "_f" << f;
+        }
+        sTexture *t = textureGet(n.str(), r.w * S, r.h * S, -1);
+        if (!t)
+            continue;
+        uint32_t rgb = (l.colour && pObj.tint >= 0) ? mLampRgb[pObj.tint & 15] : 0xFFFFFFFFu;
+        blitBlend(t, (BMP_X + pObj.cellX * 8 + r.dx) * S, (BMP_Y + pObj.py + r.dy) * S, l.mode, rgb);
     }
 }
 
@@ -757,7 +837,12 @@ void cHDRenderer::compose(cScreenSurface *pSurface, cScreenSurface *pBitmap, con
     }
 
     // Scene objects (state set by the game)
+    mAnimObjects = false;
     for (const auto &o : mObjects) {
+        if (mLayers.count(o.type)) {
+            objectLayers(o, false, S);
+            continue;
+        }
         const sObjectRule &r = mObjectRules[o.type];
         std::ostringstream n; n << o.type << "_" << o.state;
         sTexture *t = textureGet(n.str(), r.w * S, r.h * S, o.tint);
@@ -967,6 +1052,11 @@ void cHDRenderer::compose(cScreenSurface *pSurface, cScreenSurface *pBitmap, con
             }
         }
     }
+
+    // Object layers in front of the sprites (glass, flashes)
+    for (const auto &o : mObjects)
+        if (mLayers.count(o.type))
+            objectLayers(o, true, S);
 
     // Keep the side borders clean, as the original blit does
     fillBlock(0, 0, BMP_X * S, mFrameH, 0xFF000000u);

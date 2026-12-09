@@ -29,8 +29,10 @@ Obiettivo finale di stile: vedi riferimenti/OBIETTIVO-GRAFICO.md (immagini obiet
 2. FATTO - cilindro di ferro continuo (gfx 36), posa dedicata per la scivolata (sprite 38).
    **Pali per scendere (gfx 36, 39, 50, 52)**: la colorazione è strana e sembrano segmenti ripetuti.
    Non si integrano con l'ambiente isometrico: sembrano asset 2D piatti incollati sopra.
-3. FATTO - cabina procedurale sulla geometria originale, porta ad arco, lampada a cupola sul tetto
-   colorata con la destinazione (gfx_111_luce). Campanelli (gfx 9) rifatti come pulsante con campanella.
+3. FATTO (0.6.0) - cabina a strati (teleport.py): tubo di vetro in ottone e rame con energia animata,
+   lampada a gabbia sul tetto con lo STESSO colore e lo stesso disegno dei ricevitori, aloni pulsanti,
+   vetro e riflessi davanti al personaggio, lampo di trasporto nella cabina e sul ricevitore.
+   (Prima: cabina procedurale sulla geometria originale con lampada a cupola, gfx_111_luce.) Campanelli (gfx 9) rifatti come pulsante con campanella.
    **Cabina del teletrasporto (gfx 111)**: la prospettiva non corrisponde a quella dell'ambiente
    e manca l'apertura in cui entra il personaggio.
    - La nuova cabina deve avere un vano/porta frontale; ora il personaggio sparisce dietro la cabina.

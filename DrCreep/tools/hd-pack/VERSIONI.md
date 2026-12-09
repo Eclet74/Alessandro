@@ -12,3 +12,4 @@ MINOR per nuove funzioni o step grafici, PATCH per correzioni.
 | 0.4.0 | Nastro, cremagliera, emettitore del campo, tomba della mummia, mappa HD (step 4) |
 | 0.5.0 | Menu delle opzioni HD, barra dei tasti funzione, F4 Tutorial, F5 titoli di coda |
 | 0.5.1 | Titoli di coda: nome completo dell'autore del progetto e nota (disclaimer) sul progetto amatoriale |
+| 0.6.0 | Teletrasporto ridisegnato: motore con oggetti a strati (ombre, luce additiva, vetro davanti agli sprite, fotogrammi animati), colore della luce identico tra cabina e ricevitori |

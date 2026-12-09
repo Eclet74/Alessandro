@@ -5521,8 +5521,11 @@ void cCreep::obj_Teleport_Prepare() {
 	Draw_RoomAnimObject( 0x70, gfxPosX, gfxPosY, 0, X );
 
 	obj_Teleport_SetColour( (mMemory[ mObjectPtr + 2 ] + 2), X );
+	// HD: layered booth, its beacon has the lamp colour of the selected receiver
+	cHDRenderer::get().objectSet( "cabina", X, mMemory[ mObjectPtr ], mMemory[ mObjectPtr + 1 ], 0, mMemory[ mObjectPtr + 2 ] + 2 );
 	
 	byte A = 0x20;
+	int receiver = 0;
 
     // Draw the Teleport Sources
 	while( mMemory[ mObjectPtr + 3 ] ) {
@@ -5531,6 +5534,9 @@ void cCreep::obj_Teleport_Prepare() {
 		gfxPosY = mMemory[ mObjectPtr + 4 ];
 
 		screenDraw( 0, 0x72, gfxPosX, gfxPosY, 0 );
+		// HD: receiver lamp, same design and same lamp colour as the booth beacon
+		cHDRenderer::get().objectSet( "ricevitore", X * 16 + receiver, gfxPosX, gfxPosY, 0, receiver + 2 );
+		++receiver;
 		
 		mObjectPtr += 2;
 
@@ -5724,6 +5730,18 @@ void cCreep::obj_Teleport_Execute( byte pObjectNumber ) {
 		A = mRoomObjects[pObjectNumber].Object_field_2;
 
 	obj_Teleport_SetColour(A, pObjectNumber);
+	if( mEngine_Ticks & 3 )
+		return;
+	
+	{
+		// HD: beam in the booth and burst on the receiver, two alternating phases
+		int phase = (mEngine_Ticks & 3) ? 2 : 1;
+		if( mRoomObjects[pObjectNumber].color == 1 && phase == 1 )
+			phase = 0;	// last step: back to idle
+		byte dest = mRoomObjects[pObjectNumber].Object_field_2;
+		cHDRenderer::get().objectSet( "cabina", pObjectNumber, 0, 0, phase, dest );
+		cHDRenderer::get().objectSet( "ricevitore", pObjectNumber * 16 + dest - 2, 0, 0, phase, dest );
+	}
 	if( mEngine_Ticks & 3 )
 		return;
 	
@@ -7284,6 +7302,7 @@ void cCreep::obj_Teleport_InFront( byte pSpriteNumber, byte pObjectNumber ) {
 		A = mMemory[ word_40 + 2 ] + 2;
 
 		obj_Teleport_SetColour( A, pObjectNumber );
+		cHDRenderer::get().objectSet( "cabina", pObjectNumber, 0, 0, 0, A );
 	} else {
 
 		g_Steam.SetAchievement(eAchievement_UseTeleport);

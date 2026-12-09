@@ -32,8 +32,8 @@ LA CARTELLA data/hd/
                     luce gfx ID S DX DY  disegna gfx_ID_luce.png sopra l'immagine ID,
                                          colorata con il colore ATTUALE della cella
                                          (DX,DY) relativa all'immagine (serve quando
-                                         il gioco cambia solo i colori, es. l'oblo'
-                                         del teletrasporto che mostra la destinazione)
+                                         il gioco cambia solo i colori)
+                    strato ... / colore_luce ...  vedi sotto (oggetti a strati)
   backdrop.png    sfondo delle stanze (qualsiasi risoluzione, viene adattato)
   titolo_intro.png sfondo della schermata del titolo (logo, castello); i testi C64
                   del logo e di "by Ed Hobbs" vengono nascosti, il nome del castello
@@ -47,6 +47,18 @@ LA CARTELLA data/hd/
                   comando_cannone_0..2 (fermo/su/giu'), comando_nastro_0..2
                   (fermo/sinistra/destra), emettitore_0/1 (campo di forza spento/
                   acceso), tomba_0/1 (tomba della mummia chiusa/aperta)
+  TIPO_NOME[_fN].png  strati di un oggetto ("strato" in hd.txt, dalla 0.6.0):
+                  strato TIPO NOME MODO COLORE FOTOGRAMMI FPS PASSATA STATI
+                  MODO normale | additivo (luce) | moltiplica (ombra, vetro colorato);
+                  COLORE 1 = moltiplicato per il colore di luce dell'oggetto
+                  ("colore_luce C R G B": la stessa tabella per tutte le luci, cosi'
+                  luce della cabina e ricevitore hanno ESATTAMENTE lo stesso colore);
+                  FOTOGRAMMI > 1: animazione TIPO_NOME_f0..fN-1 a FPS fotogrammi al
+                  secondo; PASSATA dietro | davanti agli sprite (vetro, lampi);
+                  STATI * oppure elenco (es. 1,2).
+                  Usato da cabina (teletrasporto) e ricevitore: ombra, corpo,
+                  energia animata, lampada, alone pulsante, gabbia e riflessi, vetro
+                  davanti al personaggio, lampo di trasporto (stati 1/2)
   menu_sfondo.png  sfondo del menu delle opzioni HD (F1); crediti_sfondo.png sfondo
                   dei titoli di coda (F5): entrambi dall'immagine del titolo
   mappa_sfondo.png sfondo della mappa (pianta del castello su carta blu); le stanze
@@ -81,7 +93,7 @@ PRINCIPALI ID
   53,61 campo di forza (sprite)   63 timer del campo di forza (64 = cifre, lasciato originale)
   68 ankh                69-80 mummia        81-87 chiavi       88 serratura
   95/96 comandi          97-104 cannone a raggi   109 binario del cannone
-  111 teletrasporto (+ gfx_111_luce.png)            114 destinazione teletrasporto
+  111-114 teletrasporto: sostituiti dagli oggetti a strati cabina_* e ricevitore_*
   125-131 nastro trasportatore  132-143 Frankenstein   144/145 bara
   0-5 giocatore che cammina  30-35 restringimento  38,151-154 esultanza
   46-49 arrampicata
@@ -96,9 +108,10 @@ Lo script (Python 3 con numpy, scipy, Pillow) usa:
   * le immagini generate con Magnific in sorgenti_ai/ (soggetti su fondo
     magenta #FF00FF, che lo script scontorna automaticamente);
   * ridisegni procedurali per pezzi piccoli e ripetuti (passerelle a lastre
-    di pietra, scale in legno, pali, nastri), per la cabina del teletrasporto
-    (stessa geometria obliqua dell'originale), i fulmini, il campo di forza e
-    le sfere del teletrasporto;
+    di pietra, scale in legno, pali, nastri), i fulmini e il campo di forza;
+  * teleport.py: cabina e ricevitori del teletrasporto a strati (ottone, rame,
+    tubo di vetro con energia animata, lampada a gabbia identica su cabina e
+    ricevitori, aloni additivi, lampi di trasporto);
   * legrig.py: ricava la posa "gambe unite" dei cicli di camminata dalla
     posa a passo lungo (i generatori di immagini disegnano solo quella);
   * props.py: oggetti con stato (botola, comando della botola, leva a coltello

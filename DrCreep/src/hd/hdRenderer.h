@@ -60,6 +60,13 @@ private:
     // drawn as TYPE_STATE.png in the box given by "oggetto TYPE W H DX DY" in hd.txt
     struct sObject { std::string type; int index, cellX, py, state, seq, tint; };
     struct sObjectRule { int w, h, dx, dy; };
+    // Layer of a scene object ("strato" in hd.txt): TYPE_NAME.png (or TYPE_NAME_fN.png when
+    // animated), blended normally, additively (light) or by multiplication (shadow, coloured glass),
+    // optionally multiplied by the object's lamp colour (exact, see "colore_luce"), drawn behind
+    // the sprites or in front of them (glass, flashes), only in some states.
+    enum { BLEND_NORMAL, BLEND_ADD, BLEND_MULTIPLY };
+    struct sLayer { std::string name; int mode = BLEND_NORMAL; bool colour = false; int frames = 1;
+                    float fps = 0; bool front = false; std::vector<int> states; };
     struct sTintRule { int slot; };     // 1,2,3 = bit pair of the C64 colour data, 0 = sprite colour
     struct sLightRule { int slot, dx, dy; };  // overlay tinted with the LIVE colour of cell (+dx, +dy)
 
@@ -107,6 +114,11 @@ private:
     float       label(sFont &pFont, int pFontNo, const std::string &pText, uint32_t pRgb, float pX, float pBase,
                       float pSize, int pAlign, float pAlpha = 1.0f, bool pShadow = true);
     std::map<std::string, sObjectRule> mObjectRules;
+    std::map<std::string, std::vector<sLayer>> mLayers;
+    uint32_t                          mLampRgb[16];
+    bool                              mAnimObjects = false;
+    void        objectLayers(const sObject &pObj, bool pFront, int S);
+    void        blitBlend(const sTexture *pTex, int pX, int pY, int pMode, uint32_t pRgb);
     std::vector<uint8_t>              mBehindMask;    // HD frame: pixel of a sprite drawn behind
     // Text drawn by the game (StringPrint) rendered with TrueType fonts
     int                               mPendCh = -1, mPendCol = 1, mPendFont = 1;
@@ -159,7 +171,7 @@ public:
     void        creditsStart() { mCredits = true; mCreditsDone = false; mCreditsStart = SDL_GetTicks(); }
     void        creditsStop() { mCredits = false; }
     bool        creditsDone() const { return mCreditsDone; }
-    bool        animating() const { return mCredits; }
+    bool        animating() const { return mCredits || mAnimObjects; }
     void        mapRoom(int pPosX, int pPosY, int pCells, int pRows, int pColor);
     void        timeTextSet(const char *pText) { mPendTime = pText; }
     void        introTitleSet(bool pOn) { mIntroTitle = pOn; }
