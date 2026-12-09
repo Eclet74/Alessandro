@@ -119,7 +119,10 @@ Regole per i PNG:
     e' libera: il gioco ridimensiona;
   * cicli di camminata: il gioco usa 3-5 = giocatore verso destra, 0-2 verso
     sinistra; mummia 78-80 destra, 75-77 sinistra; Frankenstein 132-134
-    destra, 135-137 sinistra;
+    destra, 135-137 sinistra (mummia: sorgenti_ai/mummy_walk.jpg, tre pose
+    allineate sulla testa); 69-74 = mummia sdraiata che esce dalla tomba
+    (sorgenti_ai/mummy_lying.jpg intera, tagliata e sfumata dove e' ancora
+    nella nicchia);
   * sprite: la texture copre tutta la superficie hardware C64, 24x21 pixel
     (48 di larghezza se "doppia larghezza", 42 di altezza se "doppia
     altezza"), con l'immagine in alto a sinistra;
@@ -175,8 +178,11 @@ Lo script (Python 3 con numpy, scipy, Pillow) usa:
     (python3 make_templates.py cartella_pacchetto_hd cartella_uscita);
   * legrig.py: ricava la posa "gambe unite" dei cicli di camminata dalla
     posa a passo lungo (i generatori di immagini disegnano solo quella);
-  * props.py: oggetti con stato (botola, emettitore del campo, tomba della
-    mummia) e pezzi procedurali;
+  * props.py: oggetti con stato (botola, emettitore del campo) e pezzi
+    procedurali;
+  * tomb.py: tomba della mummia in 3D, blocco di conci di arenaria gialla
+    (fronte, piano superiore e fianco, geroglifici incisi, nicchia incassata
+    con il coperchio d'oro o vuota);
   * controls.py: comandi a muro in stile quadro elettrico d'epoca, piu' piccoli
     del personaggio e usurati (macchie, graffi, ruggine): comando della botola,
     leva a coltello dei fulmini, campanello (pulsantiera in ghisa verniciata con

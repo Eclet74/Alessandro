@@ -22,6 +22,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import legrig
 import props
 import controls
+import tomb
 import teleport
 import plasma
 import deaths
@@ -675,18 +676,81 @@ def main():
         'ko': crop(rc, oc[3]), 'standing_c': crop(rc, oc[2])})
     teleport_lines += [''] + death_lines + door_lines
 
-    rgba = key_magenta(load_rgb('mummy.jpg'))
-    Hm, Wm = rgba.shape[:2]
-    left = rgba.copy(); left[:, int(Wm * 0.655):] = 0
-    mw = [crop(left, b) for b in components(left)][:3]
-    lying = rgba.copy(); lying[:, :int(Wm * 0.70)] = 0; lying[:int(Hm * 0.55)] = 0
-    lie = crop(lying, (0, 0, Wm, Hm))
-    mw = legrig.walk_cycle(mw[0], mw[2])
+    # mummy (0.17.0): a real 3-pose walk cycle (stride, passing with the knee up, other
+    # stride, arms stretched forward) from sorgenti_ai/mummy_walk.jpg, and the lying mummy
+    # sliding out of its tomb from sorgenti_ai/mummy_lying.jpg
+    rgba = key_magenta(load_rgb('mummy_walk.jpg'))
+    mobj = sorted(components(rgba), key=lambda b: b[0])[:3]
+    def keep_main(img):
+        # only the main figure: the boxes also catch the hands of the neighbouring figures
+        a = img[..., 3] > 40
+        lab, n = ndimage.label(ndimage.binary_dilation(a, iterations=5))
+        if n > 1:
+            sizes = ndimage.sum(a, lab, range(1, n + 1))
+            img = img.copy(); img[lab != 1 + int(np.argmax(sizes))] = 0
+        ys, xs = np.nonzero(img[..., 3] > 0)
+        return img[ys.min():ys.max() + 1, xs.min():xs.max() + 1]
+
+    mw = [keep_main(crop(rgba, b)) for b in mobj]
+
+    def head_x(img):
+        a = img[..., 3] > 128
+        ys = np.nonzero(a.any(1))[0]
+        band = a[ys[0]:ys[0] + max(2, (ys[-1] - ys[0]) // 7)]
+        return np.nonzero(band.any(0))[0].mean()
+
+    # one canvas, the frames aligned on the head (the outstretched arms do not shift the body)
+    hx = [head_x(f) for f in mw]
+    HX = max(hx); WR = max(f.shape[1] - h for f, h in zip(mw, hx)); HM = max(f.shape[0] for f in mw)
+    cyc = []
+    for f, h in zip(mw, hx):
+        c = np.zeros((HM, int(HX + WR) + 2, 4), np.float32)
+        x = int(round(HX - h)); c[HM - f.shape[0]:, x:x + f.shape[1]] = f
+        cyc.append(c)
+
+    def put_walker(i, img, head_at, hx_img, height=20.0):
+        """Figure height `height` engine px, feet on row 20, head column at `head_at`, on the
+        full 24-pixel sprite surface (the 16-pixel boxes of the left frames cut the arms)."""
+        s = height * SC / img.shape[0]
+        o = resize(img, img.shape[1] * s, img.shape[0] * s)
+        canvas = np.zeros((21 * SC, 24 * SC, 4), np.float32)
+        x = int(round(head_at * SC - hx_img * s)); y = 20 * SC - o.shape[0]
+        x0, x1 = max(0, x), min(canvas.shape[1], x + o.shape[1])
+        canvas[y:y + o.shape[0], x0:x1] = o[:, x0 - x:x1 - x]
+        put_gfx(i, canvas, 'spr')
+
     for n in range(3):                       # engine: 78-80 = walking right, 75-77 = walking left
-        fit_id(78 + n, mw[n], kind='spr', rect=union(range(78, 81)))
-        fit_id(75 + n, mirror(mw[n]), kind='spr', rect=union(range(75, 78)))
-    for i in range(69, 75):
-        fit_id(i, lie, 'contain', 'bl', kind='spr')
+        put_walker(78 + n, cyc[n], 13.0, HX)
+        put_walker(75 + n, mirror(cyc[n]), 11.0, cyc[n].shape[1] - HX)
+
+    # coming out of the tomb (69-74): the original frames grow to the left by 4 pixels while
+    # the sprite moves 4 pixels left, the right edge staying in the niche. The whole lying
+    # mummy (head on the left) is drawn every time, cut where it is still inside the niche and
+    # fading into its shadow there
+    rl = key_magenta(load_rgb('mummy_lying.jpg'))
+    lb = max(components(rl), key=lambda b: (b[2] - b[0]) * (b[3] - b[1]))
+    lie = keep_main(crop(rl, lb))
+    # match the colours of the walking mummy
+    def stats(img):
+        m = img[..., 3] > 200
+        return img[..., :3][m].mean(0), img[..., :3][m].std(0) + 1e-3
+    (m1, s1), (m0, s0) = stats(lie), stats(cyc[0])
+    lie = lie.copy()
+    lie[..., :3] = np.clip((lie[..., :3] - m1) / s1 * s0 + m0, 0, 255)
+    L = 22.0                                 # length of the lying figure, engine px
+    s = L * SC / lie.shape[1]
+    lo = resize(lie, lie.shape[1] * s, lie.shape[0] * s)
+    for i, vis in zip(range(69, 75), (8, 10, 14, 18, 22, 24)):
+        canvas = np.zeros((21 * SC, 24 * SC, 4), np.float32)
+        h = min(lo.shape[0], 21 * SC)
+        canvas[6 * SC - h if h <= 6 * SC else 0:6 * SC if h <= 6 * SC else h, :min(lo.shape[1], 24 * SC)] = \
+            lo[:h, :min(lo.shape[1], 24 * SC)]
+        cut = vis * SC
+        xs = np.arange(24 * SC, dtype=np.float32)
+        fade = np.clip((cut - xs) / (2.5 * SC), 0, 1)                 # into the dark of the niche
+        canvas[..., 3] *= fade[None, :]
+        canvas[..., :3] *= (0.35 + 0.65 * fade)[None, :, None]
+        put_gfx(i, canvas, 'spr')
 
     rgba, objs = sheet('frankie.jpg')
     fr = [crop(rgba, b) for b in objs]
@@ -760,7 +824,7 @@ def main():
         save(controls.conveyor_control(st, SC), os.path.join(args.out, f'comando_nastro_{st}.png'))
     for st in (0, 1):
         save(props.emitter(st, SC), os.path.join(args.out, f'emettitore_{st}.png'))
-        save(props.tomb(st, SC), os.path.join(args.out, f'tomba_{st}.png'))
+        save(tomb.tomb(st, SC), os.path.join(args.out, f'tomba_{st}.png'))
     # images replaced by procedural pieces with the same box
     # conveyor belt: the "nastro" object (tank track with arrows), state = direction * 4 + frame;
     # the original frames draw nothing
@@ -814,7 +878,7 @@ def main():
                 'oggetto piede_palo 24 5 0 -2\n'
                 'oggetto cima_palo 24 8 0 -3\n'
                 'oggetto emettitore 20 12 -2 -6\n'
-                'oggetto tomba 44 28 -2 -4\n\n' + '\n'.join(teleport_lines) + '\n\n'
+                'oggetto tomba 48 32 -2 -8\n\n' + '\n'.join(teleport_lines) + '\n\n'
                 '# colore_luce C R G B : colore delle luci (stesso colore = stessa luce, es. cabina e ricevitore)\n'
                 + ''.join(f'colore_luce {i} {r} {g} {b}\n' for i, (r, g, b) in enumerate(LAMP_RGB))
                 + '\n' + '\n'.join(tints) + '\n')

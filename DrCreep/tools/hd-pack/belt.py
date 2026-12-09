@@ -89,7 +89,8 @@ def _wheel(c, cx, cy, r, ang, teeth=0, hub=BRASS, spokes=4):
 def belt(direction, k, sc):
     """Image of the belt: direction 0 stopped, 1 left, 2 right; k = frame 0..3."""
     c = Canvas(W, H, sc)
-    off = -STEP * k                       # the top run moves left as k grows
+    off = STEP * k                        # the top run moves right as k grows (the game counts
+                                          # the frames up when the belt carries to the right)
     spin = math.degrees(off / R_MID)      # sprockets turn with it (negative = anticlockwise)
 
     # --- the track from the side -------------------------------------------------------

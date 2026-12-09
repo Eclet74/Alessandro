@@ -879,7 +879,7 @@ void cHDRenderer::introSceneDraw(int S) {
             blit(tx, (BMP_X + x + r.dx) * S, (BMP_Y + kSceneWalkY + r.dy) * S);
     };
     if (sc.trap == 1)
-        drawObj("nastro", kSceneBeltX, 2 * 4 + (3 - (int)((t / 80) % 4)));
+        drawObj("nastro", kSceneBeltX, 2 * 4 + (int)((t / 80) % 4));
     if (sc.trap == 2)
         drawObj("botola", kSceneTrapX, trapState);
 

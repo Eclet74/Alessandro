@@ -6557,7 +6557,7 @@ void cCreep::obj_Conveyor_Execute( byte pObjectNumber ) {
 			byte gfxPosY = mMemory[ word_40 + 4 ];
 			screenDraw( 0, 0x82, gfxPosX, gfxPosY, 0 );
 			cHDRenderer::get().objectSet( "comando_nastro", mRoomObjects[pObjectNumber].objNumber, gfxPosX, gfxPosY,
-				!(A & CONVEYOR_TURNED_ON) ? 0 : (A & CONVEYOR_MOVING_RIGHT) ? 2 : 1 );
+				hdBeltDir( A ) );
 			hdConveyor( pObjectNumber, A );
 
 			sound_PlayEffect( SOUND_CONVEYOR_SWITCH );
@@ -6611,8 +6611,14 @@ void cCreep::obj_Conveyor_Execute( byte pObjectNumber ) {
 
 // HD: the belt drawn as a tank track ("nastro"): state = direction * 4 + frame of the original
 // (direction 0 stopped, 1 left, 2 right)
+// HD direction of a conveyor: 0 stopped, 1 moving left, 2 moving right. NB the flag named
+// CONVEYOR_MOVING_RIGHT actually moves the sprites to the LEFT (see obj_Conveyor_InFront: X += $FF)
+int cCreep::hdBeltDir( byte pFlags ) {
+	return !(pFlags & CONVEYOR_TURNED_ON) ? 0 : (pFlags & CONVEYOR_MOVING_RIGHT) ? 1 : 2;
+}
+
 void cCreep::hdConveyor( byte pObjectNumber, byte pFlags ) {
-	int dir = !(pFlags & CONVEYOR_TURNED_ON) ? 0 : (pFlags & CONVEYOR_MOVING_RIGHT) ? 2 : 1;
+	int dir = hdBeltDir( pFlags );
 	int frame = (mRoomAnim[pObjectNumber].mGfxID - 0x7E) & 3;
 	cHDRenderer::get().objectSet( "nastro", mRoomObjects[pObjectNumber].objNumber,
 		mRoomAnim[pObjectNumber].mX, mRoomAnim[pObjectNumber].mY, dir * 4 + frame );
@@ -6783,7 +6789,7 @@ void cCreep::obj_Conveyor_Prepare() {
 
 		screenDraw( gfxDecodeMode, gfxCurrentID, gfxPosX, gfxPosY, 0 );
 		cHDRenderer::get().objectSet( "comando_nastro", byte_5649, gfxPosX, gfxPosY,
-			!(mMemory[ mObjectPtr ] & CONVEYOR_TURNED_ON) ? 0 : (mMemory[ mObjectPtr ] & CONVEYOR_MOVING_RIGHT) ? 2 : 1 );
+			hdBeltDir( mMemory[ mObjectPtr ] ) );
 		gfxPosX = mMemory[ mObjectPtr + 3] + 0x04;
 		gfxPosY = mMemory[ mObjectPtr + 4] + 0x08;
 
