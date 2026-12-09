@@ -112,6 +112,12 @@ void cHDRenderer::configLoad() {
             if (ss >> cause >> a.frames >> a.fps && a.frames > 0 && a.fps > 0) mDeathAnims[cause] = a;
         } else if (key == "morte_riquadro") {
             ss >> mDeathW >> mDeathH >> mDeathCX >> mDeathFeet;
+        } else if (key == "porta_figura") {
+            ss >> mFigW >> mFigH >> mFigFeet >> mFigFrames;
+            if (mFigFrames < 1) mFigFrames = 1;
+        } else if (key == "porta_prospettiva") {
+            std::string type; sDoorView v;
+            if (ss >> type >> v.cx >> v.cy >> v.hw >> v.far) mDoorViews[type] = v;
         } else if (key == "sincrono") {
             std::string type; if (ss >> type) mSyncTypes[type] = true;
         } else if (key == "colore_luce") {
@@ -220,6 +226,7 @@ void cHDRenderer::stampsClear() {
     mObjects.clear();
     mAnimObjects = false;
     mDeath.active = false;
+    for (auto &w : mWalk) w.active = false;
     mMapRooms.clear();
     mMapDoors.clear();
 }
@@ -323,6 +330,167 @@ void cHDRenderer::deathDraw(cSprite **pSprites, int S) {
     }
     int x0 = (int)((mDeath.x - mDeathCX) * S), y0 = (int)((mDeath.feetY + dy - mDeathFeet) * S);
     blit(tex, x0, y0);
+}
+
+// ---------------------------------------------------------------------------
+// Walking through a door (player sprites 30..35: the original figure shrinking in the doorway)
+// ---------------------------------------------------------------------------
+static const uint32_t kDoorGoneMs = 1100;      // the walk goes on into the tunnel after the sprite is gone
+
+void cHDRenderer::doorWalkUpdate(cSprite **pSprites) {
+    uint32_t now = SDL_GetTicks();
+    for (int i = 0; i < 8; ++i) {
+        sDoorWalk &w = mWalk[i];
+        cSprite *sp = pSprites[i];
+        int img = (sp && sp->_rEnabled && sp->_surface) ? sp->mImageID : -1;
+        bool door = img >= 30 && img <= 35;
+        if (!w.active) {
+            if (!door || mDoorViews.empty())
+                continue;
+            // the door in front of which the sprite is
+            float fx = sp->mX + 7.5f, fy = sp->mY + 20.0f;
+            const sObject *best = nullptr;
+            for (const auto &o : mObjects) {
+                if (!mDoorViews.count(o.type)) continue;
+                const sObjectRule &r = mObjectRules[o.type];
+                float ox = (float)(BMP_X + o.cellX * 8 + r.dx), oy = (float)(BMP_Y + o.py + r.dy);
+                if (fx >= ox - 6 && fx <= ox + r.w + 6 && fy >= oy && fy <= oy + r.h + 10) { best = &o; break; }
+            }
+            if (!best)
+                continue;
+            const sObjectRule &r = mObjectRules[best->type];
+            const sDoorView &v = mDoorViews[best->type];
+            w = sDoorWalk();
+            w.active = true;
+            w.in = (img == 30);                // into the door: 30 -> 35; out of it: 35 -> 30
+            w.type = best->type;
+            w.doorX = (float)(BMP_X + best->cellX * 8 + r.dx);
+            w.doorY = (float)(BMP_Y + best->py + r.dy);
+            w.ambient = best->tint;
+            w.colour = mTintSpr.count(img) ? (sp->_color & 15) : -1;
+            // coming out, the original figure starts 2 pixels right and ~0.6 pixels up for each
+            // step still to go (table at $34A1): aim at where the player will stand
+            if (!w.in) { fx -= 2.0f * (img - 30); fy += 0.6f * (img - 30); }
+            w.x0 = fx;
+            float feet = fy - w.doorY;
+            w.z0 = v.hw / std::max(1.0f, feet - v.cy);
+            w.t0 = w.tStep = now;
+            w.lastImg = img;
+            w.step = w.in ? img - 30 : 35 - img;
+            continue;
+        }
+        if (!w.gone) {
+            if (door) {
+                if (img != w.lastImg) {
+                    w.stepMs = std::min(250u, std::max(50u, now - w.tStep));
+                    w.tStep = now;
+                    w.lastImg = img;
+                    w.step = w.in ? img - 30 : 35 - img;
+                }
+            } else if (w.in) {
+                w.gone = true;                 // the sprite is gone: keep walking into the tunnel
+                w.tGone = now;
+            } else {
+                w.active = false;              // out of the door: the player is back in control
+            }
+        } else if (now - w.tGone > kDoorGoneMs) {
+            w.active = false;
+        }
+    }
+}
+
+bool cHDRenderer::doorWalkPlaying() const {
+    for (const auto &w : mWalk)
+        if (w.active && w.in)
+            return true;
+    return false;
+}
+
+// Depth in the tunnel (1 = plane of the arch, larger = farther), and the figure's opacity
+float cHDRenderer::doorWalkDepth(const sDoorWalk &pW, float &pAlpha) const {
+    auto it = mDoorViews.find(pW.type);
+    float far = it != mDoorViews.end() ? it->second.far : 4.6f;
+    uint32_t now = SDL_GetTicks();
+    float pa = pW.gone ? 1.0f : (pW.step + std::min(1.0f, (now - pW.tStep) / (float)pW.stepMs)) / 6.0f;
+    pa = std::min(1.0f, pa);
+    float q;
+    if (pW.in)
+        q = pW.gone ? 0.35f + 0.65f * std::min(1.0f, (now - pW.tGone) / (float)kDoorGoneMs) : 0.35f * pa;
+    else
+        q = 0.55f * (1.0f - pa);
+    float zEnd = far * 0.97f;
+    float z = pW.z0 + q * (zEnd - pW.z0);
+    pAlpha = std::max(0.0f, std::min(1.0f, (zEnd - z) / 0.9f));
+    if (!pW.in)
+        pAlpha *= std::min(1.0f, (now - pW.t0) / 180.0f);
+    return z;
+}
+
+void cHDRenderer::doorWalkDraw(const sDoorWalk &pW, int S) {
+    auto it = mDoorViews.find(pW.type);
+    if (it == mDoorViews.end())
+        return;
+    const sDoorView &v = it->second;
+    float alpha;
+    float z = doorWalkDepth(pW, alpha);
+    if (alpha <= 0.01f)
+        return;
+    float k = pW.z0 / z;                               // scale of the figure (1 = sprite size)
+    float vpX = pW.doorX + v.cx;
+    float feetY = pW.doorY + v.cy + v.hw / z;           // the tunnel floor in perspective
+    float cx = vpX + (pW.x0 - vpX) * k;
+    int frame = (int)(fabsf(z - pW.z0) / 0.26f) % mFigFrames;
+    std::ostringstream n; n << (pW.in ? "porta_spalle_f" : "porta_fronte_f") << frame;
+    sTexture *tex = textureGet(n.str(), mFigW * S, mFigH * S, pW.colour);
+    if (!tex)
+        return;
+    // light: the room colour beyond the door, the figure darker (against the light) going deeper
+    float d = std::max(0.0f, std::min(1.0f, (z - pW.z0) / (v.far - pW.z0)));
+    uint32_t lamp = pW.ambient >= 0 ? mLampRgb[pW.ambient & 15] : 0xFFFFFFFFu;
+    float lr = ((lamp >> 16) & 255) / 255.0f, lg = ((lamp >> 8) & 255) / 255.0f, lb = (lamp & 255) / 255.0f;
+    float tintK = 0.2f + 0.5f * d, dark = 1.0f - 0.82f * sqrtf(d);
+    float mr = (1 - tintK + tintK * lr) * dark, mg = (1 - tintK + tintK * lg) * dark, mb = (1 - tintK + tintK * lb) * dark;
+    float hr = lr * 22.0f * d, hg = lg * 22.0f * d, hb = lb * 22.0f * d;   // backlight haze
+    // inside the arch the tunnel opening clips the figure
+    const sObjectRule &r = mObjectRules[pW.type];
+    sTexture *clip = (z > pW.z0 + 0.2f) ? textureGet(pW.type + "_fondo", r.w * S, r.h * S, -1) : nullptr;
+    int clipX = (int)(pW.doorX * S), clipY = (int)(pW.doorY * S);
+
+    float dw = tex->w * k, dh = tex->h * k;
+    float x0 = cx * S - dw / 2, y0 = feetY * S - mFigFeet * S * k;
+    int ix0 = (int)floorf(x0), iy0 = (int)floorf(y0), ix1 = (int)ceilf(x0 + dw), iy1 = (int)ceilf(y0 + dh);
+    for (int dy = std::max(0, iy0); dy < std::min(mFrameH, iy1); ++dy) {
+        float sy = (dy + 0.5f - y0) / k - 0.5f;
+        int ty = (int)floorf(sy); float fy = sy - ty;
+        for (int dx = std::max(0, ix0); dx < std::min(mFrameW, ix1); ++dx) {
+            if (clip) {
+                int cxp = dx - clipX, cyp = dy - clipY;
+                if (cxp < 0 || cyp < 0 || cxp >= clip->w || cyp >= clip->h) continue;
+                if ((clip->px[(size_t)cyp * clip->w + cxp] >> 24) < 128) continue;
+            }
+            float sx = (dx + 0.5f - x0) / k - 0.5f;
+            int tx = (int)floorf(sx); float fx = sx - tx;
+            float acc[4] = { 0, 0, 0, 0 };
+            for (int j = 0; j < 4; ++j) {
+                int px = tx + (j & 1), py = ty + (j >> 1);
+                if (px < 0 || py < 0 || px >= tex->w || py >= tex->h) continue;
+                float wgt = ((j & 1) ? fx : 1 - fx) * ((j >> 1) ? fy : 1 - fy);
+                uint32_t c = tex->px[(size_t)py * tex->w + px];
+                acc[0] += wgt * (c >> 24); acc[1] += wgt * ((c >> 16) & 255);
+                acc[2] += wgt * ((c >> 8) & 255); acc[3] += wgt * (c & 255);
+            }
+            float a = acc[0] * alpha;
+            if (a < 1.0f) continue;
+            float af = a / 255.0f;
+            float sr = acc[1] * alpha * mr + hr * af, sg = acc[2] * alpha * mg + hg * af, sb = acc[3] * alpha * mb + hb * af;
+            uint32_t &dp = mFrame[(size_t)dy * mFrameW + dx];
+            float ia = 1.0f - af;
+            uint32_t R = (uint32_t)std::min(255.0f, sr + ((dp >> 16) & 255) * ia);
+            uint32_t G = (uint32_t)std::min(255.0f, sg + ((dp >> 8) & 255) * ia);
+            uint32_t B = (uint32_t)std::min(255.0f, sb + (dp & 255) * ia);
+            dp = 0xFF000000u | (R << 16) | (G << 8) | B;
+        }
+    }
 }
 
 static void stampFill(int pId, int pPosX, int pPosY, const uint8_t *pImage, int &w, int &h, int &cellX, int &py) {
@@ -1093,6 +1261,8 @@ void cHDRenderer::compose(cScreenSurface *pSurface, cScreenSurface *pBitmap, con
         }
     }
 
+    doorWalkUpdate(pSprites);
+
     // Sprites (same order as cScreen::spriteDraw)
     sScreenPiece *pieces = pBitmap->screenPiecesGet();
     mBehindMask.assign((size_t)mFrameW * mFrameH, 0);
@@ -1102,6 +1272,8 @@ void cHDRenderer::compose(cScreenSurface *pSurface, cScreenSurface *pBitmap, con
             continue;
         if (mDeath.active && mDeath.placed && i == mDeath.sprite)
             continue;                         // replaced by the death animation
+        if (mWalk[i].active)
+            continue;                         // replaced by the walk through the door
         int sw = (int)sp->_surface->GetWidth(), sh = (int)sp->_surface->GetHeight();
         sTexture *tex = nullptr;
         if (sp->mImageID >= 0) {
@@ -1156,6 +1328,10 @@ void cHDRenderer::compose(cScreenSurface *pSurface, cScreenSurface *pBitmap, con
                 }
         }
     }
+
+    for (const auto &w : mWalk)
+        if (w.active)
+            doorWalkDraw(w, S);
 
     if (mDeath.active && mDeath.placed)
         deathDraw(pSprites, S);

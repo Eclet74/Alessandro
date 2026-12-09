@@ -77,6 +77,19 @@ LA CARTELLA data/hd/
                     generico tasto Esc (suicidio) e cause non previste
                   hd.txt: "morte CAUSA FOTOGRAMMI FPS", "morte_riquadro W H CX PIEDI".
                   Prova in gioco: DRCREEP_DEATH_TEST=causa, poi Esc.
+  porta_*.png      porte tra le stanze (oggetti a strati "porta" e "porta_uscita", riquadro
+                  40x32 della cornice): fondo (pietra del tunnel), luce e luce_chiusa
+                  (luce della stanza di destinazione, moltiplicata per il suo colore),
+                  bagliore_fN (nebbia e pulviscolo animati), nucleo (fondo bianco del
+                  tunnel), cancello, sale_fN (il cancello che si alza) e apertura_fN
+                  (lampo di luce). Stati: 0 chiusa, 1 si apre, 2 aperta.
+                  porta_spalle_fN / porta_fronte_fN: il personaggio di spalle (entra) e
+                  di fronte (esce), scalato in prospettiva lungo il tunnel, sempre piu'
+                  scuro in controluce e tinto dal colore della stanza oltre la porta.
+                  hd.txt: "porta_figura W H PIEDI FOTOGRAMMI",
+                  "porta_prospettiva TIPO CX CY MEZZA_LARGHEZZA PROFONDITA" (punto di
+                  fuga del tunnel, scritto da doors.py). gfx_7 e gfx_8 (cancello e
+                  apertura originali) sono vuoti: li disegna l'oggetto.
   menu_sfondo.png  sfondo del menu delle opzioni HD (F1); crediti_sfondo.png sfondo
                   dei titoli di coda (F5): entrambi dall'immagine del titolo
   mappa_sfondo.png sfondo della mappa (pianta del castello su carta blu); le stanze
@@ -132,6 +145,9 @@ Lo script (Python 3 con numpy, scipy, Pillow) usa:
     tubo di vetro con energia animata, lampada a gabbia identica su cabina e
     ricevitori, aloni additivi, lampi di trasporto);
   * plasma.py: macchina dei fulmini animata (tubo_plasma, sfera_plasma);
+  * doors.py: porte come tunnel in prospettiva (calcolato con un raycast: volta,
+    pareti a conci, pavimento a lastre, costoloni), cancello che sale, figure di
+    spalle e di fronte da sorgenti_ai/door_walk.jpg;
   * deaths.py: animazioni di morte (morte_*), dalle pose di sorgenti_ai/
     death_a.jpg, death_b.jpg, death_c.jpg con effetti procedurali (bagliori,
     scintille, fumo, cenere, polvere, bende, stelline);

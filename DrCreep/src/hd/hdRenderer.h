@@ -127,6 +127,20 @@ private:
     sDeath                            mDeath;
     std::map<std::string, sTexture*>  mFlipped;
     void        deathDraw(cSprite **pSprites, int S);
+    // Walking through a door: the player seen from behind goes into the tunnel, or comes out of it
+    // seen from the front, scaled in perspective and lit by the colour of the room beyond
+    struct sDoorView { float cx = 20, cy = 19, hw = 10.5f, far = 4.6f; };
+    std::map<std::string, sDoorView>  mDoorViews;
+    int                               mFigW = 16, mFigH = 24, mFigFrames = 4;
+    float                             mFigFeet = 23;
+    struct sDoorWalk { bool active = false, in = true, gone = false;
+                       int colour = -1, ambient = -1, lastImg = -1;
+                       std::string type; float doorX = 0, doorY = 0, x0 = 0, z0 = 0.7f;
+                       uint32_t tStep = 0, stepMs = 120, tGone = 0, t0 = 0; int step = 0; };
+    sDoorWalk                         mWalk[8];
+    void        doorWalkUpdate(cSprite **pSprites);
+    void        doorWalkDraw(const sDoorWalk &pW, int S);
+    float       doorWalkDepth(const sDoorWalk &pW, float &pAlpha) const;
     float       deathLength() const;      // "sincrono TYPE": all objects animate in phase
     uint32_t                          mLampRgb[16];
     bool                              mAnimObjects = false;
@@ -186,7 +200,9 @@ public:
     void        creditsStart() { mCredits = true; mCreditsDone = false; mCreditsStart = SDL_GetTicks(); }
     void        creditsStop() { mCredits = false; }
     bool        creditsDone() const { return mCreditsDone; }
-    bool        animating() const { return mCredits || mAnimObjects || mDeath.active; }
+    bool        animating() const { return mCredits || mAnimObjects || mDeath.active || doorWalkPlaying(); }
+    // true while a player is still walking into a door tunnel (the game waits before leaving the room)
+    bool        doorWalkPlaying() const;
     // The player pSprite dies of pCause (fulmine, laser, caduta, mummia, frankie, generico): the HD
     // animation replaces the flashing sprite; pColour = player colour (tint of the frames)
     void        deathStart(const char *pCause, int pSprite, int pColour);

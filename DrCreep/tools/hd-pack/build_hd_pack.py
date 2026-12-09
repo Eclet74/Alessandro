@@ -576,6 +576,16 @@ def main():
     od[..., :3] = (40 + 200 * glowv ** 1.4)[..., None]
     od[..., 3] = 255
     put_gfx(8, od)
+    # doors.py: the door becomes a layered object (tunnel lit by the next room, rising gate) and
+    # the walking figures seen from behind / from the front; the original gate and opening images
+    # are left empty (the object draws them)
+    import doors
+    frame_hd = np.asarray(Image.open(os.path.join(args.out, 'gfx_6.png')).convert('RGBA'), np.float32)
+    door_lines = doors.build(args.out, SC, save, frame_hd, made[('gfx', 7)], gd.decode(150),
+                             sheet('door_walk.jpg'), crop, mirror)
+    for i in (7, 8):
+        bw, bh = gd.box(i)
+        put_gfx(i, np.zeros((bh * SC, bw * SC, 4), np.float32))
     rgba, objs = sheet('doorbell2.png')
     fit_id(9, crop(rgba, objs[0]), 'contain', 'c', rect=(0, 0) + gd.box(9))
 
@@ -652,7 +662,7 @@ def main():
         'stand': stand, 'electro': crop(ra, oa[0]), 'skeleton': crop(ra, oa[1]), 'fall': crop(ra, fall_box),
         'lying': crop(rb, ob[0]), 'charred': crop(rb, ob[1]), 'mummy': crop(rb, ob[2]),
         'ko': crop(rc, oc[3]), 'standing_c': crop(rc, oc[2])})
-    teleport_lines += [''] + death_lines
+    teleport_lines += [''] + death_lines + door_lines
 
     rgba = key_magenta(load_rgb('mummy.jpg'))
     Hm, Wm = rgba.shape[:2]
@@ -730,13 +740,12 @@ def main():
     for i in (9, 50, 51, 52, 54, 55, 56, 62, 63, 64, 66, 67, 109, 110, 111, 112, 113, 114, 115, 116, 117, 118, 119, 120, 121, 122, 130, 131):
         bw, bh = gd.box(i)
         put_gfx(i, np.zeros((bh * SC, bw * SC, 4), np.float32))
-    for i in (66, 115, 116, 117, 118, 119, 120, 123):
+    for i in (66, 115, 116, 117, 118, 119, 120, 123, 124):
         bw, bh = gd.box(i)
         save(np.zeros((bh * SC, bw * SC, 4), np.float32), os.path.join(args.out, f'buco_{i}.png'))
 
     # --- configuration ----------------------------------------------------------------
-    tints = ['tinta gfx 8 2      # porta aperta: colore della stanza di destinazione',
-             'tinta gfx 88 2     # serratura: colore della chiave',
+    tints = ['tinta gfx 88 2     # serratura: colore della chiave',
              ]
     for i in (27, 28, 29, 44):
         tints.append(f'tinta gfx {i} 2')

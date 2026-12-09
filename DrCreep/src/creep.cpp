@@ -3695,8 +3695,8 @@ s15B4:;
 		events_Execute();
 		hw_Update();
 	}
-	// HD: let the death animation of the player finish (at most ~5 seconds)
-	for( int wait = 0; wait < 300 && cHDRenderer::get().deathPlaying(); ++wait ) {
+	// HD: let the death animation, or the walk into the door tunnel, finish (at most ~5 seconds)
+	for( int wait = 0; wait < 300 && (cHDRenderer::get().deathPlaying() || cHDRenderer::get().doorWalkPlaying()); ++wait ) {
 		events_Execute();
 		hw_Update();
 	}
@@ -5429,6 +5429,9 @@ void cCreep::obj_Door_Execute( byte pObjectNumber ) {
 				cHDRenderer::get().objectSet( "campanello", Y, 0, 0, 1 );
 
 		word_40 = (mRoomObjects[pObjectNumber].objNumber << 3) + mRoomDoorPtr;
+
+		// HD: the gate rises and the light of the next room floods the tunnel
+		cHDRenderer::get().objectSet( mMemory[ word_40 + 7 ] == 1 ? "porta_uscita" : "porta", pObjectNumber, 0, 0, 1 );
 		
 		mMemory[ word_40 + 2 ] |= 0x80;
 		byte A = mMemory[ word_40 + 4 ];
@@ -5911,10 +5914,13 @@ void cCreep::obj_Door_Prepare() {
 
 	for( byte count = 0; count != DoorCount; ++count) {
 		X = mMemory[mObjectPtr + 7];
+		// HD: the door is a layered object (tunnel lit by the next room); the castle exit has its own frame
+		const char *hdDoor = (X == 1) ? "porta_uscita" : "porta";
 		
 		gfxCurrentID  = mMemory[ 0x41D1 + X ];
 		gfxPosX = mMemory[ mObjectPtr + 0 ];
 		gfxPosY = mMemory[ mObjectPtr + 1 ];
+		byte hdPosX = gfxPosX, hdPosY = gfxPosY;
 
 		screenDraw( 0, gfxCurrentID, gfxPosX, gfxPosY );
 		// 4159
@@ -5948,6 +5954,8 @@ void cCreep::obj_Door_Prepare() {
 			A = 0x08;
 		} else
 			A = 0x07;
+
+		cHDRenderer::get().objectSet( hdDoor, X, hdPosX, hdPosY, (A == 0x08) ? 2 : 0, mRoomObjects[X].color & 0x0F );
 
 		// 41B2
 		gfxCurrentID = A;
