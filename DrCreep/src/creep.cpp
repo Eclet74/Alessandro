@@ -223,6 +223,8 @@ void cCreep::run( int pArgCount, char *pArgs[] ) {
 	// Level numbers begin at 1 in the list, but 0 in the actual game
 	if(playLevel)
 		--playLevel;
+	else if( tutorialCastle() == 0 && mCastleManager->castleInfoGet( 1 ) )
+		playLevel = 1;		// HD: the Tutorial is first in the list, start with the first real castle
 
 	mScreen->windowTitleUpdate();
 

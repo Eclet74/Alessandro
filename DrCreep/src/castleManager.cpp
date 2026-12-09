@@ -95,6 +95,21 @@ void cCastleManager::castlesFind() {
 	diskLoadCastle();
 	localLoadCastles();
 
+	// HD: the Tutorial castle first in the list (first entry of the castle menu), and every
+	// castle knows its number (used by the best times screen)
+	for( size_t i = 0; i < mCastles.size(); ++i ) {
+		string n = mCastles[i]->nameGet();
+		for( auto &c : n ) c = (char) tolower( (unsigned char) c );
+		if( n == "tutorial" ) {
+			cCastleInfo *t = mCastles[i];
+			mCastles.erase( mCastles.begin() + i );
+			mCastles.insert( mCastles.begin(), t );
+			break;
+		}
+	}
+	for( size_t i = 0; i < mCastles.size(); ++i )
+		mCastles[i]->castleNumberSet( i );
+
 	// Ensure atleast one disk was found
 	if( mDisks.size() == 0 ) {
 #ifdef WIN32

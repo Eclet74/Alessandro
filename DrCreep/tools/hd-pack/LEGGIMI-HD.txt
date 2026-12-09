@@ -15,7 +15,8 @@ COME SI GIOCA (in breve)
                   all'altra); si scrive un nome e Invio. F2 sulla mappa ricarica
   Caricare        F2 sulla mappa, o "Load saved game" nel menu F1 del titolo
   Menu F1         Su/Giu' scorrono le voci, Sinistra/Destra passano fra le opzioni
-                  (a sinistra) e l'elenco dei castelli (una colonna, a destra)
+                  (a sinistra) e l'elenco dei castelli (una colonna, a destra,
+                  con il Tutorial in cima)
 
 COME FUNZIONA
 -------------
