@@ -139,8 +139,9 @@ def pole(w, h, x0, x1, sc):
     return out
 
 
-def pole_slot(mask_idx, pole_x0, pole_x1, sc):
-    """Pole going through a walkway: the erase mask (37) becomes a slot with an iron collar."""
+def pole_slot(mask_idx, pole_x0, pole_x1, sc, pit=True):
+    """Pole going through a walkway: the erase mask (37) becomes a slot with an iron collar.
+    pit=False: only the riveted collar plate (the foot of a pole standing on the walkway)."""
     h, w = mask_idx.shape
     H, W = h * sc, w * sc
     full = mask_idx >= 0
@@ -171,10 +172,107 @@ def pole_slot(mask_idx, pole_x0, pole_x1, sc):
         d2 = (xe - rx - (h - ye) * 0.65) ** 2 + (ye - h * 0.5) ** 2
         plate = plate + (IRON_HI * 1.4 - plate) * np.clip(np.exp(-d2 / 0.18) * 0.8, 0, 1)[..., None]
     _blend(out, np.clip(plate, 0, 255), m)
+    if not pit:
+        return np.clip(out, 0, 255)
     pit = np.array((8, 8, 12), np.float32) + np.array((18, 16, 24), np.float32) * (ye / h)[..., None]
     _blend(out, pit, inner)
     # the pole, going down into the slot
     p = pole(w, h, pole_x0, pole_x1, sc)
     pa = p[..., 3] / 255 * np.clip(m * 1.5, 0, 1)
     _blend(out, p[..., :3], pa * (p[..., :3].sum(-1) > 0))
+    return np.clip(out, 0, 255)
+
+
+def _disc(xe, ye, cx, cy, rx, ry):
+    """Soft-edged ellipse coverage and the normalised coordinates inside it."""
+    u, v = (xe - cx) / rx, (ye - cy) / ry
+    d = np.sqrt(u * u + v * v)
+    return np.clip((1 - d) * min(rx, ry) * 3, 0, 1), u, v
+
+
+def pole_foot(mask_idx, pole_x0, pole_x1, sc, top=2):
+    """Pole standing on a walkway (the bottom end of a pole): the pole goes on down onto the slab
+    and stands in a riveted iron plate (the collar shape of pole_slot) with a turned steel flange
+    round its foot. Box = the mask box (37) plus `top` rows above it."""
+    h, w = mask_idx.shape
+    H, W = (h + top) * sc, w * sc
+    out = np.zeros((H, W, 4), np.float32)
+    plate = pole_slot(mask_idx, pole_x0, pole_x1, sc, pit=False)
+    out[top * sc:] = plate
+    yy, xx = np.mgrid[0:H, 0:W].astype(np.float32)
+    xe, ye = (xx + 0.5) / sc, (yy + 0.5) / sc
+    cx = (pole_x0 + pole_x1) / 2
+    fy = top + h * 0.5 + 0.2                          # the foot: middle of the slab depth
+    # contact shadow on the plate
+    sh, _, _ = _disc(xe, ye, cx + 0.6, fy + 0.25, 2.8, 1.0)
+    _blend(out, np.zeros(3, np.float32), sh * 0.55 * (ye > top))
+    # the pole down to the foot
+    p = pole(w, top + h, pole_x0, pole_x1, sc)
+    pa = p[..., 3] / 255 * (ye < fy) * (p[..., :3].sum(-1) > 0)
+    _blend(out, p[..., :3], pa)
+    # flange: a short turned collar (cylinder band) on a flat disc
+    a, u, v = _disc(xe, ye, cx, fy, 2.1, 0.75)
+    diff = np.clip(0.55 - 0.45 * u - 0.3 * v, 0, 1)
+    col = STEEL_DK + (STEEL - STEEL_DK) * diff[..., None] * 1.3
+    col = col + (STEEL_HI - col) * (np.exp(-((u + 0.45) ** 2 + (v + 0.4) ** 2) / 0.05) * 0.8)[..., None]
+    _blend(out, np.clip(col, 0, 255), a)
+    band = (np.abs(xe - cx) < 1.55) & (ye > fy - 1.1) & (ye < fy)
+    u2 = np.clip((xe - cx) / 1.55, -1, 1)
+    diff, spec, rim = _cyl(u2)
+    col = _metal(diff, spec, rim, STEEL, STEEL_HI, STEEL_DK, STEEL_REF)
+    edge = np.clip((np.abs(u2) - 0.8) / 0.3, 0, 1)
+    col = col * (1 - edge[..., None]) + OUTLINE * edge[..., None]
+    _blend(out, col, band.astype(np.float32))
+    _blend(out, OUTLINE, ((np.abs(ye - (fy - 1.1)) < 0.12) & (np.abs(xe - cx) < 1.5)).astype(np.float32) * 0.7)
+    return np.clip(out, 0, 255)
+
+
+def pole_cap(w, h, pole_x0, pole_x1, sc, top=3):
+    """Free top end of a pole: a domed steel cap and a clamp with an arm bolted to the wall.
+    Box w x h, the pole starting at row `top`."""
+    H, W = h * sc, w * sc
+    out = np.zeros((H, W, 4), np.float32)
+    yy, xx = np.mgrid[0:H, 0:W].astype(np.float32)
+    xe, ye = (xx + 0.5) / sc, (yy + 0.5) / sc
+    cx = (pole_x0 + pole_x1) / 2
+    r = (pole_x1 - pole_x0) / 2 * 0.72 + 0.35
+    cy = top + 1.6                                    # clamp row
+    rng = np.random.default_rng(5)
+    noise = (0.88 + 0.12 * rng.random((H, W)))[..., None]
+    # wall plate (to the right) with two bolts, and its shadow
+    px0, px1, py0, py1 = cx + 4.2, cx + 7.2, top - 1.2, top + 4.4
+    m = ((xe > px0) & (xe < px1) & (ye > py0) & (ye < py1)).astype(np.float32)
+    shm = ((xe > px0 + 0.5) & (xe < px1 + 0.6) & (ye > py0 + 0.5) & (ye < py1 + 0.6)).astype(np.float32)
+    _blend(out, np.zeros(3, np.float32), shm * 0.45)
+    plate = IRON + (IRON_HI - IRON) * np.clip(1 - (ye - py0) / (py1 - py0), 0, 1)[..., None] * 0.6
+    _blend(out, np.clip(plate * noise, 0, 255), m)
+    edge = m * ((np.abs(xe - px0) < 0.3) | (np.abs(xe - px1) < 0.3) | (np.abs(ye - py0) < 0.3) | (np.abs(ye - py1) < 0.3))
+    _blend(out, OUTLINE, edge * 0.8)
+    for by in (py0 + 1.0, py1 - 1.0):
+        a, u, v = _disc(xe, ye, (px0 + px1) / 2, by, 0.55, 0.55)
+        col = IRON + (IRON_HI * 1.5 - IRON) * np.clip(0.6 - 0.5 * (u + v), 0, 1)[..., None]
+        _blend(out, np.clip(col, 0, 255), a)
+    # arm from the clamp to the plate
+    am = ((xe > cx) & (xe < px0 + 0.2) & (np.abs(ye - cy) < 0.65)).astype(np.float32)
+    v = np.clip((ye - cy) / 0.65, -1, 1)
+    col = STEEL_DK + (STEEL - STEEL_DK) * np.clip(1 - (v + 1) * 0.5, 0.2, 1)[..., None] * 1.2
+    _blend(out, np.clip(col, 0, 255), am)
+    _blend(out, np.zeros(3, np.float32), ((xe > cx) & (xe < px0) & (ye > cy + 0.65) & (ye < cy + 1.2)).astype(np.float32) * 0.35)
+    # the pole from its top down
+    p = pole(w, h, pole_x0, pole_x1, sc)
+    _blend(out, p[..., :3], p[..., 3] / 255 * (ye > top) * (p[..., :3].sum(-1) > 0))
+    # domed cap
+    a, u, v = _disc(xe, ye, cx, top, r + 0.35, 0.9)
+    a = a * (ye < top + 0.4)
+    diff, spec, rim = _cyl(np.clip(u, -1, 1))
+    col = _metal(diff, spec, rim, STEEL, STEEL_HI, STEEL_DK, STEEL_REF)
+    _blend(out, col, a)
+    # clamp band round the pole
+    cm = (np.abs(xe - cx) < r + 0.45) & (np.abs(ye - cy) < 0.8)
+    u = np.clip((xe - cx) / (r + 0.45), -1, 1)
+    diff, spec, rim = _cyl(u)
+    col = _metal(diff * 0.85, spec * 0.6, rim, IRON_HI, STEEL_HI, STEEL_DK)
+    edge = np.clip((np.abs(u) - 0.8) / 0.3, 0, 1) + (np.abs(np.abs(ye - cy) - 0.8) < 0.15)
+    col = col * (1 - np.clip(edge, 0, 1)[..., None]) + OUTLINE * np.clip(edge, 0, 1)[..., None]
+    _blend(out, col, cm.astype(np.float32))
     return np.clip(out, 0, 255)

@@ -162,6 +162,9 @@ Lo script (Python 3 con numpy, scipy, Pillow) usa:
     (gfx 41, 44) la lastra resta intera dietro la scala (maschere 42 e 45 vuote,
     il motore non sostituisce la passerella con il pezzo della scala); dove un
     palo la attraversa (buco_37) un'asola con collare di ferro rivettato;
+    dove un palo finisce su una passerella (piede_palo) il palo scende sulla
+    lastra e poggia su una piastra rivettata con flangia d'acciaio; l'estremita'
+    libera in alto (cima_palo) ha un cappuccio e una staffa fissata al muro;
   * doors.py: porte come tunnel in prospettiva (calcolato con un raycast: volta,
     pareti a conci, pavimento a lastre, costoloni), cancello che sale, figure di
     spalle e di fronte da sorgenti_ai/door_walk.jpg;
@@ -172,10 +175,15 @@ Lo script (Python 3 con numpy, scipy, Pillow) usa:
     (python3 make_templates.py cartella_pacchetto_hd cartella_uscita);
   * legrig.py: ricava la posa "gambe unite" dei cicli di camminata dalla
     posa a passo lungo (i generatori di immagini disegnano solo quella);
-  * props.py: oggetti con stato (botola, comando della botola, leva a coltello
-    della macchina dei fulmini, campanello, timer del campo di forza, comandi
-    del cannone e del nastro, emettitore del campo, tomba della mummia) e pezzi
-    procedurali (fotogrammi del nastro);
+  * props.py: oggetti con stato (botola, emettitore del campo, tomba della
+    mummia) e pezzi procedurali;
+  * controls.py: comandi a muro in stile quadro elettrico d'epoca, piu' piccoli
+    del personaggio e usurati (macchie, graffi, ruggine): comando della botola,
+    leva a coltello dei fulmini, campanello (pulsantiera in ghisa verniciata con
+    pulsante e lampada col colore della porta), timer del campo di forza
+    (strumento con ghiera d'ottone e quadrante crema), comandi del cannone e
+    del nastro; lastre d'ardesia con bulloni d'ottone, coltelli di rame,
+    manopole di bachelite e lampadine in gabbie di ferro;
   * belt.py: tapis roulant disegnato come un cingolo (frecce, ruote dentate);
   * gears.py: cremagliera del cannone, carrello con le ruote dentate che
     ingranano sulla cremagliera e girano di 22,5 gradi per pixel di corsa;

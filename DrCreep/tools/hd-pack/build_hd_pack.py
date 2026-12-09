@@ -21,6 +21,7 @@ from scipy import ndimage
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import legrig
 import props
+import controls
 import teleport
 import plasma
 import deaths
@@ -717,6 +718,10 @@ def main():
     put_gfx(36, climb.pole(8, 8, 2, 4, SC), 'gfx')
     # where a pole goes through a walkway the game erases this mask (37): slot with a collar
     save(climb.pole_slot(gd.decode(37), 10, 12, SC), os.path.join(args.out, 'buco_37.png'))
+    # where a pole stands on a walkway (its bottom end) and its free top end (objects set by
+    # obj_SlidingPole_Prepare)
+    save(climb.pole_foot(gd.decode(37), 10, 12, SC), os.path.join(args.out, 'piede_palo_0.png'))
+    save(climb.pole_cap(24, 8, 10, 12, SC), os.path.join(args.out, 'cima_palo_0.png'))
     # the erase masks around a ladder crossing a walkway (42, 45): the walkway stays whole
     for i in (42, 45):
         bw, bh = gd.box(i)
@@ -745,14 +750,14 @@ def main():
     for st in range(8):
         save(props.trapdoor(st, SC), os.path.join(args.out, f'botola_{st}.png'))
     for st in (0, 1):
-        save(props.trapdoor_control(st, SC), os.path.join(args.out, f'comando_botola_{st}.png'))
-        save(props.knife_switch(st, SC), os.path.join(args.out, f'leva_fulmini_{st}.png'))
-        save(props.doorbell(st, SC), os.path.join(args.out, f'campanello_{st}.png'))
+        save(controls.trapdoor_control(st, SC), os.path.join(args.out, f'comando_botola_{st}.png'))
+        save(controls.knife_switch(st, SC), os.path.join(args.out, f'leva_fulmini_{st}.png'))
+        save(controls.doorbell(st, SC), os.path.join(args.out, f'campanello_{st}.png'))
     for st in range(9):
-        save(props.forcefield_timer(st, SC), os.path.join(args.out, f'timer_campo_{st}.png'))
+        save(controls.forcefield_timer(st, SC), os.path.join(args.out, f'timer_campo_{st}.png'))
     for st in range(3):
-        save(props.raygun_control(st, SC), os.path.join(args.out, f'comando_cannone_{st}.png'))
-        save(props.conveyor_control(st, SC), os.path.join(args.out, f'comando_nastro_{st}.png'))
+        save(controls.raygun_control(st, SC), os.path.join(args.out, f'comando_cannone_{st}.png'))
+        save(controls.conveyor_control(st, SC), os.path.join(args.out, f'comando_nastro_{st}.png'))
     for st in (0, 1):
         save(props.emitter(st, SC), os.path.join(args.out, f'emettitore_{st}.png'))
         save(props.tomb(st, SC), os.path.join(args.out, f'tomba_{st}.png'))
@@ -806,6 +811,8 @@ def main():
                 'oggetto ingranaggio_cannone_s 16 11 8 0\n'
                 'oggetto nastro 64 20 0 0\n'
                 'oggetto comando_nastro 24 12 0 0\n'
+                'oggetto piede_palo 24 5 0 -2\n'
+                'oggetto cima_palo 24 8 0 -3\n'
                 'oggetto emettitore 20 12 -2 -6\n'
                 'oggetto tomba 44 28 -2 -4\n\n' + '\n'.join(teleport_lines) + '\n\n'
                 '# colore_luce C R G B : colore delle luci (stesso colore = stessa luce, es. cabina e ricevitore)\n'

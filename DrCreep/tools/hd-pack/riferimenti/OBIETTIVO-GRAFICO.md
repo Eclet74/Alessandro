@@ -60,3 +60,15 @@ Immagine fornita dall'utente l'8/12/2026 come riferimento per **grafica e atmosf
   scale, ingranaggi, catene, porte rinforzate con teschio, sarcofago egizio, bobine di Tesla
   con archi viola, punte, portali, cartelli di pericolo.
 - Logo: lettere in pietra/ossa con colature verdi, cornice viola con teschio.
+
+## Comandi a muro (foto di riferimento del 9/12/2026)
+
+Foto fornite dall'utente (non incluse nel progetto): interruttori a coltello d'epoca, lampada
+rossa in gabbia di ferro, pulsantiere Westinghouse in ghisa, reostato su piastra, quadro
+elettrico in marmo con strumenti a ghiera d'ottone, spinterometri, bobine, tubo a raggi X.
+
+- Comandi **piu' piccoli del personaggio**, aspetto **antico e usurato** (macchie, graffi,
+  ruggine).
+- Lastre d'ardesia/ebanite nera con bulloni d'ottone, coltelli e contatti di rame, manopole di
+  bachelite nera, strumenti con ghiera d'ottone e quadrante crema.
+- Spie come **lampadine in gabbia** di ferro.

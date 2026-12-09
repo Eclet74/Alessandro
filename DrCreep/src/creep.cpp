@@ -5314,6 +5314,7 @@ void cCreep::word_3C_Calculate() {
 }
 
 void cCreep::obj_SlidingPole_Prepare() {
+	int hdPole = 0;
 	byte Height;
 	byte A, gfxPosX, gfxPosY;
 
@@ -5326,6 +5327,10 @@ void cCreep::obj_SlidingPole_Prepare() {
 		byte_5FD6 = (gfxPosY >> 3);
 
 		word_3C_Calculate();
+
+		// HD: a steel bracket holds the free top end of the pole to the wall
+		if (!(mMemory[ word_3C ] & 0x44))
+			cHDRenderer::get().objectSet( "cima_palo", hdPole, gfxPosX - 4, gfxPosY, 0 );
 
 		//1781
 		for( ; Height; --Height, gfxPosY += 0x08, word_3C += 0x50) {
@@ -5343,6 +5348,10 @@ void cCreep::obj_SlidingPole_Prepare() {
 			A |= 0x10;
 			mMemory[ word_3C ] = A;
 		}
+		// HD: the pole ends on a walkway: its foot stands in a flange on the slab
+		if (mMemory[ word_3C ] & 0x44)
+			cHDRenderer::get().objectSet( "piede_palo", hdPole, gfxPosX - 4, gfxPosY, 0 );
+		++hdPole;
 
 		mObjectPtr += 0x03;
 	}
