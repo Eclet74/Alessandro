@@ -297,6 +297,7 @@ protected:
 	size_t			 mMusicBufferSize;
 
 	byte		 mOptionsMenuCurrentItem;
+	byte		 mOptionsMenuLeftItem = 0;	// HD: last item of the left column (Left goes back to it)
 	
 	bool		 mIntro;
 	byte		 mMenuMusicScore, mMenuScreenCount, mMenuScreenTimer;

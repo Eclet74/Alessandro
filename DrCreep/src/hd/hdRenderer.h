@@ -125,7 +125,7 @@ private:
     bool                              mCredits = false, mCreditsDone = false;
     uint32_t                          mCreditsStart = 0;
     void        menuDraw(int S);
-    void        hintBar(int S, bool pMenu);
+    void        hintBar(int S, int pMode);
     void        creditsDraw(int S);
     void        roundRect(float x0, float y0, float x1, float y1, float r, uint32_t rgb, float a);
     float       label(sFont &pFont, int pFontNo, const std::string &pText, uint32_t pRgb, float pX, float pBase,

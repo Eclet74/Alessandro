@@ -1131,7 +1131,7 @@ void cHDRenderer::compose(cScreenSurface *pSurface, cScreenSurface *pBitmap, con
         if (sTexture *t = textureGet("titolo_schermo", 366 * S, 272 * S, -1)) {
             blit(t, 8 * S, 15 * S);
             if (mIntroHints)
-                hintBar(S, false);
+                hintBar(S, 0);
             return;
         }
         if (sTexture *t = textureGet("title", 320 * S, 200 * S, -1)) {
@@ -1360,6 +1360,8 @@ void cHDRenderer::compose(cScreenSurface *pSurface, cScreenSurface *pBitmap, con
             sFont &font = title ? mFontTitle : mFontBody;
             int fontNo = title ? 1 : 2;
             std::string text = r.text;
+            if (text.find("RESTORE") != std::string::npos)      // the C64 RESTORE key is Esc here
+                text.replace(text.find("RESTORE"), 7, "ESC");
             if (!title && mSentenceCase) {
                 for (size_t i = 0; i < text.size(); ++i) {
                     char c = text[i];
@@ -1367,7 +1369,7 @@ void cHDRenderer::compose(cScreenSurface *pSurface, cScreenSurface *pBitmap, con
                         bool word = (i == 0 || text[i - 1] == ' ') && (i + 1 == text.size() || text[i + 1] == ' ' || text[i + 1] == '\'');
                         bool name = false;
                         if (i == 0 || text[i - 1] == ' ')
-                            for (const char *n : { "FRANKENSTEIN", "CREEP", "DOCTOR", "DR", "HOBBS", "ED" }) {
+                            for (const char *n : { "FRANKENSTEIN", "CREEP", "DOCTOR", "DR", "HOBBS", "ED", "ESC" }) {
                                 size_t l = strlen(n);
                                 if (text.compare(i, l, n) == 0 && (i + l == text.size() || !isalpha((unsigned char)text[i + l]))) name = true;
                             }
@@ -1595,7 +1597,9 @@ void cHDRenderer::compose(cScreenSurface *pSurface, cScreenSurface *pBitmap, con
         }
 
     if (mIntroHints)
-        hintBar(S, false);
+        hintBar(S, 0);
+    else if (mMapMode)
+        hintBar(S, 2);
 }
 
 void cHDRenderer::present(SDL_Renderer *pRenderer, int pSrcX, int pSrcY, int pSrcW, int pSrcH) {
@@ -1741,15 +1745,19 @@ float cHDRenderer::label(sFont &pFont, int pFontNo, const std::string &pText, ui
 }
 
 // Function keys, drawn as key caps. On the start screens the Tutorial key is lit.
-void cHDRenderer::hintBar(int S, bool pMenu) {
+void cHDRenderer::hintBar(int S, int pMode) {
     (void)S;
     if (!mFontBody.ok || !mFontTitle.ok)
         return;
+    bool pMenu = pMode == 1;
     struct K { const char *key, *text; bool lit; };
     std::vector<K> keys = { { "F1", pMenu ? "Close" : "Options", false }, { "F2", "Controls", false },
                             { "F3", "Best times", false }, { "F4", "Tutorial", true }, { "F5", "Credits", false },
                             { "F10", "Full screen", false } };
     if (pMenu) keys[0] = { "Esc", "Close", false };
+    if (pMode == 2)                             // castle map, shown between the rooms
+        keys = { { "F1", "Save game", true }, { "F2", "Load game", false }, { "Action", "Continue", false },
+                 { "F10", "Full screen", false } };
     const float ks = 5.6f, ts = 6.8f, gap = 8.0f, pad = 2.6f;
     std::vector<float> kw, tw;
     float total = 0;
@@ -1782,30 +1790,28 @@ void cHDRenderer::menuDraw(int S) {
         blit(t2, 8 * S, 15 * S);
 
     label(mFontTitle, 1, "Options", COL_GOLD, 183, 27, 19, 1);
-    label(mFontBody, 2, "Arrows or joystick: move    Action: select    Esc: close", COL_DIM, 183, 38, 6.8f, 1);
+    label(mFontBody, 2, "Up/Down: move    Left/Right: other column    Action: select    Esc: close", COL_DIM, 183, 38, 6.8f, 1);
 
     auto isTutorial = [](const std::string &n) {
         std::string l; for (char c : n) l += (char)tolower((unsigned char)c);
         return l == "tutorial"; };
 
+    // Left: the game options and how to start a game; right: all the castles in one column
+    // (Up/Down go through the whole list, Left/Right jump between the two columns)
     // --- game options ---
-    roundRect(13, 44, 179, 138, 5, COL_GOLD, 0.30f);
-    roundRect(13.6f, 44.6f, 178.4f, 137.4f, 4.6f, 0x0C0A16, 0.80f);
+    roundRect(13, 44, 179, 124, 5, COL_GOLD, 0.30f);
+    roundRect(13.6f, 44.6f, 178.4f, 123.4f, 4.6f, 0x0C0A16, 0.80f);
     label(mFontTitle, 1, "Game", COL_GOLD, 24, 57, 9, 0);
     int row = 0;
     std::vector<int> castles;
-    int tutorial = -1;
     for (size_t i = 0; i < mMenuItems.size(); ++i) {
         const sMenuEntry &e = mMenuItems[i];
-        if (e.action == 2) {
-            if (isTutorial(e.text)) tutorial = (int)i; else castles.push_back((int)i);
-            continue;
-        }
-        float y = 75 + row * 15.5f;
+        if (e.action == 2) { castles.push_back((int)i); continue; }
+        float y = 73 + row * 14.0f;
         bool sel = (int)i == mMenuSel;
         if (sel) {
-            roundRect(19, y - 11, 173, y + 4.5f, 3, COL_GOLD, 0.28f);
-            roundRect(19, y - 11, 21.2f, y + 4.5f, 1, COL_GOLD, 0.95f);
+            roundRect(19, y - 10.5f, 173, y + 4, 3, COL_GOLD, 0.28f);
+            roundRect(19, y - 10.5f, 21.2f, y + 4, 1, COL_GOLD, 0.95f);
         }
         const char *txt = e.action == 3 ? "Load saved game" : e.action == 4 ? "Best times" :
                           e.action == 0 ? "Unlimited lives" : e.action == 1 ? "Close menu" : e.text.c_str();
@@ -1819,43 +1825,54 @@ void cHDRenderer::menuDraw(int S) {
         ++row;
     }
 
-    // --- tutorial card ---
-    bool tsel = tutorial >= 0 && tutorial == mMenuSel;
-    roundRect(187, 44, 353, 138, 5, tsel ? COL_GREEN : 0x4E9A58, tsel ? 0.85f : 0.45f);
-    roundRect(187.7f, 44.7f, 352.3f, 137.3f, 4.5f, tsel ? 0x15301C : 0x0C1610, 0.88f);
-    label(mFontTitle, 1, "New to the castles?", COL_GOLD, 197, 57, 7.5f, 0);
-    label(mFontTitle, 1, "Tutorial", tsel ? 0xFFFFFF : COL_GREEN, 197, 79, 16, 0);
-    if (tutorial >= 0 && tutorial == mMenuLoaded)
-        label(mFontBody, 2, "loaded", COL_GOLD, 343, 57, 7, 2);
-    const char *tl[] = { "Fourteen rooms, one for every", "object of the castles.",
-                         "Press F4 on the title screens", "to start it straight away." };
-    for (int i = 0; i < 4; ++i)
-        label(mFontBody, 2, tl[i], COL_PALE, 197, 95 + i * 10 + (i >= 2 ? 3 : 0), 7.2f, 0, i >= 2 ? 0.8f : 1.0f);
+    // --- how to start (and save) a game ---
+    roundRect(13, 130, 179, 236, 5, 0x4E9A58, 0.45f);
+    roundRect(13.7f, 130.7f, 178.3f, 235.3f, 4.5f, 0x0C1610, 0.88f);
+    label(mFontTitle, 1, "How to play", COL_GOLD, 24, 143, 9, 0);
+    struct HL { const char *head, *text; };
+    static const HL how[] = {
+        { "One player",  "Action on the title screen" },
+        { "Two players", "player 2 presses Action there" },
+        { "",            "(keypad 0, or the second gamepad)" },
+        { "Tutorial",    "F4 on the title screens" },
+        { "Save",        "F1 on the map between rooms" },
+        { "Load",        "F2 on the map, or from this menu" },
+    };
+    for (int i = 0; i < 6; ++i) {
+        float y = 160 + i * 12.6f;
+        if (how[i].head[0])
+            label(mFontBody, 2, how[i].head, COL_GREEN, 24, y, 7.6f, 0);
+        label(mFontBody, 2, how[i].text, COL_PALE, 70, y, 6.6f, 0);
+    }
 
-    // --- castles ---
-    roundRect(13, 144, 353, 236, 5, COL_GOLD, 0.30f);
-    roundRect(13.6f, 144.6f, 352.4f, 235.4f, 4.6f, 0x0C0A16, 0.80f);
-    label(mFontTitle, 1, "Castles", COL_GOLD, 24, 157, 9, 0);
-    if (mMenuLoaded >= 0 && mMenuLoaded < (int)mMenuItems.size())
-        label(mFontBody, 2, "Loaded: " + mMenuItems[mMenuLoaded].text, COL_DIM, 343, 157, 7, 2);
-    int cols = 3, rows = ((int)castles.size() + cols - 1) / cols;
-    float rh = rows > 5 ? 64.0f / rows : 13.0f;
+    // --- castles, one column ---
+    roundRect(187, 44, 353, 236, 5, COL_GOLD, 0.30f);
+    roundRect(187.6f, 44.6f, 352.4f, 235.4f, 4.6f, 0x0C0A16, 0.80f);
+    label(mFontTitle, 1, "Castles", COL_GOLD, 198, 57, 9, 0);
+    if (mMenuLoaded >= 0 && mMenuLoaded < (int)mMenuItems.size()) {
+        std::string ln = mMenuItems[mMenuLoaded].text;
+        for (size_t k = 0; k < ln.size(); ++k) ln[k] = (char)(k == 0 ? toupper((unsigned char)ln[k]) : tolower((unsigned char)ln[k]));
+        label(mFontBody, 2, "Loaded: " + ln, COL_DIM, 343, 57, 7, 2);
+    }
+    float rh = castles.empty() ? 10.0f : std::min(12.0f, 164.0f / (float)castles.size());
+    float fs = std::min(8.5f, rh * 0.82f);
     for (size_t n = 0; n < castles.size(); ++n) {
         int i = castles[n];
-        float x = 24 + (n % cols) * 110.0f, y = 174 + (n / cols) * rh;
-        bool sel = i == mMenuSel, loaded = i == mMenuLoaded;
+        float y = 72 + n * rh;
+        bool sel = i == mMenuSel, loaded = i == mMenuLoaded, tut = isTutorial(mMenuItems[i].text);
         if (sel) {
-            roundRect(x - 5, y - 9, x + 102, y + 3.5f, 3, COL_GOLD, 0.28f);
-            roundRect(x - 5, y - 9, x - 3, y + 3.5f, 1, COL_GOLD, 0.95f);
+            roundRect(193, y - rh * 0.78f, 347, y + rh * 0.3f, 2.5f, tut ? COL_GREEN : COL_GOLD, 0.28f);
+            roundRect(193, y - rh * 0.78f, 195.2f, y + rh * 0.3f, 1, tut ? COL_GREEN : COL_GOLD, 0.95f);
         }
-        if (loaded) roundRect(x + 0.5f, y - 4.8f, x + 3.5f, y - 1.8f, 1.5f, COL_GOLD, 1.0f);
+        if (loaded) roundRect(199.5f, y - rh * 0.42f, 202.5f, y - rh * 0.42f + 3, 1.5f, COL_GOLD, 1.0f);
         std::string nm = mMenuItems[i].text;
         for (size_t k = 0; k < nm.size(); ++k)
             nm[k] = (char)(k == 0 ? toupper((unsigned char)nm[k]) : tolower((unsigned char)nm[k]));
-        label(mFontBody, 2, nm, sel ? 0xFFFFFF : loaded ? COL_GOLD : COL_PALE, x + 6, y, 8.5f, 0);
+        label(mFontBody, 2, nm, sel ? 0xFFFFFF : tut ? COL_GREEN : loaded ? COL_GOLD : COL_PALE, 206, y, fs, 0);
+        if (tut) label(mFontBody, 2, "14 rooms, one per object", COL_DIM, 343, y, fs * 0.8f, 2);
     }
 
-    hintBar(S, true);
+    hintBar(S, 1);
     label(mFontBody, 2, "HD " DRCREEP_HD_VERSION, COL_DIM, 350, 242, 5.5f, 2, 0.8f);
 }
 

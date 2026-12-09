@@ -5,6 +5,18 @@ Atmosfera: un castello gotico maledetto che ospita il laboratorio di uno
 scienziato pazzo degli anni '50 (pietra viola e muschio, ottone, valvole,
 quadranti, scariche elettriche verdi e viola).
 
+COME SI GIOCA (in breve)
+------------------------
+  Un giocatore    Azione sulla schermata del titolo (Ctrl destro / pulsante A)
+  Due giocatori   sulla schermata del titolo preme Azione il giocatore 2
+                  (0 del tastierino numerico, o il secondo gamepad)
+  Tutorial        F4 sulle schermate del titolo
+  Salvare         F1 sulla mappa del castello (compare passando da una stanza
+                  all'altra); si scrive un nome e Invio. F2 sulla mappa ricarica
+  Caricare        F2 sulla mappa, o "Load saved game" nel menu F1 del titolo
+  Menu F1         Su/Giu' scorrono le voci, Sinistra/Destra passano fra le opzioni
+                  (a sinistra) e l'elenco dei castelli (una colonna, a destra)
+
 COME FUNZIONA
 -------------
 Il gioco disegna sempre la grafica C64 originale (serve per collisioni,

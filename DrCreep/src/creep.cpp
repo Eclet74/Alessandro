@@ -1376,7 +1376,30 @@ s2238:
 
             // No joystick button?
 			if( !mJoyButtonState ) {
-				
+
+				// HD: Left / Right jump between the options (left) and the castles (right column)
+				if( mJoystickInput == 2 || mJoystickInput == 6 ) {
+					byte cur = mOptionsMenuCurrentItem, to = cur;
+					if( mJoystickInput == 2 && cur < 0x10 ) {
+						mOptionsMenuLeftItem = cur;
+						to = (mMemory[ 0x2399 ] != 0xFF && mMemory[ 0x2399 ] >= 0x10) ? mMemory[ 0x2399 ] : 0x10;
+					} else if( mJoystickInput == 6 && cur >= 0x10 )
+						to = mOptionsMenuLeftItem < 0x10 ? mOptionsMenuLeftItem : 0;
+					if( to != cur && to <= mMemory[ 0x239A ] ) {
+						for( int pass = 0; pass < 2; ++pass ) {		// move the C64 pointer '>'
+							byte X = pass ? to : cur;
+							byte Y = mMemory[ 0xBA01 + X ];
+							word_30 = mMemory[ 0x5CE6 + Y ];
+							word_30 += (mMemory[ 0x5D06 + Y ] + 4) << 8;
+							mMemory[ word_30 + mMemory[ 0xBA00 + X ] - 2 ] = pass ? 0x3E : 0x20;
+						}
+						mOptionsMenuCurrentItem = to;
+						optionsMenuHD();
+						mScreen->drawStandardText( &mMemory[ 0x400 ], 0x1000, &mMemory[ 0xD800 ]);
+					}
+					continue;
+				}
+
 				// No Movement?
 				if( mJoystickInput & 0xFB )
 					continue;
