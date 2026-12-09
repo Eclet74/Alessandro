@@ -115,6 +115,8 @@ Lo script (Python 3 con numpy, scipy, Pillow) usa:
   * teleport.py: cabina e ricevitori del teletrasporto a strati (ottone, rame,
     tubo di vetro con energia animata, lampada a gabbia identica su cabina e
     ricevitori, aloni additivi, lampi di trasporto);
+  * make_templates.py: template per disegnare a mano cabina e ricevitore
+    (python3 make_templates.py cartella_pacchetto_hd cartella_uscita);
   * legrig.py: ricava la posa "gambe unite" dei cicli di camminata dalla
     posa a passo lungo (i generatori di immagini disegnano solo quella);
   * props.py: oggetti con stato (botola, comando della botola, leva a coltello

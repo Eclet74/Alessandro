@@ -978,6 +978,10 @@ void cHDRenderer::compose(cScreenSurface *pSurface, cScreenSurface *pBitmap, con
     static const bool sLog = getenv("DRCREEP_LOG") != nullptr;
     static int sLogCount = 0;
     if (sLog && (++sLogCount % 5) == 0) {
+        for (const auto &o : mObjects) {
+            const sObjectRule &r = mObjectRules[o.type];
+            printf("OBJ %s %d box %d %d %dx%d state %d\n", o.type.c_str(), o.index, BMP_X + o.cellX * 8 + r.dx, BMP_Y + o.py + r.dy, r.w, r.h, o.state);
+        }
         for (int i = 0; i < 8; ++i)
             if (pSprites[i])
                 printf("SPR %d img %d x %d y %d\n", i, pSprites[i]->mImageID, (int)pSprites[i]->mX, (int)pSprites[i]->mY);
