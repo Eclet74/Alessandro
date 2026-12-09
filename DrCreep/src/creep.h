@@ -560,6 +560,7 @@ public:
 		void	 obj_Teleport_Execute( byte pObjectNumber );
 		void	 obj_Teleport_InFront( byte pSpriteNumber, byte pObjectNumber );
 		void	 obj_Teleport_SetColour( byte pColor, byte pObjectNumber );
+		void			 hdTeleportReceivers( byte pObjectNumber, word pPtr, int pSelected );
 		
 		void	 obj_TrapDoor_PlaySound( byte pA );
 		void	 obj_TrapDoor_Prepare();

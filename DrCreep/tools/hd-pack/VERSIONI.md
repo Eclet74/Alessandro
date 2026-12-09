@@ -13,3 +13,4 @@ MINOR per nuove funzioni o step grafici, PATCH per correzioni.
 | 0.5.0 | Menu delle opzioni HD, barra dei tasti funzione, F4 Tutorial, F5 titoli di coda |
 | 0.5.1 | Titoli di coda: nome completo dell'autore del progetto e nota (disclaimer) sul progetto amatoriale |
 | 0.6.0 | Teletrasporto ridisegnato: motore con oggetti a strati (ombre, luce additiva, vetro davanti agli sprite, fotogrammi animati), colore della luce identico tra cabina e ricevitori |
+| 0.7.0 | Teletrasporto, interazione: cabina che si illumina col giocatore dentro, ricevitore scelto segnalato (anello rotante e fascio), lampo di conferma al cambio colore; strati con condizione presenza/cambio |

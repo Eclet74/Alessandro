@@ -347,6 +347,53 @@ def receiver_burst(k, sc, strong):
 
 
 # ---------------------------------------------------------------------------------------------
+# Interaction
+# ---------------------------------------------------------------------------------------------
+def booth_active(k, sc):
+    """Coloured additive layer while the player stands in the booth (behind the player, who is
+    seen against the light): the chamber fills with light, the beacon burns brighter."""
+    W, H = BOOTH_W, BOOTH_H
+    x, y = _field(W, H, sc)
+    cx = (CH_X0 + CH_X1) / 2
+    inside = ((x > CH_X0) & (x < CH_X1) & (y > CH_Y0) & (y < CH_Y1)).astype(np.float32)
+    flick = 0.85 + 0.15 * math.sin(2 * math.pi * k / FRAMES * 2)
+    a = (0.28 + 0.30 * np.exp(-((x - cx) / 4.0) ** 2)) * inside * flick
+    # light leaking out of the chamber onto the pilasters and the floor
+    a += np.exp(-(((x - cx) / 10.0) ** 2 + ((y - 35.0) / 11.0) ** 2)) * 0.18 * flick
+    bx, by = BEACON
+    a += np.exp(-(np.hypot(x - bx, y - by) / 8.0) ** 2) * 0.35 * flick
+    return _light(W, H, sc, a)
+
+
+def change_burst(w, h, sc, cx, cy, k, frames, r0, r1, flash=0.8):
+    """Coloured additive layer, played once when the colour / selection changes: a flash on
+    the lamp and a ring of light expanding from it."""
+    x, y = _field(w, h, sc)
+    t = k / max(1, frames - 1)
+    d = np.hypot(x - cx, y - cy)
+    r = r0 + (r1 - r0) * t
+    a = np.exp(-((d - r) / 0.9) ** 2) * (1 - t) * 0.9
+    a += np.exp(-(d / (BULB_R * 1.6)) ** 2) * flash * (1 - t) ** 1.5
+    return _light(w, h, sc, a)
+
+
+def receiver_selected(k, sc):
+    """Coloured additive layer on the receiver chosen in the booth: a ring of light dashes
+    turning around the lamp and a soft beam down to the landing point."""
+    W, H = REC_W, REC_H
+    x, y = _field(W, H, sc)
+    cx, cy = REC_C
+    d = np.hypot(x - cx, y - cy)
+    ang = np.arctan2(y - cy, x - cx) - 2 * math.pi * k / FRAMES / 4
+    dashes = np.clip(np.cos(ang * 8) * 2.0 - 0.6, 0, 1)
+    a = np.exp(-((d - 9.2) / 0.55) ** 2) * dashes * 0.85
+    a += np.exp(-((d - 9.2) / 1.6) ** 2) * 0.12
+    beam = np.exp(-((x - cx) / 2.0) ** 2) * np.clip((y - cy - 9) / 3, 0, 1) * np.clip((H - 1 - y) / 4, 0, 1)
+    a += beam * (0.22 + 0.08 * math.sin(2 * math.pi * k / FRAMES))
+    return _light(W, H, sc, a)
+
+
+# ---------------------------------------------------------------------------------------------
 def build(out_dir, sc, save):
     """Writes every layer PNG and returns the hd.txt lines."""
     import os
@@ -366,6 +413,10 @@ def build(out_dir, sc, save):
     for k in range(PULSE):
         put(f'cabina_alone_f{k}', bulb_halo(W, H, sc, *BEACON, k, PULSE, radius=11.0, strength=0.85, spill=spill))
     put('cabina_vetro', booth_glass(sc))
+    for k in range(FRAMES):
+        put(f'cabina_attivo_f{k}', booth_active(k, sc))
+    for k in range(6):
+        put(f'cabina_cambio_f{k}', change_burst(W, H, sc, *BEACON, k, 6, 3.0, 14.0))
     for k in range(4):
         put(f'cabina_lampo_f{k}', booth_beam(k, sc, True))
         put(f'cabina_lampo2_f{k}', booth_beam(k, sc, False))
@@ -381,6 +432,11 @@ def build(out_dir, sc, save):
     spill = np.exp(-(np.hypot(x - REC_C[0], y - REC_C[1]) / 6.5) ** 2) * 0.25
     for k in range(PULSE):
         put(f'ricevitore_alone_f{k}', bulb_halo(W, H, sc, *REC_C, k, PULSE, radius=12.0, strength=0.85, spill=spill))
+        put(f'ricevitore_alone0_f{k}', bulb_halo(W, H, sc, *REC_C, k, PULSE, radius=8.0, strength=0.35, spill=spill * 0.5))
+    for k in range(FRAMES):
+        put(f'ricevitore_selezione_f{k}', receiver_selected(k, sc))
+    for k in range(6):
+        put(f'ricevitore_cambio_f{k}', change_burst(W, H, sc, *REC_C, k, 6, 4.0, 14.0))
     for k in range(4):
         put(f'ricevitore_lampo_f{k}', receiver_burst(k, sc, True))
         put(f'ricevitore_lampo2_f{k}', receiver_burst(k, sc, False))
@@ -390,13 +446,17 @@ def build(out_dir, sc, save):
         f'oggetto ricevitore {REC_W} {REC_H} {REC_DX} {REC_DY}',
         '# strato TIPO NOME normale|additivo|moltiplica COLORE FOTOGRAMMI FPS dietro|davanti STATI',
         '#   COLORE 1 = moltiplicato per il colore della luce dell\'oggetto (tabella colore_luce)',
-        '#   stati teletrasporto: 0 = pronto, 1/2 = le due fasi del lampo durante il trasporto',
+        '#   CONDIZIONE (facoltativa): sempre | presenza (giocatore nella cabina) | cambio (una volta dopo un cambio)',
+        '#   stati cabina: 0 = pronta, 1/2 = le due fasi del lampo durante il trasporto',
+        '#   stati ricevitore: 0 = non scelto, 3 = destinazione scelta nella cabina, 1/2 = arrivo',
         'strato cabina ombra normale 0 1 0 dietro *',
         'strato cabina corpo normale 0 1 0 dietro *',
         f'strato cabina energia additivo 1 {FRAMES} 10 dietro *',
         'strato cabina lampada normale 1 1 0 dietro *',
         f'strato cabina alone additivo 1 {PULSE} 5 dietro *',
         'strato cabina gabbia normale 0 1 0 dietro *',
+        f'strato cabina attivo additivo 1 {FRAMES} 12 dietro 0 presenza',
+        'strato cabina cambio additivo 1 6 20 dietro 0 cambio',
         'strato cabina vetro normale 0 1 0 davanti *',
         'strato cabina lampo additivo 1 4 24 davanti 1',
         'strato cabina lampo2 additivo 1 4 24 davanti 2',
@@ -404,7 +464,10 @@ def build(out_dir, sc, save):
         'strato ricevitore ombra normale 0 1 0 dietro *',
         'strato ricevitore corpo normale 0 1 0 dietro *',
         'strato ricevitore lampada normale 1 1 0 dietro *',
-        f'strato ricevitore alone additivo 1 {PULSE} 5 dietro *',
+        f'strato ricevitore alone0 additivo 1 {PULSE} 4 dietro 0',
+        f'strato ricevitore alone additivo 1 {PULSE} 6 dietro 1,2,3',
+        f'strato ricevitore selezione additivo 1 {FRAMES} 10 dietro 3',
+        'strato ricevitore cambio additivo 1 6 20 dietro 3 cambio',
         'strato ricevitore gabbia normale 0 1 0 dietro *',
         'strato ricevitore lampo additivo 1 4 24 davanti 1',
         'strato ricevitore lampo2 additivo 1 4 24 davanti 2',

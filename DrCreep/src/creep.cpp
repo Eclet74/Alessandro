@@ -5525,7 +5525,7 @@ void cCreep::obj_Teleport_Prepare() {
 	cHDRenderer::get().objectSet( "cabina", X, mMemory[ mObjectPtr ], mMemory[ mObjectPtr + 1 ], 0, mMemory[ mObjectPtr + 2 ] + 2 );
 	
 	byte A = 0x20;
-	int receiver = 0;
+	int receiver = 0, selected = mMemory[ mObjectPtr + 2 ];
 
     // Draw the Teleport Sources
 	while( mMemory[ mObjectPtr + 3 ] ) {
@@ -5535,7 +5535,7 @@ void cCreep::obj_Teleport_Prepare() {
 
 		screenDraw( 0, 0x72, gfxPosX, gfxPosY, 0 );
 		// HD: receiver lamp, same design and same lamp colour as the booth beacon
-		cHDRenderer::get().objectSet( "ricevitore", X * 16 + receiver, gfxPosX, gfxPosY, 0, receiver + 2 );
+		cHDRenderer::get().objectSet( "ricevitore", X * 16 + receiver, gfxPosX, gfxPosY, receiver == selected ? 3 : 0, receiver + 2 );
 		++receiver;
 		
 		mObjectPtr += 2;
@@ -5736,11 +5736,11 @@ void cCreep::obj_Teleport_Execute( byte pObjectNumber ) {
 	{
 		// HD: beam in the booth and burst on the receiver, two alternating phases
 		int phase = (mEngine_Ticks & 3) ? 2 : 1;
-		if( mRoomObjects[pObjectNumber].color == 1 && phase == 1 )
-			phase = 0;	// last step: back to idle
+		bool last = mRoomObjects[pObjectNumber].color == 1 && phase == 1;
 		byte dest = mRoomObjects[pObjectNumber].Object_field_2;
-		cHDRenderer::get().objectSet( "cabina", pObjectNumber, 0, 0, phase, dest );
-		cHDRenderer::get().objectSet( "ricevitore", pObjectNumber * 16 + dest - 2, 0, 0, phase, dest );
+		// last step: back to idle, the receiver stays the selected destination
+		cHDRenderer::get().objectSet( "cabina", pObjectNumber, 0, 0, last ? 0 : phase, dest );
+		cHDRenderer::get().objectSet( "ricevitore", pObjectNumber * 16 + dest - 2, 0, 0, last ? 3 : phase, dest );
 	}
 	if( mEngine_Ticks & 3 )
 		return;
@@ -7275,6 +7275,9 @@ void cCreep::obj_Teleport_InFront( byte pSpriteNumber, byte pObjectNumber ) {
 	if( mMemory[ 0x780D + mRoomSprites[pSpriteNumber].playerNumber ] != 0 )
 		return;
 
+	// HD: someone stands in the booth (the booth lights up)
+	cHDRenderer::get().objectPing( "cabina", pObjectNumber );
+
 	// 4EC5
 	word_40 = readLEWord( &mRoomObjects[pObjectNumber].objNumber );
 	if(! (mRoomSprites[pSpriteNumber].mButtonState) ) {
@@ -7303,6 +7306,7 @@ void cCreep::obj_Teleport_InFront( byte pSpriteNumber, byte pObjectNumber ) {
 
 		obj_Teleport_SetColour( A, pObjectNumber );
 		cHDRenderer::get().objectSet( "cabina", pObjectNumber, 0, 0, 0, A );
+		hdTeleportReceivers( pObjectNumber, word_40, A - 2 );
 	} else {
 
 		g_Steam.SetAchievement(eAchievement_UseTeleport);
@@ -7347,6 +7351,12 @@ void cCreep::obj_RayGun_Control_Update( byte pA ) {
 
 	gfxPosY += 0x10;
 	screenDraw( 0, 0x6E, gfxPosX, gfxPosY, 0 );
+}
+
+// HD: the receiver chosen in the booth is marked as selected (state 3), the others idle (0)
+void cCreep::hdTeleportReceivers( byte pObjectNumber, word pPtr, int pSelected ) {
+	for( int i = 0; i < 16 && mMemory[ pPtr + 3 + i * 2 ]; ++i )
+		cHDRenderer::get().objectSet( "ricevitore", pObjectNumber * 16 + i, 0, 0, i == pSelected ? 3 : 0, i + 2 );
 }
 
 // 505C: 

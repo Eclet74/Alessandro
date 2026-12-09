@@ -55,7 +55,10 @@ LA CARTELLA data/hd/
                   luce della cabina e ricevitore hanno ESATTAMENTE lo stesso colore);
                   FOTOGRAMMI > 1: animazione TIPO_NOME_f0..fN-1 a FPS fotogrammi al
                   secondo; PASSATA dietro | davanti agli sprite (vetro, lampi);
-                  STATI * oppure elenco (es. 1,2).
+                  STATI * oppure elenco (es. 1,2); CONDIZIONE facoltativa:
+                  presenza (solo con il giocatore nella cabina) o cambio (una volta,
+                  dopo un cambio di stato o di colore).
+                  Ricevitore: stato 0 = non scelto, 3 = destinazione scelta, 1/2 = arrivo.
                   Usato da cabina (teletrasporto) e ricevitore: ombra, corpo,
                   energia animata, lampada, alone pulsante, gabbia e riflessi, vetro
                   davanti al personaggio, lampo di trasporto (stati 1/2)

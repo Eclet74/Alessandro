@@ -95,6 +95,8 @@ void cHDRenderer::configLoad() {
             // strato TYPE NAME normale|additivo|moltiplica COLORE(0/1) FRAMES FPS dietro|davanti STATES(*|0,1,..)
             std::string type, mode, pass, states; sLayer l; int col;
             if (ss >> type >> l.name >> mode >> col >> l.frames >> l.fps >> pass >> states) {
+                std::string cond;
+                if (ss >> cond) l.cond = cond == "presenza" ? 1 : cond == "cambio" ? 2 : 0;
                 l.mode = mode == "additivo" ? BLEND_ADD : mode == "moltiplica" ? BLEND_MULTIPLY : BLEND_NORMAL;
                 l.colour = col != 0;
                 l.frames = std::max(1, l.frames);
@@ -229,6 +231,8 @@ void cHDRenderer::objectSet(const char *pType, int pIndex, int pPosX, int pPosY,
         return;
     for (auto &o : mObjects)
         if (o.type == pType && o.index == pIndex) {
+            if (o.state != pState || (pTint >= 0 && o.tint != pTint))
+                o.changed = SDL_GetTicks();
             o.state = pState;
             if (pTint >= 0) o.tint = pTint;
             return;
@@ -239,6 +243,12 @@ void cHDRenderer::objectSet(const char *pType, int pIndex, int pPosX, int pPosY,
     o.py = pPosY >= 0xDC ? pPosY - 256 : pPosY;
     o.seq = ++mSeq;
     mObjects.push_back(o);
+}
+
+void cHDRenderer::objectPing(const char *pType, int pIndex) {
+    for (auto &o : mObjects)
+        if (o.type == pType && o.index == pIndex)
+            o.ping = SDL_GetTicks();
 }
 
 static void stampFill(int pId, int pPosX, int pPosY, const uint8_t *pImage, int &w, int &h, int &cellX, int &py) {
@@ -484,8 +494,17 @@ void cHDRenderer::objectLayers(const sObject &pObj, bool pFront, int S) {
             continue;
         if (!l.states.empty() && std::find(l.states.begin(), l.states.end(), pObj.state) == l.states.end())
             continue;
+        if (l.cond == 1 && (pObj.ping == 0 || now - pObj.ping > 150))
+            continue;
         std::ostringstream n; n << pObj.type << "_" << l.name;
-        if (l.frames > 1) {
+        if (l.cond == 2) {
+            // played once after the last change of state or colour
+            if (pObj.changed == 0) continue;
+            uint32_t f = (uint32_t)((now - pObj.changed) * l.fps / 1000.0f);
+            if (f >= (uint32_t)l.frames) continue;
+            mAnimObjects = true;
+            n << "_f" << f;
+        } else if (l.frames > 1) {
             mAnimObjects = true;
             // each object has its own phase, so that lights do not pulse all together
             uint32_t f = (uint32_t)((now + pObj.index * 377u) * l.fps / 1000.0f) % (uint32_t)l.frames;
@@ -840,6 +859,7 @@ void cHDRenderer::compose(cScreenSurface *pSurface, cScreenSurface *pBitmap, con
     mAnimObjects = false;
     for (const auto &o : mObjects) {
         if (mLayers.count(o.type)) {
+            mAnimObjects = true;          // time-driven layers (presence, changes, pulses)
             objectLayers(o, false, S);
             continue;
         }
