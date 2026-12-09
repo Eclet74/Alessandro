@@ -260,6 +260,17 @@ void cHDRenderer::objectSet(const char *pType, int pIndex, int pPosX, int pPosY,
     mObjects.push_back(o);
 }
 
+void cHDRenderer::objectMove(const char *pType, int pIndex, int pPosX, int pPosY, int pState) {
+    if (!mEnabled || !mObjectRules.count(pType))
+        return;
+    objectSet(pType, pIndex, pPosX, pPosY, pState);
+    for (auto &o : mObjects)
+        if (o.type == pType && o.index == pIndex) {
+            o.cellX = (pPosX - 0x10) >> 2;
+            o.py = pPosY >= 0xDC ? pPosY - 256 : pPosY;
+        }
+}
+
 void cHDRenderer::objectPing(const char *pType, int pIndex) {
     for (auto &o : mObjects)
         if (o.type == pType && o.index == pIndex)

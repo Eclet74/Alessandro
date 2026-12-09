@@ -615,8 +615,18 @@ def main():
     # --- ray gun ---------------------------------------------------------------------
     rgba, objs = sheet('raygun.jpg')
     gun, rail, ctrl = [crop(rgba, b) for b in objs[:3]]
-    for i in range(97, 101): fit_id(i, gun, 'contain', 'c')
-    for i in range(101, 105): fit_id(i, mirror(gun), 'contain', 'c')
+    # gun on a carriage whose gears mesh with the rack: the four frames of the original
+    # (chosen by gun_y & 3: 100, 97, 98, 99) turn the gears one pixel of travel each
+    import gears
+    gun_layer = gears.place_gun(gun, resize, SC)
+    for j in range(4):
+        frame = gears.gun_frame((j + 1) & 3, gun_layer, SC)
+        put_gfx(97 + j, frame)
+        put_gfx(101 + j, mirror(frame))
+    for k in range(4):                   # main gear over the rack, moved by the game with the gun
+        g = gears.gear_object(k, SC)
+        save(g, os.path.join(args.out, f'ingranaggio_cannone_{k}.png'))
+        save(mirror(g), os.path.join(args.out, f'ingranaggio_cannone_s_{k}.png'))
     fit_id(109, rail, 'fill')
     h2 = ctrl.shape[0] // 2
     fit_id(95, ctrl[:h2], 'fill'); fit_id(96, ctrl[h2:], 'fill')
@@ -749,7 +759,7 @@ def main():
     # images replaced by procedural pieces with the same box
     for k in range(4):
         put_gfx(126 + k, props.belt_frame(k, SC))
-    put_gfx(95, props.rack_tile(False, SC)); put_gfx(96, props.rack_tile(True, SC))
+    put_gfx(95, gears.rack_tile(False, SC)); put_gfx(96, gears.rack_tile(True, SC))
     # the original images of these objects are replaced by the objects: empty textures,
     # empty holes (the trapdoor masks no longer break the HD walkway)
     for i in (9, 50, 51, 52, 54, 55, 56, 62, 63, 64, 66, 67, 109, 110, 111, 112, 113, 114, 115, 116, 117, 118, 119, 120, 121, 122, 130, 131):
@@ -786,6 +796,8 @@ def main():
                 'oggetto campanello 24 22 0 -2\n'
                 'oggetto timer_campo 24 22 0 0\n'
                 'oggetto comando_cannone 16 24 0 0\n'
+                'oggetto ingranaggio_cannone 16 11 -8 0\n'
+                'oggetto ingranaggio_cannone_s 16 11 8 0\n'
                 'oggetto comando_nastro 24 12 0 0\n'
                 'oggetto emettitore 20 12 -2 -6\n'
                 'oggetto tomba 44 28 -2 -4\n\n' + '\n'.join(teleport_lines) + '\n\n'

@@ -44,9 +44,11 @@ LA CARTELLA data/hd/
                   botola_0..7 (chiusa, apertura, aperta), comando_botola_0/1,
                   leva_fulmini_0/1, campanello_0/1 (tinto col colore della porta),
                   timer_campo_0..8 (0 = campo acceso, 8..1 = conto alla rovescia),
-                  comando_cannone_0..2 (fermo/su/giu'), comando_nastro_0..2
+                  comando_cannone_0..2 (leva al centro/su/giu'), comando_nastro_0..2
                   (fermo/sinistra/destra), emettitore_0/1 (campo di forza spento/
-                  acceso), tomba_0/1 (tomba della mummia chiusa/aperta)
+                  acceso), tomba_0/1 (tomba della mummia chiusa/aperta),
+                  ingranaggio_cannone[_s]_0..3 (ingranaggio sulla cremagliera, segue
+                  il cannone; stato = y del cannone & 3, _s = cannone a sinistra)
   TIPO_NOME[_fN].png  strati di un oggetto ("strato" in hd.txt, dalla 0.6.0):
                   strato TIPO NOME MODO COLORE FOTOGRAMMI FPS PASSATA STATI
                   MODO normale | additivo (luce) | moltiplica (ombra, vetro colorato);
@@ -124,7 +126,8 @@ PRINCIPALI ID
   51 (vedi sopra)        54 interruttore fulmini  57-60 fulmini (sprite)
   53,61 campo di forza (sprite)   63 timer del campo di forza (64 = cifre, lasciato originale)
   68 ankh                69-80 mummia        81-87 chiavi       88 serratura
-  95/96 comandi          97-104 cannone a raggi   109 binario del cannone
+  95/96 cremagliera      97-104 cannone a raggi (con carrello e ingranaggi)
+  109 comando del cannone
   111-114 teletrasporto: sostituiti dagli oggetti a strati cabina_* e ricevitore_*
   125-131 nastro trasportatore  132-143 Frankenstein   144/145 bara
   0-5 giocatore che cammina  30-35 restringimento  38,151-154 esultanza
@@ -163,7 +166,9 @@ Lo script (Python 3 con numpy, scipy, Pillow) usa:
   * props.py: oggetti con stato (botola, comando della botola, leva a coltello
     della macchina dei fulmini, campanello, timer del campo di forza, comandi
     del cannone e del nastro, emettitore del campo, tomba della mummia) e pezzi
-    procedurali (fotogrammi del nastro, cremagliera del cannone);
+    procedurali (fotogrammi del nastro);
+  * gears.py: cremagliera del cannone, carrello con le ruote dentate che
+    ingranano sulla cremagliera e girano di 22,5 gradi per pixel di corsa;
   * screens.py: schermate dei comandi (run/keyboard.bmp, run/joystick.bmp,
     con i crediti audio) e sfondo del titolo; font liberi (SIL OFL) in font/.
 

@@ -306,27 +306,41 @@ def _arrow(c, cx, cy, d, size, fill, outline):
 
 
 def raygun_control(state, sc):
-    """Ray gun control (original image 109, 16x23, arrows lit by image 110): steel panel
-    with an up and a down push button and a red fire button between them.
-    0 = idle, 1 = moving up (upper arrow lit), 2 = moving down (lower arrow lit).
-    Box 16x24 on the original position."""
+    """Ray gun control (original image 109, 16x23, arrows lit by image 110): brass panel with
+    a joystick lever in a vertical slot between an UP and a DOWN arrow lamp, so it reads as
+    "push up / pull down to move the gun". The lever follows the gun:
+    0 = idle (lever centred), 1 = moving up (lever up, upper arrow lit),
+    2 = moving down (lever down, lower arrow lit). Box 16x24 on the original position."""
     c = Canvas(16, 24, sc)
-    _rrect(c, 1.0, 0.8, 15.0, 23.2, 1.6, (70, 76, 84, 255), outline=(22, 24, 28, 255), width=0.45)
-    _rrect(c, 2.0, 1.8, 14.0, 22.2, 1.0, (96, 104, 114, 255))
-    for x, y in [(3.0, 2.8), (13.0, 2.8), (3.0, 21.2), (13.0, 21.2)]:
-        c.circle(x, y, 0.45, (170, 176, 184, 255))
-    lit = (110, 255, 120)
-    for d, y, on in (('u', 5.6, state == 1), ('d', 18.4, state == 2)):
-        c.circle(8, y, 3.4, (30, 32, 36, 255))
-        col = lit if on else (52, 70, 56)
-        _arrow(c, 8, y + (0.4 if d == 'u' else -0.4), d, 2.3, col + (255,), (16, 18, 18, 255))
-    # fire button
-    c.circle(8, 12.0, 2.2, (40, 20, 18, 255))
-    c.circle(8, 11.8, 1.7, (210, 40, 30, 255))
-    c.circle(7.4, 11.2, 0.5, (255, 200, 190, 220))
+    # brass frame with a dark steel face (like the trapdoor control panels)
+    _rrect(c, 1.0, 0.6, 15.0, 23.4, 1.6, BRASS, outline=BRASS_DARK, width=0.45)
+    c.line([(2.4, 1.1), (13.6, 1.1)], BRASS_LIGHT, 0.3)
+    _rrect(c, 2.3, 1.9, 13.7, 22.1, 1.0, (44, 46, 52, 255), outline=(18, 18, 22, 255), width=0.3)
+    for x, y in [(1.9, 1.5), (14.1, 1.5), (1.9, 22.5), (14.1, 22.5)]:
+        c.circle(x, y, 0.4, BRASS_LIGHT, outline=BRASS_DARK, width=0.1)
+    lit, off = (110, 255, 120), (48, 66, 52)
+    # arrow lamps
+    for d, y, on in (('u', 4.6, state == 1), ('d', 19.4, state == 2)):
+        c.circle(8, y, 2.5, (20, 22, 24, 255), outline=BRASS_DARK, width=0.25)
+        _arrow(c, 8, y + (0.3 if d == 'u' else -0.3), d, 1.8, (lit if on else off) + (255,), (12, 14, 14, 255))
+    # lever slot with chevrons pointing away from the centre
+    _rrect(c, 6.9, 7.6, 9.1, 16.4, 1.0, (10, 10, 12, 255), outline=(90, 92, 100, 255), width=0.2)
+    for y, up in ((8.9, True), (15.1, False)):
+        for x0, x1 in ((4.2, 5.8), (10.2, 11.8)):
+            cy0, cy1 = (y + 0.5, y - 0.3) if up else (y - 0.5, y + 0.3)
+            c.line([(x0, cy0), ((x0 + x1) / 2, cy1), (x1, cy0)], (120, 124, 132, 255), 0.25)
+    # lever: shaft from the pivot to the knob, red ball knob
+    ky = {0: 12.0, 1: 8.6, 2: 15.4}[state]
+    c.circle(8, 12.0, 1.1, (70, 72, 80, 255))
+    if state:
+        c.line([(8, 12.0), (8, ky)], (170, 172, 180, 255), 0.75)
+        c.line([(7.75, 12.0), (7.75, ky)], (230, 232, 238, 255), 0.2)
+    c.circle(8.25, ky + 0.35, 1.55, (0, 0, 0, 120))
+    c.circle(8, ky, 1.55, (200, 36, 28, 255), outline=(70, 10, 8, 255), width=0.2)
+    c.circle(7.5, ky - 0.5, 0.5, (255, 200, 190, 230))
     out = c.result()
     if state:
-        out = _glow(out, sc, (8, 5.6 if state == 1 else 18.4), lit, radius=3.0, strength=0.5)
+        out = _glow(out, sc, (8, 4.6 if state == 1 else 19.4), lit, radius=3.0, strength=0.55)
     return out
 
 
@@ -383,27 +397,6 @@ def belt_frame(k, sc):
         c.circle(x, 4.8, 0.7, (150, 150, 156, 255))
         a = math.radians(-90 * k + 45)                                   # spoke turns with the frame
         c.line([(x - 0.6 * math.cos(a), 4.8 - 0.6 * math.sin(a)), (x + 0.6 * math.cos(a), 4.8 + 0.6 * math.sin(a))], (40, 40, 44, 255), 0.25)
-    return c.result()
-
-
-def rack_tile(gun_right, sc):
-    """Ray gun rail (original images 95 and 96, 8x8 stacked vertically): a toothed steel rack
-    on a dark back plate, the teeth on the side of the gun; seamless from tile to tile."""
-    c = Canvas(8, 8, sc)
-    def X(x):
-        return x if gun_right else 8 - x
-    # back plate with bolts
-    c.poly([(X(0.6), 0), (X(4.6), 0), (X(4.6), 8), (X(0.6), 8)], (44, 44, 52, 255))
-    c.line([(X(0.8), 0), (X(0.8), 8)], (90, 90, 100, 255), 0.3)
-    c.circle(X(2.0), 4.0, 0.45, (150, 150, 160, 255))
-    # rack bar
-    c.poly([(X(3.0), 0), (X(5.4), 0), (X(5.4), 8), (X(3.0), 8)], (120, 122, 128, 255))
-    c.line([(X(3.3), 0), (X(3.3), 8)], (200, 202, 208, 255), 0.35)
-    # teeth: two per tile, trapezoids pointing to the gun
-    for y in (0.0, 4.0):
-        c.poly([(X(5.4), y + 0.6), (X(7.4), y + 1.3), (X(7.4), y + 2.7), (X(5.4), y + 3.4)], (150, 152, 158, 255),
-               outline=(50, 50, 56, 255), width=0.2)
-        c.line([(X(5.6), y + 1.0), (X(7.2), y + 1.5)], (220, 222, 228, 255), 0.2)
     return c.result()
 
 

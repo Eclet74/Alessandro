@@ -187,6 +187,8 @@ public:
         mPendCh = (ok && pCode) ? pCode : -1; mPendCol = pColor; mPendFont = pFont; }
     // State of a scene object (pPosX/pPosY in screenDraw units); a new state replaces the old one
     void        objectSet(const char *pType, int pIndex, int pPosX, int pPosY, int pState, int pTint = -1);
+    // like objectSet, but the object follows a moving original (the ray gun's gears)
+    void        objectMove(const char *pType, int pIndex, int pPosX, int pPosY, int pState);
     // The player is at the object now (e.g. inside the teleport booth): layers "presenza"
     void        objectPing(const char *pType, int pIndex);
     void        roomModeSet(bool pOn) { mRoomMode = pOn; }

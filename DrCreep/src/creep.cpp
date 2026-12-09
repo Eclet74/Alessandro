@@ -5698,6 +5698,9 @@ s4BD9:;
 
 	// Draw the ray gun
 	Draw_RoomAnimObject( mMemory[ 0x4D68 + Y ], gfxPosX, gfxPosY, 0, pObjectNumber );
+	// HD: the gear over the rack follows the gun and turns with it (frame = gun_y & 3)
+	cHDRenderer::get().objectMove( (mMemory[ word_40 ] & RAYGUN_TRACK_TO_LEFT) ? "ingranaggio_cannone_s" : "ingranaggio_cannone",
+	                               pObjectNumber, gfxPosX, gfxPosY, gfxPosY & 3 );
 
 s4C27:;
 	A = mMemory[ word_40 ];
