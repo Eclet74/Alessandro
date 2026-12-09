@@ -15,3 +15,4 @@ MINOR per nuove funzioni o step grafici, PATCH per correzioni.
 | 0.6.0 | Teletrasporto ridisegnato: motore con oggetti a strati (ombre, luce additiva, vetro davanti agli sprite, fotogrammi animati), colore della luce identico tra cabina e ricevitori |
 | 0.7.0 | Teletrasporto, interazione: cabina che si illumina col giocatore dentro, ricevitore scelto segnalato (anello rotante e fascio), lampo di conferma al cambio colore; strati con condizione presenza/cambio |
 | 0.7.1 | Template grafici di cabina e ricevitore (make_templates.py); il log (DRCREEP_LOG) riporta anche i riquadri degli oggetti |
+| 0.8.0 | Ambiente animato: macchina dei fulmini con plasma verde che scorre nei tubi e scariche viola nelle sfere quando e' accesa, a riposo quando e' spenta; strati con condizione assenza e oggetti sincroni |

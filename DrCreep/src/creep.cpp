@@ -5945,6 +5945,13 @@ void cCreep::obj_Lightning_Pole_Execute( byte pObjectNumber ) {
 	word_40 = mRoomLightningPtr + mRoomObjects[pObjectNumber].objNumber;
 	byte Y = 0;
 
+	// HD: the machine is running, the plasma flows (layers "presenza" of tube and sphere)
+	if( mMemory[ word_40 ] & LIGHTNING_IS_ON ) {
+		for( int seg = 0; seg < mMemory[ word_40 + 3 ]; ++seg )
+			cHDRenderer::get().objectPing( "tubo_plasma", mRoomObjects[pObjectNumber].objNumber * 32 + seg );
+		cHDRenderer::get().objectPing( "sfera_plasma", mRoomObjects[pObjectNumber].objNumber );
+	}
+
 	if( mRoomObjects[pObjectNumber].Object_field_1 != 1 ) {
 		mRoomObjects[pObjectNumber].Object_field_1 = 1;
 
@@ -6219,15 +6226,19 @@ void cCreep::obj_Lightning_Prepare() {
 			
 			mRoomObjects[X].color = mMemory[ mObjectPtr + 3 ];
 
+			int segment = 0;
 			for( byte Height = mMemory[ mObjectPtr + 3 ]; Height; --Height) {
 
 				screenDraw( 0, 0x32, gfxPosX, gfxPosY, 0 );
+				// HD: glass tube segment with the plasma flowing down (animated while the machine is on)
+				cHDRenderer::get().objectSet( "tubo_plasma", LightningCount * 32 + segment++, gfxPosX, gfxPosY, 0 );
 				gfxPosY += 0x08;
 			}
 
 			gfxPosX -= 0x04;
 
 			Draw_RoomAnimObject( 0x33, gfxPosX, gfxPosY, 0, X );
+			cHDRenderer::get().objectSet( "sfera_plasma", LightningCount, gfxPosX, gfxPosY, 0 );
 			if( mMemory[ mObjectPtr ] & LIGHTNING_IS_ON )
 				mRoomAnim[X].mFlags |= ITM_EXECUTE;
 		}

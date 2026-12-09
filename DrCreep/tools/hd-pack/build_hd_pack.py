@@ -22,6 +22,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import legrig
 import props
 import teleport
+import plasma
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 SRC = os.path.join(HERE, 'sorgenti_ai')
@@ -584,6 +585,7 @@ def main():
 
     # --- teleport: layered objects (teleport.py, "strato" lines in hd.txt) ---------------
     teleport_lines = teleport.build(args.out, SC, save)
+    teleport_lines += [''] + plasma.build(args.out, SC, save)
 
     # --- keys (fixed colours of the original) and lock (runtime tint) ------------------
     rgba, objs = sheet('keys.jpg', merge=6)
@@ -712,7 +714,7 @@ def main():
     put_gfx(95, props.rack_tile(False, SC)); put_gfx(96, props.rack_tile(True, SC))
     # the original images of these objects are replaced by the objects: empty textures,
     # empty holes (the trapdoor masks no longer break the HD walkway)
-    for i in (9, 54, 55, 56, 62, 63, 64, 66, 67, 109, 110, 111, 112, 113, 114, 115, 116, 117, 118, 119, 120, 121, 122, 130, 131):
+    for i in (9, 50, 51, 52, 54, 55, 56, 62, 63, 64, 66, 67, 109, 110, 111, 112, 113, 114, 115, 116, 117, 118, 119, 120, 121, 122, 130, 131):
         bw, bh = gd.box(i)
         put_gfx(i, np.zeros((bh * SC, bw * SC, 4), np.float32))
     for i in (66, 115, 116, 117, 118, 119, 120, 123):

@@ -96,7 +96,7 @@ void cHDRenderer::configLoad() {
             std::string type, mode, pass, states; sLayer l; int col;
             if (ss >> type >> l.name >> mode >> col >> l.frames >> l.fps >> pass >> states) {
                 std::string cond;
-                if (ss >> cond) l.cond = cond == "presenza" ? 1 : cond == "cambio" ? 2 : 0;
+                if (ss >> cond) l.cond = cond == "presenza" ? 1 : cond == "cambio" ? 2 : cond == "assenza" ? 3 : 0;
                 l.mode = mode == "additivo" ? BLEND_ADD : mode == "moltiplica" ? BLEND_MULTIPLY : BLEND_NORMAL;
                 l.colour = col != 0;
                 l.frames = std::max(1, l.frames);
@@ -107,6 +107,8 @@ void cHDRenderer::configLoad() {
                 }
                 mLayers[type].push_back(l);
             }
+        } else if (key == "sincrono") {
+            std::string type; if (ss >> type) mSyncTypes[type] = true;
         } else if (key == "colore_luce") {
             int c, r, g, b;
             if (ss >> c >> r >> g >> b && c >= 0 && c < 16)
@@ -494,7 +496,8 @@ void cHDRenderer::objectLayers(const sObject &pObj, bool pFront, int S) {
             continue;
         if (!l.states.empty() && std::find(l.states.begin(), l.states.end(), pObj.state) == l.states.end())
             continue;
-        if (l.cond == 1 && (pObj.ping == 0 || now - pObj.ping > 150))
+        bool pinged = pObj.ping != 0 && now - pObj.ping <= 150;
+        if ((l.cond == 1 && !pinged) || (l.cond == 3 && pinged))
             continue;
         std::ostringstream n; n << pObj.type << "_" << l.name;
         if (l.cond == 2) {
@@ -507,7 +510,8 @@ void cHDRenderer::objectLayers(const sObject &pObj, bool pFront, int S) {
         } else if (l.frames > 1) {
             mAnimObjects = true;
             // each object has its own phase, so that lights do not pulse all together
-            uint32_t f = (uint32_t)((now + pObj.index * 377u) * l.fps / 1000.0f) % (uint32_t)l.frames;
+            uint32_t phase = mSyncTypes.count(pObj.type) ? 0u : pObj.index * 377u;
+            uint32_t f = (uint32_t)((now + phase) * l.fps / 1000.0f) % (uint32_t)l.frames;
             n << "_f" << f;
         }
         sTexture *t = textureGet(n.str(), r.w * S, r.h * S, -1);

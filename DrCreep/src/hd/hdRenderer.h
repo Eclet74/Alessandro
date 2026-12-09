@@ -67,7 +67,7 @@ private:
     enum { BLEND_NORMAL, BLEND_ADD, BLEND_MULTIPLY };
     struct sLayer { std::string name; int mode = BLEND_NORMAL; bool colour = false; int frames = 1;
                     float fps = 0; bool front = false; std::vector<int> states;
-                    int cond = 0; };   // 0 always, 1 while occupied (objectPing), 2 just after a change (plays once)
+                    int cond = 0; };   // 0 always, 1 while pinged (objectPing), 2 just after a change (plays once), 3 while NOT pinged
     struct sTintRule { int slot; };     // 1,2,3 = bit pair of the C64 colour data, 0 = sprite colour
     struct sLightRule { int slot, dx, dy; };  // overlay tinted with the LIVE colour of cell (+dx, +dy)
 
@@ -116,6 +116,7 @@ private:
                       float pSize, int pAlign, float pAlpha = 1.0f, bool pShadow = true);
     std::map<std::string, sObjectRule> mObjectRules;
     std::map<std::string, std::vector<sLayer>> mLayers;
+    std::map<std::string, bool>       mSyncTypes;      // "sincrono TYPE": all objects animate in phase
     uint32_t                          mLampRgb[16];
     bool                              mAnimObjects = false;
     void        objectLayers(const sObject &pObj, bool pFront, int S);
