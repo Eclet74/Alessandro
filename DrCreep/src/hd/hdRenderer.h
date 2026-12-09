@@ -129,7 +129,7 @@ private:
     void        deathDraw(cSprite **pSprites, int S);
     // Walking through a door: the player seen from behind goes into the tunnel, or comes out of it
     // seen from the front, scaled in perspective and lit by the colour of the room beyond
-    struct sDoorView { float cx = 20, cy = 19, hw = 10.5f, far = 4.6f; };
+    struct sDoorView { float cx = 20, cy = 19, hw = 10.5f, depth = 4.6f; };
     std::map<std::string, sDoorView>  mDoorViews;
     int                               mFigW = 16, mFigH = 24, mFigFrames = 4;
     float                             mFigFeet = 23;

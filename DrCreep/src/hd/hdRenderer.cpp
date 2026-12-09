@@ -117,7 +117,7 @@ void cHDRenderer::configLoad() {
             if (mFigFrames < 1) mFigFrames = 1;
         } else if (key == "porta_prospettiva") {
             std::string type; sDoorView v;
-            if (ss >> type >> v.cx >> v.cy >> v.hw >> v.far) mDoorViews[type] = v;
+            if (ss >> type >> v.cx >> v.cy >> v.hw >> v.depth) mDoorViews[type] = v;
         } else if (key == "sincrono") {
             std::string type; if (ss >> type) mSyncTypes[type] = true;
         } else if (key == "colore_luce") {
@@ -409,7 +409,7 @@ bool cHDRenderer::doorWalkPlaying() const {
 // Depth in the tunnel (1 = plane of the arch, larger = farther), and the figure's opacity
 float cHDRenderer::doorWalkDepth(const sDoorWalk &pW, float &pAlpha) const {
     auto it = mDoorViews.find(pW.type);
-    float far = it != mDoorViews.end() ? it->second.far : 4.6f;
+    float tunnelEnd = it != mDoorViews.end() ? it->second.depth : 4.6f;
     uint32_t now = SDL_GetTicks();
     float pa = pW.gone ? 1.0f : (pW.step + std::min(1.0f, (now - pW.tStep) / (float)pW.stepMs)) / 6.0f;
     pa = std::min(1.0f, pa);
@@ -418,7 +418,7 @@ float cHDRenderer::doorWalkDepth(const sDoorWalk &pW, float &pAlpha) const {
         q = pW.gone ? 0.35f + 0.65f * std::min(1.0f, (now - pW.tGone) / (float)kDoorGoneMs) : 0.35f * pa;
     else
         q = 0.55f * (1.0f - pa);
-    float zEnd = far * 0.97f;
+    float zEnd = tunnelEnd * 0.97f;
     float z = pW.z0 + q * (zEnd - pW.z0);
     pAlpha = std::max(0.0f, std::min(1.0f, (zEnd - z) / 0.9f));
     if (!pW.in)
@@ -445,7 +445,7 @@ void cHDRenderer::doorWalkDraw(const sDoorWalk &pW, int S) {
     if (!tex)
         return;
     // light: the room colour beyond the door, the figure darker (against the light) going deeper
-    float d = std::max(0.0f, std::min(1.0f, (z - pW.z0) / (v.far - pW.z0)));
+    float d = std::max(0.0f, std::min(1.0f, (z - pW.z0) / (v.depth - pW.z0)));
     uint32_t lamp = pW.ambient >= 0 ? mLampRgb[pW.ambient & 15] : 0xFFFFFFFFu;
     float lr = ((lamp >> 16) & 255) / 255.0f, lg = ((lamp >> 8) & 255) / 255.0f, lb = (lamp & 255) / 255.0f;
     float tintK = 0.2f + 0.5f * d, dark = 1.0f - 0.82f * sqrtf(d);
