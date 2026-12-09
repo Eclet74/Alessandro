@@ -23,6 +23,7 @@ import legrig
 import props
 import teleport
 import plasma
+import deaths
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 SRC = os.path.join(HERE, 'sorgenti_ai')
@@ -640,6 +641,18 @@ def main():
     # teleport / death shrink: same figure, smaller and smaller
     for i in range(30, 36):
         fit_id(i, walk[1], kind='spr')
+
+    # --- player deaths (deaths.py): poses from death_a/b/c.jpg ---------------------------
+    ra = key_magenta(load_rgb('death_a.jpg')); oa = components(ra, merge=4)
+    rb = key_magenta(load_rgb('death_b.jpg')); ob = components(rb, merge=20)
+    rc = key_magenta(load_rgb('death_c.jpg')); oc = components(rc, merge=20)
+    fall_box = (min(oa[2][0], oa[3][0]), min(oa[2][1], oa[3][1]), max(oa[2][2], oa[3][2]), max(oa[2][3], oa[3][3]))
+    stand = walk[1].img if isinstance(walk[1], bob) else walk[1]
+    death_lines = deaths.build(args.out, SC, save, {
+        'stand': stand, 'electro': crop(ra, oa[0]), 'skeleton': crop(ra, oa[1]), 'fall': crop(ra, fall_box),
+        'lying': crop(rb, ob[0]), 'charred': crop(rb, ob[1]), 'mummy': crop(rb, ob[2]),
+        'ko': crop(rc, oc[3]), 'standing_c': crop(rc, oc[2])})
+    teleport_lines += [''] + death_lines
 
     rgba = key_magenta(load_rgb('mummy.jpg'))
     Hm, Wm = rgba.shape[:2]

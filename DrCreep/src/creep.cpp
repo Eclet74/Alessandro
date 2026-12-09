@@ -2028,6 +2028,17 @@ void cCreep::Sprite_Collision( byte pSpriteNumber, byte pSpriteNumber2 ) {
 				g_Steam.SetAchievement(eAchievement_Death_Frankie);
 
 			StartSpriteFlash = obj_Player_Sprite_Collision( pSpriteNumber, pSpriteNumber2 );
+			if( StartSpriteFlash ) {
+				// HD: death animation chosen by what killed the player
+				const char *cause = "generico";
+				switch( mRoomSprites[pSpriteNumber2].mSpriteType ) {
+					case SPRITE_TYPE_LIGHTNING:	cause = "fulmine"; break;
+					case SPRITE_TYPE_LASER:		cause = "laser"; break;
+					case SPRITE_TYPE_MUMMY:		cause = "mummia"; break;
+					case SPRITE_TYPE_FRANKIE:	cause = "frankie"; break;
+				}
+				cHDRenderer::get().deathStart( cause, pSpriteNumber, mMemory[ 0x34D3 + mRoomSprites[pSpriteNumber].playerNumber ] );
+			}
 			break;
 
 		case SPRITE_TYPE_MUMMY:				// Hit Mummy
@@ -3494,6 +3505,8 @@ bool cCreep::obj_Player_Collision( byte pSpriteNumber, byte pObjectNumber ) {
 			mMemory[ 0x780D + mRoomSprites[pSpriteNumber].playerNumber ] = 2;
 
 			g_Steam.SetAchievement(eAchievement_Death_TrapDoor);
+			// HD: falls through the trapdoor and hits the floor below
+			cHDRenderer::get().deathStart( "caduta", pSpriteNumber, mMemory[ 0x34D3 + mRoomSprites[pSpriteNumber].playerNumber ] );
 
 			return true;
 		}
@@ -3644,6 +3657,9 @@ void cCreep::roomMain() {
 					mMemory[ 0x780D + X ] = 2;
 					byte Y = mMemory[ 0x34D1 + X ];
 					mRoomSprites[Y].state |= SPR_ACTION_FLASH;
+					// DRCREEP_DEATH_TEST=cause lets testers preview any death animation with the suicide key
+					const char *testCause = getenv( "DRCREEP_DEATH_TEST" );
+					cHDRenderer::get().deathStart( testCause ? testCause : "generico", Y, mMemory[ 0x34D3 + X ] );
 				}
 			}
 		}
@@ -3676,6 +3692,11 @@ s15B4:;
 	mMemory[ 0x15D7] = 0;
 
 	for( byte X = 0x1E; X; --X ) {
+		events_Execute();
+		hw_Update();
+	}
+	// HD: let the death animation of the player finish (at most ~5 seconds)
+	for( int wait = 0; wait < 300 && cHDRenderer::get().deathPlaying(); ++wait ) {
 		events_Execute();
 		hw_Update();
 	}

@@ -116,7 +116,18 @@ private:
                       float pSize, int pAlign, float pAlpha = 1.0f, bool pShadow = true);
     std::map<std::string, sObjectRule> mObjectRules;
     std::map<std::string, std::vector<sLayer>> mLayers;
-    std::map<std::string, bool>       mSyncTypes;      // "sincrono TYPE": all objects animate in phase
+    std::map<std::string, bool>       mSyncTypes;
+    // Death of the player: animation chosen by the cause ("morte CAUSE FRAMES FPS" in hd.txt)
+    struct sDeathAnim { int frames = 1; float fps = 10; };
+    std::map<std::string, sDeathAnim> mDeathAnims;
+    int                               mDeathW = 65, mDeathH = 40;
+    float                             mDeathCX = 32.5f, mDeathFeet = 37.0f;
+    struct sDeath { bool active = false, placed = false, left = false; std::string cause;
+                    int sprite = -1, colour = -1; float x = 0, feetY = 0, floorY = 0, fallTime = 0; uint32_t t0 = 0; };
+    sDeath                            mDeath;
+    std::map<std::string, sTexture*>  mFlipped;
+    void        deathDraw(cSprite **pSprites, int S);
+    float       deathLength() const;      // "sincrono TYPE": all objects animate in phase
     uint32_t                          mLampRgb[16];
     bool                              mAnimObjects = false;
     void        objectLayers(const sObject &pObj, bool pFront, int S);
@@ -175,7 +186,12 @@ public:
     void        creditsStart() { mCredits = true; mCreditsDone = false; mCreditsStart = SDL_GetTicks(); }
     void        creditsStop() { mCredits = false; }
     bool        creditsDone() const { return mCreditsDone; }
-    bool        animating() const { return mCredits || mAnimObjects; }
+    bool        animating() const { return mCredits || mAnimObjects || mDeath.active; }
+    // The player pSprite dies of pCause (fulmine, laser, caduta, mummia, frankie, generico): the HD
+    // animation replaces the flashing sprite; pColour = player colour (tint of the frames)
+    void        deathStart(const char *pCause, int pSprite, int pColour);
+    // true while the death animation is still playing (the game waits before leaving the room)
+    bool        deathPlaying() const;
     void        mapRoom(int pPosX, int pPosY, int pCells, int pRows, int pColor);
     void        timeTextSet(const char *pText) { mPendTime = pText; }
     void        introTitleSet(bool pOn) { mIntroTitle = pOn; }

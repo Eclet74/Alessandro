@@ -17,3 +17,4 @@ MINOR per nuove funzioni o step grafici, PATCH per correzioni.
 | 0.7.1 | Template grafici di cabina e ricevitore (make_templates.py); il log (DRCREEP_LOG) riporta anche i riquadri degli oggetti |
 | 0.8.0 | Ambiente animato: macchina dei fulmini con plasma verde che scorre nei tubi e scariche viola nelle sfere quando e' accesa, a riposo quando e' spenta; strati con condizione assenza e oggetti sincroni |
 | 0.8.1 | Macchina dei fulmini ridisegnata sull'immagine di riferimento: tubo di vetro con liquido verde e archi elettrici continui, fasce di ottone rivettate, sfera viola traslucida con collo di rame e nucleo incandescente |
+| 0.9.0 | Morti differenziate del giocatore: fulmine (braccia e gambe divaricate, scheletro che lampeggia, resti fumanti), laser (incenerito), caduta dalla botola (si spiaccica al suolo), mummia (avvolto nelle bende), Frankenstein (steso con le stelline); variabile DRCREEP_DEATH_TEST per provarle |

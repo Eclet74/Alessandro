@@ -107,6 +107,11 @@ void cHDRenderer::configLoad() {
                 }
                 mLayers[type].push_back(l);
             }
+        } else if (key == "morte") {
+            std::string cause; sDeathAnim a;
+            if (ss >> cause >> a.frames >> a.fps && a.frames > 0 && a.fps > 0) mDeathAnims[cause] = a;
+        } else if (key == "morte_riquadro") {
+            ss >> mDeathW >> mDeathH >> mDeathCX >> mDeathFeet;
         } else if (key == "sincrono") {
             std::string type; if (ss >> type) mSyncTypes[type] = true;
         } else if (key == "colore_luce") {
@@ -214,6 +219,7 @@ void cHDRenderer::stampsClear() {
     mHoles.clear();
     mObjects.clear();
     mAnimObjects = false;
+    mDeath.active = false;
     mMapRooms.clear();
     mMapDoors.clear();
 }
@@ -251,6 +257,72 @@ void cHDRenderer::objectPing(const char *pType, int pIndex) {
     for (auto &o : mObjects)
         if (o.type == pType && o.index == pIndex)
             o.ping = SDL_GetTicks();
+}
+
+void cHDRenderer::deathStart(const char *pCause, int pSprite, int pColour) {
+    if (!mEnabled || mDeathAnims.empty())
+        return;
+    std::string cause = pCause;
+    if (!mDeathAnims.count(cause == "caduta" ? std::string("caduta") : cause))
+        cause = "generico";
+    if (!mDeathAnims.count(cause))
+        return;
+    mDeath = sDeath();
+    mDeath.active = true;
+    mDeath.cause = cause;
+    mDeath.sprite = pSprite;
+    mDeath.colour = pColour & 15;
+    mDeath.t0 = SDL_GetTicks();
+}
+
+float cHDRenderer::deathLength() const {
+    auto it = mDeathAnims.find(mDeath.cause);
+    if (it == mDeathAnims.end())
+        return 0;
+    float t = it->second.frames / it->second.fps;
+    if (mDeath.cause == "caduta")
+        t += mDeath.placed ? mDeath.fallTime : 0.5f;
+    return t;
+}
+
+bool cHDRenderer::deathPlaying() const {
+    if (!mDeath.active)
+        return false;
+    return (SDL_GetTicks() - mDeath.t0) < (uint32_t)(deathLength() * 1000.0f) + 500u;
+}
+
+void cHDRenderer::deathDraw(cSprite **pSprites, int S) {
+    (void)pSprites;
+    float t = (SDL_GetTicks() - mDeath.t0) / 1000.0f, dy = 0;
+    std::string name = mDeath.cause;
+    int frame = 0;
+    if (mDeath.cause == "caduta" && t < mDeath.fallTime && mDeathAnims.count("caduta_volo")) {
+        const sDeathAnim &a = mDeathAnims["caduta_volo"];
+        name = "caduta_volo";
+        frame = (int)(t * a.fps) % a.frames;
+        dy = 0.5f * 420.0f * t * t;
+    } else {
+        if (mDeath.cause == "caduta") { dy = mDeath.floorY - mDeath.feetY; t -= mDeath.fallTime; }
+        const sDeathAnim &a = mDeathAnims[mDeath.cause];
+        frame = std::min((int)(t * a.fps), a.frames - 1);
+    }
+    std::ostringstream n; n << "morte_" << name << "_f" << frame;
+    sTexture *tex = textureGet(n.str(), mDeathW * S, mDeathH * S, mDeath.colour);
+    if (!tex)
+        return;
+    if (mDeath.left) {
+        std::string key = n.str() + "#" + std::to_string(mDeath.colour) + "@" + std::to_string(S);
+        auto it = mFlipped.find(key);
+        if (it == mFlipped.end()) {
+            sTexture *f = new sTexture(*tex);
+            for (int y = 0; y < f->h; ++y)
+                std::reverse(f->px.begin() + (size_t)y * f->w, f->px.begin() + (size_t)(y + 1) * f->w);
+            it = mFlipped.emplace(key, f).first;
+        }
+        tex = it->second;
+    }
+    int x0 = (int)((mDeath.x - mDeathCX) * S), y0 = (int)((mDeath.feetY + dy - mDeathFeet) * S);
+    blit(tex, x0, y0);
 }
 
 static void stampFill(int pId, int pPosX, int pPosY, const uint8_t *pImage, int &w, int &h, int &cellX, int &py) {
@@ -992,6 +1064,35 @@ void cHDRenderer::compose(cScreenSurface *pSurface, cScreenSurface *pBitmap, con
         fflush(stdout);
     }
 
+    // Death of the player: where it happened (first frame), the floor below for a fall
+    if (mDeath.active && !mDeath.placed) {
+        cSprite *sp = (mDeath.sprite >= 0 && mDeath.sprite < 8) ? pSprites[mDeath.sprite] : nullptr;
+        if (!sp || !sp->_surface) {
+            mDeath.active = false;
+        } else {
+            mDeath.placed = true;
+            mDeath.x = sp->mX + 7.5f;                 // the figure is in columns 2..13 of the sprite
+            mDeath.feetY = sp->mY + 20.0f;
+            int id = sp->mImageID;
+            mDeath.left = (id >= 0 && id <= 2) || id == 48 || id == 49;
+            mDeath.floorY = mDeath.feetY;
+            if (mDeath.cause == "caduta") {
+                int bx = (int)mDeath.x - BMP_X, by0 = (int)mDeath.feetY - BMP_Y + 10;
+                int by = by0;
+                for (; by < 200; ++by) {
+                    if (by < 0) continue;
+                    int hits = 0;
+                    for (int dx = -3; dx <= 3; ++dx)
+                        if (bx + dx >= 0 && bx + dx < 320 && mCover[by * 320 + bx + dx]) ++hits;
+                    if (hits >= 4) break;
+                }
+                mDeath.floorY = (float)(std::min(by, 200) + BMP_Y);
+                float d = std::max(0.0f, mDeath.floorY - mDeath.feetY);
+                mDeath.fallTime = sqrtf(2.0f * d / 420.0f);
+            }
+        }
+    }
+
     // Sprites (same order as cScreen::spriteDraw)
     sScreenPiece *pieces = pBitmap->screenPiecesGet();
     mBehindMask.assign((size_t)mFrameW * mFrameH, 0);
@@ -999,6 +1100,8 @@ void cHDRenderer::compose(cScreenSurface *pSurface, cScreenSurface *pBitmap, con
         cSprite *sp = pSprites[i];
         if (!sp || !sp->_rEnabled || !sp->_surface)
             continue;
+        if (mDeath.active && mDeath.placed && i == mDeath.sprite)
+            continue;                         // replaced by the death animation
         int sw = (int)sp->_surface->GetWidth(), sh = (int)sp->_surface->GetHeight();
         sTexture *tex = nullptr;
         if (sp->mImageID >= 0) {
@@ -1053,6 +1156,9 @@ void cHDRenderer::compose(cScreenSurface *pSurface, cScreenSurface *pBitmap, con
                 }
         }
     }
+
+    if (mDeath.active && mDeath.placed)
+        deathDraw(pSprites, S);
 
     // Images in front: drawn again over the sprites that are behind the background
     // (gfx_ID_davanti.png, if present, is the part in front; otherwise the whole image)

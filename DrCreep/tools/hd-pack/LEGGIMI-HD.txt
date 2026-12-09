@@ -65,6 +65,18 @@ LA CARTELLA data/hd/
                   Usato da cabina (teletrasporto) e ricevitore: ombra, corpo,
                   energia animata, lampada, alone pulsante, gabbia e riflessi, vetro
                   davanti al personaggio, lampo di trasporto (stati 1/2)
+  morte_CAUSA_fN.png animazioni di morte del giocatore (riquadro 65x40 pixel del
+                  motore, piedi alla riga 37, centro x 32.5; il colore del giocatore
+                  tinge i grigi, i colori saturi restano):
+                    fulmine  braccia e gambe divaricate, scheletro azzurro che
+                             lampeggia, poi resti carbonizzati che fumano
+                    laser    si carbonizza, brucia e crolla in un mucchietto di cenere
+                    caduta_volo (in volo) + caduta: si spiaccica al suolo con polvere
+                    mummia   avvolto dalle bende dai piedi in su, poi cade
+                    frankie  colpito, cade all'indietro, stelline
+                    generico tasto Esc (suicidio) e cause non previste
+                  hd.txt: "morte CAUSA FOTOGRAMMI FPS", "morte_riquadro W H CX PIEDI".
+                  Prova in gioco: DRCREEP_DEATH_TEST=causa, poi Esc.
   menu_sfondo.png  sfondo del menu delle opzioni HD (F1); crediti_sfondo.png sfondo
                   dei titoli di coda (F5): entrambi dall'immagine del titolo
   mappa_sfondo.png sfondo della mappa (pianta del castello su carta blu); le stanze
@@ -120,6 +132,9 @@ Lo script (Python 3 con numpy, scipy, Pillow) usa:
     tubo di vetro con energia animata, lampada a gabbia identica su cabina e
     ricevitori, aloni additivi, lampi di trasporto);
   * plasma.py: macchina dei fulmini animata (tubo_plasma, sfera_plasma);
+  * deaths.py: animazioni di morte (morte_*), dalle pose di sorgenti_ai/
+    death_a.jpg, death_b.jpg, death_c.jpg con effetti procedurali (bagliori,
+    scintille, fumo, cenere, polvere, bende, stelline);
   * make_templates.py: template per disegnare a mano cabina e ricevitore
     (python3 make_templates.py cartella_pacchetto_hd cartella_uscita);
   * legrig.py: ricava la posa "gambe unite" dei cicli di camminata dalla
