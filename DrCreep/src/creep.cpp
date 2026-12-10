@@ -2063,6 +2063,13 @@ void cCreep::Sprite_Collision( byte pSpriteNumber, byte pSpriteNumber2 ) {
 					case SPRITE_TYPE_MUMMY:		cause = "mummia"; break;
 					case SPRITE_TYPE_FRANKIE:	cause = "frankie"; break;
 				}
+				// HD: a sound for what killed the player, over the original death flash
+				switch( mRoomSprites[pSpriteNumber2].mSpriteType ) {
+					case SPRITE_TYPE_LIGHTNING:	hdEffect( SOUND_HD_DEATH_ZAP ); break;
+					case SPRITE_TYPE_LASER:		hdEffect( SOUND_HD_DEATH_LASER ); break;
+					case SPRITE_TYPE_MUMMY:
+					case SPRITE_TYPE_FRANKIE:	hdEffect( SOUND_HD_DEATH_MONSTER ); break;
+				}
 				cHDRenderer::get().deathStart( cause, pSpriteNumber, mMemory[ 0x34D3 + mRoomSprites[pSpriteNumber].playerNumber ] );
 			}
 			break;
@@ -2485,6 +2492,10 @@ s33DE:;
 		} else {
 			//3451
 			// Down Pole
+			// HD: slide sound from the second frame on the pole (a single pole frame also
+			// happens at the end of a ladder)
+			if( mRoomSprites[pSpriteNumber].spriteImageID == 0x26 )
+				hdEffect( SOUND_HD_POLE_SLIDE );
 			mRoomSprites[pSpriteNumber].spriteImageID = 0x26;
 		}
 
@@ -3549,6 +3560,7 @@ bool cCreep::obj_Player_Collision( byte pSpriteNumber, byte pObjectNumber ) {
 
 			g_Steam.SetAchievement(eAchievement_Death_TrapDoor);
 			// HD: falls through the trapdoor and hits the floor below
+			hdEffect( SOUND_HD_DEATH_FALL );
 			cHDRenderer::get().deathStart( "caduta", pSpriteNumber, mMemory[ 0x34D3 + mRoomSprites[pSpriteNumber].playerNumber ] );
 
 			return true;
@@ -4952,6 +4964,14 @@ void cCreep::gameHighScores( ) {
 	obj_stringPrint();
 }
 
+// HD: play one of the effects the original does not have (SOUND_HD_*); false if the modern
+// audio has no file for it
+bool cCreep::hdEffect( int pId ) {
+	if( mIntro || mDisableSoundEffects == 1 )
+		return false;
+	return cHDAudio::get().effectPlay( pId );
+}
+
 // 21C8
 void cCreep::sound_PlayEffect( char pA ) {
 
@@ -5534,6 +5554,7 @@ void cCreep::obj_Door_InFront( byte pSpriteNumber, byte pObjectNumber ) {
 
 	// Enter the door
 	mMemory[ 0x780D + playerNumber ] = 6;
+	hdEffect( SOUND_HD_DOOR_ENTER );
 	mRoomSprites[pSpriteNumber].Sprite_field_1B = 0;
 	mRoomSprites[pSpriteNumber].Sprite_field_6 = 3;
 	
@@ -5714,6 +5735,8 @@ void cCreep::obj_RayGun_Execute( byte pObjectNumber ) {
 			if( A != mMemory[ word_40 + 2 ] ) {
 				mMemory[ word_40 + 4 ] = A - 1;
 				obj_RayGun_Control_Update( 0x5C );
+				if( mMemory[ word_40 ] & RAYGUN_PLAYER_CONTROLLING )	// HD: only when a player moves it
+					hdEffect( SOUND_HD_RAYGUN_MOVE );
 			} else
 				goto s4BD9;
 
@@ -5733,6 +5756,8 @@ s4BD9:;
 
 			mMemory[ word_40 + 4 ] = A + 1;
 			obj_RayGun_Control_Update( 0xC2 );
+			if( mMemory[ word_40 ] & RAYGUN_PLAYER_CONTROLLING )	// HD: only when a player moves it
+				hdEffect( SOUND_HD_RAYGUN_MOVE );
 		}	
 	}
 	// 4BF4
@@ -6267,6 +6292,7 @@ void cCreep::obj_Forcefield_Timer_Execute( byte pObjectNumber ) {
 	// 4633
 	mRoomAnim[pObjectNumber].mFlags ^= ITM_EXECUTE;
 	mMemory[ 0x4750 + mRoomObjects[pObjectNumber].objNumber ] = 1;
+	hdEffect( SOUND_HD_FORCEFIELD_ON );
 	cHDRenderer::get().objectSet( "emettitore", mRoomObjects[pObjectNumber].objNumber, 0, 0, 1 );
 	cHDRenderer::get().objectSet( "base_campo", mRoomObjects[pObjectNumber].objNumber, 0, 0, 1 );
 }
@@ -6534,7 +6560,7 @@ void cCreep::obj_TrapDoor_Switch_Execute( byte pObjectNumber ) {
 
 		// HD: opening, frames 1..6, then 7 = open
 		cHDRenderer::get().objectSet( "botola", mRoomObjects[pObjectNumber].objNumber, 0, 0, A == 0x78 ? 7 : A - 0x73 + 1 );
-		obj_TrapDoor_PlaySound( A );
+		obj_TrapDoor_PlaySound( A, true );
 		screenDraw( 1, 0, 0, 0, A );
 		if( mRoomObjects[pObjectNumber].Object_field_2 != 0x78 ) {
 			// 515F
@@ -6553,7 +6579,7 @@ void cCreep::obj_TrapDoor_Switch_Execute( byte pObjectNumber ) {
 
 		// HD: closing, frames 6..1, then 0 = closed
 		cHDRenderer::get().objectSet( "botola", mRoomObjects[pObjectNumber].objNumber, 0, 0, A == 0x73 ? 0 : A - 0x73 + 1 );
-		obj_TrapDoor_PlaySound( A );
+		obj_TrapDoor_PlaySound( A, false );
 		screenDraw( 0, A, mMemory[ word_40 + 1 ], mMemory[ word_40 + 2 ], 0 );
 		if( mRoomObjects[pObjectNumber].Object_field_2 != 0x73 ) {
 			--mRoomObjects[pObjectNumber].Object_field_2;
@@ -7222,6 +7248,7 @@ void cCreep::obj_Door_Button_InFront( byte pSpriteNumber, byte pObjectNumber ) {
 		return;
 
 	mRoomAnim[DoorID].mFlags |= ITM_EXECUTE;
+	hdEffect( SOUND_HD_DOORBELL );
 
 	g_Steam.SetAchievement(eAchievement_OpenDoor);
 }
@@ -7313,6 +7340,7 @@ void cCreep::obj_Door_Lock_InFront( byte pSpriteNumber, byte pObjectNumber ) {
 				return;
 
 			mRoomAnim[X].mFlags |= ITM_EXECUTE;
+			hdEffect( SOUND_HD_LOCK );
 			return;
 		}
 	}
@@ -7506,8 +7534,16 @@ void cCreep::obj_Teleport_SetColour( byte pColor, byte pObjectNumber ) {
 }
 
 // 5171: 
-void cCreep::obj_TrapDoor_PlaySound( byte pA ) {
-	
+void cCreep::obj_TrapDoor_PlaySound( byte pA, bool pOpening ) {
+
+	// HD: with the modern audio, one sound for the whole movement of the hatch (opening or
+	// closing) instead of the SID blip at every frame
+	int hd = pOpening ? SOUND_HD_TRAPDOOR_OPEN : SOUND_HD_TRAPDOOR_CLOSE;
+	if( cHDAudio::get().effectAvailable( hd ) ) {
+		if( pA == (pOpening ? 0x73 : 0x78) )
+			hdEffect( hd );
+		return;
+	}
 	mMemory[ 0x759F ] = pA - 0x48;
 	sound_PlayEffect(SOUND_TRAPDOOR_SWITCHED);
 }

@@ -2,6 +2,8 @@
  *  The Castles of Dr. Creep - modern audio (see hdAudio.h)
  */
 #include "hdAudio.h"
+#include <cstdlib>
+#include <cstdio>
 
 #include <fstream>
 #include <sstream>
@@ -121,6 +123,8 @@ bool cHDAudio::init(const std::string &pDataPath) {
 bool cHDAudio::effectPlay(int pId) {
     if (!mEnabled || pId < 0 || pId >= (int)mEffects.size() || mEffects[pId].data.empty())
         return false;
+    static const bool log = getenv("DRCREEP_LOG") != nullptr;   // test aid
+    if (log) { printf("SFX %d\n", pId); fflush(stdout); }
     SDL_LockMutex(mLock);
     // As on the C64, an effect does not restart while it is still playing
     bool playing = std::any_of(mVoices.begin(), mVoices.end(), [&](const sVoice &v) { return v.effect == pId; });

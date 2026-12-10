@@ -12,6 +12,11 @@
 #   3 porta che si apre    4 teletrasporto       5 cambio destinazione
 #   6 interruttore fulmini 7 Frankenstein        8 morte (lampeggio)
 #   9 uscita dalla mappa  10 nastro trasportatore 11 mummia  12 chiave
+# Effects the original game does not have (heard only with this audio package):
+#  13 trapdoor opening    14 trapdoor closing    15 doorbell        16 key in a lock
+#  17 walking through a door 18 ray gun moving   19 sliding down a pole
+#  20 force field back on 21 death: lightning    22 death: ray gun  23 death: monster
+#  24 death: fall through a trapdoor
 
 volume_musica 0.6
 volume_effetti 0.9
@@ -32,3 +37,15 @@ effetto 9 mappa.ogg
 effetto 10 nastro.ogg
 effetto 11 mummia.ogg
 effetto 12 chiave.ogg
+effetto 13 botola_apre.ogg
+effetto 14 botola_chiude.ogg
+effetto 15 campanello.ogg
+effetto 16 serratura.ogg
+effetto 17 porta_entra.ogg
+effetto 18 cannone_muove.ogg
+effetto 19 palo.ogg
+effetto 20 campo_acceso.ogg
+effetto 21 morte_fulmine.ogg
+effetto 22 morte_laser.ogg
+effetto 23 morte_mostro.ogg
+effetto 24 morte_caduta.ogg

@@ -15,4 +15,11 @@ Effetti sonori (CC0 - pubblico dominio, da OpenGameArt.org)
   "63 Digital sound effects" - Kenney             cambio destinazione
   "RPG Sound Pack" - artisticdude                 porta, timer, chiave, mummia, Frankenstein
   "Horror Hit Soundpack 1" - psychhead_           morte
+  Effects added in 0.23.0 (events the original game has no sound for):
+  "50 RPG sound effects" - Kenney                 walking through a door, ray gun moving
+  "80 CC0 RPG SFX" - rubberduck                   lock, death by a monster
+  "Sci-Fi Sounds" - Kenney                        trapdoor opening/closing, force field back on
+  "63 Digital sound effects" - Kenney             death by lightning, ray gun, fall
+  "RPG Sound Pack" - artisticdude                 sliding down a pole
+  Doorbell: synthesised with ffmpeg for this remake.
   Tagliati, sfumati e normalizzati.

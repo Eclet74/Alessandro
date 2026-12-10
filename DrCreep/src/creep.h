@@ -149,6 +149,23 @@ enum {
 	SOUND_KEY_PICKUP			= 0x0C
 };
 
+// HD: effects the original game does not have. They play only with the modern audio
+// (data/audio/audio.txt); without a file for them the game stays silent there, as on the C64.
+enum {
+	SOUND_HD_TRAPDOOR_OPEN		= 13,	// trapdoor hatch starts opening
+	SOUND_HD_TRAPDOOR_CLOSE		= 14,	// trapdoor hatch starts closing
+	SOUND_HD_DOORBELL			= 15,	// doorbell pressed
+	SOUND_HD_LOCK				= 16,	// key turned in a lock
+	SOUND_HD_DOOR_ENTER			= 17,	// player walks through an open door
+	SOUND_HD_RAYGUN_MOVE		= 18,	// ray gun moved along its rack by a player
+	SOUND_HD_POLE_SLIDE			= 19,	// player sliding down a pole
+	SOUND_HD_FORCEFIELD_ON		= 20,	// force field back on after its timer
+	SOUND_HD_DEATH_ZAP			= 21,	// player killed by the lightning machine
+	SOUND_HD_DEATH_LASER		= 22,	// player hit by the ray gun
+	SOUND_HD_DEATH_MONSTER		= 23,	// player caught by the mummy or Frankenstein
+	SOUND_HD_DEATH_FALL			= 24	// player fell through a trapdoor
+};
+
 class sCreepSprite {
 public:
 	byte mSpriteType;				// 0
@@ -463,6 +480,7 @@ public:
 
 		void	 gameHighScoresHandle( const size_t pPlayerNumber );
 		void	 sound_PlayEffect( char pA );
+		bool	 hdEffect( int pId );
 		
 		byte	 StringInput_GetKey();
 
@@ -565,7 +583,7 @@ public:
 		int				 hdBeltDir( byte pFlags );
 		void			 hdConveyor( byte pObjectNumber, byte pFlags );
 		
-		void	 obj_TrapDoor_PlaySound( byte pA );
+		void	 obj_TrapDoor_PlaySound( byte pA, bool pOpening );
 		void	 obj_TrapDoor_Prepare();
 		void	 obj_TrapDoor_Switch_Execute( byte pObjectNumber );
 

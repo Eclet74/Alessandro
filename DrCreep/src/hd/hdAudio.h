@@ -61,6 +61,8 @@ public:
     void        mixExternal(int16_t *pBuffer, int pBytes, int pFreq, int pChannels);
 
     bool        effectPlay(int pId);        // true if a modern effect was played
+    bool        effectAvailable(int pId) const {
+        return mEnabled && pId >= 0 && pId < (int)mEffects.size() && !mEffects[pId].data.empty(); }
     void        musicSet(eMusic pMode);
 };
 

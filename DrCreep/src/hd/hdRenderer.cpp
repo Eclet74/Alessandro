@@ -1914,10 +1914,16 @@ void cHDRenderer::creditsDraw(int S) {
         blit(t, 8 * S, 15 * S);
     if (!mFontBody.ok || !mFontTitle.ok)
         return;
-    // kind: 0 big title, 1 subtitle, 2 role, 3 name, 4 note, 5 space
+    // kind: 0 big title, 1 subtitle, 2 role, 3 name, 4 note, 5 space, 6 photo (texture name),
+    // 7 large name
     struct L { int kind; const char *text; };
     static const L lines[] = {
         { 0, "The Castles of" }, { 0, "Doctor Creep" }, { 1, "HD Edition  -  version " DRCREEP_HD_VERSION }, { 5, "" }, { 5, "" },
+        // dedication to the author of the original game; the photo (data/hd/ed_hobbs.png) is
+        // optional: without the file its line takes no space
+        { 5, "" }, { 6, "ed_hobbs" }, { 1, "In Loving Memory" }, { 7, "Ed Hobbs" },
+        { 4, "creator of The Castles of Doctor Creep" },
+        { 4, "This remake is dedicated to him." }, { 5, "" }, { 5, "" }, { 5, "" },
         { 2, "Original game" }, { 3, "Ed Hobbs" }, { 4, "Commodore 64, 1984  -  published by Broderbund Software" }, { 5, "" },
         { 2, "Open source C++ reimplementation" }, { 3, "Robert Crossfield (segrax)" },
         { 4, "reverse engineered from the original 6502 code  -  GNU GPL v3" },
@@ -1933,6 +1939,7 @@ void cHDRenderer::creditsDraw(int S) {
         { 4, "Graveyard Shift  -  Halls of the Undead" }, { 4, "Phantom from Space  -  Supernatural Radio A" },
         { 4, "Creative Commons: By Attribution 4.0" }, { 5, "" },
         { 2, "Sound effects" }, { 3, "Zane Little Music  -  Kenney  -  artisticdude  -  psychhead_" },
+        { 3, "rubberduck" }, { 4, "doorbell synthesised for this remake" },
         { 4, "CC0, from OpenGameArt.org" }, { 5, "" },
         { 2, "Fonts" }, { 3, "Cinzel  -  Natanael Gama" }, { 3, "Josefin Sans  -  Santiago Orozco" },
         { 3, "Creepster  -  Font Diner" }, { 3, "UnifrakturMaguntia  -  j. 'mach' wust" },
@@ -1951,14 +1958,25 @@ void cHDRenderer::creditsDraw(int S) {
     float t = (SDL_GetTicks() - mCreditsStart) / 1000.0f;
     float y = 258 - t * speed;
     for (const L &l : lines) {
-        float h = l.kind == 0 ? 26 : l.kind == 1 ? 15 : l.kind == 2 ? 14 : l.kind == 3 ? 13 : l.kind == 4 ? 10 : 9;
+        const int photo = 72;                       // photo size (engine pixels)
+        sTexture *ph = l.kind == 6 ? textureGet(l.text, photo * S, photo * S, -1) : nullptr;
+        if (l.kind == 6 && !ph) continue;
+        float h = l.kind == 6 ? photo + 8 : l.kind == 7 ? 20 : l.kind == 0 ? 26 : l.kind == 1 ? 15 : l.kind == 2 ? 14 : l.kind == 3 ? 13 : l.kind == 4 ? 10 : 9;
         if (l.kind == 2) y += 4;
         float base = y + h * 0.75f;
         y += h;
-        if (base < -10 || base > 300 || l.kind == 5) continue;
+        if (base < -10 - (l.kind == 6 ? h : 0) || base > 300 + (l.kind == 6 ? h : 0) || l.kind == 5) continue;
         float a = std::min(1.0f, std::max(0.0f, (base - 16) / 40.0f)) * std::min(1.0f, std::max(0.0f, (246 - base) / 40.0f));
         if (a <= 0) continue;
+        if (l.kind == 6) {
+            // photo, faded in and out with the text (multiplied towards the dark background)
+            uint32_t v = (uint32_t)(a * 255);
+            float top = y - h + 2;
+            blitBlend(ph, (int)((183 - photo / 2.0f) * S), (int)(top * S), BLEND_NORMAL, (v << 16) | (v << 8) | v);
+            continue;
+        }
         switch (l.kind) {
+        case 7: label(mFontTitle, 1, l.text, 0xFFFFFF, 183, base, 16, 1, a); break;
         case 0: label(mFontTitle, 1, l.text, COL_GOLD, 183, base, 24, 1, a); break;
         case 1: label(mFontBody, 2, l.text, COL_PALE, 183, base, 10, 1, a); break;
         case 2: label(mFontTitle, 1, l.text, COL_GOLD, 183, base, 8.5f, 1, a); break;

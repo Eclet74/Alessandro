@@ -34,6 +34,9 @@ Style target: see riferimenti/OBIETTIVO-GRAFICO.md (images obiettivo-1/2, mood-1
   The castles use 12 room colours: 0 black (3 rooms), 3 cyan (11), 4 purple (15), 5 green (23),
   6 blue (27), 7 yellow (20), 8 orange (22), 10 light red (30), 12 grey (21), 13 light green (13),
   14 light blue (24), 15 light grey (8).
+- **Switches** (user, 10/12/2026): make the different kinds of switch easier to tell apart
+  (trapdoor control, conveyor control, ray gun control, lightning switch, force field timer,
+  doorbell): today several look alike.
 - **Exit door**: still has the stepped C64 roof.
 - **Ray gun rail (gfx 109)**: looks like a column of stacked pieces.
 - **Force field timer (gfx 63)**: the dial must leave the countdown digits readable (gfx 64 stays
@@ -43,8 +46,7 @@ Style target: see riferimenti/OBIETTIVO-GRAFICO.md (images obiettivo-1/2, mood-1
 
 ### Audio
 
-- **Missing sound effects** (user, 10/12/2026): add the ones the game lacks, for example the
-  trapdoors opening and closing.
+- No open items.
 
 ### To test in the game
 
@@ -54,6 +56,9 @@ Style target: see riferimenti/OBIETTIVO-GRAFICO.md (images obiettivo-1/2, mood-1
 
 ## Done
 
+- Missing sound effects (0.23.0): trapdoor opening/closing, doorbell, lock, walking through a
+  door, ray gun moved by a player, pole slide, force field back on, one sound per kind of death.
+  Possible later additions: footsteps and ladder rungs (left out: heard all the time).
 - Force field (0.22.0): emitter nozzle centred on the beam and the emitter hung from the front face
   of the walkway, with oblique depth; the beam is pinched between the nozzle and a receiver set
   into the walkway below (oblique ring, lens, additive light; dark when the field is off).
