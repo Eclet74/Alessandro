@@ -615,6 +615,8 @@ def main():
     frame_hd = np.asarray(Image.open(os.path.join(args.out, 'gfx_6.png')).convert('RGBA'), np.float32)
     door_lines = doors.build(args.out, SC, save, frame_hd, made[('gfx', 7)], gd.decode(150),
                              sheet('door_walk.jpg'), crop, mirror)
+    import exitdoor                                   # castle exit: the arch with warm lanterns
+    put_gfx(150, exitdoor.exit_frame(frame_hd, SC))
     for i in (7, 8):
         bw, bh = gd.box(i)
         put_gfx(i, np.zeros((bh * SC, bw * SC, 4), np.float32))
@@ -867,8 +869,10 @@ def main():
     put_walker(143, front, 8.5, head_x(front), 19.0)
 
     # --- tile pieces redrawn from the original shapes -------------------------------------------
+    import walkways
+    endfix = lambda i, im: walkways.crisp_end(im, i, SC) if i in (27, 29) else im   # straight oblique ends
     for i in (27, 28, 29):                                    # walkways: stone slabs (room colour)
-        put_gfx(i, walkway_piece(gd.decode(i), seed=11))
+        put_gfx(i, endfix(i, walkway_piece(gd.decode(i), seed=11)))
     # (0.21.0) variants of the walkway pieces, one picked per position by the renderer
     # ("varianti" in hd.txt), and a material per room colour ("materiale", materials.py)
     import walkways, materials
@@ -878,13 +882,13 @@ def main():
         vs = walkways.variants(walkway_piece, gd.decode(i), SC, 11, n_plain=8 if full else 4)
         assert len(vs) == N_VAR[i] - 1
         for k, v in enumerate(vs, 1):
-            save(v, os.path.join(args.out, f'gfx_{i}_v{k}.png'))
+            save(endfix(i, v), os.path.join(args.out, f'gfx_{i}_v{k}.png'))
         for c, name in materials.MATERIALS.items():
             mv = materials.variants(gd.decode(i), name, SC, 11 if full else 5, full)
             assert len(mv) == N_VAR[i]
-            save(mv[0], os.path.join(args.out, f'gfx_{i}_{name}.png'))
+            save(endfix(i, mv[0]), os.path.join(args.out, f'gfx_{i}_{name}.png'))
             for k, v in enumerate(mv[1:], 1):
-                save(v, os.path.join(args.out, f'gfx_{i}_{name}_v{k}.png'))
+                save(endfix(i, v), os.path.join(args.out, f'gfx_{i}_{name}_v{k}.png'))
     material_lines = [f'varianti gfx {i} {n}' for i, n in N_VAR.items()] + \
                      [f'materiale {c} {name}' for c, name in sorted(materials.MATERIALS.items())]
     # ladders and poles (climb.py): copper ladders in front of whole walkways, steel poles

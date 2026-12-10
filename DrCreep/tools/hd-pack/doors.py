@@ -25,6 +25,8 @@ import math
 import numpy as np
 from PIL import Image, ImageFilter
 
+import exitdoor
+
 FRAME_W, FRAME_H = 40, 32          # door frame (gfx 6 / 150), engine pixels
 GATE_X, GATE_Y, GATE_W, GATE_H = 8, 16, 24, 15     # the original gate / opening (gfx 7 / 8)
 FAR = 4.6                          # depth of the tunnel (opening = 1)
@@ -92,7 +94,8 @@ def arch_mask(frame_rgba, sc):
 
 
 def exit_mask(orig_idx, sc):
-    """Castle exit (gfx 150, original pixels): the open space between the columns."""
+    """Castle exit (gfx 150, original pixels): the open space between the columns.
+    (unused since the exit has the HD arch of exitdoor.py)"""
     free = orig_idx < 0
     h, w = free.shape
     sy = max(y for y in range(h) if free[y, w // 2])
@@ -234,7 +237,8 @@ def _shift_up(img, dy):
     return out
 
 
-def build_door(name, mask, gate, sc, save, out_dir):
+def build_door(name, mask, gate, sc, save, out_dir, leaves=None):
+    """leaves(mask, sc, e): door image opened by e (0..1) in place of the rising portcullis."""
     H, W = mask.shape
     alb, light, depth, far, geo = _tunnel(mask, sc)
     m = mask
@@ -273,14 +277,20 @@ def build_door(name, mask, gate, sc, save, out_dir):
             img = img + br * tw * (0.25 + lightz) * np.exp(-((xx - px) ** 2 + (yy - py) ** 2) / (2 * r * r))
         save(_additive(np.clip(img, 0, 1) * 0.85, m), f'{out_dir}/{name}_bagliore_f{k}.png')
     # cancello: closed gate, clipped by the arch; sale: the gate rising into the masonry
-    gm = gate.copy(); gm[..., 3] *= m
-    save(gm, f'{out_dir}/{name}_cancello.png')
+    if leaves:
+        save(leaves(m, sc, 0.0), f'{out_dir}/{name}_cancello.png')
+    else:
+        gm = gate.copy(); gm[..., 3] *= m
+        save(gm, f'{out_dir}/{name}_cancello.png')
     ys = np.nonzero(m.max(axis=1) > 0.05)[0]
     travel = GATE_Y * sc + gate[GATE_Y * sc:, :, 3].nonzero()[0].max() - ys.min() if gate[..., 3].any() else H
     for k in range(RISE_FRAMES):
         t = (k + 1) / RISE_FRAMES
         e = t * t * (3 - 2 * t)
-        g2 = _shift_up(gate, int(e * travel)); g2[..., 3] *= m
+        if leaves:
+            g2 = leaves(m, sc, e)
+        else:
+            g2 = _shift_up(gate, int(e * travel)); g2[..., 3] *= m
         save(g2, f'{out_dir}/{name}_sale_f{k}.png')
         # flash: the light floods out while the gate goes up
         fl = (0.55 * math.sin(math.pi * t)) * np.clip(1 - (yy - ys.min()) / (H - ys.min()) * 0.2, 0, 1)
@@ -320,7 +330,8 @@ def build(out_dir, sc, save, frame_hd, gfx7_hd, exit_idx, sheet, crop, mirror):
     W, H = FRAME_W * sc, FRAME_H * sc
     gate = gate_image(gfx7_hd, sc, W, H)
     geos = {'porta': build_door('porta', arch_mask(frame_hd, sc), gate, sc, save, out_dir),
-            'porta_uscita': build_door('porta_uscita', exit_mask(exit_idx, sc), gate, sc, save, out_dir)}
+            'porta_uscita': build_door('porta_uscita', arch_mask(exitdoor.exit_frame(frame_hd, sc), sc), gate, sc,
+                                       save, out_dir, leaves=exitdoor.door_leaves)}
     build_figures(sheet[0], sheet[1], crop, mirror, sc, save, out_dir)
     lines = ['', '# porte tra le stanze (doors.py): tunnel illuminato dal colore della stanza di destinazione',
              '# stati: 0 chiusa, 1 si apre (cancello che sale, una volta), 2 aperta',

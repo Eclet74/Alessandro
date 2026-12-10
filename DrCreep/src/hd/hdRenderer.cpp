@@ -1331,6 +1331,35 @@ void cHDRenderer::compose(cScreenSurface *pSurface, cScreenSurface *pBitmap, con
         textRuns(pBitmapMemory, runs);
     }
 
+    // Intro title: if the castle name and "press action or menu" were not recorded as text
+    // (their stamps lost), rebuild the two lines from the C64 pixels so they never fall back to
+    // the C64 font
+    if (introBg && mFontBody.ok && mFontTitle.ok && !mIntroLines.empty() &&
+        std::none_of(runs.begin(), runs.end(), [](const sTextRun &r) { return r.y >= 136; })) {
+        const uint8_t *bm = pBitmap->GetSurfaceBuffer();
+        const int bw = (int)pBitmap->GetWidth();
+        size_t line = 0;
+        for (int y = 136; y < 200 && line < mIntroLines.size();) {
+            auto rowHas = [&](int yy) { for (int x = 0; x < 320; ++x) { uint8_t c = bm[yy * bw + x]; if (c && c < 16) return true; } return false; };
+            if (!rowHas(y)) { ++y; continue; }
+            int y0 = y; while (y < 200 && rowHas(y)) ++y;
+            int x0 = 320, x1 = 0, hist[16] = {0};
+            for (int yy = y0; yy < y; ++yy)
+                for (int x = 0; x < 320; ++x) {
+                    uint8_t c = bm[yy * bw + x];
+                    if (!c || c >= 16) continue;
+                    x0 = std::min(x0, x); x1 = std::max(x1, x); ++hist[c];
+                }
+            int col = (int)(std::max_element(hist + 1, hist + 16) - hist);
+            sTextRun r{ x0 & ~7, y0 & ~7, ((x1 >> 3) + 1) * 8 - (x0 & ~7), (((y - 1) | 7) + 1) - (y0 & ~7), col, 2, mIntroLines[line++], {}, true };
+            r.cols.assign(r.text.size(), (uint8_t)col);
+            for (int yy = r.y; yy < std::min(200, r.y + r.h); ++yy)
+                for (int x = r.x; x < r.x + r.w; ++x) mCover[yy * 320 + x] = 1;
+            runs.push_back(r);
+            y = std::max(y, r.y + r.h);
+        }
+    }
+
     std::stable_sort(draws.begin(), draws.end(), [](const std::pair<const sStamp *, sTexture *> &a,
                                                     const std::pair<const sStamp *, sTexture *> &b) {
         return a.first->seq < b.first->seq; });
@@ -1711,7 +1740,7 @@ void cHDRenderer::compose(cScreenSurface *pSurface, cScreenSurface *pBitmap, con
             }
         }
 
-    if (mIntroHints)
+    if (mIntroHints || introBg)              // (the intro title always shows the keys)
         hintBar(S, 0);
     else if (mMapMode)
         hintBar(S, 2);

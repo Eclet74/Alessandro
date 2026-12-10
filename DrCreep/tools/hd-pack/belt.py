@@ -12,7 +12,7 @@ chevrons pointing where it moves), rows 6..8 a steel skirt in the plane of the w
 faces, below it the track seen from the side,
 a loop around two toothed drive sprockets at the ends and road wheels under the chassis beam,
 hanging under the walkway like the hatch of a trapdoor.
-Every frame the track moves 2 px; the link pattern repeats every 8 px and the loop is 136 px
+Every frame the track moves 2 px; the link pattern repeats every 8 px and the loop is 128 px
 long (a multiple of 8), so the four frames loop without a jump.
 """
 import math
@@ -22,19 +22,28 @@ from props import Canvas, BRASS, BRASS_LIGHT, BRASS_DARK
 W, H = 64, 20
 TOP = 6.0                      # front edge of the top face (as the walkways: top 0..6, face 6..8)
 FACE = 8.0                     # bottom of the walkway front face: the steel skirt covers 6..8
-R_MID = 5.5                    # radius of the track centre line around the sprockets
-THICK = 1.2
+R_MID = 4.2                    # radius of the track centre line around the sprockets
+THICK = 1.0
 CY = TOP + R_MID + THICK / 2   # sprocket centres
-LOOP = 136.0
-C1 = 6.1
+LOOP = 128.0
+C1 = 6.6
 C2 = C1 + (LOOP - 2 * math.pi * R_MID) / 2
 STEP = 2.0                     # track travel per frame (px)
 EXT = 6                        # the top reaches this far past the box on each side (TOP px)
 
-RUBBER = (40, 38, 40, 255)
-LINK = (74, 74, 80, 255)
-LINK_LIGHT = (150, 152, 160, 255)
-LINK_DARK = (16, 16, 18, 255)
+RUBBER = (58, 38, 24, 255)     # old leather belt
+LINK = (82, 76, 68, 255)       # dull wrought iron links
+LINK_LIGHT = (138, 126, 108, 255)
+LINK_DARK = (20, 16, 12, 255)
+BRONZE = (112, 84, 54, 255)    # aged, darkened bronze sprockets
+BRONZE_LIGHT = (178, 142, 92, 255)
+BRONZE_DARK = (40, 28, 16, 255)
+BRONZE_IN = (64, 48, 32, 255)
+IRON = (60, 56, 52, 255)       # cast iron road wheels
+IRON_LIGHT = (128, 120, 110, 255)
+IRON_DARK = (20, 18, 16, 255)
+IRON_IN = (40, 37, 34, 255)
+PATINA = (86, 128, 104, 255)
 STEEL = (86, 90, 98, 255)
 STEEL_LIGHT = (170, 176, 186, 255)
 STEEL_DARK = (26, 28, 32, 255)
@@ -61,30 +70,41 @@ def _loop_point(s):
     return C1 + R_MID * math.cos(a), CY + R_MID * math.sin(a), a + math.pi / 2
 
 
-def _wheel(c, cx, cy, r, ang, teeth=0, hub=BRASS, spokes=4):
+def _wheel(c, cx, cy, r, ang, teeth=0, spokes=6, bronze=True):
+    """Vintage wheel: aged bronze sprocket (teeth) or cast iron road wheel, curved spokes,
+    a brass hub with a dark centre bolt; spokes and a patina spot show the rotation."""
+    fill, light, dark, inner = (BRONZE, BRONZE_LIGHT, BRONZE_DARK, BRONZE_IN) if bronze else (IRON, IRON_LIGHT, IRON_DARK, IRON_IN)
     if teeth:
         pts = []
         for j in range(teeth):
             a = math.radians(ang) + j * 2 * math.pi / teeth
-            for da, rr in ((-0.5, r - 0.35), (-0.22, r + 0.45), (0.22, r + 0.45), (0.5, r - 0.35)):
+            for da, rr in ((-0.5, r - 0.3), (-0.2, r + 0.38), (0.2, r + 0.38), (0.5, r - 0.3)):
                 t = a + da * 2 * math.pi / teeth * 0.9
                 pts.append((cx + rr * math.cos(t), cy + rr * math.sin(t)))
-        c.poly(pts, STEEL, outline=STEEL_DARK, width=0.2)
-        c.circle(cx, cy, r - 0.6, (64, 66, 74, 255))
+        c.poly(pts, fill, outline=dark, width=0.18)
     else:
-        c.circle(cx, cy, r, STEEL, outline=STEEL_DARK, width=0.22)
-        c.circle(cx, cy, r - 0.45, (64, 66, 74, 255))
-    c.d.arc(c.P([(cx - r + 0.3, cy - r + 0.3), (cx + r - 0.3, cy + r - 0.3)]), 170, 280,
-            fill=STEEL_LIGHT, width=max(1, int(0.25 * c.U)))
-    # spokes and lightening holes: they show the rotation
+        c.circle(cx, cy, r, fill, outline=dark, width=0.2)
+    c.circle(cx, cy, r - 0.42, inner)
+    # rim highlight from the upper left, shade on the lower right
+    c.d.arc(c.P([(cx - r + 0.25, cy - r + 0.25), (cx + r - 0.25, cy + r - 0.25)]), 175, 275,
+            fill=light, width=max(1, int(0.22 * c.U)))
+    c.d.arc(c.P([(cx - r + 0.25, cy - r + 0.25), (cx + r - 0.25, cy + r - 0.25)]), 0, 90,
+            fill=dark, width=max(1, int(0.18 * c.U)))
+    # straight spokes with lightening holes between them, like cast machine wheels
     for j in range(spokes):
         a = math.radians(ang) + j * 2 * math.pi / spokes
-        c.line([(cx, cy), (cx + (r - 0.7) * math.cos(a), cy + (r - 0.7) * math.sin(a))], (120, 124, 132, 255), 0.45)
+        c.line([(cx, cy), (cx + (r - 0.5) * math.cos(a), cy + (r - 0.5) * math.sin(a))], fill, 0.42)
         h = a + math.pi / spokes
-        c.circle(cx + (r * 0.55) * math.cos(h), cy + (r * 0.55) * math.sin(h), r * 0.17, STEEL_DARK)
-    hr = max(0.5, r * 0.28)
-    c.circle(cx, cy, hr, hub, outline=BRASS_DARK, width=0.15)
+        if r > 2.2:
+            c.circle(cx + (r * 0.55) * math.cos(h), cy + (r * 0.55) * math.sin(h), r * 0.16, dark)
+    # a verdigris spot on the bronze (moves with the wheel)
+    if bronze:
+        a = math.radians(ang) + 0.6
+        c.circle(cx + (r - 0.7) * math.cos(a), cy + (r - 0.7) * math.sin(a), 0.28, PATINA)
+    hr = max(0.45, r * 0.3)
+    c.circle(cx, cy, hr, BRASS, outline=BRASS_DARK, width=0.12)
     c.circle(cx - hr * 0.3, cy - hr * 0.3, hr * 0.35, BRASS_LIGHT)
+    c.circle(cx, cy, hr * 0.28, IRON_DARK)
 
 
 def belt(direction, k, sc):
@@ -98,12 +118,12 @@ def belt(direction, k, sc):
     # chassis inside the loop: dark plate and a riveted beam (hides what is behind)
     c.d.rounded_rectangle(c.P([(C1, TOP + THICK), (C2, CY + R_MID - THICK * 0.5)]), radius=2 * c.U,
                           fill=(30, 30, 34, 255))
-    c.poly([(C1, TOP + THICK + 0.6), (C2, TOP + THICK + 0.6), (C2, TOP + THICK + 3.2), (C1, TOP + THICK + 3.2)],
-           STEEL, outline=STEEL_DARK, width=0.25)
-    c.line([(C1, TOP + THICK + 0.85), (C2, TOP + THICK + 0.85)], STEEL_LIGHT, 0.22)
-    for n in range(9):
-        x = C1 + 3 + n * (C2 - C1 - 6) / 8
-        c.circle(x, TOP + THICK + 2.2, 0.32, STEEL_LIGHT, outline=STEEL_DARK, width=0.1)
+    c.poly([(C1, TOP + THICK + 0.4), (C2, TOP + THICK + 0.4), (C2, TOP + THICK + 2.2), (C1, TOP + THICK + 2.2)],
+           (78, 70, 62, 255), outline=IRON_DARK, width=0.22)
+    c.line([(C1, TOP + THICK + 0.6), (C2, TOP + THICK + 0.6)], IRON_LIGHT, 0.18)
+    for n in range(11):
+        x = C1 + 3 + n * (C2 - C1 - 6) / 10
+        c.circle(x, TOP + THICK + 1.35, 0.28, BRASS_LIGHT, outline=BRASS_DARK, width=0.1)
     # track loop: rubber band and steel links every 2 px, one with a grouser every 8 px
     q = c.layer()
     pts_out, pts_in = [], []
@@ -129,12 +149,12 @@ def belt(direction, k, sc):
         c.poly(quad, LINK_LIGHT if grouser else LINK, outline=LINK_DARK, width=0.12)
         c.circle(x, y, 0.16, LINK_DARK)
     # wheels: toothed drive sprockets at the ends, road wheels, return rollers
-    _wheel(c, C1, CY, R_MID - THICK / 2 - 0.2, spin, teeth=8)
-    _wheel(c, C2, CY, R_MID - THICK / 2 - 0.2, spin, teeth=8)
-    rr = 2.3
-    for n in range(4):
-        x = C1 + (C2 - C1) * (n + 1) / 5
-        _wheel(c, x, CY + R_MID - THICK / 2 - rr - 0.05, rr, spin * R_MID / rr, spokes=4, hub=STEEL_LIGHT)
+    _wheel(c, C1, CY, R_MID - THICK / 2 - 0.2, spin, teeth=10, spokes=4)
+    _wheel(c, C2, CY, R_MID - THICK / 2 - 0.2, spin, teeth=10, spokes=4)
+    rr = 1.7
+    for n in range(6):
+        x = C1 + (C2 - C1) * (n + 1) / 7
+        _wheel(c, x, CY + R_MID - THICK / 2 - rr - 0.05, rr, spin * R_MID / rr, spokes=3, bronze=False)
 
     # --- the top of the belt, set into the walkway line ----------------------------------
     # The top and the skirt are drawn on a wider canvas (EXT px more on each side): their ends

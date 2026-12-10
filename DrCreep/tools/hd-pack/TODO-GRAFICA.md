@@ -66,6 +66,9 @@ rooms 0/4/8 and others).
    above or the room's top edge). Shorten or clip them to the room / walkway.
 5. **Second player**: make it more distinct, turning it into a woman (as in
    riferimenti/mood-1.webp).
+5b. **Room texts too close to the left edge** (user, 10/12/2026): the tutorial paragraphs
+   printed at column 0 (e.g. "To get on a sliding pole...") touch the left border of the room;
+   move them a little to the right (a left margin for text runs that start at x 0).
 
 ### B. Medium impact
 
@@ -73,7 +76,7 @@ rooms 0/4/8 and others).
    (white, light green, purple...) and loses the steel safe look. Keep the steel plate and show
    the colour as a frame, a lamp or an enamelled keyhole plate.
 7. **Exit door**: still has the stepped C64 roof (yellow pixel roof, very visible in every
-   castle's exit room).
+   castle's exit room). **Done in 0.28.0** (stone arch, oak double door: exitdoor.py).
 8. **Lightning machine** (user, 10/12/2026): improve the tube where it connects to the walkway
    (the change from the flat 2D piece to the isometric walkway looks bad); the supports above
    the spheres are still C64 graphics (purple/white zig-zag).
