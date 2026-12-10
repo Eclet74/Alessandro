@@ -36,6 +36,8 @@ Style target: see riferimenti/OBIETTIVO-GRAFICO.md (images obiettivo-1/2, mood-1
 - **Room themes** (user, 10/12/2026): find out how many room colours the castles use and give each
   one its own character, beyond the base colour: walkway material (steel, wood, stone, brass...)
   and typical props (alembics, Tesla coils, pipes letting off steam...).
+- **Force field** (user, 10/12/2026): the field is not exactly aligned with its emitter, and its
+  base does not follow the isometric projection of the view.
 - **Exit door**: still has the stepped C64 roof.
 - **Ray gun rail (gfx 109)**: looks like a column of stacked pieces.
 - **Force field timer (gfx 63)**: the dial must leave the countdown digits readable (gfx 64 stays
