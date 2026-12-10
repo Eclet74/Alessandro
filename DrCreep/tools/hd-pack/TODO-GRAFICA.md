@@ -28,7 +28,8 @@ rooms 0/4/8 and others).
    (13), 14 light blue (24), 15 light grey (8).
    **One backdrop per room** (user, 10/12/2026): each room gets its own backdrop matching its
    kind of environment (laboratory, crypt, machine room, ...). First step, decided by the user:
-   assign a theme to every room, taking into account the walkway material it already has; then
+   assign a theme to every room, taking into account the walkway material it already has (list
+   of all 217 rooms with suggested themes: ROOM-THEMES.md, "Chosen" column to fill in); then
    generate the backdrops (style per riferimenti/) and load the right one per room.
    **Minimal animated details** (user, 10/12/2026): once the themes are set, add small
    decorative animations to the rooms (e.g. bubbling alembics, flickering torches or lamps,
