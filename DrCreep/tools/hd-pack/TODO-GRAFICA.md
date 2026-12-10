@@ -30,8 +30,8 @@ Obiettivo finale di stile: vedi riferimenti/OBIETTIVO-GRAFICO.md (immagini obiet
   something like a torch: either add a translucent light beam or remove it.
 - **Second player**: make it more distinct, turning it into a woman (as in the reference
   riferimenti/mood-1.webp).
-- DONE (0.20.0) - **Death pose with two hats** (one on the head, one beside the body): the second
-  hat is cut out of death_c.jpg in the build.
+- DONE (0.20.0) - **Death pose with two hats** (one on the head, one beside the body) and a boot in
+  place of an arm: replaced by the clean lying figure of death_c.jpg (stars now above the head).
 - **Walker stride**: the game moves the mummy and Frankenstein 2 px per frame with 3 frames per
   cycle: in the stride poses the feet must be only a few pixels apart (about 4 on a 20 px
   figure), otherwise the feet slide. legrig.narrow_stride closes the generated strides; better

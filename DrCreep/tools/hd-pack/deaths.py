@@ -289,13 +289,13 @@ def knocked(sc, stand, ss, ko, sc_ko, stars=True):
     frames = []
     for ang in (14, 38, 64):                                        # falls backwards
         fr = Frame(sc); fr.put(stand, ss, angle=ang, pivot=(CX - 2, FEET)); frames.append(fr.result())
-    ko_l = ko[:, ::-1].copy()                                       # head on the left (fell backwards)
+    ko_l = ko                                                       # head on the left (fell backwards)
     for k in range(9):
         fr = Frame(sc)
         fr.put(ko_l, sc_ko, cx=CX - 4, bottom=FEET + 0.5 - (1.0 if k == 0 else 0))
         if stars:
             d = ImageDraw.Draw(fr.im)
-            hx, hy = CX - 13, FEET - 7
+            hx, hy = CX - 12, FEET - 10
             for j in range(3):
                 a = k * 0.7 + j * 2 * math.pi / 3
                 sx, sy = hx + math.cos(a) * 4, hy + math.sin(a) * 1.4

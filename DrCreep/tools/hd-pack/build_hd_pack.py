@@ -184,6 +184,17 @@ def components(rgba, merge=12, min_frac=0.002):
     objs.sort(key=lambda b: (b[0] + b[2]) / 2)
     return objs
 
+def largest_part(img):
+    """Only the largest connected figure of a cut (drops loose props next to it)."""
+    a = ndimage.binary_dilation(img[..., 3] > 40, iterations=2)
+    lab, n = ndimage.label(a)
+    if n > 1:
+        sizes = ndimage.sum(np.ones(lab.shape), lab, range(1, n + 1))
+        img = img.copy(); img[lab != 1 + int(np.argmax(sizes))] = 0
+    ys, xs = np.nonzero(img[..., 3] > 8)
+    return img[ys.min():ys.max() + 1, xs.min():xs.max() + 1]
+
+
 def crop(rgba, box):
     x0, y0, x1, y1 = box
     sub = rgba[y0:y1, x0:x1].copy()
@@ -676,18 +687,9 @@ def main():
     ra = key_magenta(load_rgb('death_a.jpg')); oa = components(ra, merge=4)
     rb = key_magenta(load_rgb('death_b.jpg')); ob = components(rb, merge=20)
     rc = key_magenta(load_rgb('death_c.jpg')); oc = components(rc, merge=20)
-    # (0.20.0) the knocked-out pose has a second hat lying beside the body (the one on the head
-    # stays): erase it
-    ko = crop(rc, oc[3]).copy()
-    yy, xx = np.mgrid[0:ko.shape[0], 0:ko.shape[1]]
-    hat = (((xx - 322) / 64.0) ** 2 + ((yy - 164) / 54.0) ** 2 < 1) & (xx > 268)
-    ko[hat] = 0
-    lab, n = ndimage.label(ko[..., 3] > 8)           # leftovers of its outline
-    if n > 1:
-        sizes = ndimage.sum(np.ones(lab.shape), lab, range(1, n + 1))
-        ko[(lab > 0) & (lab != 1 + int(np.argmax(sizes)))] = 0
-    ys, xs = np.nonzero(ko[..., 3] > 8)
-    ko = ko[ys.min():ys.max() + 1, xs.min():xs.max() + 1]
+    # (0.20.0) knocked out: the figure lying on its back on the left of death_c.jpg (the one
+    # on the right had a second hat and a boot in place of an arm); its loose hat is dropped
+    ko = largest_part(crop(rc, oc[0]))
     fall_box = (min(oa[2][0], oa[3][0]), min(oa[2][1], oa[3][1]), max(oa[2][2], oa[3][2]), max(oa[2][3], oa[3][3]))
     stand = walk[1].img if isinstance(walk[1], bob) else walk[1]
     death_lines = deaths.build(args.out, SC, save, {
