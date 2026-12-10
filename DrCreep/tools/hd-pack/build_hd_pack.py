@@ -487,33 +487,82 @@ def bolt(rng, x0, y0, x1, y1, jag, steps):
     pts.append((x1, y1))
     return pts
 
-def forcefield(gd, i, seed):
-    """Force field beam (sprites 53 and 61, alternating). The sprite sits at the emitter
-    position, 2 px lower. The beam leaves the emitter nozzle (props.emitter: x 6 of the
-    original emitter image, y 6 below the sprite top) and lands on the lens of the receiver
-    set into the walkway below (props.field_base: x 6, about 24 below the sprite top), so
-    the bolts are pinched at both ends. The texture is wider than the original sprite (12 px
-    instead of 8): the engine draws sprites on their full hardware surface."""
+def forcefield(gd, i, seed, frame=None):
+    """Force field (sprites 53 and 61, alternating every game tick): a flickering sheet of
+    energy in the vertical plane that crosses the walkway in depth. In the oblique projection
+    of the rooms (depth up and to the right, 1:1) the sheet is a parallelogram: vertical front
+    and back edges 6 px apart (the walkway depth) and top / bottom edges at 45 degrees. Its
+    middle line runs from the emitter nozzle (props.emitter: x 6, y 6 below the sprite top)
+    to the lens of the receiver on the walkway below (props.field_base), so it stands on the
+    walkway through the receiver. Inside: faint vertical streaks, bright diagonal bands
+    (parallel to the top and bottom edges) that move down from one frame to the other,
+    glowing edges and sparks. Frame 61 shifts the bands and the streaks and changes the
+    brightness, so the two alternating frames flicker. Above the nozzle level the sheet fades
+    into the emitter slot. The texture is wider than the original sprite (12 px instead of 8):
+    the engine draws sprites on their full hardware surface."""
     W, H = 12 * SC, 28 * SC
-    x_c = 6.0
+    x_c, depth = 6.0, 6.0
     y_top = 5.6
     y_end = props.FIELD_BASE_DY + props.FIELD_LAND[1] - props.FIELD_LENS_H - 2
-    rng = np.random.default_rng(seed)
-    paths = []
-    for k in range(3):
-        spread = (k - 1) * 1.6
-        pts = [(x_c * SC, y_top * SC)]
-        steps = 14
-        for t in range(1, steps):
-            f = t / steps
-            env = np.sin(np.pi * f) ** 0.7               # pinched at the nozzle and at the lens
-            x = x_c + spread * env + rng.uniform(-0.55, 0.55) * env
-            pts.append((x * SC, (y_top + (y_end - y_top) * f) * SC))
-        pts.append((x_c * SC, y_end * SC))
-        paths.append(pts)
-    img = energy(W, H, paths, (235, 255, 240), (90, 255, 150), width=1.0, glow_r=SC * 0.7)
-    img[..., 3] *= 0.9
-    return img
+    # frame (0..7): the time-driven animation of the renderer (spr_campo_fN): the bands move down
+    # by an eighth of their spacing per frame, streaks and sparks change
+    ph = (0.0 if i == 53 else 0.5) if frame is None else frame / 8.0
+    rng = np.random.default_rng(seed if frame is None else 1000 + frame * 17)
+    yy, xx = np.mgrid[0:H, 0:W].astype(np.float32)
+    x = (xx + 0.5) / SC; y = (yy + 0.5) / SC
+    u = (x - (x_c - depth / 2)) / depth                    # 0 front edge .. 1 back edge
+    yt = y_top + depth / 2 - u * depth                     # top edge at this depth
+    yb = y_end + depth / 2 - u * depth                     # bottom edge
+    v = (y - yt) / (yb - yt)                               # 0 top .. 1 bottom
+    inside = (u >= 0) & (u <= 1) & (v >= 0) & (v <= 1)
+    # soft coverage of the parallelogram (anti-aliased in engine px)
+    du = np.minimum(u, 1 - u) * depth
+    dv = np.minimum(v, 1 - v) * (yb - yt)
+    cov = np.clip(np.minimum(du, dv) * SC / 1.2 + 0.5, 0, 1) * ((u > -0.2) & (u < 1.2))
+    # the top of the sheet is hidden by the emitter bar (props.emitter, box = sprite + (4, 5)):
+    # the field comes out of its underside, below its bottom edges
+    ex0, ex1, ey0, ey1 = props.EMIT_FRONT
+    bx, by = x + 4.0, y + 5.0
+    bottom = np.where(bx <= ex1, ey1, ey1 - (bx - ex1))       # lower outline of the bar
+    hidden = (bx >= ex0) & (bx <= ex1 + props.EMIT_DEPTH) & (by < bottom)
+    cov *= np.clip((by - bottom) * SC / 1.0 + 0.5, 0, 1) * hidden + (~hidden)
+    L = yb - yt
+    # faint body with vertical streaks (they flicker)
+    cols = rng.random(64)
+    k = np.clip((u * 40 + ph * 13).astype(np.int32) % 64, 0, 63)
+    streak = 0.55 + 0.45 * cols[k] * (0.6 + 0.4 * np.sin(v * 9 + cols[(k + 7) % 64] * 6 + ph * 5))
+    body = 0.26 * streak
+    # diagonal bands, parallel to the top and bottom edges: moving down between frames
+    t = v * L                                              # engine px down the sheet
+    band = (t / 5.0 + ph) % 1.0
+    band = np.exp(-((band - 0.5) / 0.06) ** 2) * 0.9
+    # bright edges: front and back strongest, top and bottom thinner
+    e_side = np.exp(-(du / 0.35) ** 2)
+    e_cap = np.exp(-(dv / 0.3) ** 2) * 0.7
+    edge = np.maximum(e_side * (0.85 + 0.15 * np.sin(t * 2.3 + ph * 9)), e_cap)
+    inten = np.clip(body + band + edge, 0, 1.4) * cov
+    # sparks: short horizontal ticks off the front and back edges
+    spark = np.zeros_like(inten)
+    for _ in range(14):
+        side = rng.integers(0, 2)
+        vv = rng.uniform(0.05, 0.95)
+        ex = (x_c - depth / 2) + side * depth
+        ey = y_top + depth / 2 - side * depth + vv * L
+        ln = rng.uniform(0.6, 1.6)
+        dx = (x - ex) * (1 if side else -1)
+        spark += np.exp(-((y - ey) / 0.12) ** 2) * ((dx > 0) & (dx < ln)) * (1 - dx / ln) * rng.uniform(0.5, 1)
+    inten = inten + spark * 0.9
+    flick = (1.0 if i == 53 else 0.82) if frame is None else (1.0, 0.86, 0.95, 0.78, 1.0, 0.9, 0.82, 0.97)[frame]
+    inten *= flick
+    glow = ndimage.gaussian_filter(inten, SC * 0.9)
+    core = np.array((225, 255, 250), np.float32); halo = np.array((40, 235, 200), np.float32)
+    kk = np.clip((inten - 0.5) * 1.6, 0, 1)[..., None]
+    out = np.zeros((H, W, 4), np.float32)
+    out[..., :3] = core * kk + halo * (1 - kk)
+    out[..., 3] = np.clip(np.maximum(inten, glow * 0.8), 0, 1) * 235
+    fx = np.clip(np.minimum(xx, W - 1 - xx) / (SC * 0.8), 0, 1)
+    out[..., 3] *= fx
+    return out
 
 def lightning(gd, i, seed):
     bw, bh = gd.box(i); W, H = bw * SC, bh * SC
@@ -935,6 +984,8 @@ def main():
         put_gfx(i, lightning(gd, i, seed=i * 7), 'spr')
     for i in (53, 61):                                        # force field (two alternating frames)
         put_gfx(i, forcefield(gd, i, seed=i * 3), 'spr')
+    for k in range(8):                                        # flickering animation (renderer, by time)
+        put_gfx(53, forcefield(gd, 53, 0, frame=k), 'spr', f'_f{k}')        # spr_53_fN (padded as the sprite)
     put_gfx(108, reskin(gd.decode(108), 'solid', seed=108, glow=(255, 80, 60), smooth=0.25), 'spr')
 
     # --- fonts for the texts of the game (Google Fonts, SIL OFL) --------------------------
@@ -1015,7 +1066,7 @@ def main():
                 'oggetto comando_nastro 24 12 0 0\n'
                 'oggetto piede_palo 24 5 0 -2\n'
                 'oggetto cima_palo 24 8 0 -3\n'
-                'oggetto emettitore 20 12 -4 -3\n'
+                'oggetto emettitore 20 16 -4 -3\n'
                 f'oggetto base_campo {props.FIELD_BASE_W} {props.FIELD_BASE_H} {props.FIELD_BASE_DX} {props.FIELD_BASE_DY}\n'
                 'oggetto tomba 48 32 -2 -8\n' + 'oggetto bara 56 40 -20 -6\n\n' + '\n'.join(material_lines) + '\n\n' + '\n'.join(teleport_lines) + '\n\n'
                 '# colore_luce C R G B : colore delle luci (stesso colore = stessa luce, es. cabina e ricevitore)\n'

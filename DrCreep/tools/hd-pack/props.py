@@ -410,40 +410,61 @@ def conveyor_control(state, sc):
     return out
 
 
+# Force field emitter: a red bar crossing the walkway in depth, as the field sheet below it
+# (box coordinates; the box is the "emettitore" object, 20x16 placed 4 left and 3 above the
+# original image, i.e. 4 right and 5 below the field sprite's top left corner)
+EMIT_FRONT = (4.0, 10.0, 9.6, 13.6)     # front face x0, x1, y0, y1
+EMIT_DEPTH = 6.0                        # the walkway depth (the field sheet is as deep)
+
+
 def emitter(state, sc):
-    """Forcefield emitter (original image 62, 16x6, top of the field): red U-shaped housing with
-    copper coils and a glass nozzle pointing down. 1 = field on (green glow), 0 = off.
-    Box 20x12, placed 4 left and 3 above the original position (the bracket on the front face
-    of the walkway above), so the nozzle (x 10) sits on
-    the middle of the original image (x 6) and on the beam. Drawn in the oblique projection of
-    the walkways: the right side faces of the housing and of the arms recede up and to the
-    right (depth 1.6 px), as the right ends of the walkways do."""
-    c = Canvas(20, 12, sc)
-    RED, RED_D, RED_L, RED_S = (176, 34, 30, 255), (70, 12, 12, 255), (236, 90, 70, 255), (112, 20, 18, 255)
-    D = 1.6
-    # bracket on the wall (seen from the front and from above)
-    c.poly([(3.0, 0.6), (16.4, 0.6), (16.4, 2.4), (3.0, 2.4)], (60, 60, 66, 255), outline=(24, 24, 28, 255), width=0.3)
-    # side faces first (they recede behind the front face)
-    c.poly([(16.4, 2.2), (16.4 + D, 2.2 - D), (16.4 + D, 8.2 - D), (16.4, 8.2)], RED_S, outline=RED_D, width=0.3)
-    c.poly([(7.6, 6.2), (7.6 + D, 6.2 - D), (7.6 + D, 11.0 - D), (7.6, 11.0)], RED_S, outline=RED_D, width=0.2)  # inner face of the left arm
-    # U housing, front face
-    c.poly([(1.6, 2.2), (16.4, 2.2), (16.4, 8.2), (14.4, 11.0), (12.4, 11.0), (12.4, 6.2), (7.6, 6.2), (7.6, 11.0),
-            (5.6, 11.0), (1.6, 8.2)], RED, outline=RED_D, width=0.4)
-    c.line([(2.2, 2.9), (15.8, 2.9)], RED_L, 0.4)
-    c.line([(2.2, 3.4), (2.2, 7.9)], RED_L, 0.3)
-    for x in (4.0, 14.2):                                                # copper coils on the arms
-        for y in (4.0, 5.4, 6.8):
-            c.line([(x - 1.2, y), (x + 1.2, y)], (210, 130, 60, 255), 0.55)
-            c.line([(x - 1.0, y - 0.22), (x + 0.6, y - 0.22)], (250, 190, 120, 255), 0.18)
-    # nozzle between the arms (a short cylinder, its mouth seen from slightly above)
-    c.poly([(8.6, 6.2), (11.4, 6.2), (11.0, 9.4), (9.0, 9.4)], (40, 44, 48, 255))
-    c.line([(8.8, 6.6), (9.2, 9.2)], (110, 116, 124, 255), 0.25)
-    glass = (120, 255, 140, 255) if state else (40, 70, 48, 255)
-    c.circle(10.0, 9.6, 1.3, glass, outline=(20, 40, 24, 255), width=0.15)
-    c.circle(9.6, 9.2, 0.4, (255, 255, 255, 200 if state else 80))
+    """Forcefield emitter (original image 62): a red enamelled bar that crosses the walkway in
+    depth, seen in the oblique projection of the rooms (front face, top face receding up and
+    to the right, right side face), hung from a steel plate on the wall by two rods, with
+    copper coils wrapped around it and orange vents on the front. The field sheet comes out
+    of its underside (the slit is hidden; with state 1 its light spills from the bottom
+    edges). 1 = field on, 0 = off."""
+    c = Canvas(20, 16, sc)
+    RED, RED_D, RED_L, RED_S, RED_T = (176, 34, 30, 255), (60, 10, 10, 255), (236, 96, 74, 255), (118, 22, 20, 255), (204, 58, 48, 255)
+    x0, x1, y0, y1 = EMIT_FRONT
+    D = EMIT_DEPTH
+    # wall plate and the two hanging rods (behind the bar)
+    c.poly([(x1 - 0.6, 0.6), (x1 + D + 0.6, 0.6), (x1 + D + 0.6, 2.4), (x1 - 0.6, 2.4)], (64, 64, 70, 255), outline=(24, 24, 28, 255), width=0.25)
+    for z in (1.6, 4.4):
+        rx = x0 + 3 + z
+        c.line([(rx, 2.0), (rx, y0 - z + 0.2)], (40, 40, 46, 255), 0.7)
+        c.line([(rx - 0.15, 2.0), (rx - 0.15, y0 - z + 0.2)], (130, 132, 140, 255), 0.2)
+    for z in (1.6, 4.4):
+        c.circle(x0 + 3 + z, 1.5, 0.35, (150, 150, 158, 255), outline=(24, 24, 28, 255), width=0.1)
+    # top face, side face, front face
+    top = [(x0, y0), (x1, y0), (x1 + D, y0 - D), (x0 + D, y0 - D)]
+    side = [(x1, y0), (x1 + D, y0 - D), (x1 + D, y1 - D), (x1, y1)]
+    front = [(x0, y0), (x1, y0), (x1, y1), (x0, y1)]
+    c.poly(top, RED_T, outline=RED_D, width=0.3)
+    c.poly(side, RED_S, outline=RED_D, width=0.3)
+    c.poly(front, RED, outline=RED_D, width=0.35)
+    c.line([(x0 + 0.3, y0 + 0.35), (x1 - 0.3, y0 + 0.35)], RED_L, 0.3)         # lit top edge
+    c.line([(x0 + 0.35, y0 + 0.5), (x0 + 0.35, y1 - 0.4)], RED_L, 0.25)        # lit left edge
+    # copper coils wrapped around the bar (rings at three depths: over the top and the side)
+    for z in (1.8, 3.0, 4.2):
+        cu, cl = (196, 116, 52, 255), (250, 186, 116, 255)
+        c.line([(x0 + z, y0 - z), (x1 + z, y0 - z)], cu, 0.55)
+        c.line([(x0 + z, y0 - z - 0.18), (x1 + z - 0.4, y0 - z - 0.18)], cl, 0.16)
+        c.line([(x1 + z, y0 - z), (x1 + z, y1 - z)], (150, 84, 36, 255), 0.55)
+    # orange vents on the front face
+    for k in range(3):
+        y = y0 + 1.0 + k * 1.0
+        c.line([(x0 + 0.9, y), (x0 + 2.4, y)], (236, 150, 50, 255), 0.42)
+        c.line([(x1 - 2.4, y), (x1 - 0.9, y)], (236, 150, 50, 255), 0.42)
+    # the slit under the bar: a thin dark (off) or glowing (on) line along the visible bottom edges
+    lit = (150, 255, 220, 255) if state else (30, 44, 40, 255)
+    c.line([(x0 + 1.0, y1 - 0.15), (x1, y1 - 0.15)], lit, 0.3)
+    c.line([(x1, y1 - 0.15), (x1 + D - 0.6, y1 - D + 0.45)], lit, 0.3)
     out = c.result()
     if state:
-        out = _glow(out, sc, (10.0, 10.0), (100, 255, 120), radius=3.2, strength=0.7)
+        cx = x0 + (x1 - x0) / 2
+        out = _glow(out, sc, (cx, y1 + 0.3), (60, 240, 200), radius=2.6, strength=0.55)
+        out = _glow(out, sc, (cx + D / 2, y1 - D / 2 + 0.3), (60, 240, 200), radius=2.4, strength=0.4)
     return out
 
 

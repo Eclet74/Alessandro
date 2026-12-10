@@ -1629,6 +1629,21 @@ void cHDRenderer::compose(cScreenSurface *pSurface, cScreenSurface *pBitmap, con
             tex = textureGet(texName, sw * S, sh * S, -1);
         } else
             g.base = -1;
+        // force field (sprites 53 / 61): a flickering sheet of energy, frame and brightness by time
+        uint32_t flick = 256;
+        if (!tex && (sp->mImageID == 53 || sp->mImageID == 61)) {
+            uint32_t now = SDL_GetTicks();
+            uint32_t step = now / 45 + (uint32_t)i * 5;
+            std::ostringstream name; name << "spr_53_f" << (step % 8);
+            texName = name.str();
+            tex = textureGet(texName, sw * S, sh * S, -1);
+            if (tex) {
+                uint32_t h = (step * 2654435761u) >> 24;          // 0..255, changes every 45 ms
+                flick = 190 + (h * 66) / 255;                     // 74%..100%
+                if ((h & 31) == 0) flick = 120;                   // now and then a deeper dip
+                mGaitUntil = now + 60;                            // keep composing while it is on screen
+            }
+        }
         if (!tex && sp->mImageID >= 0) {
             int tint = mTintSpr.count(sp->mImageID) ? (sp->_color & 15) : -1;
             std::ostringstream name; name << "spr_" << sp->mImageID;
@@ -1656,6 +1671,9 @@ void cHDRenderer::compose(cScreenSurface *pSurface, cScreenSurface *pBitmap, con
                     int dx = ox + x;
                     if (dx < 0 || dx >= mFrameW) continue;
                     uint32_t s = tex->px[(size_t)y * tex->w + x];
+                    if (flick < 256)                      // premultiplied: scale every channel
+                        s = ((((s >> 24) * flick) >> 8) << 24) | (((((s >> 16) & 255) * flick) >> 8) << 16) |
+                            (((((s >> 8) & 255) * flick) >> 8) << 8) | (((s & 255) * flick) >> 8);
                     uint32_t a = s >> 24;
                     if (!a || hidden(dx / S, dy / S)) continue;
                     if (behind) mBehindMask[(size_t)dy * mFrameW + dx] = 1;
