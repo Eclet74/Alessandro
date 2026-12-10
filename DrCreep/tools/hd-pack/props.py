@@ -675,3 +675,63 @@ def lock_boss(sc, w=24, h=23):
 def ndimage_blur(a, s):
     from scipy import ndimage
     return ndimage.gaussian_filter(a, s)
+
+
+def ankh_plaque(ankh, sc, w=16, h=23):
+    """The ankh set into the wall: a sandstone panel with an Egyptian cornice and a recessed,
+    shadowed niche; the gold ankh (ankh: RGBA, box w x h) stands in the niche on its ledge, so it
+    reads as part of the wall instead of floating in front of it. Light from the upper left."""
+    c = Canvas(w, h, sc)
+    SAND, SAND_L, SAND_D, SAND_S = (146, 114, 76, 255), (190, 158, 112, 255), (70, 50, 32, 255), (106, 80, 52, 255)
+    x0, x1, y0, y1 = 0.3, 12.0, 0.4, 22.8
+    # cast shadow of the panel on the wall (down and to the right)
+    q = c.layer()
+    q.poly([(x0 + 0.8, y0 + 0.8), (x1 + 0.9, y0 + 0.8), (x1 + 0.9, y1 + 0.3), (x0 + 0.8, y1 + 0.3)], (0, 0, 0, 110))
+    c.paste(q)
+    # panel and cornice (cavetto with a rounded moulding)
+    c.poly([(x0, y0 + 1.6), (x1, y0 + 1.6), (x1, y1), (x0, y1)], SAND, outline=SAND_D, width=0.25)
+    c.poly([(x0 - 0.2, y0), (x1 + 0.2, y0), (x1, y0 + 1.6), (x0, y0 + 1.6)], SAND_L, outline=SAND_D, width=0.22)
+    c.line([(x0, y0 + 1.75), (x1, y0 + 1.75)], SAND_S, 0.35)
+    c.line([(x0 + 0.3, y0 + 2.1), (x0 + 0.3, y1 - 0.3)], SAND_L, 0.25)          # lit left edge
+    c.line([(x1 - 0.25, y0 + 2.0), (x1 - 0.25, y1 - 0.2)], SAND_S, 0.3)        # shaded right edge
+    # recessed niche: dark, deeper at the top and on the left (the light comes from there)
+    nx0, nx1, ny0, ny1 = x0 + 1.3, x1 - 1.3, y0 + 3.0, y1 - 1.0
+    c.poly([(nx0, ny0), (nx1, ny0), (nx1, ny1), (nx0, ny1)], (70, 50, 32, 255))
+    c.poly([(nx0, ny0), (nx1, ny0), (nx1 - 0.7, ny0 + 0.7), (nx0 + 0.7, ny0 + 0.7)], (40, 28, 18, 255))
+    c.poly([(nx0, ny0), (nx0 + 0.7, ny0 + 0.7), (nx0 + 0.7, ny1), (nx0, ny1)], (48, 34, 22, 255))
+    c.line([(nx0, ny1 + 0.1), (nx1, ny1 + 0.1)], SAND_L, 0.25)                 # lit sill
+    # a few chips and carved lines on the frame
+    for (a, b) in ((1.0, 19.0), (10.8, 6.0), (11.2, 14.5)):
+        c.circle(a, b, 0.25, SAND_D)
+    out = c.result()
+    # sandstone grain
+    rng = np.random.default_rng(68)
+    g = ndimage_blur(rng.random(out.shape[:2]).astype(np.float32), sc * 0.25)
+    g = (g - g.mean()) / (g.std() + 1e-6)
+    out[..., :3] *= (1 + 0.07 * g)[..., None]
+    # clean the cut-out of the AI ankh: no pink fringe from the keyed background
+    ankh = ankh.copy()
+    r, gg, b = ankh[..., 0], ankh[..., 1], ankh[..., 2]
+    pink = (r - gg > 30) & (b - gg > 20)
+    ankh[..., 3] = np.where(pink, 0, ankh[..., 3])
+    ankh[..., 3] = np.clip((ankh[..., 3] - 110) * 1.9, 0, 255)
+    # the ankh: a little smaller, centred in the niche, standing on the sill, with its shadow
+    from PIL import Image
+    H, W = out.shape[:2]
+    ys, xs = np.nonzero(ankh[..., 3] > 30)
+    crop = ankh[ys.min():ys.max() + 1, xs.min():xs.max() + 1]
+    nh = int((ny1 - ny0 - 0.6) * sc); nw = int(crop.shape[1] * nh / crop.shape[0])
+    if nw > (nx1 - nx0 - 0.8) * sc:
+        nw = int((nx1 - nx0 - 0.8) * sc); nh = int(crop.shape[0] * nw / crop.shape[1])
+    im = Image.fromarray(np.clip(crop, 0, 255).astype(np.uint8), 'RGBA').resize((nw, nh), Image.LANCZOS)
+    ak = np.asarray(im, np.float32)
+    ox = int(((nx0 + nx1) / 2) * sc - nw / 2); oy = int(ny1 * sc) - nh
+    sh = ak[..., 3:4] / 255.0 * 0.55                                           # shadow on the back
+    dx, dy = int(0.6 * sc), int(0.4 * sc)
+    reg = out[oy + dy:oy + dy + nh, ox + dx:ox + dx + nw]
+    reg[..., :3] *= (1 - sh[:reg.shape[0], :reg.shape[1]])
+    reg = out[oy:oy + nh, ox:ox + nw]
+    a = ak[..., 3:4] / 255.0
+    reg[..., :3] = reg[..., :3] * (1 - a) + ak[..., :3] * a
+    reg[..., 3] = np.maximum(reg[..., 3], ak[..., 3])
+    return out
