@@ -636,9 +636,15 @@ def main():
     fit_id(95, ctrl[:h2], 'fill'); fit_id(96, ctrl[h2:], 'fill')
 
     # --- Frankenstein coffins, ankh, timer, trapdoor switch ------------------------------
-    rgba, objs = sheet('coffins.jpg')
-    fit_id(145, crop(rgba, objs[0]), 'fill')      # closed
-    fit_id(144, crop(rgba, objs[-1]), 'fill')     # open
+    # Frankenstein's coffin (0.20.0): the "bara" object (coffin.py), drawn behind Frankenstein
+    # with its sill and one rim in front; the original images 144/145 draw nothing
+    import coffin
+    for st, nm in ((0, 'dx'), (1, 'sx')):
+        cb, cf = coffin.coffin(st, SC)
+        save(cb, os.path.join(args.out, f'bara_{nm}_dietro.png'))
+        save(cf, os.path.join(args.out, f'bara_{nm}_davanti.png'))
+        teleport_lines += [f'strato bara {nm}_dietro normale 0 1 1 dietro {st}',
+                           f'strato bara {nm}_davanti normale 0 1 1 davanti {st}']
     rgba, objs = sheet('ankh_timer.jpg')
     ankh, timer, lever = [crop(rgba, b) for b in objs[:3]]
     fit_id(68, ankh, 'contain', 'bc')
@@ -670,12 +676,24 @@ def main():
     ra = key_magenta(load_rgb('death_a.jpg')); oa = components(ra, merge=4)
     rb = key_magenta(load_rgb('death_b.jpg')); ob = components(rb, merge=20)
     rc = key_magenta(load_rgb('death_c.jpg')); oc = components(rc, merge=20)
+    # (0.20.0) the knocked-out pose has a second hat lying beside the body (the one on the head
+    # stays): erase it
+    ko = crop(rc, oc[3]).copy()
+    yy, xx = np.mgrid[0:ko.shape[0], 0:ko.shape[1]]
+    hat = (((xx - 322) / 64.0) ** 2 + ((yy - 164) / 54.0) ** 2 < 1) & (xx > 268)
+    ko[hat] = 0
+    lab, n = ndimage.label(ko[..., 3] > 8)           # leftovers of its outline
+    if n > 1:
+        sizes = ndimage.sum(np.ones(lab.shape), lab, range(1, n + 1))
+        ko[(lab > 0) & (lab != 1 + int(np.argmax(sizes)))] = 0
+    ys, xs = np.nonzero(ko[..., 3] > 8)
+    ko = ko[ys.min():ys.max() + 1, xs.min():xs.max() + 1]
     fall_box = (min(oa[2][0], oa[3][0]), min(oa[2][1], oa[3][1]), max(oa[2][2], oa[3][2]), max(oa[2][3], oa[3][3]))
     stand = walk[1].img if isinstance(walk[1], bob) else walk[1]
     death_lines = deaths.build(args.out, SC, save, {
         'stand': stand, 'electro': crop(ra, oa[0]), 'skeleton': crop(ra, oa[1]), 'fall': crop(ra, fall_box),
         'lying': crop(rb, ob[0]), 'charred': crop(rb, ob[1]), 'mummy': crop(rb, ob[2]),
-        'ko': crop(rc, oc[3]), 'standing_c': crop(rc, oc[2])})
+        'ko': ko, 'standing_c': crop(rc, oc[2])})
     teleport_lines += [''] + death_lines + door_lines
 
     # mummy (0.17.0): a real 3-pose walk cycle (stride, passing with the knee up, other
@@ -704,6 +722,12 @@ def main():
         return img[ys.min():ys.max() + 1, xs.min():xs.max() + 1]
 
     mw = [keep_main(crop(rgba, b)) for b in mobj]
+    # (0.20.0) the mummy moves 2 pixels per frame: close its strides (the feet slid)
+    def close_mummy(f):
+        for _ in range(2):                   # the rig converges in two passes on these poses
+            f = legrig.narrow_stride(f, 4.0 * f.shape[0] / 20.0, hip_frac=0.6)
+        return f
+    mw = [close_mummy(f) if n != 1 else f for n, f in enumerate(mw)]
 
     def head_x(img):
         a = img[..., 3] > 128
@@ -764,15 +788,38 @@ def main():
         canvas[..., :3] *= (0.35 + 0.65 * fade)[None, :, None]
         put_gfx(i, canvas, 'spr')
 
-    rgba, objs = sheet('frankie.jpg')
-    fr = [crop(rgba, b) for b in objs]
-    fwalk = legrig.walk_cycle(fr[0], fr[1])  # engine: 132-134 = walking right, 135-137 = left
-    for n in range(3):
-        fit_id(132 + n, fwalk[n], kind='spr', rect=union(range(132, 135)))
-        fit_id(135 + n, mirror(fwalk[n]), kind='spr', rect=union(range(135, 138)))
-    fit_id(138, fclimb, kind='spr'); fit_id(139, mirror(fclimb), kind='spr')
-    fit_id(140, fclimb, kind='spr'); fit_id(141, mirror(fclimb), kind='spr')
-    fit_id(142, fr[-1], kind='spr'); fit_id(143, fr[0], kind='spr')
+    # Frankenstein (0.20.0): bulky green monster with a stiff, shuffling walk
+    # (sorgenti_ai/frankie_*.jpg). The game moves him 2 pixels per frame with 3 frames per
+    # cycle, so the strides are closed to a few pixels (legrig.narrow_stride): wide steps on
+    # a slow sprite make the feet slide
+    def fig(name, k=0):
+        r = key_magenta(load_rgb(name))
+        return keep_main(crop(r, sorted(components(r), key=lambda b: b[0])[k]))
+    FH = 20.0                                # figure height, engine px (the whole sprite)
+    def closed(img, px=4.0):
+        return legrig.narrow_stride(img, px * img.shape[0] / FH)
+    fw = [closed(fig('frankie_walk.jpg', 0)), fig('frankie_pass.jpg'), closed(fig('frankie_walk.jpg', 2))]
+    fw = [resize(f, f.shape[1] * 600 / f.shape[0], 600) for f in fw]   # same scale (different sources)
+    fx = [head_x(f) for f in fw]
+    FX = max(fx); FWR = max(f.shape[1] - h for f, h in zip(fw, fx)); FHM = max(f.shape[0] for f in fw)
+    fcyc = []
+    for f, h in zip(fw, fx):
+        c = np.zeros((FHM, int(FX + FWR) + 2, 4), np.float32)
+        x = int(round(FX - h)); c[FHM - f.shape[0]:, x:x + f.shape[1]] = f
+        fcyc.append(c)
+    for n in range(3):                       # engine: 132-134 = walking right, 135-137 = left
+        put_walker(132 + n, fcyc[n], 9.0, FX, FH)
+        put_walker(135 + n, mirror(fcyc[n]), 12.0, fcyc[n].shape[1] - FX, FH)
+    # 138: sliding down a pole (seen from behind, both hands up on it)
+    pole = fig('frankie_pole.jpg')
+    put_walker(138, pole, 7.5, head_x(pole), FH)
+    # 139-142: climbing a ladder, chosen by the height (two poses and their mirror images)
+    ca, cb = fig('frankie_climb_a.jpg'), fig('frankie_climb_b.jpg')
+    for i, img in zip(range(139, 143), (ca, cb, mirror(ca), mirror(cb))):
+        put_walker(i, img, 8.0, head_x(img), 20.0)
+    # 143: asleep, standing in his coffin (front view, eyes closed)
+    front = fig('frankie_front.jpg')
+    put_walker(143, front, 8.5, head_x(front), 19.0)
 
     # --- tile pieces redrawn from the original shapes -------------------------------------------
     for i in (27, 28, 29):                                    # walkways: stone slabs (room colour)
@@ -849,7 +896,7 @@ def main():
     put_gfx(95, gears.rack_tile(False, SC)); put_gfx(96, gears.rack_tile(True, SC))
     # the original images of these objects are replaced by the objects: empty textures,
     # empty holes (the trapdoor masks no longer break the HD walkway)
-    for i in (9, 50, 51, 52, 54, 55, 56, 62, 63, 64, 66, 67, 109, 110, 111, 112, 113, 114, 115, 116, 117, 118, 119, 120, 121, 122, 123, 124, 130, 131):
+    for i in (9, 50, 51, 52, 54, 55, 56, 62, 63, 64, 66, 67, 109, 110, 111, 112, 113, 114, 115, 116, 117, 118, 119, 120, 121, 122, 123, 124, 130, 131, 144, 145):
         bw, bh = gd.box(i)
         put_gfx(i, np.zeros((bh * SC, bw * SC, 4), np.float32))
     for i in (66, 115, 116, 117, 118, 119, 120, 123, 124):
@@ -890,7 +937,7 @@ def main():
                 'oggetto piede_palo 24 5 0 -2\n'
                 'oggetto cima_palo 24 8 0 -3\n'
                 'oggetto emettitore 20 12 -2 -6\n'
-                'oggetto tomba 48 32 -2 -8\n\n' + '\n'.join(teleport_lines) + '\n\n'
+                'oggetto tomba 48 32 -2 -8\n' + 'oggetto bara 56 40 -20 -6\n\n' + '\n'.join(teleport_lines) + '\n\n'
                 '# colore_luce C R G B : colore delle luci (stesso colore = stessa luce, es. cabina e ricevitore)\n'
                 + ''.join(f'colore_luce {i} {r} {g} {b}\n' for i, (r, g, b) in enumerate(LAMP_RGB))
                 + '\n' + '\n'.join(tints) + '\n')

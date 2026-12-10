@@ -139,6 +139,11 @@ Regole per i PNG:
     sinistra; mummia 78-80 destra, 75-77 sinistra; Frankenstein 132-134
     destra, 135-137 sinistra (mummia: sorgenti_ai/mummy_walk.jpg, tre pose
     allineate sulla testa); 69-74 = mummia sdraiata che esce dalla tomba
+    [0.20.0, in English] Frankenstein: sorgenti_ai/frankie_walk.jpg (strides),
+    frankie_pass.jpg (passing pose), frankie_pole.jpg (138, pole), frankie_climb_a/b.jpg
+    (139-142, ladder), frankie_front.jpg (143, asleep in the coffin). The game moves
+    walkers 2 px per frame: legrig.narrow_stride closes the strides to about 4 px
+    (mummy and Frankenstein), otherwise the feet slide
     (sorgenti_ai/mummy_lying.jpg intera, tagliata e sfumata dove e' ancora
     nella nicchia);
   * sprite: la texture copre tutta la superficie hardware C64, 24x21 pixel
@@ -198,6 +203,11 @@ Lo script (Python 3 con numpy, scipy, Pillow) usa:
     posa a passo lungo (i generatori di immagini disegnano solo quella);
   * props.py: oggetti con stato (botola, emettitore del campo) e pezzi
     procedurali;
+  * coffin.py [0.20.0, in English]: Frankenstein's coffin, an upright worn wooden
+    coffin in oblique projection with iron plates, brass terminals and cables, a gauge
+    and a copper coil; layers bara_dx/sx_dietro (behind the sprites) and
+    bara_dx/sx_davanti (sill and rim over Frankenstein), lid leaning on the wall on the
+    exit side; object "bara" (state 0 = pointing right, 1 = pointing left);
   * tomb.py: tomba della mummia in 3D, blocco di conci di arenaria gialla
     (fronte, piano superiore e fianco, geroglifici incisi, nicchia incassata
     con il coperchio d'oro o vuota);

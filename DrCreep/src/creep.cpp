@@ -2548,6 +2548,14 @@ void cCreep::obj_Frankie_Execute( byte pSpriteNumber ) {
 		if( mIntro )
 			return;
 
+		// test hook (HD): DRCREEP_FRANKIE_TEST wakes Frankenstein at once, to watch him walk
+		static const bool frankieTest = getenv( "DRCREEP_FRANKIE_TEST" ) != 0;
+		if( frankieTest ) {
+			A = mRoomSprites[pSpriteNumber].Sprite_field_1E | FRANKIE_AWAKE;
+			mRoomSprites[pSpriteNumber].Sprite_field_1E = A;
+			mMemory[ word_40 ] = A;
+			mRoomSprites[pSpriteNumber].mButtonState = 0x80;
+		} else
 		// 3B31
 		for(byte_3F0A = 1; byte_3F0A >= 0; --byte_3F0A) {
 			Y = byte_3F0A;
@@ -2588,7 +2596,7 @@ s3B6E:
 			}
 		}
 	
-		if(byte_3F0A < 0 )
+		if( !frankieTest && byte_3F0A < 0 )
 			return;
 	}
 	
@@ -6744,6 +6752,8 @@ void cCreep::obj_Frankie_Prepare() {
 			A = 0x91;
 
 		Draw_RoomAnimObject( A, gfxPosX, gfxPosY, 0, X );
+		// HD: oblique worn coffin (layers behind and in front of Frankenstein)
+		cHDRenderer::get().objectSet( "bara", X, gfxPosX, gfxPosY, (mMemory[ mObjectPtr ] & FRANKIE_POINTING_LEFT) ? 1 : 0 );
 
 		//5700
 		if(!( mMemory[ mObjectPtr ]  & FRANKIE_POINTING_LEFT )) {

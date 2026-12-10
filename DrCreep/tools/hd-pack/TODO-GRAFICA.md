@@ -20,6 +20,23 @@ Obiettivo finale di stile: vedi riferimenti/OBIETTIVO-GRAFICO.md (immagini obiet
 
 **8/12/2026: fatti i punti 1-5 e i cicli di camminata** (vedi sotto). Restano le voci "Notate durante i test" non segnate come fatte.
 
+## Next sprite rework (user requests, 10/12/2026)
+
+- **More shaded, three-dimensional sprites**: in the prompts ask for volumes modelled by light and
+  shadow (light from the upper left like the rooms, form and cast shadows, no flat cartoon
+  colours), so the characters blend with the rooms (see riferimenti/OBIETTIVO-GRAFICO.md).
+- **Mummy**: bandages more beige / aged linen; now they are too green.
+- **Player**: the frames are fine, but it should be redrawn with more three-dimensionality. It holds
+  something like a torch: either add a translucent light beam or remove it.
+- **Second player**: make it more distinct, turning it into a woman (as in the reference
+  riferimenti/mood-1.webp).
+- DONE (0.20.0) - **Death pose with two hats** (one on the head, one beside the body): the second
+  hat is cut out of death_c.jpg in the build.
+- **Walker stride**: the game moves the mummy and Frankenstein 2 px per frame with 3 frames per
+  cycle: in the stride poses the feet must be only a few pixels apart (about 4 on a 20 px
+  figure), otherwise the feet slide. legrig.narrow_stride closes the generated strides; better
+  to ask for short, shuffling steps in the prompt already.
+
 ## Segnalate dall'utente
 
 1. FATTO - lastre di pietra procedurali con bordi obliqui lisci; buchi dei pali (buco_37) e scale che

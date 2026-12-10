@@ -72,3 +72,11 @@ elettrico in marmo con strumenti a ghiera d'ottone, spinterometri, bobine, tubo 
 - Lastre d'ardesia/ebanite nera con bulloni d'ottone, coltelli e contatti di rame, manopole di
   bachelite nera, strumenti con ghiera d'ottone e quadrante crema.
 - Spie come **lampadine in gabbia** di ferro.
+
+## Characters (user directions, 10/12/2026)
+
+- **More shaded, three-dimensional sprites**, with volumes modelled by the room light (from the
+  upper left), not flat cartoon colours: they must blend with the rooms.
+- Mummy: **beige / aged linen** bandages, not green. Frankenstein: canonical green skin, bulky,
+  stiff lumbering walk.
+- Walk cycles with short steps (see TODO-GRAFICA.md, "Walker stride").

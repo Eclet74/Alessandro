@@ -130,6 +130,87 @@ def passing_pose(img, hip_frac=0.52, swing=1.0, lift=0.10):
     return out[pad:]
 
 
+def narrow_stride(img, spread_px, hip_frac=0.52):
+    """Close a side-view stride (figure facing right, cropped tight): both legs rotate about
+    the hip towards the vertical until the feet are `spread_px` image pixels apart, so the
+    step matches the few pixels the game moves the sprite per frame (a wide stride on a slow
+    sprite makes the feet slide). The figure is lowered back onto the ground line."""
+    pad = img.shape[0] // 6
+    img = np.concatenate([np.zeros((pad,) + img.shape[1:], img.dtype), img], 0)
+    H, W = img.shape[:2]
+    alpha = img[..., 3] / 255.0
+    ys = np.nonzero(alpha.max(1) > 0.5)[0]
+    top, bot = ys[0], ys[-1]
+    start_y = int(top + (bot - top) * hip_frac)
+    yy0 = np.arange(H)[:, None]
+    below0 = (alpha > 0.05) & (yy0 > start_y)
+    lab0, _ = ndimage.label(below0)
+    ids0 = set(np.unique(lab0[int(bot - (bot - top) * 0.08):bot + 1])) - {0}
+    legs0 = np.isin(lab0, list(ids0)).astype(np.float32)
+    crotch_y = None
+    for y in range(start_y, bot):
+        if len([r for r in _rows(legs0, y) if r[1] - r[0] > (bot - top) * 0.035]) >= 2:
+            crotch_y = y; break
+    if crotch_y is None:
+        return img[pad:].copy()
+    runs = [r for r in _rows(legs0, crotch_y + 2) if r[1] - r[0] > (bot - top) * 0.035]
+    crotch_x = (runs[0][1] + runs[-1][0]) / 2
+    hip_y = int(crotch_y - (bot - crotch_y) * 0.22)
+    hip = np.array([crotch_x, hip_y], np.float32)
+    yy, xx = np.mgrid[0:H, 0:W].astype(np.float32)
+    below = (alpha > 0.05) & (yy > hip_y)
+    lab, n = ndimage.label(below)
+    feet_ids = set(np.unique(lab[int(bot - (bot - top) * 0.08):bot + 1])) - {0}
+    legs = np.isin(lab, list(feet_ids))
+    # split line: from the crotch to the middle of the leg mass near the ground
+    low = legs & (yy > bot - (bot - crotch_y) * 0.25)
+    mid_foot_x = xx[low].mean() if low.any() else crotch_x
+    t = np.clip((yy - crotch_y) / max(1, bot - crotch_y), 0, 1)
+    split_x = crotch_x + (mid_foot_x - crotch_x) * t
+    back = legs & (xx < split_x)
+    front = legs & ~back
+    # each foot: centre of the lowest quarter of its leg (robust to a heel or a toe raised)
+    def foot_x(m):
+        ys_ = np.nonzero(m.any(1))[0]
+        if not len(ys_): return mid_foot_x
+        lo = m & (yy > ys_[-1] - (bot - crotch_y) * 0.25)
+        return xx[lo].mean()
+    back_x, front_x = foot_x(back), foot_x(front)
+    if front_x - back_x <= spread_px:
+        return img[pad:].copy()
+    body = img.copy(); body[legs] = 0
+    lb = img.copy(); lb[~back] = 0
+    lf = img.copy(); lf[~front] = 0
+    # targets: the feet symmetric about the point below the middle of the current feet
+    c = mid_foot_x
+    tf, tb = c + spread_px / 2, c - spread_px / 2
+    d = bot - hip[1]
+    a_front = np.arctan2(front_x - hip[0], d) - np.arctan2(tf - hip[0], d)
+    a_back = np.arctan2(back_x - hip[0], d) - np.arctan2(tb - hip[0], d)
+    r0 = max(1.0, crotch_y - hip_y)
+
+    def ramp(r, dy):
+        t = np.clip(dy / (r0 * 1.6), 0, 1)
+        return t * t * (3 - 2 * t)
+
+    f2 = _warp(lf, hip, lambda r, dy: a_front * ramp(r, dy))
+    b2 = _warp(lb, hip, lambda r, dy: a_back * ramp(r, dy))
+    out = np.zeros_like(img)
+    out = _over(out, b2)
+    out = _over(out, body)
+    out = _over(out, f2)
+    a2 = out[..., 3] > 127
+    nb = np.nonzero(a2.any(1))[0][-1]
+    shift = bot - nb
+    if shift > 0:
+        out = np.concatenate([np.zeros((shift, W, 4), out.dtype), out[:H - shift]], 0)
+    elif shift < 0:
+        out = np.concatenate([out[-shift:], np.zeros((-shift, W, 4), out.dtype)], 0)
+    out = out[pad:]
+    ys, xs = np.nonzero(out[..., 3] > 8)
+    return out[ys.min():ys.max() + 1, xs.min():xs.max() + 1]
+
+
 def walk_cycle(stride_a, stride_b):
     """3 frames (stride, passing, other stride) on one canvas, feet on the bottom line."""
     p = passing_pose(stride_a)

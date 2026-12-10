@@ -23,3 +23,5 @@ Altre regole del progetto:
 - Non committare il D64 originale né il pacchetto grafico derivato (`data/hd`): si
   consegnano solo nello zip.
 - L'utente comunica in italiano.
+- All notes written in repository files (TODO, version history, reference notes, code
+  comments, docs) must be in English, not Italian (user instruction, 10/12/2026).
