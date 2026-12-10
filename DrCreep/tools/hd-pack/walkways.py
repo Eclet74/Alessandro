@@ -47,6 +47,12 @@ class _Tile:
             d.line(P, fill=255, width=max(1, int(round(width * self.sc))), joint='curve')
         return np.asarray(im, np.float32) / 255
 
+    def edge(self, fade=1.4):
+        """1 in the middle of the tile, 0 at its left and right edges: noise-shaped decorations
+        fade out there, or the next tile (plain) cuts them with a vertical line."""
+        w = self.W / self.sc
+        return np.clip(np.minimum(self.x, w - self.x) / fade, 0, 1)
+
     def paint(self, m, col, k=1.0):
         m = np.clip(m * k, 0, 1)[..., None] * (self.a[..., None] > 0)
         self.img[..., :3] = self.img[..., :3] * (1 - m) + np.asarray(col, np.float32) * m
@@ -71,13 +77,15 @@ def crack(t, variant=0):
         y = min(TOP_H, y + 0.8 + r.random() * 0.9)
         pts.append((pts[-1][0] + (r.random() - 0.62) * 1.4, y))
     pts.append((pts[-1][0] + (r.random() - 0.5) * 0.6, 7.9))
+    pts = [(min(7.5, max(0.5, px)), py) for px, py in pts]   # inside the tile
     dark = t.mask_poly(pts, 0.32)
     light = np.roll(np.roll(t.mask_poly(pts, 0.22), int(t.sc * 0.22), 1), int(t.sc * 0.18), 0)
     t.paint(np.clip(light - dark, 0, 1), (200, 200, 204), 0.35)
     t.paint(dark, (26, 26, 30), 0.9)
     # a branch
     k = 1 + int(r.random() * (len(pts) - 2))
-    br = [pts[k], (pts[k][0] + 1.4 + r.random(), pts[k][1] + 0.6 + r.random() * 0.8)]
+    bx = pts[k][0] + (1.4 + r.random()) * (1 if pts[k][0] < 4 else -1)
+    br = [pts[k], (bx, pts[k][1] + 0.6 + r.random() * 0.8)]
     t.paint(t.mask_poly(br, 0.2), (30, 30, 34), 0.8)
     # one side of the crack slightly sunk
     side = (t.x > np.interp(t.y, [p[1] for p in pts], [p[0] for p in pts])) & t.top
@@ -86,7 +94,8 @@ def crack(t, variant=0):
 
 def plate(t):
     """Rusty riveted iron plate patching the slab."""
-    u0, u1, v0, v1 = 1.6, 7.0, 1.0, 5.2
+    # x spans [u0 - v1, u1 - v0]: kept inside the 8 px tile, or the tile edge cuts it
+    u0, u1, v0, v1 = 4.8, 8.6, 1.0, 4.4
     m = t.mask_poly(_plate(t, u0, u1, v0, v1)) * t.top
     rust = np.array((128, 74, 44), np.float32)
     n = _noise(t.x.shape, t.sc * 0.6, t.rng)
@@ -118,8 +127,8 @@ def chip(t):
     t.paint(t.mask_poly(pts[:6], 0.25), (36, 36, 40), 0.8)
     # rubble: three small stones near the break
     for k in range(3):
-        px, py = cx - 2.5 + r.random() * 4.0, 1.2 + r.random() * 2.8
         rr = 0.35 + r.random() * 0.25
+        px, py = min(7.6 - rr, max(0.4 + rr, cx - 2.5 + r.random() * 4.0)), 1.2 + r.random() * 2.8
         d = np.hypot(t.x - px, (t.y - py) * 1.4)
         t.paint(np.clip((rr - d) * t.sc, 0, 1) * t.top, (150, 150, 156))
         t.paint(np.clip((rr * 0.6 - np.hypot(t.x - px + rr * 0.3, (t.y - py + rr * 0.3) * 1.4)) * t.sc, 0, 1) * t.top,
@@ -130,7 +139,7 @@ def chip(t):
 
 def grate(t):
     """Brass drain grate set in the slab, dark below."""
-    u0, u1, v0, v1 = 2.6, 6.4, 1.6, 4.6
+    u0, u1, v0, v1 = 4.9, 8.9, 1.4, 4.4                    # x 0.5..7.5: inside the tile
     m = t.mask_poly(_plate(t, u0, u1, v0, v1)) * t.top
     t.paint(m, (14, 12, 10))
     brass = np.array((186, 138, 58), np.float32)
@@ -153,17 +162,17 @@ def moss(t):
     joint = np.exp(-(np.minimum(j, t.W / t.sc - j) / 0.55) ** 2)
     blot = _noise(t.x.shape, t.sc * 0.7, r)
     m = np.clip(joint * (blot > -0.2) + (blot > 1.1) * 0.9, 0, 1) * (t.a > 0.5)
-    m *= np.clip(_noise(t.x.shape, t.sc * 0.15, r) + 1.2, 0, 1)
+    m *= np.clip(_noise(t.x.shape, t.sc * 0.15, r) + 1.2, 0, 1) * t.edge()
     col = np.array((72, 112, 40), np.float32)[None, None] * (1 + 0.3 * _noise(t.x.shape, t.sc * 0.12, r))[..., None]
     t.img[..., :3] = t.img[..., :3] * (1 - m[..., None] * 0.85) + col * m[..., None] * 0.85
-    wet = np.clip(_noise(t.x.shape, t.sc * 1.0, r) - 0.4, 0, 1) * t.top
+    wet = np.clip(_noise(t.x.shape, t.sc * 1.0, r) - 0.4, 0, 1) * t.top * t.edge()
     t.mul(wet, 0.8)
 
 
 def worn(t):
     """A hollow worn by footsteps in the middle of the slab: darker, smooth, a lit rim behind."""
-    cu, cv = 4.6, 3.2
-    d = np.hypot((t.x + t.y - cu - cv) / 3.0, (t.y - cv) / 1.8)
+    cu, cv = 4.0, 3.0                    # centred, small enough not to reach the tile edges
+    d = np.hypot((t.x + t.y - cu - cv) / 2.2, (t.y - cv) / 1.6)
     hollow = np.clip(1 - d, 0, 1) * t.top
     t.mul(hollow, 0.86)
     rim = np.clip(1 - np.abs(d - 1.0) / 0.2, 0, 1) * (t.y < cv) * t.top
@@ -179,8 +188,8 @@ def scratch(t):
     r = t.rng
     m = np.zeros(t.x.shape, np.float32)
     for k in range(5):
-        x0, y0 = r.random() * 8, 0.6 + r.random() * 4.6
         L = 1.0 + r.random() * 2.2
+        x0, y0 = 0.5 + r.random() * (7.0 - L), 0.6 + r.random() * 4.6
         m = np.maximum(m, t.mask_poly([(x0, y0), (x0 + L, y0 + (r.random() - 0.5) * 0.6)], 0.12))
     t.paint(m * t.top, (236, 232, 222), 0.45)
 
@@ -189,7 +198,7 @@ def rust(t, big=False):
     """Rust stains (saturated orange-brown: not tinted) on metal."""
     r = t.rng
     n = _noise(t.x.shape, t.sc * (0.9 if big else 0.5), r)
-    m = np.clip((n - (0.6 if big else 1.1)) * 1.5, 0, 1) * (t.a > 0.5)
+    m = np.clip((n - (0.6 if big else 1.1)) * 1.5, 0, 1) * (t.a > 0.5) * t.edge()
     col = np.array((142, 70, 32), np.float32)[None, None] * (1 + 0.3 * _noise(t.x.shape, t.sc * 0.15, r))[..., None]
     t.img[..., :3] = t.img[..., :3] * (1 - m[..., None] * 0.8) + col * m[..., None] * 0.8
     # a streak running down the face
@@ -202,7 +211,7 @@ def patina(t):
     """Green patina (verdigris) spreading from the joints."""
     r = t.rng
     n = _noise(t.x.shape, t.sc * 0.7, r)
-    m = np.clip((n - 0.4) * 1.4, 0, 1) * (t.a > 0.5)
+    m = np.clip((n - 0.4) * 1.4, 0, 1) * (t.a > 0.5) * t.edge()
     col = np.array((84, 160, 124), np.float32)[None, None] * (1 + 0.25 * _noise(t.x.shape, t.sc * 0.2, r))[..., None]
     t.img[..., :3] = t.img[..., :3] * (1 - m[..., None] * 0.75) + col * m[..., None] * 0.75
 
@@ -210,8 +219,8 @@ def patina(t):
 def stain(t):
     """Dark damp stain with a lighter dry ring."""
     r = t.rng
-    cx, cy = 2.5 + r.random() * 3, 1.5 + r.random() * 3
-    d = np.hypot((t.x + t.y - cx - cy) / 2.4, (t.y - cy) / 1.5) * (1 + 0.25 * _noise(t.x.shape, t.sc * 0.4, r))
+    cx, cy = 3.6 + r.random() * 0.8, 1.8 + r.random() * 2.4
+    d = np.hypot((t.x + t.y - cx - cy) / 1.9, (t.y - cy) / 1.3) * np.maximum(0.85, 1 + 0.25 * _noise(t.x.shape, t.sc * 0.4, r))
     m = np.clip(1 - d, 0, 1) * t.top
     t.mul(m, 0.72)
     ring = np.clip(1 - np.abs(d - 1.0) / 0.12, 0, 1) * t.top
