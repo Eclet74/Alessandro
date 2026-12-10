@@ -579,3 +579,78 @@ def tomb(state, sc):
     # steps / base
     c.poly([(1.0, 26.0), (43.0, 26.0), (43.0, 28.0), (1.0, 28.0)], SAND_D)
     return c.result()
+
+
+def lock_boss(sc, w=24, h=23):
+    """(0.25.2) Lock: a domed enamel boss fixed to the wall with a brass escutcheon and the
+    keyhole. The enamel is neutral grey, so the renderer tints it with the key colour ("tinta
+    gfx 88 2"); the brass is saturated and keeps its colour. Light from the upper left."""
+    U = sc * K
+    H, W = h * U, w * U
+    yy, xx = np.mgrid[0:H, 0:W].astype(np.float32)
+    x, y = (xx + 0.5) / U, (yy + 0.5) / U
+    out = np.zeros((H, W, 4), np.float32)
+    cx, cy, R = w / 2.0, h / 2.0 - 0.3, 8.6
+
+    def over(rgb, a):
+        a = np.clip(a, 0, 1)[..., None]
+        out[..., :3] = out[..., :3] * (1 - a) + np.asarray(rgb, np.float32) * a
+        out[..., 3:] = out[..., 3:] * (1 - a) + 255 * a
+
+    # cast shadow on the wall (lower right)
+    d = np.hypot(x - cx - 1.1, y - cy - 1.3)
+    sh = np.clip((R + 1.2 - d) / 2.0, 0, 1) * 0.55
+    out[..., 3] = sh * 255
+    # iron rim ring (dark, neutral: tinted darker)
+    d = np.hypot(x - cx, y - cy)
+    ring = np.clip((R + 0.5 - d) * U / 2, 0, 1)
+    nx, ny = (x - cx) / R, (y - cy) / R
+    lam = np.clip(-(nx * -0.6 + ny * -0.8), -1, 1)       # >0 lit (upper left)
+    over(np.stack([60 + 40 * -lam] * 3, -1), ring)
+    # dome of enamel: sphere shading
+    r2 = R - 1.1
+    inside = np.clip((r2 - d) * U / 2, 0, 1)
+    nz = np.sqrt(np.clip(1 - (d / r2) ** 2, 0, 1))
+    Lx, Ly, Lz = -0.5, -0.6, 0.62
+    diff = np.clip(((x - cx) / r2) * Lx + ((y - cy) / r2) * Ly + nz * Lz, 0, 1)
+    spec = np.clip(np.hypot(x - (cx - r2 * 0.38), y - (cy - r2 * 0.45)) / (r2 * 0.28), 0, 1)
+    spec = (1 - spec) ** 2
+    rng = np.random.default_rng(88)
+    grime = ndimage_blur(rng.random((H, W)).astype(np.float32), U * 0.35)
+    grime = (grime - grime.mean()) / (grime.std() + 1e-6)
+    v = 0.30 + 0.55 * diff - 0.025 * grime
+    v = v + 0.5 * spec * (1 - v)
+    over(np.stack([v * 255] * 3, -1), inside)
+    # four small rivets on the rim
+    for ang in (45, 135, 225, 315):
+        px, py = cx + (R - 0.3) * math.cos(math.radians(ang)), cy + (R - 0.3) * math.sin(math.radians(ang))
+        dd = np.hypot(x - px, y - py)
+        over((70, 70, 72), np.clip((0.75 - dd) * U / 2, 0, 1))
+        over((190, 190, 194), np.clip((0.32 - np.hypot(x - px + 0.25, y - py + 0.25)) * U / 2, 0, 1))
+    # brass escutcheon: a round plate around the keyhole
+    ew, eh = 3.6, 3.9
+    e = np.clip(1.0 - (np.abs(x - cx) / ew) ** 2 - (np.abs(y - cy) / eh) ** 2, -1, 1)
+    plate = np.clip(e * U * 0.8, 0, 1)
+    pd = np.clip(-(x - cx) / ew * 0.5 - (y - cy) / eh * 0.6 + 0.4, 0, 1)
+    brass = np.stack([150 + 80 * pd, 104 + 66 * pd, 40 + 30 * pd], -1)
+    # its shadow on the dome
+    over((30, 30, 32), np.clip(np.roll(np.roll(plate, int(U * 0.5), 0), int(U * 0.4), 1) - plate, 0, 1) * 0.6)
+    over(brass, plate)
+    edge = np.clip(plate - np.clip((e - 0.18) * U * 0.8, 0, 1), 0, 1)
+    over((96, 62, 22), edge * 0.8)
+    # keyhole: round head and a tapering slot
+    k = np.clip((0.95 - np.hypot(x - cx, y - (cy - 1.0))) * U / 1.5, 0, 1)
+    t = np.clip((y - (cy - 0.8)) / 3.0, 0, 1)
+    slot = (np.abs(x - cx) < 0.35 + 0.4 * t) & (y > cy - 1.0) & (y < cy + 2.2)
+    k = np.maximum(k, slot.astype(np.float32))
+    over((10, 8, 6), k)
+    # lit lower lip of the keyhole
+    lip = np.clip(np.roll(k, -int(U * 0.3), 0) - k, 0, 1) * 0 + np.clip(k - np.roll(k, int(U * 0.35), 0), 0, 1)
+    over((230, 190, 110), lip * 0.5)
+    im = Image.fromarray(np.clip(out, 0, 255).astype(np.uint8), 'RGBA').resize((w * sc, h * sc), Image.LANCZOS)
+    return np.asarray(im).astype(np.float32)
+
+
+def ndimage_blur(a, s):
+    from scipy import ndimage
+    return ndimage.gaussian_filter(a, s)

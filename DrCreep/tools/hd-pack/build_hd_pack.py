@@ -641,8 +641,9 @@ def main():
         bw, bh = gd.box(i)
         if bw > bh: k = rotate90(k, 1)          # horizontal key slot
         fit_id(i, tint(k, col), 'contain', 'c')
-    rgba, objs = sheet('lock.jpg')
-    fit_id(88, crop(rgba, objs[0]), 'fill')
+    # (0.25.2) lock: a domed boss in the key colour with a brass keyhole (props.lock_boss);
+    # the AI lock (sorgenti_ai/lock.jpg) looked like a safe opening the door next to it
+    put_gfx(88, props.lock_boss(SC, *gd.box(88)))
 
     # --- ray gun ---------------------------------------------------------------------
     rgba, objs = sheet('raygun.jpg')
