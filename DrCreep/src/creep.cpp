@@ -684,6 +684,7 @@ void cCreep::screenClear() {
 	cHDRenderer::get().escapeModeSet( false );
 	cHDRenderer::get().titleModeSet( false );
 	cHDRenderer::get().introTitleSet( false );
+	cHDRenderer::get().scoresModeSet( false );
 
 	// Disable all sprites
 	mScreen->spriteDisable();
@@ -3844,8 +3845,7 @@ void cCreep::StringPrint() {
 			word_30 += A;
 		}
 
-		if( !gHDTextInput )
-			cHDRenderer::get().textChar( mMemory[ mObjectPtr ] & 0x7F, mTextColor, mTextFontt );
+		cHDRenderer::get().textChar( mMemory[ mObjectPtr ] & 0x7F, mTextColor, mTextFontt, gHDTextInput );
 		screenDraw( 2, 0x95, gfxPosX, gfxPosY, 0x94 );
 
 		if( ((char) mMemory[ mObjectPtr ]) < 0 )
@@ -4873,6 +4873,7 @@ void cCreep::gameHighScoresHandle( const size_t pPlayerNumber ) {
 // 1D42: Display Highscores for this Castle
 void cCreep::gameHighScores( ) {
 	screenClear();
+	cHDRenderer::get().scoresModeSet( true );
 
 	g_Steam.SetAchievement(eAchievement_LookAtHighScores);
 

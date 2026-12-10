@@ -79,6 +79,7 @@ private:
     int                       mFrameW = 0, mFrameH = 0;
     bool                      mRoomMode = false;
     bool                      mTitleMode = false;
+    bool                      mScoresMode = false;   // best times screen: initials in capitals, times on the rows
     bool                      mIntroTitle = false;   // intro screen with logo, doors and castle name
     // Intro title scene ("scenetta"): a walkway between two doors in front of the room backdrop;
     // the player comes out of one door and runs to the other chased by a mummy or Frankenstein,
@@ -226,9 +227,11 @@ public:
     // HD images below it (e.g. where a pole or a ladder goes through a walkway)
     void        holeAdd(int pId, int pPosX, int pPosY, const uint8_t *pImage);
     // The next image drawn (id 0x95) is the character pCode of a string (cCreep::StringPrint)
-    void        textChar(int pCode, int pColor, int pFont) {
+    void        textChar(int pCode, int pColor, int pFont, bool pInput = false) {
         // letters, digits and punctuation; other characters (cursor, graphics) keep the C64 look
+        if (pCode >= 1 && pCode <= 26) pCode += 'A' - 1;      // screen codes (castle name, high scores)
         bool ok = (pCode >= 'A' && pCode <= 'Z') || (pCode >= '0' && pCode <= '9') || strchr(" .,!?:;'\"-()/&%+=", pCode);
+        if (!ok && pInput) { pCode = '_'; ok = true; }        // the input cursor: an HD underscore
         mPendCh = (ok && pCode) ? pCode : -1; mPendCol = pColor; mPendFont = pFont; }
     // State of a scene object (pPosX/pPosY in screenDraw units); a new state replaces the old one
     void        objectSet(const char *pType, int pIndex, int pPosX, int pPosY, int pState, int pTint = -1);
@@ -261,6 +264,7 @@ public:
     void        mapRoom(int pPosX, int pPosY, int pCells, int pRows, int pColor);
     void        timeTextSet(const char *pText) { mPendTime = pText; }
     void        introTitleSet(bool pOn);
+    void        scoresModeSet(bool pOn) { mScoresMode = pOn; }
     void        titleModeSet(bool pOn) { mTitleMode = pOn; }
 
     // Build the HD frame from the original engine state

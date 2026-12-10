@@ -1442,9 +1442,11 @@ void cHDRenderer::compose(cScreenSurface *pSurface, cScreenSurface *pBitmap, con
             sFont &font = title ? mFontTitle : mFontBody;
             int fontNo = title ? 1 : 2;
             std::string text = r.text;
+            if (mScoresMode && !title && text == "...")
+                text = "- - -";                    // an empty place in the best times
             if (text.find("RESTORE") != std::string::npos)      // the C64 RESTORE key is Esc here
                 text.replace(text.find("RESTORE"), 7, "ESC");
-            if (!title && mSentenceCase) {
+            if (!title && mSentenceCase && !(mScoresMode && text.size() <= 3)) {   // initials stay capitals
                 for (size_t i = 0; i < text.size(); ++i) {
                     char c = text[i];
                     if (c >= 'A' && c <= 'Z') {
@@ -1501,14 +1503,15 @@ void cHDRenderer::compose(cScreenSurface *pSurface, cScreenSurface *pBitmap, con
     for (const sStamp *l : labels) {
         stbtt_fontinfo *fi = (stbtt_fontinfo *)mFontBody.info.data();
         int boxW = l->w * 8 * S, boxH = l->h * S;
-        int px = (int)(boxH * 1.45f);
+        if (mScoresMode) boxH = std::min(boxH, 8 * S);    // a row of the list, like the initials
+        int px = (int)(boxH * (mScoresMode ? 1.15f : 1.45f));
         int w = textWidth(mFontBody, 2, l->label, px);
         if (w > boxW) { px = px * boxW / w; w = textWidth(mFontBody, 2, l->label, px); }
         int ix0, iy0, ix1, iy1;
         stbtt_GetCodepointBox(fi, '0', &ix0, &iy0, &ix1, &iy1);
         float capH = iy1 * stbtt_ScaleForPixelHeight(fi, (float)px);
         int base = (BMP_Y + l->py) * S + (int)((boxH + capH) / 2);
-        int x = (BMP_X + l->cellX * 8) * S + (boxW - w) / 2;
+        int x = (BMP_X + l->cellX * 8) * S + (mScoresMode ? 0 : (boxW - w) / 2);
         std::vector<uint32_t> cols(l->label.size(), 0xFFF2E8D0u);
         textDraw(mFontBody, 2, l->label, cols, x, base, px);
     }
