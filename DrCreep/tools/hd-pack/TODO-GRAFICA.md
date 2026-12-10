@@ -66,6 +66,15 @@ rooms 0/4/8 and others).
    above or the room's top edge). Shorten or clip them to the room / walkway.
 5. **Second player**: make it more distinct, turning it into a woman (as in
    riferimenti/mood-1.webp).
+5c. **Depth order between the player and the room objects** (user, 10/12/2026): when the player
+   walks through an object that stands across the walkway depth (e.g. the force field: the
+   player passes in front of the sheet and of the receiver, which should be partly in front of
+   and partly behind him), the sense of depth is lost. It happens with several game objects.
+   Kept as it is for now; to check: list every object the sprites overlap (force field and
+   receiver, emitter, ladders, poles, doors, teleport booth, trapdoors, conveyor, lightning
+   machine, ray gun, coffins) and decide for each what is drawn in front of the sprites and
+   what behind (e.g. split the object into a back and a front layer, as base_campo already
+   does with its "dietro"/"davanti" layers).
 5b. **Room texts too close to the left edge** (user, 10/12/2026): the tutorial paragraphs
    printed at column 0 (e.g. "To get on a sliding pole...") touch the left border of the room;
    move them a little to the right (a left margin for text runs that start at x 0).
