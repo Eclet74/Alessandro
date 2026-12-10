@@ -26,6 +26,10 @@ rooms 0/4/8 and others).
    per castle. Room colours used: 0 black (3 rooms), 3 cyan (11), 4 purple (15), 5 green (23),
    6 blue (27), 7 yellow (20), 8 orange (22), 10 light red (30), 12 grey (21), 13 light green
    (13), 14 light blue (24), 15 light grey (8).
+   **One backdrop per room** (user, 10/12/2026): each room gets its own backdrop matching its
+   kind of environment (laboratory, crypt, machine room, ...). First step, decided by the user:
+   assign a theme to every room, taking into account the walkway material it already has; then
+   generate the backdrops (style per riferimenti/) and load the right one per room.
 3. **Switches and control panels** (user + audit): make the kinds of switch easy to tell apart
    (trapdoor control, conveyor control, ray gun control, lightning switch, force field timer,
    doorbell): today several look alike. Audit: the red/green lamps of the trapdoor, conveyor and
