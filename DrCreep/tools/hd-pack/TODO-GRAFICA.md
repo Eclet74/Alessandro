@@ -31,6 +31,12 @@ rooms 0/4/8 and others).
    assign a theme to every room, taking into account the walkway material it already has (list
    of all 217 rooms with suggested themes: ROOM-THEMES.md, "Chosen" column to fill in); then
    generate the backdrops (style per riferimenti/) and load the right one per room.
+   Backdrop elements (user, 10/12/2026): mostly set in niches cut into the wall (wide alcoves
+   for large pieces; torches, signs, windows directly on the wall). ROOM-THEMES.md lists 3-5
+   candidates per room with placement and animation class; a room shows only those that fit in
+   the free wall (find the free areas from the walkway / ladder / pole / door / object boxes of
+   the room, never overlap them). Only some are animated: loops for flames, bubbles, fog, gears;
+   occasional short events for sparks, flashes, a rat; the rest static.
    **Minimal animated details** (user, 10/12/2026): once the themes are set, add small
    decorative animations to the rooms (e.g. bubbling alembics, flickering torches or lamps,
    dripping water, steam puffs, sparks, a scurrying rat). Purely cosmetic: they must not
