@@ -29,13 +29,13 @@ Style target: see riferimenti/OBIETTIVO-GRAFICO.md (images obiettivo-1/2, mood-1
   zig-zag).
 - **Ladders cut at the top** (user, 10/12/2026): some ladders stop exactly where the walkway ends,
   so they look interrupted at the top.
-- **Walkway variety** (user, 10/12/2026): walkways are made of one repeated piece; add several
-  kinds of tiles (cracked, patched, with rivets, missing corners...) to break the repetition.
 - **Conveyor ends** (user, 10/12/2026): where the ends of the conveyor belt meet the walkway the
   join is poor and breaks the isometric projection.
-- **Room themes** (user, 10/12/2026): find out how many room colours the castles use and give each
-  one its own character, beyond the base colour: walkway material (steel, wood, stone, brass...)
-  and typical props (alembics, Tesla coils, pipes letting off steam...).
+- **Room themes** (user, 10/12/2026): the walkway materials per room colour are done (0.21.0);
+  still to do: typical props for each theme (alembics, Tesla coils, pipes letting off steam...).
+  The castles use 12 room colours: 0 black (3 rooms), 3 cyan (11), 4 purple (15), 5 green (23),
+  6 blue (27), 7 yellow (20), 8 orange (22), 10 light red (30), 12 grey (21), 13 light green (13),
+  14 light blue (24), 15 light grey (8).
 - **Force field** (user, 10/12/2026): the field is not exactly aligned with its emitter, and its
   base does not follow the isometric projection of the view.
 - **Exit door**: still has the stepped C64 roof.
@@ -78,6 +78,10 @@ Style target: see riferimenti/OBIETTIVO-GRAFICO.md (images obiettivo-1/2, mood-1
 - Frankenstein redrawn and new worn isometric coffin with technical parts (coffin.py, 0.20.0).
 - Knocked-out death pose: clean figure, one hat, stars above the head (0.20.0).
 - Audio (7/12/2026): music and effects, see tools/audio and run/data/audio.
+- Walkway variety (0.21.0, walkways.py): one of 16 tile variants per position (cracks, iron
+  plate, chipped edge, drain grate, moss, worn hollow, plain tones).
+- Walkway material per room colour (0.21.0, materials.py): stone, mossy stone, wood, brass,
+  steel, copper with verdigris, tiles, bricks, cobblestones, marble, iron grating, basalt.
 
 ## Technical notes
 

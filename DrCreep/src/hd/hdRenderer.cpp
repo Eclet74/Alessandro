@@ -88,6 +88,15 @@ void cHDRenderer::configLoad() {
             std::string kind; int id;
             while (ss >> kind >> id)
                 if (kind == "gfx") mFrontGfx[id] = true;
+        } else if (key == "varianti") {
+            // varianti gfx ID N : gfx_ID.png and gfx_ID_v1..v(N-1).png, one chosen per position
+            std::string kind; int id, n;
+            if (ss >> kind >> id >> n && kind == "gfx" && n > 1) mVariantsGfx[id] = n;
+        } else if (key == "materiale") {
+            // materiale C NAME : pieces tinted with room colour C use gfx_ID_NAME[_vK].png instead,
+            // already in their colours (not tinted)
+            int c; std::string name;
+            if (ss >> c >> name) mMaterials[c & 15] = name;
         } else if (key == "oggetto") {
             std::string type; sObjectRule r;
             if (ss >> type >> r.w >> r.h >> r.dx >> r.dy) mObjectRules[type] = r;
@@ -1208,7 +1217,31 @@ void cHDRenderer::compose(cScreenSurface *pSurface, cScreenSurface *pBitmap, con
             if (tr != mTintGfx.end())
                 tint = tr->second.slot == 1 ? (s.screenColor >> 4) : tr->second.slot == 2 ? (s.screenColor & 15) : (s.colorRam & 15);
             std::ostringstream name; name << "gfx_" << s.id;
-            sTexture *tex = textureGet(name.str(), s.w * 8 * S, s.h * S, tint);
+            sTexture *tex = nullptr;
+            if (tint >= 0) {
+                // walkway material of this room colour (its own textures, not tinted)
+                auto mr = mMaterials.find(tint);
+                if (mr != mMaterials.end()) {
+                    std::ostringstream mn; mn << name.str() << "_" << mr->second;
+                    if (textureGet(mn.str(), s.w * 8 * S, s.h * S, -1)) {
+                        name.str(mn.str());
+                        tint = -1;
+                    }
+                }
+            }
+            auto vr = mVariantsGfx.find(s.id);
+            if (vr != mVariantsGfx.end()) {
+                // the same piece at the same place always gets the same variant (no flicker)
+                uint32_t h = (uint32_t)(s.cellX + 64) * 73856093u ^ (uint32_t)(s.py + 256) * 19349663u ^ (uint32_t)s.id * 83492791u;
+                h ^= h >> 13; h *= 0x5bd1e995u; h ^= h >> 15;
+                int k = (int)(h % (uint32_t)vr->second);
+                if (k > 0) {
+                    std::ostringstream vn; vn << name.str() << "_v" << k;
+                    tex = textureGet(vn.str(), s.w * 8 * S, s.h * S, tint);
+                }
+            }
+            if (!tex)
+                tex = textureGet(name.str(), s.w * 8 * S, s.h * S, tint);
             if (!tex)
                 continue;
             draws.push_back({ &s, tex });

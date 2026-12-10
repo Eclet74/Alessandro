@@ -208,6 +208,11 @@ Lo script (Python 3 con numpy, scipy, Pillow) usa:
     and a copper coil; layers bara_dx/sx_dietro (behind the sprites) and
     bara_dx/sx_davanti (sill and rim over Frankenstein), lid leaning on the wall on the
     exit side; object "bara" (state 0 = pointing right, 1 = pointing left);
+  * walkways.py [0.21.0, in English]: variants of the walkway pieces 27/28/29
+    (gfx_ID_vK.png; "varianti gfx ID N" in hd.txt: the renderer picks one per position);
+  * materials.py [0.21.0, in English]: walkway material for each room colour
+    (gfx_ID_NAME[_vK].png, also 41/44 with the ladder; "materiale C NAME" in hd.txt: the
+    pieces of that colour use these textures, already in colour, instead of the tinted stone);
   * tomb.py: tomba della mummia in 3D, blocco di conci di arenaria gialla
     (fronte, piano superiore e fianco, geroglifici incisi, nicchia incassata
     con il coperchio d'oro o vuota);

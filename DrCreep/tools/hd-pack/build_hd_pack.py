@@ -826,6 +826,24 @@ def main():
     # --- tile pieces redrawn from the original shapes -------------------------------------------
     for i in (27, 28, 29):                                    # walkways: stone slabs (room colour)
         put_gfx(i, walkway_piece(gd.decode(i), seed=11))
+    # (0.21.0) variants of the walkway pieces, one picked per position by the renderer
+    # ("varianti" in hd.txt), and a material per room colour ("materiale", materials.py)
+    import walkways, materials
+    N_VAR = {27: 7, 28: 16, 29: 7}
+    for i in (27, 28, 29):
+        full = i == 28
+        vs = walkways.variants(walkway_piece, gd.decode(i), SC, 11, n_plain=8 if full else 4)
+        assert len(vs) == N_VAR[i] - 1
+        for k, v in enumerate(vs, 1):
+            save(v, os.path.join(args.out, f'gfx_{i}_v{k}.png'))
+        for c, name in materials.MATERIALS.items():
+            mv = materials.variants(gd.decode(i), name, SC, 11 if full else 5, full)
+            assert len(mv) == N_VAR[i]
+            save(mv[0], os.path.join(args.out, f'gfx_{i}_{name}.png'))
+            for k, v in enumerate(mv[1:], 1):
+                save(v, os.path.join(args.out, f'gfx_{i}_{name}_v{k}.png'))
+    material_lines = [f'varianti gfx {i} {n}' for i, n in N_VAR.items()] + \
+                     [f'materiale {c} {name}' for c, name in sorted(materials.MATERIALS.items())]
     # ladders and poles (climb.py): copper ladders in front of whole walkways, steel poles
     import climb
     for i in (40, 43):
@@ -840,6 +858,13 @@ def main():
         img[..., :3] = lad[..., :3] * a + img[..., :3] * (1 - a)
         img[..., 3:] = np.maximum(img[..., 3:], lad[..., 3:])
         put_gfx(i, img)
+        for c, name in materials.MATERIALS.items():          # the same on each material
+            ms = materials.piece(gd.decode(28), name, SC)
+            mb = ms[:gd.box(41)[1] * SC] if i == 41 else np.concatenate([ms] * 3, axis=1)
+            mi = mb.copy()
+            mi[..., :3] = lad[..., :3] * a + mi[..., :3] * (1 - a)
+            mi[..., 3:] = np.maximum(mi[..., 3:], lad[..., 3:])
+            save(mi, os.path.join(args.out, f'gfx_{i}_{name}.png'))
     put_gfx(36, climb.pole(8, 8, 2, 4, SC), 'gfx')
     # where a pole goes through a walkway the game erases this mask (37): slot with a collar
     save(climb.pole_slot(gd.decode(37), 10, 12, SC), os.path.join(args.out, 'buco_37.png'))
@@ -939,7 +964,7 @@ def main():
                 'oggetto piede_palo 24 5 0 -2\n'
                 'oggetto cima_palo 24 8 0 -3\n'
                 'oggetto emettitore 20 12 -2 -6\n'
-                'oggetto tomba 48 32 -2 -8\n' + 'oggetto bara 56 40 -20 -6\n\n' + '\n'.join(teleport_lines) + '\n\n'
+                'oggetto tomba 48 32 -2 -8\n' + 'oggetto bara 56 40 -20 -6\n\n' + '\n'.join(material_lines) + '\n\n' + '\n'.join(teleport_lines) + '\n\n'
                 '# colore_luce C R G B : colore delle luci (stesso colore = stessa luce, es. cabina e ricevitore)\n'
                 + ''.join(f'colore_luce {i} {r} {g} {b}\n' for i, (r, g, b) in enumerate(LAMP_RGB))
                 + '\n' + '\n'.join(tints) + '\n')

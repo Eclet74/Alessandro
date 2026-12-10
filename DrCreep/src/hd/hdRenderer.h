@@ -109,6 +109,8 @@ private:
 
     // Depth: images that stay in front of sprites placed "behind the background"
     std::map<int, bool>               mFrontGfx;
+    std::map<int, int>                mVariantsGfx;      // gfx ID -> number of variants (gfx_ID_vK)
+    std::map<int, std::string>        mMaterials;        // room colour -> material (gfx_ID_NAME, untinted)
     std::vector<sObject>              mObjects;
     struct sMapRoom { int cellX, py, w, h, col; };
     struct sMapDoor { int x0, y0, x1, y1; };
