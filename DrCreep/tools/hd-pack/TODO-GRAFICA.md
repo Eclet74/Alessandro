@@ -30,6 +30,11 @@ rooms 0/4/8 and others).
    kind of environment (laboratory, crypt, machine room, ...). First step, decided by the user:
    assign a theme to every room, taking into account the walkway material it already has; then
    generate the backdrops (style per riferimenti/) and load the right one per room.
+   **Minimal animated details** (user, 10/12/2026): once the themes are set, add small
+   decorative animations to the rooms (e.g. bubbling alembics, flickering torches or lamps,
+   dripping water, steam puffs, sparks, a scurrying rat). Purely cosmetic: they must not
+   interact with the game (no collisions, no effect on gameplay or timing) and must stay
+   subtle so they do not distract from or hide the playable elements.
 3. **Switches and control panels** (user + audit): make the kinds of switch easy to tell apart
    (trapdoor control, conveyor control, ray gun control, lightning switch, force field timer,
    doorbell): today several look alike. Audit: the red/green lamps of the trapdoor, conveyor and
