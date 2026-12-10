@@ -58,7 +58,7 @@ sfx "inventory/metal-ringing.wav" chiave.ogg      0.6
 
 # effects the original game does not have (SOUND_HD_* in src/creep.h)
 sfx "Audio/doorOpen_000.ogg"   botola_apre.ogg    0.6
-sfx "Audio/doorClose_000.ogg"  botola_chiude.ogg  0.6
+sfx "OGG/doorClose_1.ogg"      botola_chiude.ogg  0.7
 sfx "lock_01.ogg"              serratura.ogg      0.5
 sfx "OGG/metalClick.ogg"       cannone_muove.ogg  0.25 "volume=0.35"
 sfx "battle/sword-unsheathe.wav" palo.ogg         0.5  "volume=0.5"
