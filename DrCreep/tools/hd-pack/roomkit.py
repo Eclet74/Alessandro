@@ -31,7 +31,7 @@ SHEETS = {
     },
 }
 # wall textures: theme -> (file, stone courses in the image); a course is 8 engine px
-WALLS = {'alchimia': ('alchimia_muro.jpg', 14)}
+WALLS = {'alchimia': ('alchimia_muro.jpg', 14)}   # (the course count is no longer used: the mortar lines are found)
 # colour grading of each theme (multiplier per channel, then gamma, then saturation)
 GRADE = {'alchimia': ((0.50, 0.60, 0.56), 1.15, 0.75)}
 
@@ -80,13 +80,12 @@ def wall_tile(theme):
     lum = img.mean(axis=-1)
     low = ndimage.gaussian_filter(lum, img.shape[0] / 10)
     img = img * (lum.mean() / np.maximum(low, 1))[..., None]
-    # mortar lines: darkest rows, about one course apart
-    prof = ndimage.gaussian_filter1d(lum.mean(axis=1), 2)
-    period = img.shape[0] / courses
-    mins = [i for i in range(2, len(prof) - 2) if prof[i] == prof[i - 2:i + 3].min()]
-    rows = []
-    for m in mins:
-        if not rows or m - rows[-1] > period * 0.6: rows.append(m)
+    # mortar lines: rows where most pixels are dark (a continuous dark band across the wall).
+    # The AI courses are irregular, so they are found one by one, not from an expected period
+    thr = np.percentile(img.mean(axis=-1), 25)
+    frac = ndimage.gaussian_filter1d((img.mean(axis=-1) < thr).mean(axis=1), 1.5)
+    rows = [i for i in range(3, len(frac) - 3) if frac[i] == frac[i - 3:i + 4].max() and frac[i] > 0.45]
+    rows = [r for r in rows if 6 <= r <= len(frac) - 7]           # a whole line, not the image edge
     # whole courses between the first and the last mortar line found
     top, bot = rows[0], rows[-1]
     n_courses = len(rows) - 1

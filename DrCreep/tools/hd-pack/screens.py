@@ -138,7 +138,7 @@ def keyboard_screen(path):
             ('Keys', 'pick them up with action; they open the lock of the same colour'),
             ('Teleport', 'in the booth hold Up to choose the colour, then press action'),
             ('Poles', 'Down to slide down a pole; Up and Down on ladders'),
-            ('General', 'F1 menu/pause  F2 controls  F3 best times  F4 tutorial  F5 credits  F10 full screen')]
+            ('General', 'F1 menu/pause  F2 controls  F3 best times  F4 tutorial  F5 credits  F6 sound  F10 full screen')]
     y = 655
     d = ImageDraw.Draw(img)
     for k, v in tips:

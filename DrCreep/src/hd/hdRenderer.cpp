@@ -1730,11 +1730,35 @@ void cHDRenderer::present(SDL_Renderer *pRenderer, int pSrcX, int pSrcY, int pSr
         SDL_SetTextureScaleMode(mTexture, SDL_ScaleModeLinear);
 #endif
     }
+    // the notice is drawn on the frame for this upload only, then the pixels are put back
+    // (text screens are not composed again every frame)
+    const bool toast = !mToast.empty() && SDL_GetTicks() - mToastT0 < 1800 && mFontBody.ok;
+    std::vector<uint32_t> keep;
+    if (toast) { keep = mFrame; toastDraw(); }
     SDL_UpdateTexture(mTexture, nullptr, mFrame.data(), mFrameW * 4);
+    if (toast) mFrame.swap(keep);
     SDL_Rect src = { pSrcX * mScale, pSrcY * mScale, pSrcW * mScale, pSrcH * mScale };
     SDL_RenderCopy(pRenderer, mTexture, &src, nullptr);
 }
 
+
+void cHDRenderer::toastDraw() {
+    const int S = mScale;
+    float t = (SDL_GetTicks() - mToastT0) / 1000.0f;
+    float a = t < 1.3f ? 1.0f : std::max(0.0f, 1.0f - (t - 1.3f) / 0.5f);     // fades out
+    int px = 9 * S;
+    int w = textWidth(mFontBody, 2, mToast, px);
+    // roundRect works in the units of the menu (engine px from the visible top left corner)
+    float x1 = 340.0f, x0 = x1 - (float)w / S - 10.0f, y0 = 4.0f, y1 = 17.0f;
+    roundRect(x0, y0, x1, y1, 4.0f, 0x201C24, 0.85f * a);
+    std::vector<uint32_t> cols(mToast.size(), 0xFFE8DCC0u);
+    // the text colour fades with the box (premultiplied towards the box colour)
+    for (auto &c : cols) {
+        uint32_t r = (uint32_t)(0x20 + (0xE8 - 0x20) * a), g = (uint32_t)(0x1C + (0xDC - 0x1C) * a), b = (uint32_t)(0x24 + (0xC0 - 0x24) * a);
+        c = 0xFF000000u | (r << 16) | (g << 8) | b;
+    }
+    textDraw(mFontBody, 2, mToast, cols, (int)((8 + x0 + 5) * S), (int)((15 + y1 - 4) * S), px);
+}
 
 // ---------------------------------------------------------------------------
 // Map: rooms as stone tiles in the room colour, doors as lit openings
@@ -1868,12 +1892,12 @@ void cHDRenderer::hintBar(int S, int pMode) {
     struct K { const char *key, *text; bool lit; };
     std::vector<K> keys = { { "F1", pMenu ? "Close" : "Options", false }, { "F2", "Controls", false },
                             { "F3", "Best times", false }, { "F4", "Tutorial", true }, { "F5", "Credits", false },
-                            { "F10", "Full screen", false } };
+                            { "F6", "Sound", false }, { "F10", "Full screen", false } };
     if (pMenu) keys[0] = { "Esc", "Close", false };
     if (pMode == 2)                             // castle map, shown between the rooms
         keys = { { "F1", "Save game", true }, { "F2", "Load game", false }, { "Action", "Continue", false },
-                 { "F10", "Full screen", false } };
-    const float ks = 5.6f, ts = 6.8f, gap = 8.0f, pad = 2.6f;
+                 { "F6", "Sound", false }, { "F10", "Full screen", false } };
+    const float ks = 5.6f, ts = 6.8f, gap = 6.0f, pad = 2.6f;
     std::vector<float> kw, tw;
     float total = 0;
     for (auto &k : keys) {

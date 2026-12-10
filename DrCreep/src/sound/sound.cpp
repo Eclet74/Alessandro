@@ -130,6 +130,12 @@ void cSound::audioBufferFill( short *pBuffer, int pBufferSize ) {
   		pBuffer += sampleCount;
   	}
 
+	// F6: the SID plays the effects without a modern file, and the music when there is no
+	// modern music (it cannot be split: silent while it plays music and the music is off)
+	int mute = cHDAudio::get().mute();
+	if( mute >= 2 || (mute == 1 && mCreep->musicBufferGet()) )
+		memset( bufferStart, 0, pBufferSize );
+
 	// Modern music/effects sharing this device (when a second device can't be opened)
 	cHDAudio::get().mixExternal( bufferStart, pBufferSize, mAudioSpec->freq, mAudioSpec->channels );
 }

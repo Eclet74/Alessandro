@@ -214,7 +214,7 @@ void cHDAudio::mix(int16_t *pOut, int pFrames) {
         for (int i = 0; i < got; ++i) {
             if (mWanted != mMode) mFade = std::max(0.0f, mFade - fadeStep);
             else                  mFade = std::min(1.0f, mFade + fadeStep);
-            float g = mFade * mMusicVolume / 32768.0f;
+            float g = (mMute >= 1 ? 0.0f : mFade * mMusicVolume) / 32768.0f;
             acc[(size_t)(done + i) * 2]     += buf[(size_t)i * 2] * g;
             acc[(size_t)(done + i) * 2 + 1] += buf[(size_t)i * 2 + 1] * g;
         }
@@ -226,7 +226,7 @@ void cHDAudio::mix(int16_t *pOut, int pFrames) {
     // Effects
     for (auto &v : mVoices) {
         const std::vector<int16_t> &d = mEffects[v.effect].data;
-        float g = mEffectVolume / 32768.0f;
+        float g = (mMute >= 2 ? 0.0f : mEffectVolume) / 32768.0f;
         for (int i = 0; i < pFrames && v.pos < d.size(); ++i, ++v.pos) {
             float s = d[v.pos] * g;
             acc[(size_t)i * 2] += s;

@@ -27,6 +27,8 @@
 #include "playerInput.h"
 #include "creep.h"
 #include "vic-ii/screen.h"
+#include "hd/hdRenderer.h"
+#include "hd/hdAudio.h"
 
 
 cPlayerInput::cPlayerInput() {
@@ -217,6 +219,12 @@ void cPlayerInput::KeyboardCheck() {
 			case SDL_SCANCODE_ESCAPE:
 				mRestore = true;
 				break;
+
+			case SDL_SCANCODE_F6: {			// HD: music off / all sound off / all on
+				static const char *msg[3] = { "Sound on", "Music off", "Sound off" };
+				cHDRenderer::get().toastShow( msg[ cHDAudio::get().muteCycle() ] );
+				break;
+			}
 
 			case SDL_SCANCODE_F10:
 				g_Creep.screenGet()->fullscreenToggle();
