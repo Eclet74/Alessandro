@@ -5556,7 +5556,6 @@ void cCreep::obj_Door_InFront( byte pSpriteNumber, byte pObjectNumber ) {
 
 	// Enter the door
 	mMemory[ 0x780D + playerNumber ] = 6;
-	hdEffect( SOUND_HD_DOOR_ENTER );
 	mRoomSprites[pSpriteNumber].Sprite_field_1B = 0;
 	mRoomSprites[pSpriteNumber].Sprite_field_6 = 3;
 	
@@ -7250,7 +7249,6 @@ void cCreep::obj_Door_Button_InFront( byte pSpriteNumber, byte pObjectNumber ) {
 		return;
 
 	mRoomAnim[DoorID].mFlags |= ITM_EXECUTE;
-	hdEffect( SOUND_HD_DOORBELL );
 
 	g_Steam.SetAchievement(eAchievement_OpenDoor);
 }

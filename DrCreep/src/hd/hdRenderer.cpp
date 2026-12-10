@@ -1940,7 +1940,7 @@ void cHDRenderer::creditsDraw(int S) {
         { 4, "Graveyard Shift  -  Halls of the Undead" }, { 4, "Phantom from Space  -  Supernatural Radio A" },
         { 4, "Creative Commons: By Attribution 4.0" }, { 5, "" },
         { 2, "Sound effects" }, { 3, "Zane Little Music  -  Kenney  -  artisticdude  -  psychhead_" },
-        { 3, "rubberduck" }, { 4, "doorbell synthesised for this remake" },
+        { 3, "rubberduck" },
         { 4, "CC0, from OpenGameArt.org" }, { 5, "" },
         { 2, "Fonts" }, { 3, "Cinzel  -  Natanael Gama" }, { 3, "Josefin Sans  -  Santiago Orozco" },
         { 3, "Creepster  -  Font Diner" }, { 3, "UnifrakturMaguntia  -  j. 'mach' wust" },

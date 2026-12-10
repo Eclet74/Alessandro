@@ -110,8 +110,9 @@ rooms 0/4/8 and others).
 
 ## Done
 
-- Missing sound effects (0.23.0): trapdoor opening/closing, doorbell, lock, walking through a
-  door, ray gun moved by a player, pole slide, force field back on, one sound per kind of death.
+- Missing sound effects (0.23.0): trapdoor opening/closing, lock, ray gun moved by a player,
+  pole slide, force field back on, one sound per kind of death (the doorbell and door-tunnel
+  sounds were removed in 0.24.1 at the user's request).
   Possible later additions: footsteps and ladder rungs (left out: heard all the time).
 - Force field (0.22.0): emitter nozzle centred on the beam and the emitter hung from the front face
   of the walkway, with oblique depth; the beam is pinched between the nozzle and a receiver set

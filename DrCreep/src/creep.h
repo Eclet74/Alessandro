@@ -154,9 +154,7 @@ enum {
 enum {
 	SOUND_HD_TRAPDOOR_OPEN		= 13,	// trapdoor hatch starts opening
 	SOUND_HD_TRAPDOOR_CLOSE		= 14,	// trapdoor hatch starts closing
-	SOUND_HD_DOORBELL			= 15,	// doorbell pressed
 	SOUND_HD_LOCK				= 16,	// key turned in a lock
-	SOUND_HD_DOOR_ENTER			= 17,	// player walks through an open door
 	SOUND_HD_RAYGUN_MOVE		= 18,	// ray gun moved along its rack by a player
 	SOUND_HD_POLE_SLIDE			= 19,	// player sliding down a pole
 	SOUND_HD_FORCEFIELD_ON		= 20,	// force field back on after its timer
