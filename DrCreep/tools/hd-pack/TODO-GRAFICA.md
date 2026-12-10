@@ -37,6 +37,10 @@ rooms 0/4/8 and others).
    the free wall (find the free areas from the walkway / ladder / pole / door / object boxes of
    the room, never overlap them). Only some are animated: loops for flames, bubbles, fog, gears;
    occasional short events for sparks, flashes, a rat; the rest static.
+   Backdrop kit (user, 10/12/2026): in scale with the game (8x like the props, stone courses
+   sized on the 21 px characters) and made of seamless modular pieces (wall tiles, niche frames,
+   contents, wall pieces, strips) composed per room with the animated blocks: see "Backdrop
+   kit" in ROOM-THEMES.md.
    **Minimal animated details** (user, 10/12/2026): once the themes are set, add small
    decorative animations to the rooms (e.g. bubbling alembics, flickering torches or lamps,
    dripping water, steam puffs, sparks, a scurrying rat). Purely cosmetic: they must not
