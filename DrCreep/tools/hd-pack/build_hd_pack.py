@@ -488,13 +488,29 @@ def bolt(rng, x0, y0, x1, y1, jag, steps):
     return pts
 
 def forcefield(gd, i, seed):
-    bw, bh = gd.box(i); W, H = bw * SC, bh * SC
-    x0, y0, x1, y1 = gd.bbox(i)
+    """Force field beam (sprites 53 and 61, alternating). The sprite sits at the emitter
+    position, 2 px lower. The beam leaves the emitter nozzle (props.emitter: x 6 of the
+    original emitter image, y 6 below the sprite top) and lands on the lens of the receiver
+    set into the walkway below (props.field_base: x 6, about 24 below the sprite top), so
+    the bolts are pinched at both ends. The texture is wider than the original sprite (12 px
+    instead of 8): the engine draws sprites on their full hardware surface."""
+    W, H = 12 * SC, 28 * SC
+    x_c = 6.0
+    y_top = 5.6
+    y_end = props.FIELD_BASE_DY + props.FIELD_LAND[1] - props.FIELD_LENS_H - 2
     rng = np.random.default_rng(seed)
     paths = []
     for k in range(3):
-        x = (x0 + (x1 - x0) * (k + 0.5) / 3) * SC
-        paths.append(bolt(rng, x, y0 * SC, x, y1 * SC, SC * 0.5, 14))
+        spread = (k - 1) * 1.6
+        pts = [(x_c * SC, y_top * SC)]
+        steps = 14
+        for t in range(1, steps):
+            f = t / steps
+            env = np.sin(np.pi * f) ** 0.7               # pinched at the nozzle and at the lens
+            x = x_c + spread * env + rng.uniform(-0.55, 0.55) * env
+            pts.append((x * SC, (y_top + (y_end - y_top) * f) * SC))
+        pts.append((x_c * SC, y_end * SC))
+        paths.append(pts)
     img = energy(W, H, paths, (235, 255, 240), (90, 255, 150), width=1.0, glow_r=SC * 0.7)
     img[..., 3] *= 0.9
     return img
@@ -697,6 +713,11 @@ def main():
         'lying': crop(rb, ob[0]), 'charred': crop(rb, ob[1]), 'mummy': crop(rb, ob[2]),
         'ko': ko, 'standing_c': crop(rc, oc[2])})
     teleport_lines += [''] + death_lines + door_lines
+    # force field receiver: ring set into the walkway (behind the sprites), light where the beam
+    # lands (additive, in front, only while the field is on)
+    teleport_lines += ['', 'strato base_campo dietro_0 normale 0 1 1 dietro 0',
+                       'strato base_campo dietro_1 normale 0 1 1 dietro 1',
+                       'strato base_campo luce additivo 0 4 14 davanti 1']
 
     # mummy (0.17.0): a real 3-pose walk cycle (stride, passing with the knee up, other
     # stride, arms stretched forward) from sorgenti_ai/mummy_walk.jpg, and the lying mummy
@@ -910,6 +931,10 @@ def main():
         save(controls.conveyor_control(st, SC), os.path.join(args.out, f'comando_nastro_{st}.png'))
     for st in (0, 1):
         save(props.emitter(st, SC), os.path.join(args.out, f'emettitore_{st}.png'))
+        # receiver where the beam lands on the walkway below (object "base_campo")
+        save(props.field_base('dietro', st, SC), os.path.join(args.out, f'base_campo_dietro_{st}.png'))
+    for k in range(4):
+        save(props.field_base('luce', 1, SC, k), os.path.join(args.out, f'base_campo_luce_f{k}.png'))
         save(tomb.tomb(st, SC), os.path.join(args.out, f'tomba_{st}.png'))
     # images replaced by procedural pieces with the same box
     # conveyor belt: the "nastro" object (tank track with arrows), state = direction * 4 + frame;
@@ -959,11 +984,12 @@ def main():
                 'oggetto comando_cannone 16 24 0 0\n'
                 'oggetto ingranaggio_cannone 16 11 -8 0\n'
                 'oggetto ingranaggio_cannone_s 16 11 8 0\n'
-                'oggetto nastro 64 20 0 0\n'
+                'oggetto nastro 76 20 -6 0\n'
                 'oggetto comando_nastro 24 12 0 0\n'
                 'oggetto piede_palo 24 5 0 -2\n'
                 'oggetto cima_palo 24 8 0 -3\n'
-                'oggetto emettitore 20 12 -2 -6\n'
+                'oggetto emettitore 20 12 -4 -3\n'
+                f'oggetto base_campo {props.FIELD_BASE_W} {props.FIELD_BASE_H} {props.FIELD_BASE_DX} {props.FIELD_BASE_DY}\n'
                 'oggetto tomba 48 32 -2 -8\n' + 'oggetto bara 56 40 -20 -6\n\n' + '\n'.join(material_lines) + '\n\n' + '\n'.join(teleport_lines) + '\n\n'
                 '# colore_luce C R G B : colore delle luci (stesso colore = stessa luce, es. cabina e ricevitore)\n'
                 + ''.join(f'colore_luce {i} {r} {g} {b}\n' for i, (r, g, b) in enumerate(LAMP_RGB))

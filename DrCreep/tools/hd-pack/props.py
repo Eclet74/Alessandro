@@ -413,27 +413,114 @@ def conveyor_control(state, sc):
 def emitter(state, sc):
     """Forcefield emitter (original image 62, 16x6, top of the field): red U-shaped housing with
     copper coils and a glass nozzle pointing down. 1 = field on (green glow), 0 = off.
-    Box 20x12, placed 2 left and 6 above the original position (field at x 8)."""
+    Box 20x12, placed 4 left and 3 above the original position (the bracket on the front face
+    of the walkway above), so the nozzle (x 10) sits on
+    the middle of the original image (x 6) and on the beam. Drawn in the oblique projection of
+    the walkways: the right side faces of the housing and of the arms recede up and to the
+    right (depth 1.6 px), as the right ends of the walkways do."""
     c = Canvas(20, 12, sc)
-    RED, RED_D, RED_L = (176, 34, 30, 255), (70, 12, 12, 255), (236, 90, 70, 255)
-    # bracket on the wall
-    c.poly([(3.0, 0.6), (17.0, 0.6), (17.0, 2.4), (3.0, 2.4)], (60, 60, 66, 255), outline=(24, 24, 28, 255), width=0.3)
-    # U housing
-    c.poly([(2.0, 2.2), (18.0, 2.2), (18.0, 8.2), (14.0, 11.0), (12.4, 11.0), (12.4, 6.2), (7.6, 6.2), (7.6, 11.0), (6.0, 11.0), (2.0, 8.2)],
-           RED, outline=RED_D, width=0.4)
-    c.line([(2.6, 2.9), (17.4, 2.9)], RED_L, 0.4)
-    for x in (4.0, 16.0):                                                # copper coils on the arms
+    RED, RED_D, RED_L, RED_S = (176, 34, 30, 255), (70, 12, 12, 255), (236, 90, 70, 255), (112, 20, 18, 255)
+    D = 1.6
+    # bracket on the wall (seen from the front and from above)
+    c.poly([(3.0, 0.6), (16.4, 0.6), (16.4, 2.4), (3.0, 2.4)], (60, 60, 66, 255), outline=(24, 24, 28, 255), width=0.3)
+    # side faces first (they recede behind the front face)
+    c.poly([(16.4, 2.2), (16.4 + D, 2.2 - D), (16.4 + D, 8.2 - D), (16.4, 8.2)], RED_S, outline=RED_D, width=0.3)
+    c.poly([(7.6, 6.2), (7.6 + D, 6.2 - D), (7.6 + D, 11.0 - D), (7.6, 11.0)], RED_S, outline=RED_D, width=0.2)  # inner face of the left arm
+    # U housing, front face
+    c.poly([(1.6, 2.2), (16.4, 2.2), (16.4, 8.2), (14.4, 11.0), (12.4, 11.0), (12.4, 6.2), (7.6, 6.2), (7.6, 11.0),
+            (5.6, 11.0), (1.6, 8.2)], RED, outline=RED_D, width=0.4)
+    c.line([(2.2, 2.9), (15.8, 2.9)], RED_L, 0.4)
+    c.line([(2.2, 3.4), (2.2, 7.9)], RED_L, 0.3)
+    for x in (4.0, 14.2):                                                # copper coils on the arms
         for y in (4.0, 5.4, 6.8):
             c.line([(x - 1.2, y), (x + 1.2, y)], (210, 130, 60, 255), 0.55)
-    # nozzle between the arms
+            c.line([(x - 1.0, y - 0.22), (x + 0.6, y - 0.22)], (250, 190, 120, 255), 0.18)
+    # nozzle between the arms (a short cylinder, its mouth seen from slightly above)
     c.poly([(8.6, 6.2), (11.4, 6.2), (11.0, 9.4), (9.0, 9.4)], (40, 44, 48, 255))
+    c.line([(8.8, 6.6), (9.2, 9.2)], (110, 116, 124, 255), 0.25)
     glass = (120, 255, 140, 255) if state else (40, 70, 48, 255)
-    c.circle(10.0, 9.6, 1.3, glass)
+    c.circle(10.0, 9.6, 1.3, glass, outline=(20, 40, 24, 255), width=0.15)
     c.circle(9.6, 9.2, 0.4, (255, 255, 255, 200 if state else 80))
     out = c.result()
     if state:
         out = _glow(out, sc, (10.0, 10.0), (100, 255, 120), radius=3.2, strength=0.7)
     return out
+
+
+# Where the beam of a force field lands: a receiver set into the top of the walkway below.
+# Object "base_campo" at the emitter position (as the "emettitore" object), box 24x16 placed
+# 6 left and 20 below: the walkway under the field has its top face on rows 4..10 of the box
+# and its front face on rows 10..12; the beam (x 12) lands in the middle of the top face.
+FIELD_BASE_W, FIELD_BASE_H, FIELD_BASE_DX, FIELD_BASE_DY = 24, 16, -6, 20
+FIELD_LAND = (12.0, 7.0)          # centre of the receiver on the walkway top (box coordinates)
+FIELD_LENS_H = 1.1                # height of the receiver above the walkway top
+
+
+def _floor_ellipse(cx, cy, a, b, n=48, lift=0.0):
+    """Circle-like ellipse lying on the walkway top in the oblique projection: a (along x) and
+    b (depth) radii; depth moves 1 px right and 1 px up for each px (as the walkway seams)."""
+    pts = []
+    for k in range(n):
+        t = 2 * math.pi * k / n
+        u, z = a * math.cos(t), b * math.sin(t)
+        pts.append((cx + u + z, cy - z - lift))
+    return pts
+
+
+def field_base(part, state, sc, frame=0):
+    """Receiver under a force field. part 'dietro': the steel ring set into the walkway, drawn
+    behind the sprites (the beam lands on its lens); part 'luce': additive light where the
+    beam hits (state 1 only, four flickering frames), drawn in front."""
+    W, H = FIELD_BASE_W, FIELD_BASE_H
+    cx, cy = FIELD_LAND
+    c = Canvas(W, H, sc)
+    if part == 'dietro':
+        # soot / scorch on the slab around the receiver
+        q = c.layer()
+        q.poly(_floor_ellipse(cx, cy, 5.6, 2.9), (20, 22, 18, 90))
+        c.paste(q)
+        A, B, L = 3.4, 2.2, FIELD_LENS_H
+        # side band of the short cylinder (front half), then the top ring
+        top = _floor_ellipse(cx, cy, A, B, lift=L)
+        bot = _floor_ellipse(cx, cy, A, B)
+        n = len(top)
+        front = [k for k in range(n) if math.sin(2 * math.pi * k / n) <= 0.05]
+        band = [bot[k] for k in front] + [top[k] for k in reversed(front)]
+        c.poly(band, (70, 74, 82, 255), outline=(20, 20, 24, 255), width=0.18)
+        c.poly(top, (128, 134, 144, 255), outline=(30, 32, 36, 255), width=0.2)
+        c.poly(_floor_ellipse(cx, cy, A - 0.5, B - 0.35, lift=L), (96, 100, 110, 255))
+        # rivets on the ring
+        for k in range(6):
+            t = 2 * math.pi * (k + 0.5) / 6
+            u, z = (A - 0.25) * math.cos(t), (B - 0.2) * math.sin(t)
+            c.circle(cx + u + z, cy - z - L, 0.22, (190, 196, 206, 255), outline=(30, 30, 34, 255), width=0.06)
+        # lens in the middle: glowing green when the field is on, dark glass when off
+        lens = (110, 255, 140, 255) if state else (30, 58, 40, 255)
+        c.poly(_floor_ellipse(cx, cy, 1.8, 1.15, lift=L + 0.05), (16, 20, 18, 255))
+        c.poly(_floor_ellipse(cx, cy, 1.45, 0.9, lift=L + 0.1), lens)
+        c.circle(cx - 0.5, cy - L - 0.35, 0.3, (255, 255, 255, 200 if state else 90))
+        # light catching the front lip
+        c.line([bot[k] for k in front[len(front) // 4: 3 * len(front) // 4]], (160, 166, 176, 255), 0.15)
+        return c.result()
+    # additive light: a pool on the walkway top (flattened like the receiver) and a flare
+    out = np.zeros((H * sc, W * sc, 4), np.float32)
+    if not state:
+        return out
+    yy, xx = np.mgrid[0:H * sc, 0:W * sc].astype(np.float32) / sc + 0.5 / sc
+    flick = (1.0, 0.82, 0.93, 0.74)[frame % 4]
+    # pool: distance in floor coordinates (undo the oblique shear)
+    z = (cy - FIELD_LENS_H - yy)
+    u = xx - cx - z
+    d_pool = np.hypot(u / 5.0, z / 2.6)
+    pool = np.exp(-d_pool * d_pool * 1.6) * 0.75
+    pool *= (yy <= cy + 2.6)                       # stays on the slab (front edge of the walkway)
+    flare = np.exp(-(((xx - cx) / 1.3) ** 2 + ((yy - (cy - FIELD_LENS_H)) / 1.0) ** 2)) * 1.0
+    g = np.clip((pool + flare) * flick, 0, 1)
+    out[..., 0] = 90 * g + 120 * flare * flick
+    out[..., 1] = 255 * g
+    out[..., 2] = 140 * g + 100 * flare * flick
+    out[..., 3] = 255
+    return np.clip(out, 0, 255)
 
 
 def tomb(state, sc):

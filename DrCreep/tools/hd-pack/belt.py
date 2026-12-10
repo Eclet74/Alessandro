@@ -29,6 +29,7 @@ LOOP = 136.0
 C1 = 6.1
 C2 = C1 + (LOOP - 2 * math.pi * R_MID) / 2
 STEP = 2.0                     # track travel per frame (px)
+EXT = 6                        # the top reaches this far past the box on each side (TOP px)
 
 RUBBER = (40, 38, 40, 255)
 LINK = (74, 74, 80, 255)
@@ -135,27 +136,40 @@ def belt(direction, k, sc):
         x = C1 + (C2 - C1) * (n + 1) / 5
         _wheel(c, x, CY + R_MID - THICK / 2 - rr - 0.05, rr, spin * R_MID / rr, spokes=4, hub=STEEL_LIGHT)
 
-    # --- steel skirt in the plane of the walkway front faces (rows 6..8) ---------------
-    c.poly([(0.0, TOP), (64.0, TOP), (64.0, FACE), (0.0, FACE)], STEEL, outline=STEEL_DARK, width=0.22)
-    c.line([(0.0, TOP + 0.25), (64.0, TOP + 0.25)], STEEL_LIGHT, 0.25)
-    c.line([(0.0, FACE - 0.15), (64.0, FACE - 0.15)], (14, 14, 16, 255), 0.3)
-    for n in range(8):
-        x = 4.0 + n * 8.0
-        c.circle(x, (TOP + FACE) / 2, 0.34, STEEL_LIGHT, outline=STEEL_DARK, width=0.1)
+    # --- the top of the belt, set into the walkway line ----------------------------------
+    # The top and the skirt are drawn on a wider canvas (EXT px more on each side): their ends
+    # follow the oblique seams of the walkway slabs (depth up and to the right, 1 px right for
+    # each px up), so the belt meets the walkways along a seam instead of a vertical cut. The
+    # left end runs from x -6 at the front edge to x 0 at the back, the right end from x 64 at
+    # the front to x 70 at the back: both ends cover a triangle of the neighbouring slab and
+    # leave no gap in the belt's own cells. Chained belts overlap the same way, the next one on top.
+    t = Canvas(W + 2 * EXT, H, sc)
+    t.img.alpha_composite(c.img, dest=(int(EXT * c.U), 0))
+    t.d = __import__('PIL.ImageDraw', fromlist=['ImageDraw']).Draw(t.img)
+    XL, XR = EXT - TOP, EXT + 64.0            # front corners of the top (canvas coordinates)
 
-    # --- the top of the track, in the oblique projection of the walkways ----------------
-    # depth goes up and to the right, 1 px right for each px up (the seams of the slabs)
-    def P(x, y):
+    def P(x, y):                              # x along the front edge -> point at height y
         return (x + (TOP - y), y)
-    c.poly([(0.0, 0.0), (64.0, 0.0), (64.0, TOP), (0.0, TOP)], (34, 34, 38, 255))
-    s = c.layer()
-    for n in range(-6, 36):
-        x = n * 2.0 + (off % 8.0)
+    top = [P(XL, TOP), P(XR, TOP), P(XR, 0.0), P(XL, 0.0)]
+
+    # steel skirt in the plane of the walkway front faces (rows 6..8), under the whole top
+    t.poly([(XL, TOP), (XR, TOP), (XR, FACE), (XL, FACE)], STEEL, outline=STEEL_DARK, width=0.22)
+    t.line([(XL, TOP + 0.25), (XR, TOP + 0.25)], STEEL_LIGHT, 0.25)
+    t.line([(XL, FACE - 0.15), (XR, FACE - 0.15)], (14, 14, 16, 255), 0.3)
+    for n in range(9):
+        x = XL + 3.0 + n * 8.0
+        t.circle(x, (TOP + FACE) / 2, 0.34, STEEL_LIGHT, outline=STEEL_DARK, width=0.1)
+
+    # track plates with oblique joints, moving with the track, and the painted arrows
+    t.poly(top, (34, 34, 38, 255))
+    sl = t.layer()
+    for n in range(-6, 42):
+        x = XL + n * 2.0 + (off % 8.0)
         col = (66, 66, 72, 255) if n % 2 else (52, 52, 58, 255)
-        s.poly([P(x, TOP - 0.3), P(x + 1.85, TOP - 0.3), P(x + 1.85, 0.3), P(x, 0.3)], col)
-        s.line([P(x + 0.1, TOP - 0.4), P(x + 0.1, 0.4)], (98, 98, 106, 255), 0.18)
-    for n in range(-3, 10):
-        x = n * 8.0 + (off % 8.0) + 1.0
+        sl.poly([P(x, TOP - 0.3), P(x + 1.85, TOP - 0.3), P(x + 1.85, 0.3), P(x, 0.3)], col)
+        sl.line([P(x + 0.1, TOP - 0.4), P(x + 0.1, 0.4)], (98, 98, 106, 255), 0.18)
+    for n in range(-3, 11):
+        x = XL + n * 8.0 + (off % 8.0) + 1.0
         if direction:
             # flat painted arrow on the plates (shaft and head), sheared like the floor
             d = -1 if direction == 1 else 1
@@ -163,15 +177,22 @@ def belt(direction, k, sc):
             shape = [(-2.2, m - 0.45), (0.3, m - 0.45), (0.3, m - 1.35), (2.4, m), (0.3, m + 1.35),
                      (0.3, m + 0.45), (-2.2, m + 0.45)]
             pts = [P(x + d * u, v) for u, v in shape]
-            s.poly([(px + 0.2, py + 0.2) for px, py in pts], (0, 0, 0, 140))
-            s.poly(pts, YELLOW, outline=(120, 80, 10, 255), width=0.12)
+            sl.poly([(px + 0.2, py + 0.2) for px, py in pts], (0, 0, 0, 140))
+            sl.poly(pts, YELLOW, outline=(120, 80, 10, 255), width=0.12)
         else:                                    # stopped: plain bars across the plates
-            s.line([P(x, TOP - 1.0), P(x, 1.0)], (150, 120, 40, 255), 0.5)
-    c.paste(s, lambda: c.mask([[(0.0, 0.25), (64.0, 0.25), (64.0, TOP - 0.25), (0.0, TOP - 0.25)]]))
-    # steel rails along the back and front edges, oblique end caps where the walkways meet it
-    c.line([(0.0, 0.2), (64.0, 0.2)], STEEL_LIGHT, 0.4)
-    c.line([(0.0, TOP - 0.15), (64.0, TOP - 0.15)], STEEL_DARK, 0.3)
-    c.poly([(0.0, 0.0), (TOP + 1.3, 0.0), (1.3, TOP), (0.0, TOP)], STEEL, outline=STEEL_DARK, width=0.18)
-    c.line([(TOP + 1.1, 0.15), (1.1, TOP - 0.1)], STEEL_LIGHT, 0.2)
-    c.poly([(62.7, TOP), (64.0, TOP), (64.0, TOP - 1.3)], STEEL, outline=STEEL_DARK, width=0.18)
-    return c.result()
+            sl.line([P(x, TOP - 1.0), P(x, 1.0)], (150, 120, 40, 255), 0.5)
+    inner = [P(XL + 1.3, TOP - 0.25), P(XR - 1.3, TOP - 0.25), P(XR - 1.3, 0.25), P(XL + 1.3, 0.25)]
+    t.paste(sl, lambda: t.mask([inner]))
+    # steel rails along the back and front edges
+    t.line([P(XL, 0.2), P(XR, 0.2)], STEEL_LIGHT, 0.4)
+    t.line([P(XL, TOP - 0.15), P(XR, TOP - 0.15)], STEEL_DARK, 0.3)
+    # end frames along the seams: oblique steel strips with a lit edge and a rivet, like the
+    # metal rims of the walkway slabs
+    for x0 in (XL, XR - 1.3):
+        t.poly([P(x0, TOP), P(x0 + 1.3, TOP), P(x0 + 1.3, 0.0), P(x0, 0.0)], STEEL, outline=STEEL_DARK, width=0.18)
+        t.line([P(x0 + 0.25, TOP - 0.1), P(x0 + 0.25, 0.1)], STEEL_LIGHT, 0.2)
+        cx, cy = P(x0 + 0.65, TOP / 2)
+        t.circle(cx, cy, 0.3, STEEL_LIGHT, outline=STEEL_DARK, width=0.1)
+    # contact shadow where the neighbouring slab meets the frame
+    t.line([P(XL - 0.1, TOP), P(XL - 0.1, 0.0)], (0, 0, 0, 120), 0.3)
+    return t.result()

@@ -6268,6 +6268,7 @@ void cCreep::obj_Forcefield_Timer_Execute( byte pObjectNumber ) {
 	mRoomAnim[pObjectNumber].mFlags ^= ITM_EXECUTE;
 	mMemory[ 0x4750 + mRoomObjects[pObjectNumber].objNumber ] = 1;
 	cHDRenderer::get().objectSet( "emettitore", mRoomObjects[pObjectNumber].objNumber, 0, 0, 1 );
+	cHDRenderer::get().objectSet( "base_campo", mRoomObjects[pObjectNumber].objNumber, 0, 0, 1 );
 }
 
 // Lightning Machine Setup
@@ -6381,6 +6382,8 @@ void cCreep::obj_Forcefield_Prepare() {
 		// Draw top of forcefield
 		screenDraw( 0, 0x3E, gfxPosX, gfxPosY, 0 );
 		cHDRenderer::get().objectSet( "emettitore", ForcefieldCount, gfxPosX, gfxPosY, 1 );
+		// HD: receiver where the beam lands on the walkway below
+		cHDRenderer::get().objectSet( "base_campo", ForcefieldCount, gfxPosX, gfxPosY, 1 );
 		
 		++ForcefieldCount;
 		mObjectPtr += 0x04;
@@ -7248,6 +7251,7 @@ void cCreep::obj_Forcefield_Timer_InFront( byte pSpriteNumber, byte pObjectNumbe
 
 	mMemory[ 0x4750 + mRoomObjects[pObjectNumber].objNumber ] = 0;
 	cHDRenderer::get().objectSet( "emettitore", mRoomObjects[pObjectNumber].objNumber, 0, 0, 0 );
+	cHDRenderer::get().objectSet( "base_campo", mRoomObjects[pObjectNumber].objNumber, 0, 0, 0 );
 }
 
 // 4990: In front of key

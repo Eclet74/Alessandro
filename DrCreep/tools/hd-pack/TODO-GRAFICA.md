@@ -29,15 +29,11 @@ Style target: see riferimenti/OBIETTIVO-GRAFICO.md (images obiettivo-1/2, mood-1
   zig-zag).
 - **Ladders cut at the top** (user, 10/12/2026): some ladders stop exactly where the walkway ends,
   so they look interrupted at the top.
-- **Conveyor ends** (user, 10/12/2026): where the ends of the conveyor belt meet the walkway the
-  join is poor and breaks the isometric projection.
 - **Room themes** (user, 10/12/2026): the walkway materials per room colour are done (0.21.0);
   still to do: typical props for each theme (alembics, Tesla coils, pipes letting off steam...).
   The castles use 12 room colours: 0 black (3 rooms), 3 cyan (11), 4 purple (15), 5 green (23),
   6 blue (27), 7 yellow (20), 8 orange (22), 10 light red (30), 12 grey (21), 13 light green (13),
   14 light blue (24), 15 light grey (8).
-- **Force field** (user, 10/12/2026): the field is not exactly aligned with its emitter, and its
-  base does not follow the isometric projection of the view.
 - **Exit door**: still has the stepped C64 roof.
 - **Ray gun rail (gfx 109)**: looks like a column of stacked pieces.
 - **Force field timer (gfx 63)**: the dial must leave the countdown digits readable (gfx 64 stays
@@ -58,6 +54,11 @@ Style target: see riferimenti/OBIETTIVO-GRAFICO.md (images obiettivo-1/2, mood-1
 
 ## Done
 
+- Force field (0.22.0): emitter nozzle centred on the beam and the emitter hung from the front face
+  of the walkway, with oblique depth; the beam is pinched between the nozzle and a receiver set
+  into the walkway below (oblique ring, lens, additive light; dark when the field is off).
+- Conveyor ends (0.22.0): the top of the belt ends along the oblique seams of the walkway slabs,
+  with steel end frames, instead of a vertical cut.
 - Renderer rewrite (8/12/2026): sprites no longer clipped by the C64 masks, HD images in front
   via "davanti gfx ID"; the player climbs in front of the ladders.
 - In-game text with TrueType fonts (Cinzel / Josefin Sans), all in English.
