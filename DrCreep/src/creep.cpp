@@ -955,6 +955,7 @@ bool cCreep::Intro() {
 			roomPrepare( );
 			cHDRenderer::get().introTitleSet( true );	// after roomPrepare, which resets the HD modes
 			cHDRenderer::get().introLinesSet( { mCastle->nameGet(true), "PRESS ACTION OR MENU" } );
+			cHDRenderer::get().playerColoursSet( mMemory[ 0x34D3 ], mMemory[ 0x34D4 ] );
 			cHDRenderer::get().introHintsSet( true );
 		}
 

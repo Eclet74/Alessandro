@@ -837,21 +837,24 @@ void cHDRenderer::introSceneStart(uint32_t pNow) {
     mScene.walkCol = walk[sceneRand() % 4];
     mScene.doorCol[0] = lamp[sceneRand() % 7];
     mScene.doorCol[1] = lamp[sceneRand() % 7];
-    mScene.px = kSceneDoorX[0] + 20.0f;
+    // players: player 1, then player 2, and now and then both together
+    mScene.who = (sceneRand() % 4 == 0) ? 2 : (mSceneTurn++ & 1);
+    mScene.px = mScene.px2 = kSceneDoorX[0] + 20.0f;
     mScene.cx = kSceneDoorX[0] + 20.0f;
 }
 
 // HD sprite image (pW x pH C64 pixels), its point (pAx, pAy) at (pX, pY), scaled around it,
 // faded, hidden below row pClipY (C64 pixels, < 0 = no clip)
 void cHDRenderer::sceneSprite(const std::string &pName, float pX, float pY, int pW, int pH,
-                              float pScale, float pAlpha, int pClipY) {
+                              float pScale, float pAlpha, int pClipY, int pTint) {
     const int S = mScale;
-    sTexture *t = textureGet(pName, pW * S, pH * S, -1);
+    sTexture *t = textureGet(pName, pW * S, pH * S, pTint);
     if (!t || pAlpha <= 0.0f || pScale <= 0.0f)
         return;
-    // anchor: middle of the figure (x), feet (y)
-    bool mummy = pName == "spr_78" || pName == "spr_79" || pName == "spr_80";
-    float ax = mummy ? 11.5f : 7.5f;                  // the walking figures: columns 2..13 (mummy 3 bytes)
+    // anchor: visible middle of the figure (x, measured on the HD images), feet (y)
+    bool mummy = pName.compare(0, 6, "spr_78") == 0 || pName == "spr_79" || pName == "spr_80";
+    bool frankie = pName.compare(0, 7, "spr_132") == 0 || pName == "spr_133" || pName == "spr_134";
+    float ax = mummy ? 13.2f : frankie ? 9.6f : 7.4f;
     float ay = 20.0f;
     float ox = (BMP_X + pX - ax * pScale) * S, oy = (BMP_Y + pY - ay * pScale) * S;
     int w = (int)(t->w * pScale + 0.5f), h = (int)(t->h * pScale + 0.5f);
@@ -893,13 +896,22 @@ void cHDRenderer::introSceneDraw(int S) {
     auto onBelt = [&](float x) { return sc.trap == 1 && x >= kSceneBeltX && x <= kSceneBeltX + 64; };
 
     // --- movement ------------------------------------------------------------------
-    if (t >= pStart && !sc.pEnter) {
+    const bool p1 = sc.who != 1, p2 = sc.who != 0;
+    const float pStart2 = sc.who == 2 ? pStart + 420 : pStart;    // together: player 2 just behind
+    if (p1 && t >= pStart && !sc.pEnter) {
         sc.px += (pSpeed + (onBelt(sc.px) ? beltSpeed : 0)) * dt;
         if (sc.px >= pTarget) { sc.px = pTarget; sc.pEnter = now; }
     }
-    // trapdoor: opens once the player is past it, the chaser falls in
-    const float trapL = kSceneTrapX + 2.0f, trapR = kSceneTrapX + 16.0f;
-    if (sc.trap == 2 && !sc.trapOpenAt && sc.px > trapR + 10)
+    if (p2 && t >= pStart2 && !sc.pEnter2) {
+        sc.px2 += (pSpeed + 1.5f + (onBelt(sc.px2) ? beltSpeed : 0)) * dt;
+        if (sc.px2 >= pTarget) { sc.px2 = pTarget; sc.pEnter2 = now; }
+    }
+    float last = std::min(p1 ? sc.px : 1e9f, p2 ? sc.px2 : 1e9f);    // the player behind
+    // trapdoor: opens once the players are past it, the chaser falls in when it is over the
+    // hole (the figures walk in the middle of the walkway depth, where the hole is 3 px further
+    // right than at the front edge: box x 4..20 -> about 9..19 from the trapdoor position)
+    const float trapL = kSceneTrapX + 9.0f, trapR = kSceneTrapX + 19.0f;
+    if (sc.trap == 2 && !sc.trapOpenAt && last > trapR + 8)
         sc.trapOpenAt = now;
     int trapState = 0;
     if (sc.trapOpenAt)
@@ -942,12 +954,16 @@ void cHDRenderer::introSceneDraw(int S) {
         drawObj("botola", kSceneTrapX, trapState);
 
     // --- figures -------------------------------------------------------------------------
-    auto figure = [&](bool player, float x, uint32_t enter, float startMs, bool fall) {
+    auto figure = [&](bool player, float x, uint32_t enter, float startMs, bool fall, int tint) {
         int frame = (int)((t / 110) % 4);
         static const int pl[4] = { 3, 4, 5, 4 };
         int base = player ? 3 : sc.chaser ? 132 : 78;
         int id = player ? pl[frame] : base + (frame == 3 ? 1 : frame);
         std::ostringstream n; n << "spr_" << id;
+        if (!player) {                                // the 8 poses of the smooth walk, by distance
+            std::ostringstream c; c << "spr_" << base << "_c" << (((int)x) & 7);
+            if (textureGet(c.str(), 24, 21, -1)) { n.str(""); n << c.str(); }
+        }
         float scale = 1.0f, alpha = 1.0f, y = kSceneFeet;
         if (t < startMs) {                            // coming out of the left door
             float k = (t - (startMs - 300)) / 300.0f;
@@ -966,10 +982,11 @@ void cHDRenderer::introSceneDraw(int S) {
             clip = kSceneWalkY + 5;
             if (y - 20 > kSceneWalkY + 5) return;
         }
-        sceneSprite(n.str(), x, y, 24, 21, scale, alpha, clip);
+        sceneSprite(n.str(), x, y, 24, 21, scale, alpha, clip, tint);
     };
-    figure(false, sc.cx, sc.cEnter, cStart, sc.falling);
-    figure(true, sc.px, sc.pEnter, pStart, false);
+    figure(false, sc.cx, sc.cEnter, cStart, sc.falling, -1);
+    if (p2) figure(true, sc.px2, sc.pEnter2, pStart2, false, mPlayerCol[1]);
+    if (p1) figure(true, sc.px, sc.pEnter, pStart, false, mPlayerCol[0]);
 }
 
 void cHDRenderer::objectLayers(const sObject &pObj, bool pFront, int S) {

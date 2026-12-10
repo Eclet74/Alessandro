@@ -90,14 +90,20 @@ private:
     struct sScene {
         uint32_t t0 = 0, last = 0;
         int trap = 0, chaser = 0, walkCol = 4, doorCol[2] = { 5, 5 };
-        float px = 0, cx = 0, fallY = 0;      // player / chaser x (C64 pixels), chaser fall
+        int who = 0;                          // 0 player 1, 1 player 2, 2 both (player 2 a little later)
+        float px = 0, px2 = 0, cx = 0, fallY = 0;   // players / chaser x (C64 pixels), chaser fall
         bool falling = false;
-        uint32_t trapOpenAt = 0, pEnter = 0, cEnter = 0, fallAt = 0;
+        uint32_t trapOpenAt = 0, pEnter = 0, pEnter2 = 0, cEnter = 0, fallAt = 0;
     } mScene;
+    int         mSceneTurn = 0;                // alternates the players between the scene loops
+    int         mPlayerCol[2] = { 7, 8 };      // the players' colours (the game's $34D3 / $34D4)
+public:
+    void        playerColoursSet(int p1, int p2) { mPlayerCol[0] = p1 & 15; mPlayerCol[1] = p2 & 15; }
+private:
     void        introSceneStart(uint32_t pNow);
     void        introSceneDraw(int S);
     void        sceneSprite(const std::string &pName, float pX, float pY, int pW, int pH,
-                            float pScale, float pAlpha, int pClipY);
+                            float pScale, float pAlpha, int pClipY, int pTint = -1);
     std::vector<sStamp>       mStamps;
     std::vector<sStamp>       mHoles;
     std::vector<uint8_t>      mHoleMap;    // 320x200 bitmap bits cleared by a known hole
