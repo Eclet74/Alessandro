@@ -13,7 +13,7 @@ All sizes are engine pixels (room = 320x200); images are saved at SC px per engi
 """
 import os, math
 import numpy as np
-from PIL import Image
+from PIL import Image, ImageDraw
 from scipy import ndimage
 
 SC = 8
@@ -142,14 +142,22 @@ def sprites():
     return out
 
 
-def niche(w, h, wall, theme, arch=True, depth=3.0):
-    """Niche w x h (engine px) cut into the wall, as RGBA at SC; returns (image, floor_y, back box).
+def niche(w, h, wall, theme, arch=True, depth=3.0, wear=(), seed=0):
+    """Niche w x h (engine px) cut into the wall, as RGBA at SC; returns (image, offset, floor_y):
+    offset = engine px from the image's top left corner to the opening's.
 
     Oblique projection: the back of the niche is shifted up-right by depth (engine px), so the
     inner left face (in shadow, it faces right, away from the light) and the floor (lit) show.
+    wear (0.27.0): 'rotta' broken rim (jagged opening, stones missing), 'crepe' cracks running
+    into the wall, 'sporca' soot, grime, damp streaks and moss. Cobwebs go in front of the
+    contents (cobweb()).
     """
+    rng = np.random.default_rng(seed)
     W, H, D = w * SC, h * SC, depth * SC
-    yy, xx = np.mgrid[0:H, 0:W].astype(np.float32) + 0.5
+    rim = int(SC * 1.5)             # stone rim around the opening
+    off = rim + (int(SC * 5) if wear else 0)       # room for cracks and streaks outside the rim
+    Wt, Ht = W + 2 * off, H + 2 * off
+    yy, xx = np.mgrid[0:Ht, 0:Wt].astype(np.float32) + 0.5
 
     def shape(ox, oy):              # opening: rectangle with a round arch on top
         r = W / 2
@@ -158,11 +166,19 @@ def niche(w, h, wall, theme, arch=True, depth=3.0):
             inside |= ((xx - ox - r) ** 2 + (yy - oy - r) ** 2 <= r * r) & (yy < oy + r + 1)
         return inside
 
-    margin = int(SC * 1.5)          # stone rim around the opening
-    Wt, Ht = W + 2 * margin, H + 2 * margin
-    yy, xx = np.mgrid[0:Ht, 0:Wt].astype(np.float32) + 0.5
-    O = shape(margin, margin)
-    B = shape(margin + D * 0.7, margin - D * 0.7) & O     # back panel visible through the opening
+    def noise(sig):
+        n = ndimage.gaussian_filter(rng.random((Ht, Wt)).astype(np.float32), sig)
+        return (n - n.mean()) / (n.std() + 1e-6)
+
+    O0 = shape(off, off)
+    O = O0.copy()
+    if 'rotta' in wear:
+        # broken edge: the opening bites into the rim here and there, with a jagged outline
+        dO = ndimage.distance_transform_edt(~O0)
+        bite = np.clip(noise(SC * 1.6) * 0.9, 0, None) * rim * 1.1 + np.clip(noise(SC * 0.4), 0, None) * SC * 0.25
+        O = O0 | ((dO < bite) & (yy > off + SC))          # not the very top of the arch
+    B = shape(off + D * 0.7, off - D * 0.7) & O0          # back panel visible through the opening
+    B = B | (O & ~O0 & (yy < off + H - D * 0.5) & (xx > off + D))   # bites into the back panel
     side = O & ~B
     # left face: side pixels left of the back panel on the same row; the others are the floor
     bx = np.where(B.any(axis=1), np.argmax(B, axis=1), Wt)
@@ -171,7 +187,7 @@ def niche(w, h, wall, theme, arch=True, depth=3.0):
     img = np.zeros((Ht, Wt, 4), np.float32)
     tile = wall[..., :3]
     th, tw = tile.shape[:2]
-    ty, tx = (np.arange(Ht) * 7 + 13) % th, (np.arange(Wt) * 7 + 29) % tw
+    ty, tx = (np.arange(Ht) * 7 + 13 + seed * 31) % th, (np.arange(Wt) * 7 + 29 + seed * 17) % tw
     tex = tile[ty][:, tx]
     # back panel: darker stone, with the shadow of the top-left rim
     dist = ndimage.distance_transform_edt(B)
@@ -184,24 +200,147 @@ def niche(w, h, wall, theme, arch=True, depth=3.0):
     rgb[floor] = tex[floor] * 0.78 + np.array([10, 12, 10])
     a = O.astype(np.float32)
     # rim: lighter worn stone ring around the opening, darker on the lower right
-    ring = ndimage.binary_dilation(O, iterations=margin) & ~O
-    rd = ndimage.distance_transform_edt(~O)
-    rim_t = np.clip(1 - rd / margin, 0, 1)
+    ring = ndimage.binary_dilation(O0, iterations=rim) & ~O
+    rd = ndimage.distance_transform_edt(~O0)
+    rim_t = np.clip(1 - rd / rim, 0, 1)
     gy, gx = np.gradient(ndimage.gaussian_filter(O.astype(np.float32), SC * 0.8))
     lightdir = np.clip(-(gx * -0.7 + gy * -0.7) * 40, -1, 1)   # >0 on the upper left of the ring
-    rim = tex * (1.05 + 0.25 * lightdir[..., None])
-    rgb[ring] = rim[ring]
+    rimc = tex * (1.05 + 0.25 * lightdir[..., None])
+    rgb[ring] = rimc[ring]
     a[ring] = np.clip(rim_t[ring] * 1.6, 0, 1)
+    if 'rotta' in wear:
+        # stones missing from the rim: rough darker holes with a lit lower edge
+        holes = ring & (noise(SC * 0.9) > 1.15)
+        rgb[holes] = tex[holes] * 0.45
+        a[holes] = np.maximum(a[holes], 0.9)
+        lip = ring & ~holes & ndimage.binary_dilation(holes, iterations=max(1, SC // 4)) & (np.roll(holes, -SC // 3, 0))
+        rgb[lip] = np.minimum(rgb[lip] * 1.35, 255)
+    if 'sporca' in wear:
+        inner = O.astype(np.float32)
+        # soot on the back panel, from below: darker towards the top
+        top = np.clip(1 - (yy - off) / max(1, H), 0, 1)
+        g = 1 - 0.30 * top * inner * np.clip(0.6 + 0.4 * noise(SC * 1.2), 0, 1.4)
+        # grime and dust on the floor and the rim
+        g = g * (1 - 0.12 * np.clip(noise(SC * 0.5), 0, None))
+        rgb *= g[..., None]
+        moss = ring & (yy > off + H * 0.55) & (noise(SC * 0.7) > 0.6)
+        rgb[moss] = rgb[moss] * 0.5 + np.array([46, 70, 30]) * 0.5
+        # damp streaks running down the wall below the niche
+        n_st = 2 + int(rng.random() * 3)
+        for _ in range(n_st):
+            sx = off + W * (0.15 + 0.7 * rng.random())
+            L = SC * (2.5 + 2.5 * rng.random())
+            y0 = off + H
+            wdt = SC * (0.35 + 0.4 * rng.random())
+            m = (np.abs(xx - sx - (yy - y0) * 0.04) < wdt * (1 - (yy - y0) / L).clip(0, 1)) & (yy >= y0) & (yy < y0 + L)
+            fade = np.clip(1 - (yy - y0) / L, 0, 1) * 0.5
+            sel = m & (a < 0.99)
+            rgb[sel] = 18
+            a[sel] = np.maximum(a[sel], fade[sel])
+    if 'crepe' in wear:
+        crack = np.zeros((Ht, Wt), bool)
+        n_cr = 2 + int(rng.random() * 2)
+        edge_pts = np.argwhere(O0 & ~ndimage.binary_erosion(O0))
+        for _ in range(n_cr):
+            py, px = edge_pts[int(rng.random() * len(edge_pts))].astype(np.float32)
+            cy, cx = off + H / 2, off + W / 2
+            ang = math.atan2(py - cy, px - cx) + (rng.random() - 0.5) * 0.6
+            L = rim + SC * (2 + 3 * rng.random())
+            pts = [(px, py)]
+            for k in range(14):
+                ang += (rng.random() - 0.5) * 0.8
+                d = L / 14
+                pts.append((pts[-1][0] + math.cos(ang) * d, pts[-1][1] + math.sin(ang) * d))
+            im = Image.new('L', (Wt, Ht), 0)
+            ImageDraw.Draw(im).line(pts, fill=255, width=max(1, SC // 5))
+            crack |= np.asarray(im) > 0
+        crack &= ~O
+        lit = np.roll(np.roll(crack, SC // 5, 0), SC // 5, 1) & ~crack & ~O
+        rgb[crack] = 10
+        a[crack] = np.maximum(a[crack], 0.85)
+        sel = lit & (a > 0.5)
+        rgb[sel] = np.minimum(rgb[sel] * 1.3, 255)
     img[..., :3] = rgb; img[..., 3] = a * 255
-    floor_y = (margin + H) / SC - depth * 0.35       # where objects stand (engine px from the top)
-    return img, margin / SC, floor_y
+    floor_y = (off + H) / SC - depth * 0.35        # where objects stand (engine px from the top)
+    return img, off / SC, floor_y
 
 
-def place_in(niche_img, sprite, height, x_frac, floor_y, dark=0.82):
-    """Put sprite (height engine px) on the niche floor, x_frac across the niche."""
+def cobweb(img, off, w, h, corner='sx', seed=0, size=0.5):
+    """Cobweb across a top corner of the opening (in front of the contents)."""
+    rng = np.random.default_rng(seed + 7)
+    Ht, Wt = img.shape[:2]
+    o = off * SC
+    L = min(w, h) * size * SC
+    cx = o + SC * 0.3 if corner == 'sx' else o + w * SC - SC * 0.3
+    cy = o + SC * 0.3
+    sgn = 1 if corner == 'sx' else -1
+    lay = Image.new('L', (Wt, Ht), 0)
+    d = ImageDraw.Draw(lay)
+    angs = [math.radians(a) for a in np.linspace(5, 85, 6) + rng.normal(0, 4, 6)]
+    ends = []
+    for k, ang in enumerate(angs):
+        r = L * (0.75 + 0.35 * rng.random())
+        e = (cx + sgn * math.cos(ang) * r, cy + math.sin(ang) * r)
+        ends.append((ang, r))
+        d.line([(cx, cy), e], fill=200, width=max(1, SC // 6))
+    for ring in np.linspace(0.25, 0.95, 5):
+        pts = []
+        for ang, r in ends:
+            rr = r * ring
+            pts.append((cx + sgn * math.cos(ang) * rr, cy + math.sin(ang) * rr))
+        for (x0, y0), (x1, y1) in zip(pts[:-1], pts[1:]):
+            mx, my = (x0 + x1) / 2, (y0 + y1) / 2
+            # threads sag a little between the spokes
+            sag = (0.6 + 0.6 * rng.random()) * SC * 0.35 * ring
+            mx -= sgn * sag * 0.5; my += sag
+            d.line([(x0, y0), (mx, my), (x1, y1)], fill=150, width=max(1, SC // 8))
+    m = np.asarray(lay, np.float32) / 255 * 0.55
+    m = ndimage.gaussian_filter(m, 0.4)
+    a0 = img[..., 3] / 255
+    col = np.array([205, 205, 210], np.float32)
+    out_a = m + a0 * (1 - m)
+    img[..., :3] = (col * m[..., None] + img[..., :3] * (a0 * (1 - m))[..., None]) / np.maximum(out_a, 1e-4)[..., None]
+    img[..., 3] = out_a * 255
+
+
+def shards(img, floor_y, x_frac, seed=0, col=(170, 190, 180), off=0.0):
+    """A few broken glass shards on the niche floor."""
+    rng = np.random.default_rng(seed + 3)
+    Ht, Wt = img.shape[:2]
+    lay = Image.new('RGBA', (Wt, Ht), (0, 0, 0, 0))
+    d = ImageDraw.Draw(lay)
+    for _ in range(5):
+        cx = off * SC + (Wt - 2 * off * SC) * x_frac + rng.normal(0, SC * 2.2)
+        cy = floor_y * SC - rng.random() * SC * 0.8
+        r = SC * (0.3 + 0.45 * rng.random())
+        pts = [(cx + math.cos(t) * r * (0.5 + rng.random()), cy + math.sin(t) * r * 0.45) for t in np.linspace(0, 2 * math.pi, 4, endpoint=False) + rng.random()]
+        d.polygon(pts, fill=tuple(int(c * (0.8 + 0.4 * rng.random())) for c in col) + (210,))
+    paste(img, np.asarray(lay, np.float32), 0, 0)
+
+
+def place_in(niche_img, sprite, height, x_frac, floor_y, dark=0.82, angle=0.0, broken=False, seed=0, off=0.0):
+    """Put sprite (height engine px) on the niche floor, x_frac across the niche; angle (degrees,
+    counter-clockwise) leans or lays it down, broken draws cracks over it."""
     s = rgba_resize(sprite, sprite.shape[1] * height * SC / sprite.shape[0], height * SC)
     s[..., :3] *= dark
-    x = int(niche_img.shape[1] * x_frac - s.shape[1] / 2)
+    if broken:
+        rng = np.random.default_rng(seed + 11)
+        lay = Image.new('L', (s.shape[1], s.shape[0]), 0)
+        dr = ImageDraw.Draw(lay)
+        for _ in range(3):
+            p = [(s.shape[1] * (0.3 + 0.4 * rng.random()), s.shape[0] * (0.3 + 0.4 * rng.random()))]
+            for k in range(5):
+                p.append((p[-1][0] + rng.normal(0, SC * 0.9), p[-1][1] + rng.normal(0, SC * 0.9)))
+            dr.line(p, fill=255, width=max(1, SC // 6))
+        cr = (np.asarray(lay) > 0) & (s[..., 3] > 128)
+        s[cr, :3] = s[cr, :3] * 0.3 + 200 * 0.7
+    if angle:
+        im = Image.fromarray(np.clip(s, 0, 255).astype(np.uint8), 'RGBA').rotate(angle, Image.BICUBIC, expand=True)
+        s = np.asarray(im, np.float32).copy()
+        ys, xs = np.nonzero(s[..., 3] > 20)
+        s = s[ys.min():ys.max() + 1, xs.min():xs.max() + 1]
+    o = off * SC                                   # x_frac is across the opening
+    x = int(o + (niche_img.shape[1] - 2 * o) * x_frac - s.shape[1] / 2)
     y = int(floor_y * SC - s.shape[0])
     paste(niche_img, s, x, y)
     return x, y, s
@@ -348,18 +487,35 @@ def build(out_dir, d64=None, log=print):
         for r in rows:
             cmd = r[0]
             if cmd == 'nicchia':
-                # nicchia X Y W H [arco|piatta] item:height:xfrac[:extra] ...
+                # nicchia X Y W H arco|piatta [FLAG ...] item:height:xfrac[:OPTION ...] ...
+                # flags: rotta crepe sporca ragnatela ragnatela_dx profonda=N
+                # item options: rN (leaning N degrees, 90 = lying down), rotto (cracked), cocci (shards)
                 x, y, w, h = map(float, r[1:5])
                 check(boxes, (x, y, x + w, y + h), f'nicchia', log)
-                img, m, floor_y = niche(int(w), int(h), wall, theme, arch=(r[5] == 'arco'))
+                flags = [t for t in r[6:] if ':' not in t]
+                items = [t for t in r[6:] if ':' in t]
+                depth = next((float(t.split('=')[1]) for t in flags if t.startswith('profonda=')), 3.0)
+                seed = int(x * 7 + y * 13)
+                wear = [t for t in flags if t in ('rotta', 'crepe', 'sporca')]
+                img, m, floor_y = niche(int(w), int(h), wall, theme, arch=(r[5] == 'arco'),
+                                        depth=depth, wear=wear, seed=seed)
                 fx = []
-                for item in r[6:]:
+                for n_it, item in enumerate(items):
                     p = item.split(':')
                     name, hgt, xf = p[0], float(p[1]), float(p[2])
-                    px, py, s = place_in(img, spr[name], hgt, xf, floor_y)
+                    opts = p[3:]
+                    ang = next((float(o[1:]) for o in opts if o.startswith('r') and o[1:].lstrip('-').replace('.', '').isdigit()), 0.0)
+                    if 'cocci' in opts:
+                        shards(img, floor_y, xf, seed + n_it, off=m)
+                    px, py, s = place_in(img, spr[name], hgt, xf, floor_y, angle=ang,
+                                         broken='rotto' in opts, seed=seed + n_it, off=m)
                     ox, oy = x - m + px / SC, y - m + py / SC     # sprite top-left in room px
                     sw, sh = s.shape[1] / SC, s.shape[0] / SC
-                    fx.append((name, ox, oy, sw, sh, s))
+                    if not ang:                                   # leaning items: no effects
+                        fx.append((name, ox, oy, sw, sh, s))
+                for t in flags:
+                    if t.startswith('ragnatela'):
+                        cobweb(img, m, int(w), int(h), 'dx' if t.endswith('_dx') else 'sx', seed)
                 name = f'stz_{castle}_{room}_{k}'; k += 1
                 save(img, os.path.join(out_dir, name + '.png'))
                 lines.append(f'pezzo {name} {x - m:.2f} {y - m:.2f} {img.shape[1] / SC:.2f} {img.shape[0] / SC:.2f}')

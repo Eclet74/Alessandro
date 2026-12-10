@@ -2,11 +2,12 @@
 # Free wall: x 92-320, y 22-122 (text on the left up to x ~88, title y 0-20, pole tops at
 # y 124, top walkway y 144). Coordinates in engine px of the room (320x200).
 tema alchimia
-# nicchia X Y W H arco|piatta  item:HEIGHT:XFRAC ...
-nicchia 104 92 28 26 arco grimorio:19:0.5
-nicchia 148 96 14 22 arco vaso:17:0.5
-nicchia 178 96 30 22 arco alambicco:14:0.3 bunsen:17:0.72
-nicchia 224 96 14 22 arco homunculus:17:0.5
-nicchia 256 92 28 26 arco alambicco_rame:22:0.5
+# nicchia X Y W H arco|piatta [rotta crepe sporca ragnatela ragnatela_dx profonda=N]
+#         item:HEIGHT:XFRAC[:rDEG][:rotto][:cocci] ...
+nicchia 100 86 30 30 arco rotta crepe ragnatela grimorio:19:0.5:r-7
+nicchia 146 98 14 18 piatta sporca vaso:15:0.5
+nicchia 172 92 34 24 arco sporca crepe alambicco:14:0.28 bunsen:17:0.72
+nicchia 222 82 16 24 arco ragnatela_dx profonda=4 homunculus:17:0.5
+nicchia 252 90 34 28 arco rotta sporca alambicco_rame:22:0.36 vaso:8:0.84:r90:rotto:cocci
 # muro_pezzo NAME X Y_BOTTOM HEIGHT
-muro_pezzo scaffale 184 72 20
+muro_pezzo scaffale 186 72 20
