@@ -15,6 +15,7 @@
 #include "hdRenderer.h"
 #include "../version.h"
 
+#include <cmath>
 #include <fstream>
 #include <sstream>
 #include <algorithm>
@@ -357,6 +358,53 @@ void cHDRenderer::deathDraw(cSprite **pSprites, int S) {
 // Walking through a door (player sprites 30..35: the original figure shrinking in the doorway)
 // ---------------------------------------------------------------------------
 static const uint32_t kDoorGoneMs = 1100;      // the walk goes on into the tunnel after the sprite is gone
+
+// ---------------------------------------------------------------------------
+// Walking figures: smooth walk cycle and the shadow under the feet
+// ---------------------------------------------------------------------------
+int cHDRenderer::gaitBase(int pImage) {
+    if (pImage >= 75 && pImage <= 77) return 75;      // mummy walking left
+    if (pImage >= 78 && pImage <= 80) return 78;      // mummy walking right
+    if (pImage >= 132 && pImage <= 134) return 132;   // Frankenstein walking right
+    if (pImage >= 135 && pImage <= 137) return 135;   // Frankenstein walking left
+    return -1;
+}
+
+float cHDRenderer::footX(const std::string &pKey, const sTexture *pTex) {
+    auto it = mFootX.find(pKey);
+    if (it != mFootX.end())
+        return it->second;
+    // mean column of the opaque pixels in the lowest rows that hold any
+    int last = -1;
+    for (int y = pTex->h - 1; y >= 0 && last < 0; --y)
+        for (int x = 0; x < pTex->w; ++x)
+            if ((pTex->px[(size_t)y * pTex->w + x] >> 24) > 128) { last = y; break; }
+    double sum = 0, n = 0;
+    for (int y = std::max(0, last - pTex->h / 10); y <= last; ++y)
+        for (int x = 0; x < pTex->w; ++x) {
+            uint32_t a = pTex->px[(size_t)y * pTex->w + x] >> 24;
+            if (a > 128) { sum += x; n += 1; }
+        }
+    float fx = n > 0 ? (float)(sum / n) : pTex->w * 0.5f;
+    mFootX[pKey] = fx;
+    return fx;
+}
+
+void cHDRenderer::footShadow(float pCx, float pFeetY, int S) {
+    // soft ellipse on the walking surface, darkest in the middle (engine px in, frame px out)
+    const float rx = 7.0f * S, ry = 1.8f * S, cx = pCx * S, cy = (pFeetY + 0.2f) * S;
+    int x0 = (int)(cx - rx), x1 = (int)(cx + rx), y0 = (int)(cy - ry), y1 = (int)(cy + ry);
+    int left = BMP_X * S, right = (BMP_X + 320) * S;
+    for (int y = std::max(0, y0); y <= y1 && y < mFrameH; ++y)
+        for (int x = std::max(left, x0); x <= x1 && x < right && x < mFrameW; ++x) {
+            float u = (x + 0.5f - cx) / rx, v = (y + 0.5f - cy) / ry, r2 = u * u + v * v;
+            if (r2 >= 1.0f) continue;
+            float a = 0.62f * (1.0f - r2 * r2);
+            uint32_t &d = mFrame[(size_t)y * mFrameW + x];
+            uint32_t f = (uint32_t)((1.0f - a) * 256);
+            d = 0xFF000000u | ((((d >> 16) & 255) * f >> 8) << 16) | ((((d >> 8) & 255) * f >> 8) << 8) | ((d & 255) * f >> 8);
+        }
+}
 
 void cHDRenderer::doorWalkUpdate(cSprite **pSprites) {
     uint32_t now = SDL_GetTicks();
@@ -1523,11 +1571,41 @@ void cHDRenderer::compose(cScreenSurface *pSurface, cScreenSurface *pBitmap, con
             continue;                         // replaced by the walk through the door
         int sw = (int)sp->_surface->GetWidth(), sh = (int)sp->_surface->GetHeight();
         sTexture *tex = nullptr;
-        if (sp->mImageID >= 0) {
+        std::string texName;
+        int ox = (int)sp->mX * S;                 // where the texture goes (frame px)
+        // smooth walk (mummy, Frankenstein): glide between the game's steps, pose by distance
+        sGait &g = mGait[i];
+        const int base = gaitBase(sp->mImageID);
+        if (base >= 0) {
+            uint32_t now = SDL_GetTicks();
+            float x = (float)sp->mX;
+            if (g.base != base || std::fabs(x - g.toX) > 6.0f) {
+                g.base = base; g.fromX = g.toX = g.drawX = x; g.t = now;
+            } else if (x != g.toX) {
+                g.period = std::min<uint32_t>(100, std::max<uint32_t>(20, now - g.t));
+                g.fromX = g.drawX; g.toX = x; g.t = now;
+            }
+            float k = std::min(1.0f, (now - g.t) / (float)g.period);
+            float d = g.fromX + (g.toX - g.fromX) * k;
+            g.dist += std::fabs(d - g.drawX);
+            g.drawX = d;
+            if (now - g.t < 200) mGaitUntil = now + 60;
+            ox = (int)std::lround(d * S);
+            int pose = ((int)std::floor(g.dist)) % 8;
+            std::ostringstream name; name << "spr_" << base << "_c" << pose;
+            texName = name.str();
+            tex = textureGet(texName, sw * S, sh * S, -1);
+        } else
+            g.base = -1;
+        if (!tex && sp->mImageID >= 0) {
             int tint = mTintSpr.count(sp->mImageID) ? (sp->_color & 15) : -1;
             std::ostringstream name; name << "spr_" << sp->mImageID;
-            tex = textureGet(name.str(), sw * S, sh * S, tint);
+            texName = name.str();
+            tex = textureGet(texName, sw * S, sh * S, tint);
         }
+        // translucent shadow under the feet of the walking figures (player, mummy, Frankenstein)
+        if (tex && (base >= 0 || (sp->mImageID >= 0 && sp->mImageID <= 5)))
+            footShadow(ox / (float)S + footX(texName, tex) / S, sp->mY + 20.0f, S);
         // Behind-the-background sprites: hide where the bitmap has a foreground pixel
         auto hidden = [&](int sx, int sy) {
             if (!sp->_rPriority) return false;
@@ -1543,7 +1621,7 @@ void cHDRenderer::compose(cScreenSurface *pSurface, cScreenSurface *pBitmap, con
                 int dy = (int)sp->mY * S + y;
                 if (dy < 0 || dy >= mFrameH) continue;
                 for (int x = 0; x < tex->w; ++x) {
-                    int dx = (int)sp->mX * S + x;
+                    int dx = ox + x;
                     if (dx < 0 || dx >= mFrameW) continue;
                     uint32_t s = tex->px[(size_t)y * tex->w + x];
                     uint32_t a = s >> 24;

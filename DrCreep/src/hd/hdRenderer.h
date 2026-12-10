@@ -173,6 +173,16 @@ private:
                        std::string type; float doorX = 0, doorY = 0, x0 = 0, z0 = 0.7f;
                        uint32_t tStep = 0, stepMs = 120, tGone = 0, t0 = 0; int step = 0; };
     sDoorWalk                         mWalk[8];
+    // (0.25.0) smooth walk of the mummy and Frankenstein: the drawn position glides between the
+    // game's 2-pixel steps and the pose (spr_BASE_cN, 8 per cycle) follows the distance walked
+    struct sGait { int base = -1; float fromX = 0, toX = 0, drawX = 0, dist = 0;
+                   uint32_t t = 0, period = 40; };
+    sGait                             mGait[8];
+    uint32_t                          mGaitUntil = 0;
+    std::map<std::string, float>      mFootX;          // texture -> x of the feet (texture px)
+    static int  gaitBase(int pImage);
+    float       footX(const std::string &pKey, const sTexture *pTex);
+    void        footShadow(float pCx, float pFeetY, int S);
     void        doorWalkUpdate(cSprite **pSprites);
     void        doorWalkDraw(const sDoorWalk &pW, int S);
     float       doorWalkDepth(const sDoorWalk &pW, float &pAlpha) const;
@@ -238,7 +248,7 @@ public:
     void        creditsStart() { mCredits = true; mCreditsDone = false; mCreditsStart = SDL_GetTicks(); }
     void        creditsStop() { mCredits = false; }
     bool        creditsDone() const { return mCreditsDone; }
-    bool        animating() const { return mCredits || mAnimObjects || mDeath.active || doorWalkPlaying() || kitAnimated(); }
+    bool        animating() const { return mCredits || mAnimObjects || mDeath.active || doorWalkPlaying() || kitAnimated() || SDL_GetTicks() < mGaitUntil; }
     // Room being shown (castle name, room number, room colour): selects its backdrop kit, if any
     void        roomKitSet(const std::string &pCastle, int pRoom, int pColour);
     // true while a player is still walking into a door tunnel (the game waits before leaving the room)

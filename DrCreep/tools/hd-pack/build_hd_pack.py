@@ -541,8 +541,9 @@ def main():
     os.makedirs(args.out, exist_ok=True)
     made = {}
 
-    def put_gfx(i, img, kind='gfx'):
-        made[(kind, i)] = img
+    def put_gfx(i, img, kind='gfx', suffix=''):
+        if not suffix:
+            made[(kind, i)] = img
         if kind == 'spr':
             # the engine draws every sprite on a full 24x21 hardware surface (x2 when expanded):
             # pad the texture to that size, image at the top left, so it is not stretched
@@ -552,7 +553,7 @@ def main():
                 full = np.zeros((fh, fw, 4), np.float32)
                 full[:img.shape[0], :img.shape[1]] = img
                 img = full
-        save(img, os.path.join(args.out, f'{kind}_{i}.png'))
+        save(img, os.path.join(args.out, f'{kind}_{i}{suffix}.png'))
 
     def fit_id(i, obj, mode='contain', anchor='bc', kind=None, rect=None):
         kind = kind or ('spr' if gd.is_sprite(i) else 'gfx')
@@ -750,7 +751,16 @@ def main():
         for _ in range(2):                   # the rig converges in two passes on these poses
             f = legrig.narrow_stride(f, 4.0 * f.shape[0] / 20.0, hip_frac=0.6)
         return f
-    mw = [close_mummy(f) if n != 1 else f for n, f in enumerate(mw)]
+    # (0.25.0) an 8-pose cycle: the AI "knee up" pose was a different body with a high kick and
+    # made the walk jerky; the passing poses come from the rig instead, and each stride has a
+    # half-closed in-between. The renderer picks the pose by the distance walked (spr_ID_cN)
+    A, _, Bst = mw
+    A4, B4 = close_mummy(A), close_mummy(Bst)
+    def half_mummy(f):
+        for _ in range(2):
+            f = legrig.narrow_stride(f, 2.0 * f.shape[0] / 20.0, hip_frac=0.6)
+        return f
+    mw = legrig.gait8(A4, half_mummy(A), B4, half_mummy(Bst), 0.6)
 
     def head_x(img):
         a = img[..., 3] > 128
@@ -767,7 +777,7 @@ def main():
         x = int(round(HX - h)); c[HM - f.shape[0]:, x:x + f.shape[1]] = f
         cyc.append(c)
 
-    def put_walker(i, img, head_at, hx_img, height=20.0):
+    def put_walker(i, img, head_at, hx_img, height=20.0, suffix=''):
         """Figure height `height` engine px, feet on row 20, head column at `head_at`, on the
         full 24-pixel sprite surface (the 16-pixel boxes of the left frames cut the arms)."""
         s = height * SC / img.shape[0]
@@ -776,11 +786,15 @@ def main():
         x = int(round(head_at * SC - hx_img * s)); y = 20 * SC - o.shape[0]
         x0, x1 = max(0, x), min(canvas.shape[1], x + o.shape[1])
         canvas[y:y + o.shape[0], x0:x1] = o[:, x0 - x:x1 - x]
-        put_gfx(i, canvas, 'spr')
+        put_gfx(i, canvas, 'spr', suffix)
 
+    for n in range(8):                       # the cycle, picked by the renderer by position
+        put_walker(78, legrig.relight(cyc[n]), 13.0, HX, suffix=f'_c{n}')
+        put_walker(75, legrig.relight(mirror(cyc[n])), 11.0, cyc[n].shape[1] - HX, suffix=f'_c{n}')
+    cyc = [cyc[0], cyc[2], cyc[4]]           # the engine's 3 frames: stride, passing, stride
     for n in range(3):                       # engine: 78-80 = walking right, 75-77 = walking left
-        put_walker(78 + n, cyc[n], 13.0, HX)
-        put_walker(75 + n, mirror(cyc[n]), 11.0, cyc[n].shape[1] - HX)
+        put_walker(78 + n, legrig.relight(cyc[n]), 13.0, HX)
+        put_walker(75 + n, legrig.relight(mirror(cyc[n])), 11.0, cyc[n].shape[1] - HX)
 
     # coming out of the tomb (69-74): the original frames grow to the left by 4 pixels while
     # the sprite moves 4 pixels left, the right edge staying in the niche. The whole lying
@@ -821,8 +835,11 @@ def main():
     FH = 20.0                                # figure height, engine px (the whole sprite)
     def closed(img, px=4.0):
         return legrig.narrow_stride(img, px * img.shape[0] / FH)
-    fw = [closed(fig('frankie_walk.jpg', 0)), fig('frankie_pass.jpg'), closed(fig('frankie_walk.jpg', 2))]
-    fw = [resize(f, f.shape[1] * 600 / f.shape[0], 600) for f in fw]   # same scale (different sources)
+    # (0.25.0) 8-pose cycle as for the mummy: the AI passing pose (a high kick) is replaced by
+    # rig poses (legrig.gait8)
+    FA, FB = fig('frankie_walk.jpg', 0), fig('frankie_walk.jpg', 2)
+    FA, FB = [resize(f, f.shape[1] * 600 / f.shape[0], 600) for f in (FA, FB)]
+    fw = legrig.gait8(closed(FA), closed(FA, 2.0), closed(FB), closed(FB, 2.0))
     fx = [head_x(f) for f in fw]
     FX = max(fx); FWR = max(f.shape[1] - h for f, h in zip(fw, fx)); FHM = max(f.shape[0] for f in fw)
     fcyc = []
@@ -830,9 +847,13 @@ def main():
         c = np.zeros((FHM, int(FX + FWR) + 2, 4), np.float32)
         x = int(round(FX - h)); c[FHM - f.shape[0]:, x:x + f.shape[1]] = f
         fcyc.append(c)
+    for n in range(8):
+        put_walker(132, legrig.relight(fcyc[n]), 9.0, FX, FH, suffix=f'_c{n}')
+        put_walker(135, legrig.relight(mirror(fcyc[n])), 12.0, fcyc[n].shape[1] - FX, FH, suffix=f'_c{n}')
+    fcyc = [fcyc[0], fcyc[2], fcyc[4]]
     for n in range(3):                       # engine: 132-134 = walking right, 135-137 = left
-        put_walker(132 + n, fcyc[n], 9.0, FX, FH)
-        put_walker(135 + n, mirror(fcyc[n]), 12.0, fcyc[n].shape[1] - FX, FH)
+        put_walker(132 + n, legrig.relight(fcyc[n]), 9.0, FX, FH)
+        put_walker(135 + n, legrig.relight(mirror(fcyc[n])), 12.0, fcyc[n].shape[1] - FX, FH)
     # 138: sliding down a pole (seen from behind, both hands up on it)
     pole = fig('frankie_pole.jpg')
     put_walker(138, pole, 7.5, head_x(pole), FH)
@@ -935,6 +956,7 @@ def main():
         save(props.field_base('dietro', st, SC), os.path.join(args.out, f'base_campo_dietro_{st}.png'))
     for k in range(4):
         save(props.field_base('luce', 1, SC, k), os.path.join(args.out, f'base_campo_luce_f{k}.png'))
+    for st in (0, 1):                        # mummy tomb: closed, open
         save(tomb.tomb(st, SC), os.path.join(args.out, f'tomba_{st}.png'))
     # images replaced by procedural pieces with the same box
     # conveyor belt: the "nastro" object (tank track with arrows), state = direction * 4 + frame;

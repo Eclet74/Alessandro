@@ -223,3 +223,32 @@ def walk_cycle(stride_a, stride_b):
         c[H - f.shape[0]:, x:x + f.shape[1]] = f
         out.append(c)
     return out
+
+
+def relight(img, k=0.35, width=0.06, L=(-0.6, -0.8)):
+    """Volume shading, light from the upper left: the edges facing the light a little lighter,
+    those facing away darker, fading towards the inside, and a soft overall gradient from the
+    top left to the bottom right (the AI figures are drawn almost flat)."""
+    a = img[..., 3] / 255.0
+    H, W = a.shape
+    sig = max(1.0, H * width)
+    b = ndimage.gaussian_filter(a, sig)
+    gy, gx = np.gradient(b)
+    n = np.hypot(gx, gy) + 1e-6
+    lam = (-gx / n) * L[0] + (-gy / n) * L[1]        # outward normal . light: > 0 faces it
+    w = np.exp(-ndimage.distance_transform_edt(a > 0.5) / sig)
+    yy, xx = np.mgrid[0:H, 0:W] / max(H, W)
+    f = (1 + k * lam * w) * (1 + 0.10 * (0.5 - (xx * 0.4 + yy * 0.6)))
+    out = img.copy()
+    out[..., :3] = np.clip(img[..., :3] * f[..., None], 0, 255)
+    return out
+
+
+def gait8(a4, a2, b4, b2, hip_frac=0.52):
+    """8-pose walk cycle from two closed strides (a4, b4: opposite legs in front) and their
+    half-closed versions: stride, closing, passing (rig), opening into the other stride, and
+    back. The poses differ little from one to the next, so the walk reads as smooth when the
+    renderer advances one pose per pixel walked."""
+    pa = passing_pose(a4, hip_frac=hip_frac)
+    pb = passing_pose(b4, hip_frac=hip_frac)
+    return [a4, a2, pa, b2, b4, b2, pb, a2]     # unlit: relight() after any mirroring
