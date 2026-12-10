@@ -730,6 +730,8 @@ void cCreep::roomLoad() {
 	
 	// Room Color
 	roomSetColours( mMemory[mRoomPtr] & 0xF );
+	// HD: backdrop kit of this room (stanze.txt), none in the intro/title rooms
+	cHDRenderer::get().roomKitSet( (mIntro || !mCastle) ? std::string() : mCastle->nameGet(), A, mMemory[mRoomPtr] & 0xF );
 
 	//14AC
 	// Ptr to start of room data

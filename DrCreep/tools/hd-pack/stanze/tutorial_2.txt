@@ -1,0 +1,12 @@
+# Pilot room: Tutorial room 2 ("Sliding poles"), theme Alchemy laboratory.
+# Free wall: x 92-320, y 22-122 (text on the left up to x ~88, title y 0-20, pole tops at
+# y 124, top walkway y 144). Coordinates in engine px of the room (320x200).
+tema alchimia
+# nicchia X Y W H arco|piatta  item:HEIGHT:XFRAC ...
+nicchia 104 92 28 26 arco grimorio:19:0.5
+nicchia 148 96 14 22 arco vaso:17:0.5
+nicchia 178 96 30 22 arco alambicco:14:0.3 bunsen:17:0.72
+nicchia 224 96 14 22 arco homunculus:17:0.5
+nicchia 256 92 28 26 arco alambicco_rame:22:0.5
+# muro_pezzo NAME X Y_BOTTOM HEIGHT
+muro_pezzo scaffale 184 72 20

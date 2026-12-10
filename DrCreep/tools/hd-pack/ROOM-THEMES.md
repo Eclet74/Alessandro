@@ -50,6 +50,15 @@ user prefers. "Chosen": the user confirmed all the suggested themes (10/12/2026)
 
 ## Backdrop kit: scale and modular pieces
 
+**Implementation (0.24.0, pilot room Tutorial 2)**: layout by hand in `stanze/<castle>_<room>.txt`
+(`tema`, `nicchia X Y W H arco|piatta item:HEIGHT:XFRAC ...`, `muro_pezzo NAME X Y_BOTTOM
+HEIGHT`, optional `fiamma` / `luce` / `bolle`); `roomkit.py` (run by build_hd_pack.py) builds the
+images and `data/hd/stanze.txt`, and warns when a niche or a piece overlaps a walkway, ladder,
+pole, door, doorbell or text of the room; `src/hd/hdRoomKit.cpp` composes the room and draws the
+effects. Objects with their own effects: alembics and jars (bubbles, green light), bunsen (blue
+flame), candles (flames found on the AI picture and replaced by animated ones, warm light),
+homunculus (blink, eye positions in roomkit.EYES), grimoire (page turning).
+
 User requirement (10/12/2026): the new backdrops must be in scale with the game and made of
 several seamless pieces, so they can be composed easily with the blocks holding the animated
 elements.
@@ -67,11 +76,13 @@ elements.
 
 **Pieces per theme (all on transparent / magenta background, light from the upper left)**
 0. **Perspective**: the same oblique projection as walkways and props (depth towards the upper
-   right, references in riferimenti/): niches and alcoves show their inner left and bottom faces
-   lit, the right and top faces in shadow.
-1. **Base wall tiles**: 64x64 engine px (512x512 PNG), seamless on all four sides, with 3-4
-   variants that can sit next to each other in any order (same course height and joints on the
-   edges) to avoid visible repetition. Check: offset by half a tile and look for seams.
+   right, references in riferimenti/): niches and alcoves show their inner left face (in shadow:
+   it faces right, away from the light) and their floor (lit); the back panel gets the shadow of
+   the upper left rim.
+1. **Base wall tiles**: a whole number of 8 px stone courses (pilot: 17 courses, 126x136
+   engine px), seamless on all four sides. roomkit.py flattens the light of the AI picture, cuts
+   it on two mortar lines (vertical repeat without blending) and cross-fades only a narrow band
+   at the left/right edges. Later: 2-3 variants per theme to avoid visible repetition.
 2. **Niche frames**, cut into the wall with inner shadow and a soft alpha edge blending into
    the tile:
    - small niche 16x16 (fits a 24 px floor gap);

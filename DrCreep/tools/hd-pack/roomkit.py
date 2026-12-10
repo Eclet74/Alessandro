@@ -1,0 +1,425 @@
+"""Room backdrop kit (ROOM-THEMES.md, "Backdrop kit").
+
+Builds, for the rooms that have a layout in stanze/<castle>_<room>.txt:
+- the seamless wall tile of the theme (from an AI texture in sorgenti_ai/stanze/);
+- the niches cut into the wall, drawn in the oblique projection of the game (depth towards the
+  upper right, light from the upper left), with their content baked in;
+- the wall pieces (shelves, candle holders...) and the frames of the occasional events
+  (homunculus blinking, grimoire page turning);
+- stanze.txt for the renderer: per room the wall tile, the pieces to blit and the effects that
+  the renderer draws by code (candle flames, bubbles, lights, random events).
+
+All sizes are engine pixels (room = 320x200); images are saved at SC px per engine px.
+"""
+import os, math
+import numpy as np
+from PIL import Image
+from scipy import ndimage
+
+SC = 8
+HERE = os.path.dirname(os.path.abspath(__file__))
+SRC = os.path.join(HERE, 'sorgenti_ai', 'stanze')
+LAYOUTS = os.path.join(HERE, 'stanze')
+
+# AI sheets: object name -> cell (x0, y0, x1, y1) in the sheet
+SHEETS = {
+    'alchimia_oggetti.jpg': {
+        'alambicco': (90, 0, 330, 345), 'vaso': (410, 0, 680, 345), 'bunsen': (760, 0, 1000, 345),
+        'scaffale': (990, 0, 1400, 345), 'homunculus': (90, 345, 330, 704),
+        'homunculus2': (410, 345, 670, 704), 'grimorio': (670, 345, 1060, 704),
+        'alambicco_rame': (1060, 345, 1400, 704),
+    },
+}
+# wall textures: theme -> (file, stone courses in the image); a course is 8 engine px
+WALLS = {'alchimia': ('alchimia_muro.jpg', 14)}
+# colour grading of each theme (multiplier per channel, then gamma, then saturation)
+GRADE = {'alchimia': ((0.50, 0.60, 0.56), 1.15, 0.75)}
+
+
+# ---------------------------------------------------------------------------
+def save(img, path):
+    Image.fromarray(np.clip(img, 0, 255).astype(np.uint8), 'RGBA').save(path, optimize=True)
+
+def rgba_resize(img, w, h):
+    a = img[..., 3:4] / 255.0
+    pm = np.dstack([img[..., :3] * a, img[..., 3:4]]).clip(0, 255).astype(np.uint8)
+    out = np.asarray(Image.fromarray(pm, 'RGBA').resize((max(1, int(w)), max(1, int(h))), Image.LANCZOS),
+                     np.float32).copy()
+    a2 = np.maximum(out[..., 3:4] / 255.0, 1e-3)
+    out[..., :3] = np.clip(out[..., :3] / a2, 0, 255)
+    return out
+
+def paste(dst, src, x, y):
+    """Alpha-over src onto dst at integer (x, y) px."""
+    h, w = src.shape[:2]
+    x0, y0, x1, y1 = max(0, x), max(0, y), min(dst.shape[1], x + w), min(dst.shape[0], y + h)
+    if x0 >= x1 or y0 >= y1: return
+    s = src[y0 - y:y1 - y, x0 - x:x1 - x]; d = dst[y0:y1, x0:x1]
+    sa = s[..., 3:4] / 255.0; da = d[..., 3:4] / 255.0
+    oa = sa + da * (1 - sa)
+    rgb = (s[..., :3] * sa + d[..., :3] * da * (1 - sa)) / np.maximum(oa, 1e-4)
+    dst[y0:y1, x0:x1] = np.dstack([rgb, oa * 255])
+
+def grade(rgb, theme):
+    mul, gam, sat = GRADE[theme]
+    x = (rgb / 255.0) ** gam * np.array(mul)
+    g = x.mean(axis=-1, keepdims=True)
+    return np.clip((g + (x - g) * sat) * 255, 0, 255)
+
+
+# ---------------------------------------------------------------------------
+def wall_tile(theme):
+    """Seamless wall tile from an AI masonry texture.
+
+    The low-frequency light of the picture is flattened (it would repeat as patches); the tile is
+    cut on two mortar lines, so it repeats vertically without blending, and only a narrow band at
+    the left/right edges is cross-faded with the opposite side.
+    """
+    f, courses = WALLS[theme]
+    img = np.asarray(Image.open(os.path.join(SRC, f)).convert('RGB'), np.float32)
+    lum = img.mean(axis=-1)
+    low = ndimage.gaussian_filter(lum, img.shape[0] / 10)
+    img = img * (lum.mean() / np.maximum(low, 1))[..., None]
+    # mortar lines: darkest rows, about one course apart
+    prof = ndimage.gaussian_filter1d(lum.mean(axis=1), 2)
+    period = img.shape[0] / courses
+    mins = [i for i in range(2, len(prof) - 2) if prof[i] == prof[i - 2:i + 3].min()]
+    rows = []
+    for m in mins:
+        if not rows or m - rows[-1] > period * 0.6: rows.append(m)
+    # whole courses between the first and the last mortar line found
+    top, bot = rows[0], rows[-1]
+    n_courses = len(rows) - 1
+    img = img[top:bot]
+    h = img.shape[0]
+    band = int(img.shape[1] * 0.08)
+    w = img.shape[1] - band
+    t = img[:, :w].copy()
+    ramp = np.linspace(0, 1, band)[None, :, None]
+    t[:, :band] = img[:, w:] * (1 - ramp) + img[:, :band] * ramp     # right edge flows into the left
+    size = n_courses * 8                                              # engine px (course = 8 px)
+    H = size * SC; W = int(round(H * t.shape[1] / t.shape[0]))
+    t = np.asarray(Image.fromarray(np.clip(t, 0, 255).astype(np.uint8)).resize((W, H), Image.LANCZOS), np.float32)
+    t = grade(t, theme)
+    return np.dstack([t, np.full(t.shape[:2], 255, np.float32)]), (W / SC, size)
+
+
+CANDLES = {'alambicco_rame': 3}   # sprites with painted candle flames (how many)
+FLAMES = {}     # sprite name -> [(x, y_base) fractions of the sprite]: candle flames drawn by code
+
+def sprites():
+    import build_hd_pack as B
+    out = {}
+    for f, cells in SHEETS.items():
+        k = B.key_magenta(np.asarray(Image.open(os.path.join(SRC, f)).convert('RGB'), np.float32))
+        for name, (x0, y0, x1, y1) in cells.items():
+            img = B.largest_part(k[y0:y1, x0:x1]).copy()
+            rgb, a = img[..., :3], img[..., 3]
+            # painted candle flames: removed, the renderer draws animated ones in their place
+            if name in CANDLES:
+                top = np.arange(img.shape[0])[:, None] < img.shape[0] * 0.22
+                core = (a > 60) & (rgb[..., 0] > 200) & (rgb[..., 2] < 110) & (rgb[..., 1] < 210) & top
+                lab, n = ndimage.label(ndimage.binary_dilation(core, iterations=2))
+                white = rgb.min(axis=-1) > 200
+                sizes = []
+                for li, sl in enumerate(ndimage.find_objects(lab), 1):
+                    # a flame stands on a white candle: wax just below it
+                    below = white[sl[0].stop:sl[0].stop + 12, sl[1].start:sl[1].stop]
+                    sizes.append((lab[sl] == li).sum() if below.mean() > 0.3 else 0)
+                big = set(int(i) + 1 for i in np.argsort(sizes)[::-1][:CANDLES[name]] if sizes[i] > 0)
+                fl = []
+                for li, sl in enumerate(ndimage.find_objects(lab), 1):
+                    if li not in big: continue
+                    y0, y1, x0, x1 = sl[0].start, sl[0].stop, sl[1].start, sl[1].stop
+                    h, w = y1 - y0, x1 - x0
+                    ex0, ex1, ey0, ey1 = max(0, x0 - w), x1 + w, max(0, y0 - int(1.6 * h)), y1 + 1
+                    sub = img[ey0:ey1, ex0:ex1]
+                    bright = sub[..., :3].min(axis=-1) > 150
+                    warm = (sub[..., 0] > 180) & (sub[..., 2] < 150)
+                    sub[..., 3][bright | warm] = 0
+                    fl.append(((x0 + x1) / 2 / img.shape[1], y1 / img.shape[0]))
+                FLAMES[name] = fl
+            out[name] = img
+    return out
+
+
+def niche(w, h, wall, theme, arch=True, depth=3.0):
+    """Niche w x h (engine px) cut into the wall, as RGBA at SC; returns (image, floor_y, back box).
+
+    Oblique projection: the back of the niche is shifted up-right by depth (engine px), so the
+    inner left face (in shadow, it faces right, away from the light) and the floor (lit) show.
+    """
+    W, H, D = w * SC, h * SC, depth * SC
+    yy, xx = np.mgrid[0:H, 0:W].astype(np.float32) + 0.5
+
+    def shape(ox, oy):              # opening: rectangle with a round arch on top
+        r = W / 2
+        inside = (xx >= ox) & (xx < ox + W) & (yy >= oy + (r if arch else 0)) & (yy < oy + H)
+        if arch:
+            inside |= ((xx - ox - r) ** 2 + (yy - oy - r) ** 2 <= r * r) & (yy < oy + r + 1)
+        return inside
+
+    margin = int(SC * 1.5)          # stone rim around the opening
+    Wt, Ht = W + 2 * margin, H + 2 * margin
+    yy, xx = np.mgrid[0:Ht, 0:Wt].astype(np.float32) + 0.5
+    O = shape(margin, margin)
+    B = shape(margin + D * 0.7, margin - D * 0.7) & O     # back panel visible through the opening
+    side = O & ~B
+    # left face: side pixels left of the back panel on the same row; the others are the floor
+    bx = np.where(B.any(axis=1), np.argmax(B, axis=1), Wt)
+    left = side & (xx < bx[:, None])
+    floor = side & ~left
+    img = np.zeros((Ht, Wt, 4), np.float32)
+    tile = wall[..., :3]
+    th, tw = tile.shape[:2]
+    ty, tx = (np.arange(Ht) * 7 + 13) % th, (np.arange(Wt) * 7 + 29) % tw
+    tex = tile[ty][:, tx]
+    # back panel: darker stone, with the shadow of the top-left rim
+    dist = ndimage.distance_transform_edt(B)
+    shade = 0.42 + 0.18 * np.clip(dist / (SC * 4), 0, 1)
+    # cast shadow from the upper left edge
+    sh = ndimage.shift(O.astype(np.float32), (D * 0.9, D * 0.9), order=1)
+    shade = shade * (1 - 0.35 * (1 - sh))
+    rgb = tex * shade[..., None]
+    rgb[left] = tex[left] * 0.30
+    rgb[floor] = tex[floor] * 0.78 + np.array([10, 12, 10])
+    a = O.astype(np.float32)
+    # rim: lighter worn stone ring around the opening, darker on the lower right
+    ring = ndimage.binary_dilation(O, iterations=margin) & ~O
+    rd = ndimage.distance_transform_edt(~O)
+    rim_t = np.clip(1 - rd / margin, 0, 1)
+    gy, gx = np.gradient(ndimage.gaussian_filter(O.astype(np.float32), SC * 0.8))
+    lightdir = np.clip(-(gx * -0.7 + gy * -0.7) * 40, -1, 1)   # >0 on the upper left of the ring
+    rim = tex * (1.05 + 0.25 * lightdir[..., None])
+    rgb[ring] = rim[ring]
+    a[ring] = np.clip(rim_t[ring] * 1.6, 0, 1)
+    img[..., :3] = rgb; img[..., 3] = a * 255
+    floor_y = (margin + H) / SC - depth * 0.35       # where objects stand (engine px from the top)
+    return img, margin / SC, floor_y
+
+
+def place_in(niche_img, sprite, height, x_frac, floor_y, dark=0.82):
+    """Put sprite (height engine px) on the niche floor, x_frac across the niche."""
+    s = rgba_resize(sprite, sprite.shape[1] * height * SC / sprite.shape[0], height * SC)
+    s[..., :3] *= dark
+    x = int(niche_img.shape[1] * x_frac - s.shape[1] / 2)
+    y = int(floor_y * SC - s.shape[0])
+    paste(niche_img, s, x, y)
+    return x, y, s
+
+
+# --- event frames ----------------------------------------------------------
+# eyes of the sprites that blink: (x, y, rx, ry) as fractions of the sprite size
+EYES = {'homunculus': [(0.465, 0.472, 0.062, 0.030), (0.627, 0.469, 0.062, 0.030)]}
+
+def blink_frames(img, eyes):
+    """Eyelids closing over the eyes (frames: half closed, closed, half closed)."""
+    H, W = img.shape[:2]
+    yy, xx = np.mgrid[0:H, 0:W].astype(np.float32)
+    frames = []
+    for amount in (0.55, 1.0, 0.55):
+        f = img.copy()
+        for (ex, ey, rx, ry) in eyes:
+            cx, cy, ax, ay = ex * W, ey * H, rx * W * 1.15, ry * H * 1.3
+            m = ((xx - cx) / ax) ** 2 + ((yy - cy) / ay) ** 2 <= 1
+            skin = img[int(cy - ay * 1.8), int(cx), :3]
+            cut = cy - ay + 2 * ay * amount
+            lid = m & (yy < cut)
+            f[..., :3][lid] = skin * (0.95 - 0.25 * (yy[lid] - (cy - ay)) / (2 * ay))[..., None]
+            edge = m & (np.abs(yy - cut) < max(1.0, H / 160))
+            f[..., :3][edge] = skin * 0.3
+        frames.append(f)
+    return frames
+
+
+def page_frames(img, n=5):
+    """Grimoire: a page lifts from the right page and falls on the left one."""
+    rgb = img[..., :3]; a = img[..., 3]
+    paper = (rgb[..., 0] > 150) & (rgb[..., 1] > 120) & (rgb[..., 2] < rgb[..., 0] - 10) & (a > 200)
+    paper = ndimage.binary_fill_holes(ndimage.binary_closing(paper, iterations=4)) & (a > 200)
+    lab, nl = ndimage.label(paper)
+    if nl > 1:
+        sizes = ndimage.sum(np.ones_like(lab), lab, range(1, nl + 1))
+        paper = lab == 1 + int(np.argmax(sizes))
+    ys, xs = np.nonzero(paper)
+    x0, x1, y0, y1 = xs.min(), xs.max(), ys.min(), ys.max()
+    spine = int((x0 + x1) / 2)
+    page = img[y0:y1, spine:x1].copy()
+    page[..., 3] = np.where(paper[y0:y1, spine:x1], 255, 0)
+    frames = []
+    for k in range(1, n + 1):
+        th = math.pi * k / (n + 1)
+        c = math.cos(th)
+        w = max(2, int(abs(c) * page.shape[1]))
+        p = rgba_resize(page, w, page.shape[0])
+        if c < 0: p = p[:, ::-1]
+        lift = int(math.sin(th) * page.shape[0] * 0.55)
+        p[..., :3] = np.clip(p[..., :3] * (1.15 - 0.3 * (c < 0)), 0, 255)
+        f = img.copy()
+        x = spine if c >= 0 else spine - w
+        paste(f, p, x, y0 - lift)
+        frames.append(f)
+    return frames
+
+
+# --- free wall check ---------------------------------------------------------
+def room_boxes(d64, castle, room):
+    """Boxes (x0, y0, x1, y1, what) of the room's game elements, engine px, from the castle file."""
+    import build_hd_pack as B
+    raw = B.d64_read(d64, 'Z' + castle.upper())
+    mem = bytearray(0x10000); mem[0x7800:0x7800 + len(raw) - 2] = raw[2:]
+    r = 0x7900 + room * 8
+    p = mem[r + 6] | mem[r + 7] << 8
+    X = lambda v: (v - 16) * 2
+    out = []
+    for _ in range(64):
+        f = mem[p] | mem[p + 1] << 8; p += 2
+        if f == 0: break
+        if f == 0x0803:                                     # doors (HD arch with lanterns)
+            c = mem[p]; p += 1
+            for k in range(c):
+                x, y = X(mem[p]), mem[p + 1]; out.append((x - 8, y - 10, x + 40, y + 32, 'door')); p += 8
+        elif f == 0x080F:                                   # doorbells
+            c = mem[p]; p += 1
+            for k in range(c):
+                x, y = X(mem[p]), mem[p + 1]; out.append((x, y - 2, x + 24, y + 20, 'doorbell')); p += 3
+        elif f in (0x0806, 0x0809, 0x080C):                 # walkways, poles, ladders
+            while mem[p]:
+                n, x, y = mem[p], X(mem[p + 1]), mem[p + 2]
+                if f == 0x0806: out.append((x, y, x + n * 8, y + 10, 'walkway'))
+                elif f == 0x0809: out.append((x - 2, y - 4, x + 10, y + n * 8, 'pole'))
+                else: out.append((x, y, x + 16, y + n * 8, 'ladder'))
+                p += 3
+            p += 1
+        elif f == 0x0833:                                   # text (body: TrueType ~4.5 px a letter; titles: C64 width)
+            while mem[p]:
+                x, y, col, font = mem[p:p + 4]; p += 4; t = 0
+                while not mem[p] & 0x80: p += 1; t += 1
+                p += 1; t += 1
+                size = (font & 3) or 1
+                out.append((X(x), y, X(x) + t * (4.5 if size == 1 else 8 * size), y + 8 * size, 'text'))
+            p += 1
+        else:
+            out.append((0, 0, 0, 0, f'object {f:#06x} not checked'))
+            break
+    return out
+
+
+def check(boxes, rect, what, log, margin=4):
+    x0, y0, x1, y1 = rect
+    for (a0, b0, a1, b1, kind) in boxes:
+        if kind.startswith('object'):
+            continue
+        if x0 < a1 + margin and x1 > a0 - margin and y0 < b1 + margin and y1 > b0 - margin:
+            log(f'  ATTENZIONE: {what} {x0:.0f},{y0:.0f}-{x1:.0f},{y1:.0f} sovrapposto a {kind} '
+                f'{a0:.0f},{b0:.0f}-{a1:.0f},{b1:.0f}')
+
+
+# ---------------------------------------------------------------------------
+def read_layout(path):
+    rows = []
+    for line in open(path):
+        line = line.split('#')[0].split()
+        if line: rows.append(line)
+    return rows
+
+
+def build(out_dir, d64=None, log=print):
+    """Build every room layout in stanze/ into out_dir; returns the lines of stanze.txt."""
+    files = sorted(f for f in os.listdir(LAYOUTS) if f.endswith('.txt'))
+    if not files: return []
+    spr = sprites()
+    lines = ['# Room backdrops (roomkit.py): coordinates in engine px of the room (320x200)',
+             '# stanza CASTLE ROOM | muro IMAGE W H | pezzo IMAGE X Y W H',
+             '# fiamma X Y SIZE | bolle X Y W H R G B N | luce X Y RADIUS R G B STRENGTH FLICKER',
+             '# evento IMAGE FRAMES FPS MIN_S MAX_S X Y W H  (frames IMAGE_f1..fN, played now and then)',
+             '# fine']
+    walls = {}
+    for f in files:
+        rows = read_layout(os.path.join(LAYOUTS, f))
+        castle, room = os.path.splitext(f)[0].rsplit('_', 1)
+        theme = next(r[1] for r in rows if r[0] == 'tema')
+        if theme not in walls:
+            walls[theme] = wall_tile(theme)
+            save(walls[theme][0], os.path.join(out_dir, f'muro_{theme}.png'))
+        wall, wsize = walls[theme]
+        boxes = room_boxes(d64, castle, int(room)) if d64 else []
+        lines += [f'stanza {castle} {room}', f'muro muro_{theme} {wsize[0]:.2f} {wsize[1]}']
+        k = 0
+        for r in rows:
+            cmd = r[0]
+            if cmd == 'nicchia':
+                # nicchia X Y W H [arco|piatta] item:height:xfrac[:extra] ...
+                x, y, w, h = map(float, r[1:5])
+                check(boxes, (x, y, x + w, y + h), f'nicchia', log)
+                img, m, floor_y = niche(int(w), int(h), wall, theme, arch=(r[5] == 'arco'))
+                fx = []
+                for item in r[6:]:
+                    p = item.split(':')
+                    name, hgt, xf = p[0], float(p[1]), float(p[2])
+                    px, py, s = place_in(img, spr[name], hgt, xf, floor_y)
+                    ox, oy = x - m + px / SC, y - m + py / SC     # sprite top-left in room px
+                    sw, sh = s.shape[1] / SC, s.shape[0] / SC
+                    fx.append((name, ox, oy, sw, sh, s))
+                name = f'stz_{castle}_{room}_{k}'; k += 1
+                save(img, os.path.join(out_dir, name + '.png'))
+                lines.append(f'pezzo {name} {x - m:.2f} {y - m:.2f} {img.shape[1] / SC:.2f} {img.shape[0] / SC:.2f}')
+                for (nm, ox, oy, sw, sh, s) in fx:
+                    lines += effects_for(nm, ox, oy, sw, sh, s, out_dir, f'stz_{castle}_{room}_{k}')
+                    k += 1
+            elif cmd == 'muro_pezzo':
+                # muro_pezzo NAME X Y HEIGHT : wall piece standing at (X, Y) = bottom-left
+                name, x, y, hgt = r[1], float(r[2]), float(r[3]), float(r[4])
+                ww = spr[name].shape[1] * hgt / spr[name].shape[0]
+                check(boxes, (x, y - hgt, x + ww, y), name, log)
+                s = rgba_resize(spr[name], spr[name].shape[1] * hgt * SC / spr[name].shape[0], hgt * SC)
+                s[..., :3] *= 0.85
+                # soft shadow on the wall (light from the upper left)
+                sh = np.zeros((s.shape[0] + 2 * SC, s.shape[1] + 2 * SC, 4), np.float32)
+                sha = ndimage.gaussian_filter(s[..., 3], SC * 0.6) * 0.55
+                sh[SC + SC // 2:SC + SC // 2 + s.shape[0], SC + SC // 2:SC + SC // 2 + s.shape[1], 3] = sha
+                paste(sh, s, SC, SC)
+                pn = f'stz_{castle}_{room}_{k}'; k += 1
+                save(sh, os.path.join(out_dir, pn + '.png'))
+                lines.append(f'pezzo {pn} {x - 1:.2f} {y - hgt - 1:.2f} {sh.shape[1] / SC:.2f} {sh.shape[0] / SC:.2f}')
+            elif cmd in ('fiamma', 'luce', 'bolle'):
+                lines.append(' '.join(r))
+        lines.append('fine')
+        log(f'stanza {castle} {room}: tema {theme}, {k} immagini')
+    return lines
+
+
+def effects_for(name, ox, oy, sw, sh, s, out_dir, base):
+    """Code effects and event frames attached to a content sprite."""
+    L = []
+    a = s[..., 3] > 128
+    rgb = s[..., :3]
+    green = a & (rgb[..., 1] > rgb[..., 0] * 1.25) & (rgb[..., 1] > rgb[..., 2] * 1.25) & (rgb[..., 1] > 50)
+    if name in ('alambicco', 'vaso', 'bunsen') and green.sum() > 20:
+        ys, xs = np.nonzero(green)
+        x0, x1, y0, y1 = np.percentile(xs, 15), np.percentile(xs, 85), np.percentile(ys, 20), ys.max()
+        L.append(f'bolle {ox + x0 / SC:.2f} {oy + y0 / SC:.2f} {(x1 - x0) / SC:.2f} {(y1 - y0) / SC:.2f} 170 255 150 {3 if name == "vaso" else 4}')
+        L.append(f'luce {ox + sw / 2:.2f} {oy + sh * 0.6:.2f} {max(sw, sh) * 0.9:.1f} 90 255 110 0.18 0.15')
+    if name == 'bunsen':
+        # small blue flame under the flask
+        L.append(f'fiamma {ox + sw * 0.5:.2f} {oy + sh * 0.92:.2f} 1.3 blu')
+    if name == 'homunculus':
+        fr = blink_frames(s, EYES[name])
+        for i, f in enumerate(fr, 1): save(f, os.path.join(out_dir, f'{base}_f{i}.png'))
+        L.append(f'evento {base} {len(fr)} 14 3 9 {ox:.2f} {oy:.2f} {sw:.2f} {sh:.2f}')
+    if name == 'grimorio':
+        fr = page_frames(s)
+        for i, f in enumerate(fr, 1): save(f, os.path.join(out_dir, f'{base}_f{i}.png'))
+        L.append(f'evento {base} {len(fr)} 10 6 14 {ox:.2f} {oy:.2f} {sw:.2f} {sh:.2f}')
+    for fx_, fy_ in FLAMES.get(name, []):
+        L.append(f'fiamma {ox + fx_ * sw:.2f} {oy + fy_ * sh:.2f} 1.0 giallo')
+        L.append(f'luce {ox + fx_ * sw:.2f} {oy + fy_ * sh - 1:.2f} 12 255 170 80 0.12 0.35')
+    return L
+
+
+if __name__ == '__main__':
+    import sys
+    out = sys.argv[1]
+    os.makedirs(out, exist_ok=True)
+    d64 = sys.argv[2] if len(sys.argv) > 2 else None
+    open(os.path.join(out, 'stanze.txt'), 'w').write('\n'.join(build(out, d64)) + '\n')

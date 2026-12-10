@@ -995,6 +995,11 @@ def main():
                 + ''.join(f'colore_luce {i} {r} {g} {b}\n' for i, (r, g, b) in enumerate(LAMP_RGB))
                 + '\n' + '\n'.join(tints) + '\n')
 
+    # --- room backdrops from the modular kit (roomkit.py, layouts in stanze/) ----------------
+    import roomkit
+    with open(os.path.join(args.out, 'stanze.txt'), 'w') as f:
+        f.write('\n'.join(roomkit.build(args.out, args.d64)) + '\n')
+
     print(f'{len(made)} immagini HD create in {args.out}')
 
     if args.preview:

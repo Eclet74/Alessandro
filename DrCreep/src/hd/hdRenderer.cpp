@@ -51,6 +51,7 @@ bool cHDRenderer::init(SDL_Renderer *pRenderer, const std::string &pDataPath) {
         return false;
     probe.close();
     configLoad();
+    kitLoad();
     mCover.assign(320 * 200, 0);
     fontLoad(mFontTitle, mPath + mFontTitleFile);
     fontLoad(mFontBody, mPath + mFontBodyFile);
@@ -1155,7 +1156,7 @@ void cHDRenderer::compose(cScreenSurface *pSurface, cScreenSurface *pBitmap, con
             blit(t, 8 * S, 15 * S);
 
     // Room backdrop
-    if (mRoomMode && !escapeBg) {
+    if (mRoomMode && !escapeBg && !kitDraw(S)) {
         if (sTexture *t = textureGet("backdrop", 320 * S, 200 * S, -1)) {
             if (mBackdropDim < 0.999f) {
                 std::ostringstream k; k << "backdrop_dim";

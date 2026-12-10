@@ -106,6 +106,23 @@ private:
     std::map<int, sTintRule>          mTintGfx, mTintSpr;
     std::map<int, sLightRule>         mLightGfx;
     float                             mBackdropDim = 1.0f;
+    // Room backdrop kit (stanze.txt, built by tools/hd-pack/roomkit.py): per room a seamless wall
+    // tile, pieces (niches with their content, wall pieces) and effects drawn by code
+    struct sKitPiece { std::string name; float x = 0, y = 0, w = 0, h = 0; };
+    struct sKitFx { int type = 0; std::string name; float x = 0, y = 0, w = 0, h = 0, size = 1, strength = 0,
+                    flicker = 0, fps = 10, minS = 3, maxS = 9; uint32_t rgb = 0xFFFFFF; int n = 1, frames = 1;
+                    bool blue = false; };
+    struct sKitRoom { std::string wall; float wallW = 0, wallH = 0; std::vector<sKitPiece> pieces; std::vector<sKitFx> fx; };
+    std::map<std::string, sKitRoom>   mKitRooms;
+    std::string                       mKitKey, mKitCacheKey;
+    int                               mKitColour = 0;
+    sTexture                         *mKitTex = nullptr;
+    std::vector<uint32_t>             mKitNext, mKitStart;   // random events: next start, current start (ms)
+    uint32_t                          mKitSeed = 12345;
+    void        kitLoad();
+    bool        kitDraw(int S);                // false: no kit for this room (plain backdrop)
+    bool        kitAnimated() const;
+    float       kitRand();
 
     // Depth: images that stay in front of sprites placed "behind the background"
     std::map<int, bool>               mFrontGfx;
@@ -221,7 +238,9 @@ public:
     void        creditsStart() { mCredits = true; mCreditsDone = false; mCreditsStart = SDL_GetTicks(); }
     void        creditsStop() { mCredits = false; }
     bool        creditsDone() const { return mCreditsDone; }
-    bool        animating() const { return mCredits || mAnimObjects || mDeath.active || doorWalkPlaying(); }
+    bool        animating() const { return mCredits || mAnimObjects || mDeath.active || doorWalkPlaying() || kitAnimated(); }
+    // Room being shown (castle name, room number, room colour): selects its backdrop kit, if any
+    void        roomKitSet(const std::string &pCastle, int pRoom, int pColour);
     // true while a player is still walking into a door tunnel (the game waits before leaving the room)
     bool        doorWalkPlaying() const;
     // The player pSprite dies of pCause (fulmine, laser, caduta, mummia, frankie, generico): the HD
