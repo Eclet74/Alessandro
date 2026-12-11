@@ -391,8 +391,8 @@ def weld(t):
 def knot(t):
     """A knot in a plank: rings round a dark centre, flattened like the floor."""
     r = t.rng
-    cu, cv = 1.6 + r.random() * 4.8, 0.9 + 2.0 * int(r.random() * 3)
-    d = t.ellipse(cu, cv, 0.9, 0.45)
+    cu, cv = 1.6 + r.random() * 4.8, materials.LEGNO_BW * (int(r.random() * materials.LEGNO_N) + 0.5)
+    d = t.ellipse(cu, cv, 0.7, 0.3)
     rings = (np.sin(d * 11) * 0.5 + 0.5) * np.clip(1 - d / 1.3, 0, 1)
     t.mul(rings * t.top, 0.78)
     t.paint(np.clip((1 - d / 0.35) * 3, 0, 1) * t.top, (60, 34, 20), 0.9)
@@ -401,16 +401,14 @@ def knot(t):
 def board(t):
     """One plank replaced: a different wood, darker and redder, with new nails."""
     r = t.rng
-    b = int(r.random() * 3)
+    bw = materials.LEGNO_BW
+    b = int(r.random() * materials.LEGNO_N)
     u0, u1 = 0.8 + r.random() * 1.2, 0
     u1 = min(7.4, u0 + 4.0 + r.random() * 1.5)
-    m = t.floor_poly([(u0, b * 2.0 + 0.15), (u1, b * 2.0 + 0.15), (u1, b * 2.0 + 1.85), (u0, b * 2.0 + 1.85)]) * t.top
-    grain = np.sin(t.v * 13 + t.fn(0.5, 14) * 5 + t.ul * 0.2) * 0.5 + 0.5
+    m = t.floor_poly([(u0, b * bw + 0.06), (u1, b * bw + 0.06), (u1, b * bw + bw - 0.06), (u0, b * bw + bw - 0.06)]) * t.top
+    grain = np.sin(t.v * 21 + t.fn(0.5, 14) * 3 + t.ul * 0.15) * 0.5 + 0.5
     col = np.array((118, 62, 40), np.float32)[None, None] * (0.8 + 0.25 * grain)[..., None]
     t.blend(m, col)
-    for pu in (u0 + 0.4, u1 - 0.4):
-        d = t.ellipse(pu, b * 2.0 + 1.0, 0.2, 0.2)
-        t.paint(np.clip((1 - d) * 4, 0, 1), (200, 200, 206))
 
 
 def burn(t):

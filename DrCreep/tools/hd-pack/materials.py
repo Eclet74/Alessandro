@@ -26,6 +26,8 @@ from scipy import ndimage
 
 
 TOP_H = 6.0
+LEGNO_N, LEGNO_BW = 6, 1.0                        # parquet boards across the walkway, width
+LEGNO_ENDS = (0.6, 4.6, 2.4, 6.6, 1.5, 5.4)          # joint of each board (u, period 8)
 MATERIALS = {0: 'basalto', 3: 'piastrelle', 5: 'rame', 6: 'acciaio', 7: 'ottone', 8: 'legno',
              10: 'mattoni', 12: 'ciottoli', 13: 'muschio', 14: 'marmo', 15: 'grata'}
 
@@ -90,29 +92,25 @@ def top_pattern(name, u, v, x, y, ds=0):
         col = (lum * 255)[..., None] * np.array([1.0, 1.0, 1.02], np.float32)
         return col, -seam * 0.45 + (n - 0.5) * 0.4 - pits * 0.3
     if name == 'legno':
-        board = np.clip(np.floor(v / 2.0), 0, 2).astype(int)
-        ends = np.array([1.5, 5.5, 3.5])[board]
+        # (0.39.2) parquet strips: six narrow boards running along the walkway (u), one joint
+        # per board every 8 px, staggered so no joints line up (the 3 wide boards read as tiles)
+        board = np.clip(np.floor(v / LEGNO_BW), 0, LEGNO_N - 1).astype(int)
+        ends = np.array(LEGNO_ENDS)[board]
         d_end = _dist_lines(u, 8.0, ends)
-        seg = np.floor(((u - ends) % 8.0 + board * 3.1)).astype(int)
-        tone = 0.86 + 0.18 * ((board * 37 + 11) % 7) / 6.0
-        grain = np.sin(v * 9.0 + _fbm(u, v, 3) * 6.0 + u * 0.35) * 0.5 + 0.5
-        col = np.array((150, 96, 54), np.float32) * (tone * (0.86 + 0.2 * grain))[..., None]
-        gap = np.exp(-(_dist_lines(v, 2.0) / 0.16) ** 2) * (v > 0.3) * (v < 5.7)
-        endgap = np.exp(-(d_end / 0.12) ** 2)
-        rel = -np.maximum(gap, endgap)
-        col *= (1 - 0.75 * np.maximum(gap, endgap))[..., None]
-        # nails near the board ends
-        nail = z.copy(); nhi = z.copy()
-        for b in range(3):
-            for side in (-0.45, 0.45):
-                pu = [1.5, 5.5, 3.5][b] + side
-                for k in (-8, 0, 8):
-                    vv = b * 2 + 1.0
-                    px, py = (pu + k) - vv, vv
-                    bd, hi = _rivet(x, y, px, py, 0.2)
-                    nail = np.maximum(nail, bd); nhi = np.maximum(nhi, hi)
-        col = col * (1 - nail[..., None]) + np.array((54, 50, 52)) * nail[..., None]
-        col = col * (1 - nhi[..., None]) + np.array((170, 170, 176)) * nhi[..., None]
+        side = ((u - ends) % 8.0) < 4.0                    # which board of the row (left/right of the joint)
+        tone = 0.76 + 0.38 * ((board * 37 + side * 19 + 11) % 9) / 8.0
+        tone = tone * (0.92 + 0.16 * _fbm(u * 0.5, board * 3.0, 9))
+        wob = _fbm(u, v, 3) * 3.0
+        grain = np.sin(v * 21.0 + wob + u * 0.15) * 0.5 + 0.5
+        fine = np.sin(v * 57.0 + wob * 2.0) * 0.5 + 0.5
+        col = np.array((150, 92, 52), np.float32) * (tone * (0.84 + 0.14 * grain + 0.06 * fine))[..., None]
+        gap = np.exp(-(_dist_lines(v, LEGNO_BW) / 0.09) ** 2) * (v > 0.3) * (v < TOP_H - 0.3)
+        endgap = np.exp(-(d_end / 0.07) ** 2)
+        rel = -np.maximum(gap, endgap) * 0.35
+        col *= (1 - 0.8 * np.maximum(gap, endgap))[..., None]
+        # a waxed sheen along each board, brighter in the middle of its width
+        bv = (v % LEGNO_BW) / LEGNO_BW
+        col *= (0.97 + 0.06 * np.sin(bv * np.pi))[..., None]
         return col, rel
     if name == 'ottone':
         plate = _dist_lines(u, 8.0)
@@ -269,8 +267,9 @@ def face_pattern(name, x, w, top_col, ds=0):
         col = (lum * 255)[..., None] * np.array([1.0, 1.0, 1.02], np.float32)
         return col * (1 - 0.5 * joint)[..., None]
     if name == 'legno':
-        grain = np.sin(w * 10 + np.sin(x * 1.3) * 1.5) * 0.5 + 0.5
-        return np.array((112, 70, 40), np.float32) * (0.8 + 0.25 * grain)[..., None]
+        # the edge of the floor: a board seen from the front, grain along it
+        grain = np.sin(w * 14 + _fbm(x, w + 3, 7) * 3.0) * 0.5 + 0.5
+        return np.array((112, 70, 40), np.float32) * (0.8 + 0.2 * grain)[..., None]
     if name in ('ottone', 'acciaio', 'rame'):
         c = {'ottone': (190, 146, 58), 'acciaio': (78, 88, 116), 'rame': (150, 90, 56)}[name]
         col = np.array(c, np.float32) * (0.75 + 0.35 * np.clip(1 - np.abs(w - 0.6) / 0.6, 0, 1))[..., None]
