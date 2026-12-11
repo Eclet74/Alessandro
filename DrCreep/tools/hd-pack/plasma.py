@@ -68,6 +68,7 @@ def tube_body(sc):
     out[..., 0] = 20 + 30 * depth
     out[..., 1] = 70 + 70 * depth
     out[..., 2] = 24 + 20 * depth
+    out[..., :3] *= (1.0 - 0.35 * np.clip(u, 0, 1) + 0.15 * np.clip(-u, 0, 1))[..., None]   # light from the left
     rim = np.exp(-((np.abs(u) - 0.93) / 0.06) ** 2)
     out[..., :3] = out[..., :3] * (1 - rim[..., None] * 0.6) + np.array([170, 230, 160]) * rim[..., None] * 0.6
     out[..., 3] = np.where(inside, 235, 0)
@@ -145,19 +146,104 @@ def _band(c, y0, h):
         c.circle(xx - 0.12, y0 + h / 2 - 0.12, 0.15, BRASS_LIGHT)
 
 
+# (0.37.0) rounded brass bands and an elbow into the wall on the top segment: the view is a
+# little from above (depth goes up and to the right, as in the reference), so the rings show an
+# elliptical top face and their edges curve down in the middle
+_LV = np.array([-0.55, -0.55, 0.63]); _LV /= np.linalg.norm(_LV)
+
+
+def _metal(N, base, spec=0.5):
+    diff = np.clip(N @ _LV, 0, 1)
+    h = _LV + np.array([0, 0, 1.0]); h /= np.linalg.norm(h)
+    sp = np.clip(N @ h, 0, 1) ** 24 * spec
+    return np.array(base[:3], float) * (0.28 + 0.9 * diff)[..., None] + 255 * sp[..., None]
+
+
+def _ring(x, y, y0, h, half, e=0.55):
+    """Cylindrical band of half width `half` from y0 (h tall), seen a little from above.
+    -> rgb, alpha (top face lighter, rivets on the front)."""
+    u = np.clip((x - TX) / half, -1, 1)
+    s = np.sqrt(np.clip(1 - u * u, 0, 1))
+    inside = np.abs(x - TX) < half
+    front = inside & (y >= y0 + e * s) & (y <= y0 + h + e * s)
+    top = inside & (y >= y0 - e * s) & (y < y0 + e * s)
+    N = np.dstack([u, np.zeros_like(u), s])
+    rgb = _metal(N, BRASS, 0.55)
+    rgb[top] = np.array(BRASS_LIGHT[:3], float) * (0.85 + 0.15 * s[top, None])
+    # dark grooves at the edges of the band, rivets along the front
+    groove = front & ((y - y0 - e * s < 0.3) | (y0 + h + e * s - y < 0.3))
+    rgb[groove] *= 0.55
+    for uu in (-0.6, -0.2, 0.2, 0.6):
+        cx = TX + uu * half
+        cy = y0 + h / 2 + e * np.sqrt(1 - uu * uu)
+        d = np.hypot((x - cx) / max(0.35, np.sqrt(1 - uu * uu)), y - cy)
+        m = front & (d < 0.32)
+        rgb[m] = rgb[m] * 0.5
+        hl = front & (np.hypot(x - cx + 0.1, y - cy + 0.1) < 0.13)
+        rgb[hl] = np.array(BRASS_LIGHT[:3], float)
+    a = (front | top).astype(np.float32)
+    # antialiased silhouette at the sides
+    a *= np.clip((half - np.abs(x - TX)) * 8, 0, 1)
+    return rgb, a
+
+
+def _layer(W, H, sc, parts):
+    out = np.zeros((H * sc, W * sc, 4), np.float32)
+    for rgb, a in parts:
+        a = np.clip(a, 0, 1)
+        oa = a + out[..., 3] / 255 * (1 - a)
+        out[..., :3] = np.where(oa[..., None] > 1e-4,
+                                (rgb * a[..., None] + out[..., :3] * (out[..., 3:] / 255) * (1 - a[..., None])) / np.maximum(oa, 1e-4)[..., None], 0)
+        out[..., 3] = oa * 255
+    return out
+
+
 def tube_band(sc):
-    c = Canvas(TUBE_W, TUBE_H, sc)
-    _band(c, 0.0, 2.2)
-    return c.result()
+    x, y = _field(TUBE_W, TUBE_H, sc)
+    return _layer(TUBE_W, TUBE_H, sc, [_ring(x, y, 0.0, 2.2, BAND)])
+
+
+ELBOW_C = (TX + 1.6, 2.3)     # where the elbow goes into the wall (depth: up and to the right)
+ELBOW_R = TR + 0.1
+GLASS_TOP = 5.6           # top segment: the glass shows only below the band (y >= this)
 
 
 def tube_flange(sc):
-    """Top of the tube: copper pipe coming from the ceiling and a big brass flange."""
-    c = Canvas(TUBE_W, TUBE_H, sc)
-    c.poly([(TX - 2.0, 0.0), (TX + 2.0, 0.0), (TX + 2.0, 1.6), (TX - 2.0, 1.6)], COPPER, outline=COPPER_DARK, width=0.25)
-    c.line([(TX - 1.3, 0.0), (TX - 1.3, 1.6)], COPPER_LIGHT, 0.35)
-    _band(c, 1.4, 2.6)
-    return c.result()
+    """Top of the tube: the glass ends in a brass band, a copper elbow turns away from the viewer
+    into the wall, on a bolted iron collar."""
+    x, y = _field(TUBE_W, TUBE_H, sc)
+    parts = []
+    # iron collar on the wall (flat, bevelled rim, four bolts)
+    cx, cy = ELBOW_C
+    R = ELBOW_R + 0.9
+    d = np.hypot(x - cx, y - cy)
+    rim = np.clip((d - (R - 0.5)) / 0.5, 0, 1)
+    N = np.dstack([(x - cx) / (d + 1e-6) * rim * 0.8, (y - cy) / (d + 1e-6) * rim * 0.8,
+                   np.sqrt(np.clip(1 - (rim * 0.8) ** 2, 0, 1))])
+    parts.append((_metal(N, (66, 62, 70), 0.3), np.clip((R - d) * 8, 0, 1)))
+    for k in range(4):
+        ang = math.pi / 4 + k * math.pi / 2
+        bx, by = cx + math.cos(ang) * (R - 0.6), cy + math.sin(ang) * (R - 0.6)
+        bd = np.hypot(x - bx, y - by)
+        nb = np.dstack([(x - bx) / 0.3, (y - by) / 0.3, np.sqrt(np.clip(1 - (bd / 0.3) ** 2, 0, 1))])
+        parts.append((_metal(nb, (90, 86, 92), 0.4), np.clip((0.3 - bd) * 8, 0, 1)))
+    # copper elbow: cross-sections swept from the tube top to the collar, far ones first; a
+    # section is a flat ellipse where the pipe is upright and a full circle where it points
+    # into the wall
+    p0, p1, p2 = np.array([TX, 5.6]), np.array([TX, 3.4]), np.array(ELBOW_C)
+    for t in np.linspace(1, 0, 40):
+        c = (1 - t) ** 2 * p0 + 2 * (1 - t) * t * p1 + t * t * p2
+        rx = ELBOW_R * (1 - 0.06 * t)
+        ry = rx * (0.18 + 0.82 * t ** 1.5)
+        ex, ey = (x - c[0]) / rx, (y - c[1]) / ry
+        q = np.hypot(ex, ey)
+        N = np.dstack([ex, ey * (0.25 + 0.75 * t), np.sqrt(np.clip(1 - q * q, 0, 1)) + 0.15])
+        N /= np.linalg.norm(N, axis=2, keepdims=True)
+        rgb = _metal(N, COPPER, 0.55)
+        parts.append((rgb, np.clip((1 - q) * min(rx, ry) * 8, 0, 1)))
+    # brass band where the glass meets the elbow
+    parts.append(_ring(x, y, 4.6, 1.9, BAND))
+    return _layer(TUBE_W, TUBE_H, sc, parts)
 
 
 # --- sphere --------------------------------------------------------------------------------
@@ -247,6 +333,12 @@ def build(out_dir, sc, save):
         save(img, os.path.join(out_dir, name + '.png'))
     put('tubo_plasma_corpo', tube_body(sc))
     put('tubo_plasma_liquido', tube_liquid(sc))
+    _, yy = _field(TUBE_W, TUBE_H, sc)
+    def top_cut(img):
+        img = img.copy(); img[..., 3] *= np.clip((yy - GLASS_TOP) * 4, 0, 1); return img
+    put('tubo_plasma_corpo_cima', top_cut(tube_body(sc)))
+    put('tubo_plasma_liquido_cima', top_cut(tube_liquid(sc)))
+    put('tubo_plasma_riflesso_cima', top_cut(tube_glass_front(sc)))
     for v, nm in enumerate('abc'):
         for k in range(ARC_FRAMES):
             put(f'tubo_plasma_arco_{nm}_f{k}', tube_arcs(k, v, sc))
@@ -259,19 +351,23 @@ def build(out_dir, sc, save):
         put(f'sfera_plasma_nucleo_f{k}', orb_core(k, sc))
     put('sfera_plasma_quieta', orb_plasma(0, sc, False))
     put('sfera_plasma_vetro', orb_glass(sc))
-    st = lambda v: ','.join(str(kind * 4 + v) for kind in range(3))
+    st = lambda v: ','.join(str(kind * 4 + v) for kind in (0, 2))
+    body = '0,1,2,8,9,10'
     return [
         '# macchina dei fulmini: "presenza" = macchina accesa (il gioco la segnala a ogni fotogramma)',
         '# tubo_plasma: stato = TIPO*4 + VARIANTE (TIPO 0 semplice, 1 flangia in cima, 2 fascia; VARIANTE = segmento mod 3)',
         f'oggetto tubo_plasma {TUBE_W} {TUBE_H} {TUBE_DX} {TUBE_DY}',
         f'oggetto sfera_plasma {ORB_W} {ORB_H} {ORB_DX} {ORB_DY}',
         'sincrono tubo_plasma',
-        'strato tubo_plasma corpo normale 0 1 0 dietro *',
-        'strato tubo_plasma liquido additivo 0 1 0 dietro * presenza',
+        f'strato tubo_plasma corpo normale 0 1 0 dietro {body}',
+        'strato tubo_plasma corpo_cima normale 0 1 0 dietro 4,5,6',
+        f'strato tubo_plasma liquido additivo 0 1 0 dietro {body} presenza',
+        'strato tubo_plasma liquido_cima additivo 0 1 0 dietro 4,5,6 presenza',
         f'strato tubo_plasma arco_a additivo 0 {ARC_FRAMES} 14 dietro {st(0)} presenza',
         f'strato tubo_plasma arco_b additivo 0 {ARC_FRAMES} 14 dietro {st(1)} presenza',
         f'strato tubo_plasma arco_c additivo 0 {ARC_FRAMES} 14 dietro {st(2)} presenza',
-        'strato tubo_plasma riflesso normale 0 1 0 dietro *',
+        f'strato tubo_plasma riflesso normale 0 1 0 dietro {body}',
+        'strato tubo_plasma riflesso_cima normale 0 1 0 dietro 4,5,6',
         'strato tubo_plasma fascia normale 0 1 0 dietro 8,9,10',
         'strato tubo_plasma flangia normale 0 1 0 dietro 4,5,6',
         'strato sfera_plasma base normale 0 1 0 dietro *',
