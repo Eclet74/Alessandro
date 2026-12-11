@@ -156,7 +156,7 @@ rooms 0/4/8 and others).
     too neat, almost cosy. In the themes still to make, push the horror film mood: decay and
     neglect (cracks, damp, broken and crooked pieces, cobwebs, dust), darker corners and
     harsher, more uneven light, unsettling details; prompts and grading in this direction.
-    To evaluate with the user: whether to roughen the four themes already made as well.
+    The four themes already made stay as they are for now (user: variety does not hurt).
 
 ### Audio
 
