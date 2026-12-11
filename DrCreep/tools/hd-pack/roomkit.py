@@ -1,6 +1,7 @@
 """Room backdrop kit (ROOM-THEMES.md, "Backdrop kit").
 
-Builds, for the rooms that have a layout in stanze/<castle>_<room>.txt:
+Builds, for the rooms that have a layout in stanze/<castle>_<room>.txt, and for every other room
+of a themed colour with an automatic layout (autoroom.py, 0.40.0):
 - the seamless wall tile of the theme (from an AI texture in sorgenti_ai/stanze/);
 - the niches cut into the wall, drawn in the oblique projection of the game (depth towards the
   upper right, light from the upper left), with their content baked in;
@@ -575,9 +576,25 @@ def build(out_dir, d64=None, log=print):
              '# evento IMAGE FRAMES FPS MIN_S MAX_S X Y W H  (frames IMAGE_f1..fN, played now and then)',
              '# fine']
     walls = {}
+    entries = []
     for f in files:
-        rows = read_layout(os.path.join(LAYOUTS, f))
         castle, room = os.path.splitext(f)[0].rsplit('_', 1)
+        entries.append((castle, room, read_layout(os.path.join(LAYOUTS, f)), log))
+    if d64:
+        # (0.40.0) the themes applied to every room of the same colour in all the castles
+        import autoroom, zlib
+        hand = {(c, r) for c, r, _, _ in entries}
+        quiet = lambda *a, **k: None
+        for castle in autoroom.castles(d64):
+            for room, colour in autoroom.room_list(d64, castle):
+                theme = autoroom.THEME_BY_COLOUR.get(colour)
+                if not theme or (castle, str(room)) in hand: continue
+                boxes = autoroom.element_boxes(d64, castle, room)
+                if boxes is None:
+                    log(f'stanza {castle} {room}: oggetto sconosciuto, niente tema automatico'); continue
+                rows = autoroom.layout(theme, boxes, spr, zlib.crc32(f'{castle}_{room}'.encode()))
+                entries.append((castle, str(room), rows, quiet))
+    for castle, room, rows, log in entries:
         theme = next(r[1] for r in rows if r[0] == 'tema')
         if theme not in walls:
             walls[theme] = wall_tile(theme)

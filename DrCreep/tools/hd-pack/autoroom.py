@@ -1,0 +1,383 @@
+"""
+Automatic room layouts (0.40.0): the themes drawn for a few rooms by hand (stanze/*.txt) are
+applied to every room of the same colour in all the castles.
+
+    room colour 5  green      alchimia     alchemy laboratory (niches with flasks, homunculus...)
+    room colour 6  blue       laboratorio  mad scientist's electrical laboratory
+    room colour 8  orange     biblioteca   Victorian library (bookcases on the walkways)
+    room colour 10 light red  caldaia      boiler room (pipes along the wall)
+
+The colours are those of the hand-made rooms (Carpathia 7 and Tutorial 2, Carpathia 2,
+Carpathia 5, Carpathia 8); the walkway material follows the same colours (materials.py).
+
+The game elements of the room are read from the castle file (all the object types, with the
+size of their HD drawing, which is larger than the C64 one), the free wall is what is left, and
+the theme's pieces are placed there: furniture standing on the walkways, things hung on the
+wall, niches, pipes. The result is a list of layout rows in the stanze/*.txt format, built by
+roomkit.build like a hand-made layout. A hand-made layout always wins over the automatic one.
+"""
+import numpy as np
+from scipy import ndimage
+
+THEME_BY_COLOUR = {5: 'alchimia', 6: 'laboratorio', 8: 'biblioteca', 10: 'caldaia'}
+
+W, H = 320, 200
+
+
+# --- game elements of a room ------------------------------------------------------------------
+def room_list(d64, castle):
+    """[(room, colour)] of a castle file."""
+    import build_hd_pack as B
+    raw = B.d64_read(d64, 'Z' + castle.upper())
+    mem = bytearray(0x10000); mem[0x7800:0x7800 + len(raw) - 2] = raw[2:]
+    out = []
+    for r in range(64):
+        a = 0x7900 + r * 8
+        if mem[a] & 0x40: break
+        out.append((r, mem[a] & 15))
+    return out
+
+
+def castles(d64):
+    """Castle names (lower case, as the engine keys the room kits) in the D64."""
+    d = open(d64, 'rb').read()
+    spt = lambda t: 21 if t <= 17 else 19 if t <= 24 else 18 if t <= 30 else 17
+    off = lambda t, s: sum(spt(i) for i in range(1, t)) * 256 + s * 256
+    t, s, names = 18, 1, []
+    while t:
+        sec = d[off(t, s):off(t, s) + 256]
+        for e in range(8):
+            ent = sec[e * 32:e * 32 + 32]
+            n = ent[5:21].rstrip(b'\xa0').decode('latin-1')
+            if ent[2] & 7 and n.startswith('Z'):
+                names.append(n[1:].lower())
+        t, s = sec[0], sec[1]
+    return names
+
+
+def element_boxes(d64, castle, room):
+    """Boxes (x0, y0, x1, y1, kind) of every game element of the room, engine px, the size of
+    their HD drawing (with some air around)."""
+    import build_hd_pack as B
+    raw = B.d64_read(d64, 'Z' + castle.upper())
+    mem = bytearray(0x10000); mem[0x7800:0x7800 + len(raw) - 2] = raw[2:]
+    r = 0x7900 + room * 8
+    p = mem[r + 6] | mem[r + 7] << 8
+    X = lambda v: (v - 16) * 2
+    out = []
+    add = lambda x0, y0, x1, y1, k: out.append((x0, y0, x1, y1, k))
+    for _ in range(64):
+        f = mem[p] | mem[p + 1] << 8; p += 2
+        if f == 0: break
+        if f == 0x0803:                                     # doors (HD arch with lanterns)
+            c = mem[p]; p += 1
+            for k in range(c):
+                x, y = X(mem[p]), mem[p + 1]; add(x - 8, y - 12, x + 40, y + 32, 'door'); p += 8
+        elif f == 0x080F:                                   # doorbells
+            c = mem[p]; p += 1
+            for k in range(c):
+                x, y = X(mem[p]), mem[p + 1]; add(x - 2, y - 4, x + 26, y + 22, 'doorbell'); p += 3
+        elif f in (0x0806, 0x0809, 0x080C):                 # walkways, poles, ladders
+            while mem[p]:
+                n, x, y = mem[p], X(mem[p + 1]), mem[p + 2]
+                if f == 0x0806: add(x, y, x + n * 8, y + 10, 'walkway')
+                elif f == 0x0809: add(x - 4, y - 6, x + 12, y + n * 8 + 2, 'pole')
+                else: add(x - 2, y - 2, x + 18, y + n * 8 + 2, 'ladder')
+                p += 3
+            p += 1
+        elif f == 0x0812:                                   # lightning machines and their switches
+            while True:
+                fl, x, y, h = mem[p], X(mem[p + 1]), mem[p + 2], mem[p + 3]
+                if fl & 0x80: add(x - 4, y - 4, x + 20, y + 28, 'lightning switch')
+                else:
+                    # glass tube with the elbow into the wall above, the ball and the bolts below
+                    add(x - 3, y - 8, x + 13, y + h * 8, 'lightning')
+                    add(x - 12, y + h * 8 - 4, x + 20, y + h * 8 + 34, 'lightning')
+                p += 8
+                if mem[p] & 0x20: break
+            p += 1
+        elif f == 0x0815:                                   # force fields: timer and beam
+            while True:
+                tx, ty, ex, ey = X(mem[p]), mem[p + 1], X(mem[p + 2]), mem[p + 3]
+                add(tx - 4, ty - 4, tx + 20, ty + 22, 'forcefield timer')
+                add(ex - 6, ey - 6, ex + 14, ey + 36, 'forcefield')
+                p += 4
+                if not mem[p]: break
+            p += 1
+        elif f == 0x0818:                                   # mummies: ankh button and tomb
+            while True:
+                bx, by, tx, ty = X(mem[p + 1]), mem[p + 2], X(mem[p + 3]), mem[p + 4]
+                add(bx - 4, by - 4, bx + 20, by + 24, 'ankh')
+                add(tx - 8, ty - 10, tx + 48, ty + 30, 'tomb')
+                p += 7
+                if not mem[p]: break
+            p += 1
+        elif f == 0x081B:                                   # keys
+            while True:
+                if mem[p + 1]:
+                    x, y = X(mem[p + 2]), mem[p + 3]; add(x - 4, y - 4, x + 20, y + 20, 'key')
+                p += 4
+                if not mem[p]: break
+            p += 1
+        elif f == 0x081E:                                   # locks
+            while mem[p]:
+                x, y = X(mem[p + 3]), mem[p + 4]; add(x - 4, y - 4, x + 20, y + 28, 'lock')
+                p += 5
+            p += 1
+        elif f == 0x0821:                                   # repeated images
+            while mem[p]:
+                n, x, y, dx, dy = mem[p], X(mem[p + 2]), mem[p + 3], mem[p + 4] * 2, mem[p + 5]
+                for i in range(n + 1):
+                    add(x + i * dx - 2, y + i * dy - 2, x + i * dx + 18, y + i * dy + 18, 'image')
+                p += 6
+            p += 1
+        elif f == 0x0824:                                   # ray guns: rail with the gun, control
+            while True:
+                fl, x, y, n = mem[p], X(mem[p + 1]), mem[p + 2], mem[p + 3]
+                left = bool(fl & 0x20)
+                add(x - (40 if left else 8), y - 6, x + (16 if left else 48), y + n * 8 + 12, 'raygun')
+                cx, cy = X(mem[p + 5]), mem[p + 6]
+                add(cx - 4, cy - 4, cx + 20, cy + 28, 'raygun control')
+                p += 7
+                if mem[p] & 0x80: break
+            p += 1
+        elif f == 0x0827:                                   # teleport booth and receivers
+            x, y = X(mem[p]), mem[p + 1]
+            add(x - 6, y - 12, x + 38, y + 34, 'teleport')
+            q = p
+            while mem[q + 3]:
+                add(X(mem[q + 3]) - 4, mem[q + 4] - 4, X(mem[q + 3]) + 20, mem[q + 4] + 10, 'receiver'); q += 2
+            p = q + 4
+        elif f == 0x082A:                                   # trapdoors and their switches
+            while True:
+                x, y, sx, sy = X(mem[p + 1]), mem[p + 2], X(mem[p + 3]), mem[p + 4]
+                add(x - 2, y - 2, x + 18, y + 12, 'trapdoor')
+                add(sx - 4, sy - 4, sx + 20, sy + 24, 'trapdoor switch')
+                p += 5
+                if mem[p] & 0x80: break
+            p += 1
+        elif f == 0x082D:                                   # conveyors and their switches
+            while True:
+                x, y, sx, sy = X(mem[p + 1]), mem[p + 2], X(mem[p + 3]), mem[p + 4]
+                add(x - 4, y - 6, x + 68, y + 14, 'conveyor')
+                add(sx - 4, sy - 4, sx + 20, sy + 28, 'conveyor switch')
+                p += 5
+                if mem[p] & 0x80: break
+            p += 1
+        elif f == 0x0830:                                   # Frankenstein's coffin
+            while True:
+                x, y = X(mem[p + 1]), mem[p + 2]
+                add(x - 12, y - 10, x + 44, y + 40, 'coffin')
+                p += 7
+                if mem[p] & 0x80: break
+            p += 1
+        elif f == 0x0833:                                   # text
+            while mem[p]:
+                x, y, col, font = mem[p:p + 4]; p += 4; t = 0
+                while not mem[p] & 0x80: p += 1; t += 1
+                p += 1; t += 1
+                size = (font & 3) or 1
+                add(X(x) - 2, y - 2, X(x) + t * (5 if size == 1 else 8 * size) + 2, y + 8 * size + 2, 'text')
+            p += 1
+        elif f == 0x0836:                                   # bitmap image drawn at a list of places
+            w, h = mem[p], mem[p + 1]
+            p += (w * ((h - 1) // 8 + 1)) * 2 + w * h + 3
+            while mem[p]:
+                add(X(mem[p]) - 2, mem[p + 1] - 2, X(mem[p]) + w * 8 + 2, mem[p + 1] + h + 2, 'image'); p += 2
+            p += 1
+        else:
+            return None                                     # unknown: no automatic layout
+    return out
+
+
+# --- free wall ------------------------------------------------------------------------------
+class Wall:
+    def __init__(self, boxes):
+        self.occ = np.zeros((H, W), bool)
+        self.walk = [(int(b[0]), int(b[1]), int(b[2])) for b in boxes if b[4] == 'walkway']
+        for x0, y0, x1, y1, k in boxes:
+            self.mark(x0, y0, x1, y1)
+        self.occ[:, :3] = self.occ[:, W - 3:] = True
+        self.occ[:2] = True
+
+    def mark(self, x0, y0, x1, y1, pad=0):
+        x0, y0 = max(0, int(np.floor(x0 - pad))), max(0, int(np.floor(y0 - pad)))
+        x1, y1 = min(W, int(np.ceil(x1 + pad))), min(H, int(np.ceil(y1 + pad)))
+        if x1 > x0 and y1 > y0: self.occ[y0:y1, x0:x1] = True
+
+    def free(self, x0, y0, x1, y1):
+        x0, y0, x1, y1 = int(np.floor(x0)), int(np.floor(y0)), int(np.ceil(x1)), int(np.ceil(y1))
+        if x0 < 0 or y0 < 0 or x1 > W or y1 > H: return False
+        return not self.occ[y0:y1, x0:x1].any()
+
+    def headroom(self, x0, x1, y):
+        """Free height above the walkway top y over the columns x0..x1."""
+        h = 0
+        while y - h - 1 >= 0 and not self.occ[y - h - 1, int(x0):int(np.ceil(x1))].any():
+            h += 1
+        return h
+
+    def spots(self, w, h, rng, step=2):
+        """Free places (x, y top-left) for a w x h rectangle, shuffled."""
+        if w >= W or h >= H: return []
+        ii = np.pad(self.occ.astype(np.int32).cumsum(0).cumsum(1), ((1, 0), (1, 0)))
+        w, h = int(np.ceil(w)), int(np.ceil(h))
+        s = ii[h:, w:] - ii[:-h, w:] - ii[h:, :-w] + ii[:-h, :-w]
+        ys, xs = np.nonzero(s[::step, ::step] == 0)
+        pts = list(zip(xs * step, ys * step))
+        rng.shuffle(pts)
+        return pts
+
+
+# --- themes ---------------------------------------------------------------------------------
+# furniture standing on the walkways: (name, height min, height max)
+STAND = {
+    'biblioteca': [('libreria', 30, 42), ('libreria2', 28, 40), ('libreria_stretta', 28, 40),
+                   ('libreria_stretta2', 28, 40), ('pendola', 30, 38), ('credenza', 16, 21),
+                   ('credenza2', 15, 19), ('mappamondo', 15, 20), ('scrittoio', 24, 30)],
+    'laboratorio': [('jacob', 26, 38), ('jacob2', 26, 38), ('valvole', 12, 15)],
+    'alchimia': [('scaffale', 16, 22)],
+}
+# pieces hung on the wall: (name, height min, height max)
+HANG = {
+    'biblioteca': [('ritratto', 13, 16), ('applique', 9, 10)],
+    'laboratorio': [('quadro', 20, 27), ('quadro2', 20, 26), ('coltello', 16, 22), ('coltello2', 16, 22),
+                    ('voltmetro', 13, 18), ('voltmetro2', 13, 16), ('schema', 22, 30), ('isolatori', 8, 12),
+                    ('isolatori2', 7, 9)],
+}
+# alchemy niches: (w, h, shape, flags, items name:height:xfrac[:options])
+NICHES = [
+    (38, 24, 'arco', 'sporca crepe', ['alambicco:13:0.28', 'bunsen:15:0.74']),
+    (16, 22, 'arco', 'ragnatela_dx profonda=4', ['homunculus:15:0.5']),
+    (30, 26, 'arco', 'rotta crepe ragnatela', ['grimorio:17:0.5:r-7']),
+    (36, 27, 'arco', 'sporca', ['alambicco_rame:20:0.36', 'vaso:8:0.84:r90:rotto:cocci']),
+    (14, 18, 'piatta', 'sporca', ['vaso:15:0.5']),
+    (16, 22, 'arco', 'ragnatela profonda=4', ['homunculus2:15:0.5']),
+    (28, 22, 'piatta', 'sporca crepe', ['bunsen:15:0.3', 'vaso:12:0.75']),
+]
+
+
+def _aspect(spr, name):
+    s = spr[name]
+    return s.shape[1] / s.shape[0]
+
+
+def layout(theme, boxes, spr, seed):
+    """Layout rows (as read_layout gives them) for a room of the theme."""
+    rng = np.random.default_rng(seed)
+    wall = Wall(boxes)
+    rows = [['tema', theme]]
+    if theme in STAND:
+        _stand(rows, wall, theme, spr, rng)
+    if theme in HANG:
+        _hang(rows, wall, theme, spr, rng, n=int(rng.integers(4, 8)))
+    if theme == 'alchimia':
+        _niches(rows, wall, rng, n=int(rng.integers(4, 7)))
+    if theme == 'caldaia':
+        _pipes(rows, wall, rng)
+        _hang(rows, wall, theme, spr, rng, n=0)
+    return rows
+
+
+MAX_SAME = {'valvole': 2, 'pendola': 1, 'scrittoio': 1, 'mappamondo': 2, 'scaffale': 2}
+
+
+def _stand(rows, wall, theme, spr, rng):
+    items = STAND[theme]
+    order = list(rng.permutation(len(items)))
+    k = 0
+    used = {}
+    last = None
+    for x0, y, x1 in sorted(wall.walk, key=lambda w: rng.random()):
+        x = x0 + 2 + rng.random() * 6
+        while x < x1 - 8:
+            placed = False
+            for t in range(len(items)):
+                name, hmin, hmax = items[order[(k + t) % len(order)]]
+                if name == last or used.get(name, 0) >= MAX_SAME.get(name, 3): continue
+                a = _aspect(spr, name)
+                hh = hmin + rng.random() * (hmax - hmin)
+                room = wall.headroom(x, x + hh * a, y) - 3
+                hh = min(hh, room)
+                if hh < hmin * 0.9: continue
+                w = hh * a
+                if x + w > x1 - 1 or not wall.free(x, y - hh, x + w, y): continue
+                rows.append(['muro_pezzo', name, f'{x:.0f}', f'{y}', f'{hh:.0f}'])
+                wall.mark(x, y - hh, x + w, y, pad=2)
+                used[name] = used.get(name, 0) + 1; last = name
+                k += t + 1
+                x += w + 4 + rng.random() * 14
+                placed = True
+                break
+            if not placed:
+                x += 4
+            # leave some walkways half empty, so the room does not look like a shop
+            if rng.random() < 0.18:
+                x += 20 + rng.random() * 30
+
+
+def _hang(rows, wall, theme, spr, rng, n):
+    items = HANG.get(theme, [])
+    order = list(rng.permutation(len(items)))
+    for i in range(n):
+        name, hmin, hmax = items[order[i % len(order)]]
+        hh = hmin + rng.random() * (hmax - hmin)
+        w = hh * _aspect(spr, name)
+        for (x, y) in wall.spots(w + 6, hh + 6, rng)[:1]:
+            rows.append(['muro_pezzo', name, f'{x + 3}', f'{y + 3 + hh:.0f}', f'{hh:.0f}'])
+            wall.mark(x, y, x + w + 6, y + hh + 6, pad=6)
+
+
+def _niches(rows, wall, rng, n):
+    order = list(rng.permutation(len(NICHES)))
+    for i in range(n):
+        w, h, shape, flags, items = NICHES[order[i % len(order)]]
+        # a niche needs room for its stone rim and cracks around it
+        pts = wall.spots(w + 8, h + 8, rng)
+        if not pts: continue
+        x, y = pts[0]
+        rows.append(['nicchia', str(x + 4), str(y + 4), str(w), str(h), shape] + flags.split() + items)
+        wall.mark(x, y, x + w + 8, y + h + 8, pad=6)
+
+
+def _pipes(rows, wall, rng):
+    """Pipes along the wall: long horizontal runs in the free bands, turning into the wall at
+    both ends; one with a steam vent, one with grilles showing the fire, brass and copper and
+    iron."""
+    mats = ['rame', 'ferro', 'ottone']
+    made = 0
+    for attempt in range(40):
+        if made >= 5: break
+        r = (1.1, 1.6, 1.9, 2.4)[int(rng.integers(4))]
+        need = r * 2 + 4
+        best = None
+        for (x, y) in wall.spots(44, need, rng, step=2)[:60]:
+            # extend the run to the right as far as the wall is free
+            x1 = x + 44
+            while x1 < W - 4 and wall.free(x1, y, x1 + 2, y + need): x1 += 2
+            if best is None or x1 - x > best[2] - best[0]:
+                best = (x, y, x1)
+        if best is None: break
+        x0, y0, x1 = best
+        cy = y0 + need / 2
+        if x1 - x0 < 40: break
+        x1 = min(x1, x0 + 90 + rng.random() * 120)
+        mat = mats[made % 3]
+        row = ['tubo', mat, f'{r}', f'{x0 + 2:.0f},{cy:.0f}', f'{x1 - 2:.0f},{cy:.0f}']
+        L = x1 - x0 - 4
+        straps = ','.join(f'{v:.0f}' for v in np.arange(14, L - 8, 36 + rng.random() * 20))
+        if straps: row.append(f'fascette={straps}')
+        if made == 0 and r >= 1.6 and wall.free(x0 + L * 0.5 - 4, cy - r - 10, x0 + L * 0.5 + 6, cy - r):
+            row.append(f'sfiato={x0 + 2 + L * 0.5:.0f}')
+            wall.mark(x0 + L * 0.5 - 8, cy - r - 20, x0 + L * 0.5 + 10, cy - r)
+        elif made == 1 and r >= 1.9 and L > 40:
+            g = L * 0.4
+            row.append(f'griglie={g:.0f}-{g + 6:.0f},{g + 10:.0f}-{g + 16:.0f}')
+        rows.append(row)
+        wall.mark(x0, y0, x1, y0 + need, pad=8)
+        made += 1
+    # a valve on a pipe now and then
+    if made and rng.random() < 0.7:
+        for (x, y) in wall.spots(14, 14, rng)[:1]:
+            rows.append(['muro_pezzo', 'valvola', str(x + 1), str(y + 13), '11'])
+            wall.mark(x, y, x + 14, y + 14, pad=4)

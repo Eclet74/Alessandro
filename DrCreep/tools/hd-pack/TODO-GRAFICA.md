@@ -35,6 +35,11 @@ rooms 0/4/8 and others).
    assign a theme to every room, taking into account the walkway material it already has (list
    of all 217 rooms with suggested themes: ROOM-THEMES.md, "Chosen" column to fill in); then
    generate the backdrops (style per riferimenti/) and load the right one per room.
+   Progress (0.40.0, user 11/12/2026: "apply the themes to the matching rooms of all the
+   castles"): four themes (alchimia, laboratorio, biblioteca, caldaia) are applied by room colour
+   to all 102 green / blue / orange / light red rooms (autoroom.py, automatic placement on the
+   free wall). Still without a theme: black, cyan, purple, grey, light green, light blue and
+   light grey rooms (115).
    Backdrop elements (user, 10/12/2026): mostly set in niches cut into the wall (wide alcoves
    for large pieces; torches, signs, windows directly on the wall). ROOM-THEMES.md lists 3-5
    candidates per room with placement and animation class; a room shows only those that fit in
