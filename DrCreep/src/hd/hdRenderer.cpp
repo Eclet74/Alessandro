@@ -399,7 +399,7 @@ void cHDRenderer::footShadow(float pCx, float pFeetY, int S) {
         for (int x = std::max(left, x0); x <= x1 && x < right && x < mFrameW; ++x) {
             float u = (x + 0.5f - cx) / rx, v = (y + 0.5f - cy) / ry, r2 = u * u + v * v;
             if (r2 >= 1.0f) continue;
-            float a = 0.62f * (1.0f - r2 * r2);
+            float a = 0.40f * (1.0f - r2 * r2);       // (0.30.1: lighter, was 0.62)
             uint32_t &d = mFrame[(size_t)y * mFrameW + x];
             uint32_t f = (uint32_t)((1.0f - a) * 256);
             d = 0xFF000000u | ((((d >> 16) & 255) * f >> 8) << 16) | ((((d >> 8) & 255) * f >> 8) << 8) | ((d & 255) * f >> 8);
