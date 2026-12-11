@@ -15,7 +15,7 @@ The tunnel is ray cast: a vaulted corridor (vertical walls, flat floor, round va
 exactly at the arch of the door frame and ends with the bright opening of the next room. Stone
 blocks, flagstones and arch ribs follow the perspective.
 
-Also the walking figures (from sorgenti_ai/door_walk.jpg): the explorer seen from behind
+Also the walking figures (from sorgenti_ai/door_walk_hd.png, 0.34.1): the explorer seen from behind
 (entering a door) and from the front (coming out of a door); the renderer scales them along the
 tunnel (cHDRenderer::doorWalkDraw).
 
@@ -298,9 +298,9 @@ def build_door(name, mask, gate, sc, save, out_dir, leaves=None):
     return geo
 
 
-def build_figures(sheet_rgba, objs, crop, mirror, sc, save, out_dir):
-    """Walking figures: back (entering) and front (coming out), 4 frames each."""
-    figs = [crop(sheet_rgba, b) for b in objs]
+def build_figures(figs, mirror, sc, save, out_dir, suffix=''):
+    """Walking figures: back (entering) and front (coming out), 4 frames each.
+    figs: back left step, back right step, ..., front left step, front right step."""
     back = [figs[0], figs[1]]
     front = [figs[-2], figs[-1]]
 
@@ -323,16 +323,18 @@ def build_figures(sheet_rgba, objs, crop, mirror, sc, save, out_dir):
     for name, pair in (('spalle', back), ('fronte', front)):
         frames = [fit(pair[0]), fit(pair[1]), fit(mirror(pair[0])), fit(mirror(pair[1]))]
         for k, f in enumerate(frames):
-            save(f, f'{out_dir}/porta_{name}_f{k}.png')
+            save(f, f'{out_dir}/porta_{name}_f{k}{suffix}.png')
 
 
-def build(out_dir, sc, save, frame_hd, gfx7_hd, exit_idx, sheet, crop, mirror):
+def build(out_dir, sc, save, frame_hd, gfx7_hd, exit_idx, figures, mirror):
+    """figures: {suffix: [figures for build_figures]} ('' player 1, '_p2' player 2)."""
     W, H = FRAME_W * sc, FRAME_H * sc
     gate = gate_image(gfx7_hd, sc, W, H)
     geos = {'porta': build_door('porta', arch_mask(frame_hd, sc), gate, sc, save, out_dir),
             'porta_uscita': build_door('porta_uscita', arch_mask(exitdoor.exit_frame(frame_hd, sc), sc), gate, sc,
                                        save, out_dir, leaves=exitdoor.door_leaves)}
-    build_figures(sheet[0], sheet[1], crop, mirror, sc, save, out_dir)
+    for suffix, figs in figures.items():
+        build_figures(figs, mirror, sc, save, out_dir, suffix)
     lines = ['', '# porte tra le stanze (doors.py): tunnel illuminato dal colore della stanza di destinazione',
              '# stati: 0 chiusa, 1 si apre (cancello che sale, una volta), 2 aperta',
              f'oggetto porta {FRAME_W} {FRAME_H} 0 0',

@@ -21,9 +21,8 @@ rooms 0/4/8 and others).
    prompt already.
    Progress 0.34.0: the player sprites of both players are redrawn (SpriteCook, shaded, no torch;
    a light beam could be added by code later). Still to do: mummy and Frankenstein with the same
-   treatment; the door walk figures (porta_spalle/porta_fronte, door_walk.jpg) and the skeleton,
-   charred and mummy-wrapped death figures still come from the old sheets (male explorer, also
-   for player 2).
+   treatment; the skeleton, charred and mummy-wrapped death figures still come from the old
+   sheets (male explorer, also for player 2). Door walk figures redrawn in 0.34.1.
 2. **Room themes and backdrop variety** (user + audit): every room shows the same backdrop (the
    same pipe column and cobwebs on the right, large empty walls), so all rooms look alike.
    Walkway materials per room colour are done (0.21.0); still to do: typical props for each
@@ -78,8 +77,7 @@ rooms 0/4/8 and others).
    foreshortened next to the coffin; in a column the upper coffin is drawn over the one below. Less critical: mummy tombs crossed by walkways or ladders
    (Baskerville 17, Parthenia 10) follow the original layout.
 5. **Second player**: make it more distinct, turning it into a woman (as in
-   riferimenti/mood-1.webp). Done in 0.34.0 (NAME_p2.png images; the door walk figures are
-   still the old shared ones).
+   riferimenti/mood-1.webp). Done in 0.34.0/0.34.1 (NAME_p2.png images, door walk included).
 5a. **Death frames when the player sprite is redrawn** (user, 11/12/2026): in the death
    animations (deaths.py, morte_CAUSA_fN), once the player has collapsed on the floor the open
    eyes must become crosses (X X, cartoon style). Do it for both players and every cause

@@ -114,3 +114,18 @@ def figures(src_dir, suffix, mirror):
 def trim(img):
     ys, xs = np.nonzero(img[..., 3] > 8)
     return img[ys.min():ys.max() + 1, xs.min():xs.max() + 1]
+
+
+def door_figures(src_dir):
+    """(0.34.1) door_walk_hd.png: two rows (player 1, player 2) of four figures: from behind
+    with the left / right foot forward, from the front with the left / right foot forward.
+    -> {'': [4 figures], '_p2': [4 figures]} for doors.build."""
+    rgba = load(os.path.join(src_dir, 'door_walk_hd.png'))
+    H = rgba.shape[0]
+    boxes = _parts(rgba)
+    out = {}
+    for suffix, row in (('', 0), ('_p2', 1)):
+        sel = sorted([b for b in boxes if ((b[1] + b[3]) / 2 >= H / 2) == bool(row)], key=lambda b: b[0])
+        assert len(sel) == 4, (suffix, sel)
+        out[suffix] = [_cut(rgba, b) for b in sel]
+    return out

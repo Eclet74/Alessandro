@@ -660,10 +660,10 @@ def main():
     # doors.py: the door becomes a layered object (tunnel lit by the next room, rising gate) and
     # the walking figures seen from behind / from the front; the original gate and opening images
     # are left empty (the object draws them)
-    import doors
+    import doors, players
     frame_hd = np.asarray(Image.open(os.path.join(args.out, 'gfx_6.png')).convert('RGBA'), np.float32)
     door_lines = doors.build(args.out, SC, save, frame_hd, made[('gfx', 7)], gd.decode(150),
-                             sheet('door_walk.jpg'), crop, mirror)
+                             players.door_figures(SRC), mirror)
     import exitdoor                                   # castle exit: the arch with warm lanterns
     put_gfx(150, exitdoor.exit_frame(frame_hd, SC))
     for i in (7, 8):
