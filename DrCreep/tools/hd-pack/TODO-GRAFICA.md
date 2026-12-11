@@ -40,6 +40,12 @@ rooms 0/4/8 and others).
    to all 102 green / blue / orange / light red rooms (autoroom.py, automatic placement on the
    free wall). Still without a theme: black, cyan, purple, grey, light green, light blue and
    light grey rooms (115).
+   0.41.0 (user 12/12/2026: "two rooms, Hammer Film style horror"): mausoleo for the 24 light
+   blue rooms (cracked marble, weeping angels, sarcophagus, urns, ossuary niches, broken
+   columns, dead wreaths, dripping candelabra) and gotica for the 15 purple rooms (purple
+   stone, gothic windows with moonlight and storm flashes, vampire portrait, torn banners,
+   suits of armour, throne, dripping candelabra). Still without a theme: black, cyan, grey,
+   light green, yellow and light grey rooms (76).
    Backdrop elements (user, 10/12/2026): mostly set in niches cut into the wall (wide alcoves
    for large pieces; torches, signs, windows directly on the wall). ROOM-THEMES.md lists 3-5
    candidates per room with placement and animation class; a room shows only those that fit in
@@ -212,6 +218,8 @@ rooms 0/4/8 and others).
 - 0.40.0 automatic room themes (user check pending): only 4 of the 97 automatic rooms were
   looked at in the game; check the others for badly placed pieces.
 - Jacob's ladder arc and ray gun laser firing were not seen moving in the game.
+- 0.41.0 gothic window storm flash: checked on the frames, not caught in the game; mausoleo
+  and gotica checked in Callanwolde 0, Parthenia 1, Doublecross 0 and Carpathia 0 only.
 
 ## Done
 

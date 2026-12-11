@@ -6,6 +6,8 @@ applied to every room of the same colour in all the castles.
     room colour 6  blue       laboratorio  mad scientist's electrical laboratory
     room colour 8  orange     biblioteca   Victorian library (bookcases on the walkways)
     room colour 10 light red  caldaia      boiler room (pipes along the wall)
+    room colour 14 light blue mausoleo     mausoleum (0.41.0: weeping angels, sarcophagi, urns)
+    room colour 4  purple     gotica       gothic hall (0.41.0: stormy windows, armour, throne)
 
 The colours are those of the hand-made rooms (Carpathia 7 and Tutorial 2, Carpathia 2,
 Carpathia 5, Carpathia 8); the walkway material follows the same colours (materials.py).
@@ -19,7 +21,7 @@ roomkit.build like a hand-made layout. A hand-made layout always wins over the a
 import numpy as np
 from scipy import ndimage
 
-THEME_BY_COLOUR = {5: 'alchimia', 6: 'laboratorio', 8: 'biblioteca', 10: 'caldaia'}
+THEME_BY_COLOUR = {5: 'alchimia', 6: 'laboratorio', 8: 'biblioteca', 10: 'caldaia', 14: 'mausoleo', 4: 'gotica'}
 
 W, H = 320, 200
 
@@ -237,6 +239,9 @@ STAND = {
                    ('credenza2', 15, 19), ('mappamondo', 15, 20), ('scrittoio', 24, 30)],
     'laboratorio': [('jacob', 26, 38), ('jacob2', 26, 38), ('valvole', 12, 15)],
     'alchimia': [('scaffale', 16, 22)],
+    'mausoleo': [('angelo', 24, 32), ('sarcofago', 14, 18), ('urna', 13, 17), ('candelabro', 20, 26),
+                 ('colonna', 18, 24), ('ossario', 16, 20)],
+    'gotica': [('armatura', 22, 26), ('trono', 20, 25), ('candelabro', 18, 23)],
 }
 # pieces hung on the wall: (name, height min, height max)
 HANG = {
@@ -244,7 +249,11 @@ HANG = {
     'laboratorio': [('quadro', 20, 27), ('quadro2', 20, 26), ('coltello', 16, 22), ('coltello2', 16, 22),
                     ('voltmetro', 13, 18), ('voltmetro2', 13, 16), ('schema', 22, 30), ('isolatori', 8, 12),
                     ('isolatori2', 7, 9)],
+    'mausoleo': [('corona', 11, 14), ('ossario', 15, 19)],
+    'gotica': [('finestra', 32, 42), ('ritratto_vampiro', 17, 22), ('stendardo', 22, 28),
+               ('candelabro_muro', 8, 10), ('candeliere', 10, 12)],
 }
+HANG_N = {'gotica': (7, 11), 'mausoleo': (5, 9)}   # how many wall pieces (min, max+1)
 # alchemy niches: (w, h, shape, flags, items name:height:xfrac[:options])
 NICHES = [
     (38, 24, 'arco', 'sporca crepe', ['alambicco:13:0.28', 'bunsen:15:0.74']),
@@ -270,7 +279,7 @@ def layout(theme, boxes, spr, seed):
     if theme in STAND:
         _stand(rows, wall, theme, spr, rng)
     if theme in HANG:
-        _hang(rows, wall, theme, spr, rng, n=int(rng.integers(4, 8)))
+        _hang(rows, wall, theme, spr, rng, n=int(rng.integers(*HANG_N.get(theme, (4, 8)))))
     if theme == 'alchimia':
         _niches(rows, wall, rng, n=int(rng.integers(4, 7)))
     if theme == 'caldaia':
@@ -279,7 +288,8 @@ def layout(theme, boxes, spr, seed):
     return rows
 
 
-MAX_SAME = {'valvole': 2, 'pendola': 1, 'scrittoio': 1, 'mappamondo': 2, 'scaffale': 2}
+MAX_SAME = {'valvole': 2, 'pendola': 1, 'scrittoio': 1, 'mappamondo': 2, 'scaffale': 2,
+            'angelo': 2, 'sarcofago': 1, 'trono': 1, 'finestra': 3, 'ritratto_vampiro': 1, 'ossario': 2}
 
 
 def _stand(rows, wall, theme, spr, rng):
