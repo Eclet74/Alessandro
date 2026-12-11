@@ -21,6 +21,7 @@ MATERIALS = {
     'rame': dict(base=(178, 96, 56), dark=(70, 34, 20), patina=(70, 120, 96), spec=0.55),
     'ferro': dict(base=(92, 88, 84), dark=(34, 30, 28), patina=(120, 66, 36), spec=0.30),
     'ottone': dict(base=(186, 148, 76), dark=(74, 54, 22), patina=(96, 110, 70), spec=0.60),
+    'cavo': dict(base=(46, 42, 40), dark=(16, 14, 14), patina=(60, 52, 44), spec=0.35),   # rubber cable
 }
 L = np.array([-0.50, -0.60, 0.62]); L /= np.linalg.norm(L)
 HV = L + np.array([0, 0, 1.0]); HV /= np.linalg.norm(HV)

@@ -33,13 +33,24 @@ SHEETS = {
         'fornace': (40, 50, 490, 630), 'caldaia': (570, 50, 830, 625),
         'carbone': (900, 0, 1380, 390), 'valvola': (1080, 390, 1380, 650),
     },
+    # (0.36.0) mad scientist's electrical laboratory, 1930s horror films
+    'laboratorio_oggetti.jpg': {
+        'quadro': (74, 24, 442, 303), 'coltello': (591, 12, 822, 310), 'isolatori': (900, 69, 1350, 297),
+        'jacob': (106, 322, 358, 662), 'voltmetro': (580, 364, 822, 663), 'valvole': (890, 450, 1125, 625),
+        'schema': (1141, 350, 1365, 660),
+    },
+    'laboratorio_oggetti2.jpg': {
+        'quadro2': (80, 31, 467, 332), 'coltello2': (530, 14, 859, 323), 'isolatori2': (890, 72, 1372, 275),
+        'jacob2': (122, 353, 370, 689), 'voltmetro2': (549, 349, 840, 657),
+    },
 }
 # wall textures: theme -> (file, stone courses in the image); a course is 8 engine px
-WALLS = {'alchimia': ('alchimia_muro.jpg', 14), 'caldaia': ('caldaia_muro.jpg', 14)}   # (the course count is no longer used: the mortar lines are found)
+WALLS = {'alchimia': ('alchimia_muro.jpg', 14), 'caldaia': ('caldaia_muro.jpg', 14), 'laboratorio': ('laboratorio_muro.jpg', 14)}   # (the course count is no longer used: the mortar lines are found)
 DESTREAK = {'caldaia': 1.0}
 CROP = {'caldaia': (0.22, 0.80, 0.10, 1.0)}     # theme -> (x0, x1, y0, y1) fractions of the AI picture      # theme -> how much of the vertical streaks to flatten (0..1)
 # colour grading of each theme (multiplier per channel, then gamma, then saturation)
-GRADE = {'alchimia': ((0.50, 0.60, 0.56), 1.15, 0.75), 'caldaia': ((0.70, 0.56, 0.50), 1.10, 0.75)}
+GRADE = {'alchimia': ((0.50, 0.60, 0.56), 1.15, 0.75), 'caldaia': ((0.70, 0.56, 0.50), 1.10, 0.75),
+         'laboratorio': ((0.52, 0.58, 0.70), 1.10, 0.80)}
 
 
 # ---------------------------------------------------------------------------
@@ -626,7 +637,7 @@ def build(out_dir, d64=None, log=print):
                     mouth = pipes.vent(cv, vx, vy - rad, rad * 0.55, mat, height=4.5, seed=seed)
                 grl = [tuple(map(float, g.split('-'))) for g in opt['griglie'].split(',')] if 'griglie' in opt else []
                 fl = opt.get('flange', 'auto')
-                fl = fl if fl == 'auto' else [float(v) for v in fl.split(',')]
+                fl = fl if fl == 'auto' else [float(v) for v in fl.split(',') if v]
                 P, T, arc = pipes.pipe(cv, pts, rad, mat, ends=(opt.get('inizio', 'muro'), opt.get('fine', 'muro')),
                                        flanges=fl, seed=seed,
                                        straps=[float(v) for v in opt['fascette'].split(',')] if 'fascette' in opt else (),
@@ -678,6 +689,56 @@ def steam_frames(w, h, sx, sy, n=12, seed=0, drift=0.0):
     return out
 
 
+def _bolt(d, pts, sc, rng, width):
+    """Jagged electric arc through pts (canvas px): glow, then a white core."""
+    path = [pts[0]]
+    for a, b in zip(pts, pts[1:]):
+        n = max(2, int(np.hypot(b[0] - a[0], b[1] - a[1]) / (1.2 * sc)))
+        for k in range(1, n + 1):
+            t = k / n
+            j = 0 if k == n else rng.normal(0, 0.45 * sc)
+            path.append((a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t + j))
+    d.line(path, fill=(150, 120, 255, 110), width=int(width * 3))
+    d.line(path, fill=(200, 190, 255, 200), width=int(width * 1.6))
+    d.line(path, fill=(255, 255, 255, 255), width=max(1, int(width * 0.6)))
+
+
+def jacob_frames(s, n=10):
+    """Frames (sprite size) of an arc rising between the rods of a Jacob's ladder."""
+    a = s[..., 3] > 128
+    H, W = a.shape
+    rows = []
+    for y in range(int(H * 0.05), int(H * 0.72)):
+        xs = np.nonzero(a[y])[0]
+        if len(xs) >= 2 and xs[-1] - xs[0] > W * 0.06: rows.append((y, xs[0], xs[-1]))
+    rng = np.random.default_rng(11)
+    out = []
+    for f in range(n):
+        im = Image.new('RGBA', (W, H), (0, 0, 0, 0))
+        if rows and f < n - 1:
+            y, x0, x1 = rows[int((len(rows) - 1) * (1 - f / (n - 2)))]
+            sag = (x1 - x0) * 0.12
+            pts = [(x0 + 1, y), ((x0 + x1) / 2, y - sag * (0.5 + f / n)), (x1 - 1, y)]
+            _bolt(ImageDraw.Draw(im), pts, SC, rng, max(1.0, SC * 0.35))
+        out.append(np.asarray(im, np.float32).copy())
+    return out
+
+
+def spark_frames(w, h, n=6, seed=0):
+    """A short spark jumping across the middle of an object (w x h engine px)."""
+    W, H = int(w * SC), int(h * SC)
+    rng = np.random.default_rng(seed)
+    out = []
+    for f in range(n):
+        im = Image.new('RGBA', (W, H), (0, 0, 0, 0))
+        if f in (0, 1, 3):
+            y = H * (0.30 + 0.1 * rng.random())
+            x0 = W * (0.25 + 0.1 * rng.random()); x1 = W * (0.55 + 0.15 * rng.random())
+            _bolt(ImageDraw.Draw(im), [(x0, y), ((x0 + x1) / 2, y - H * 0.12), (x1, y)], SC, rng, max(1.0, SC * 0.3))
+        out.append(np.asarray(im, np.float32).copy())
+    return out
+
+
 def effects_for(name, ox, oy, sw, sh, s, out_dir, base):
     """Code effects and event frames attached to a content sprite."""
     L = []
@@ -718,6 +779,20 @@ def effects_for(name, ox, oy, sw, sh, s, out_dir, base):
         for i, f in enumerate(fr, 1): save(f, os.path.join(out_dir, f'{base}_f{i}.png'))
         L.append(f'evento {base} {len(fr)} 12 {5 if name == "caldaia" else 8} {11 if name == "caldaia" else 16} '
                  f'{ox + sx_ - fw / 2:.2f} {oy + sy_ - fh + 2:.2f} {fw:.2f} {fh:.2f}')
+    if name in ('jacob', 'jacob2'):
+        # Jacob's ladder: an arc climbs between the two rods and breaks at the top, now and then
+        fr = jacob_frames(s)
+        for i, f in enumerate(fr, 1): save(f, os.path.join(out_dir, f'{base}_f{i}.png'))
+        L.append(f'evento {base} {len(fr)} 14 1 4 {ox:.2f} {oy:.2f} {sw:.2f} {sh:.2f}')
+        L.append(f'luce {ox + sw / 2:.2f} {oy + sh * 0.5:.2f} {sh * 0.8:.1f} 170 140 255 0.10 0.60')
+    if name == 'valvole':
+        # warm glow of the vacuum tubes, slightly unsteady
+        L.append(f'luce {ox + sw / 2:.2f} {oy + sh * 0.5:.2f} {sw * 0.9:.1f} 255 140 60 0.22 0.25')
+    if name in ('isolatori', 'isolatori2'):
+        # a small spark jumps between two insulators now and then
+        fr = spark_frames(sw, sh, seed=len(base))
+        for i, f in enumerate(fr, 1): save(f, os.path.join(out_dir, f'{base}_f{i}.png'))
+        L.append(f'evento {base} {len(fr)} 16 4 10 {ox:.2f} {oy:.2f} {sw:.2f} {sh:.2f}')
     for fx_, fy_ in FLAMES.get(name, []):
         L.append(f'fiamma {ox + fx_ * sw:.2f} {oy + fy_ * sh:.2f} 1.0 giallo')
         L.append(f'luce {ox + fx_ * sw:.2f} {oy + fy_ * sh - 1:.2f} 12 255 170 80 0.12 0.35')
