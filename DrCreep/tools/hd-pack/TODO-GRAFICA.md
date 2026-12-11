@@ -167,6 +167,12 @@ rooms 0/4/8 and others).
     (materials with joints, e.g. piastrelle, marmo, metal plates) the oblique projection of the
     trapdoor does not match the joints of the walkway exactly: align the trapdoor edges with
     the slab grid (or hide the joints under it).
+28. **Lightning machine switch** (user, 12/12/2026): the current switch (two thin levers on a
+    black plate, riferimenti/interruttore-fulmini-attuale.png) is not good. It should look more
+    like riferimenti/interruttore-fulmini.webp: a classic knife switch on a dark plate, a wide
+    copper/orange U-shaped blade on two hinges with knurled knobs, a single handle, brass
+    contact clips above (where the blade goes when on) and below. On / off states: the blade up
+    in the upper clips or down in the lower ones.
 
 ### Audio
 
