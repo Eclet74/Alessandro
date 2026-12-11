@@ -57,12 +57,12 @@ SHEETS = {
 }
 # wall textures: theme -> (file, stone courses in the image); a course is 8 engine px
 WALLS = {'alchimia': ('alchimia_muro.jpg', 14), 'caldaia': ('caldaia_muro.jpg', 14), 'laboratorio': ('laboratorio_muro.jpg', 14),
-         'biblioteca': ('biblioteca_muro.jpg', 8)}   # (the course count is no longer used: the mortar lines are found)
+         'biblioteca': ('biblioteca_muro.jpg', 14)}   # (the course count is no longer used: the mortar lines are found)
 DESTREAK = {'caldaia': 1.0}
-CROP = {'caldaia': (0.22, 0.80, 0.10, 1.0), 'biblioteca': (0.07, 0.93, 0.05, 0.93)}     # theme -> (x0, x1, y0, y1) fractions of the AI picture      # theme -> how much of the vertical streaks to flatten (0..1)
+CROP = {'caldaia': (0.22, 0.80, 0.10, 1.0)}     # theme -> (x0, x1, y0, y1) fractions of the AI picture      # theme -> how much of the vertical streaks to flatten (0..1)
 # colour grading of each theme (multiplier per channel, then gamma, then saturation)
 GRADE = {'alchimia': ((0.50, 0.60, 0.56), 1.15, 0.75), 'caldaia': ((0.70, 0.56, 0.50), 1.10, 0.75),
-         'laboratorio': ((0.52, 0.58, 0.70), 1.10, 0.80), 'biblioteca': ((0.84, 0.68, 0.54), 1.05, 0.80)}
+         'laboratorio': ((0.52, 0.58, 0.70), 1.10, 0.80), 'biblioteca': ((0.64, 0.57, 0.50), 1.10, 0.75)}
 
 
 # ---------------------------------------------------------------------------
