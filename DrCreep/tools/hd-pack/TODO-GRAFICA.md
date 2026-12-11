@@ -97,7 +97,7 @@ rooms 0/4/8 and others).
    receiver, emitter, ladders, poles, doors, teleport booth, trapdoors, conveyor, lightning
    machine, ray gun, coffins) and decide for each what is drawn in front of the sprites and
    what behind (e.g. split the object into a back and a front layer, as base_campo already
-   does with its "dietro"/"davanti" layers).
+   does with its "dietro"/"davanti" layers). See also 20 (teleport) and 21 (emitter).
 5b. **Room texts too close to the left edge** (user, 10/12/2026): the tutorial paragraphs
    printed at column 0 (e.g. "To get on a sliding pole...") touch the left border of the room;
    move them a little to the right (a left margin for text runs that start at x 0).
@@ -139,6 +139,19 @@ rooms 0/4/8 and others).
     to the animations (walk, climb, deaths, monsters) so they are a little smoother. Without
     overdoing it: they must not look out of place next to the rest of the graphics, which keeps
     the few-frame feel of the original.
+20. **Teleport booth: player overlap and glass** (user, 12/12/2026, testing 0.40.0): the player
+    inside the booth is better, but something goes wrong when he comes out; and in rooms with
+    several booths, when the player enters one, the part that is redrawn ends up covering the
+    glowing sphere (the user will send screenshots). Also stress that he is inside a cabin:
+    make the glass a little more opaque, or add reflections on the outside of the glass.
+21. **Switched-off force field emitter over the player** (user, 12/12/2026): when the player
+    walks in front of the emitter of a switched-off force field the drawing order is wrong
+    (a case of 5c).
+22. **Plasma tube elbow joint** (user, 12/12/2026): where the green plasma tube bends into the
+    wall (0.37.0 elbow), the joint lies on top of the tube instead of looking connected to it.
+23. **Frankenstein's coffin** (user, 12/12/2026): still not convincing: too bright and too
+    straight. It should be crooked, dark, falling to pieces (it now spoils the horror film
+    mood), and with the monster still inside it is hard to read.
 
 ### Audio
 
