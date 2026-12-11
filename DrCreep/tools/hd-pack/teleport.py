@@ -35,7 +35,9 @@ PULSE = 6               # halo frames
 # face (0..23 x 8..32) becomes 4..27 x 24..48, the side face recedes 6 pixels up-right.
 BOOTH_W, BOOTH_H, BOOTH_DX, BOOTH_DY = 40, 48, -4, -16
 BEACON = (15.5, 16.6)     # (0.32.0: lowered onto a flat dome, it overlapped the walkway above)
-CH_X0, CH_X1, CH_Y0, CH_Y1 = 8.6, 22.4, 26.5, 43.0      # glass chamber (where the player stands)
+# glass chamber (where the player stands); 0.32.0: wider and taller, the player fits inside it
+CH_X0, CH_X1, CH_Y0, CH_Y1 = 7.0, 24.0, 25.0, 45.8
+PLINTH = 46.0
 # Receiver: box 32x40 placed 8 left and 8 above the original image 114 (orb centre at 7,8)
 REC_W, REC_H, REC_DX, REC_DY = 32, 40, -8, -8
 REC_C = (15.0, 16.0)
@@ -159,26 +161,26 @@ def booth_body(sc):
     # --- front: iron frame with brass pilasters -----------------------------------------------
     c.poly([(fx0, fy0), (fx1, fy0), (fx1, fy1), (fx0, fy1)], IRON, outline=OUTLINE, width=0.4)
     # plinth
-    c.poly([(fx0, 43.6), (fx1, 43.6), (fx1, fy1), (fx0, fy1)], IRON_DARK)
-    c.line([(fx0 + 0.3, 43.8), (fx1 - 0.3, 43.8)], BRASS_LIGHT, 0.35)
-    c.poly([(fx1, 43.6), (fx1 + dep, 37.6), (fx1 + dep, 42.0), (fx1, fy1)], (14, 12, 16, 255))
+    c.poly([(fx0, PLINTH), (fx1, PLINTH), (fx1, fy1), (fx0, fy1)], IRON_DARK)
+    c.line([(fx0 + 0.3, PLINTH + 0.2), (fx1 - 0.3, PLINTH + 0.2)], BRASS_LIGHT, 0.35)
+    c.poly([(fx1, PLINTH), (fx1 + dep, PLINTH - dep), (fx1 + dep, 42.0), (fx1, fy1)], (14, 12, 16, 255))
     for xx in (6.0, 10.5, 15.5, 20.5, 25.0):
-        c.circle(xx, 46.0, 0.45, (90, 86, 92, 255))
+        c.circle(xx, 47.0, 0.35, (90, 86, 92, 255))
     # pilasters
     for x0, x1 in ((fx0 + 0.4, CH_X0), (CH_X1, fx1 - 0.4)):
-        c.poly([(x0, fy0 + 0.4), (x1, fy0 + 0.4), (x1, 43.6), (x0, 43.6)], BRASS, outline=BRASS_DARK, width=0.25)
-        c.line([(x0 + 0.7, fy0 + 1.0), (x0 + 0.7, 43.0)], BRASS_LIGHT, 0.45)
-        c.line([(x1 - 0.5, fy0 + 1.0), (x1 - 0.5, 43.0)], BRASS_DARK, 0.45)
-        for yy in (26.5, 42.0):
-            c.circle((x0 + x1) / 2, yy, 0.42, BRASS_DARK)
+        c.poly([(x0, fy0 + 0.4), (x1, fy0 + 0.4), (x1, PLINTH), (x0, PLINTH)], BRASS, outline=BRASS_DARK, width=0.25)
+        c.line([(x0 + 0.6, fy0 + 1.0), (x0 + 0.6, PLINTH - 0.6)], BRASS_LIGHT, 0.4)
+        c.line([(x1 - 0.4, fy0 + 1.0), (x1 - 0.4, PLINTH - 0.6)], BRASS_DARK, 0.4)
+        for yy in (26.5, 44.5):
+            c.circle((x0 + x1) / 2, yy, 0.38, BRASS_DARK)
         # copper coil bands
-        for yy in np.arange(30.0, 40.5, 1.15):
+        for yy in np.arange(29.0, 42.5, 1.15):
             c.line([(x0 + 0.3, yy), (x1 - 0.3, yy)], COPPER_DARK, 0.75)
             c.line([(x0 + 0.3, yy - 0.18), (x1 - 0.3, yy - 0.18)], COPPER_LIGHT, 0.3)
     # --- chamber interior: dark, with copper rings on the back wall ---------------------------
     c.poly([(CH_X0, CH_Y0), (CH_X1, CH_Y0), (CH_X1, CH_Y1), (CH_X0, CH_Y1)], (12, 12, 18, 255))
     cx = (CH_X0 + CH_X1) / 2
-    for yy in (29.5, 34.5, 39.5):
+    for yy in (29.5, 35.5, 41.5):
         c.d.ellipse(c.P([(cx - 5.2, yy - 0.9), (cx + 5.2, yy + 0.9)]), outline=COPPER_DARK, width=max(1, int(0.55 * c.U)))
         c.d.arc(c.P([(cx - 5.2, yy - 0.9), (cx + 5.2, yy + 0.9)]), 180, 360, fill=COPPER, width=max(1, int(0.3 * c.U)))
     # floor disc (emitter plate) and ceiling electrode
@@ -207,6 +209,17 @@ def booth_body(sc):
             c.line([(xx - 0.7, yy - 0.7 - k * 0.7), (xx + 0.7, yy - 0.7 - k * 0.7)], (120, 116, 110, 255), 0.18)
         c.circle(xx, yy - 3.0, 0.6, (180, 186, 196, 255), outline=(70, 70, 80, 255), width=0.15)
     return _np(c)
+
+
+def booth_frame(sc):
+    """Normal layer in FRONT of the sprites while the player is in the booth (or being
+    teleported): the whole booth except the glass chamber, so the player is seen only through
+    the opening, inside it, instead of over the pilasters and the entablature."""
+    img = booth_body(sc)
+    x, y = _field(BOOTH_W, BOOTH_H, sc)
+    hole = (x > CH_X0) & (x < CH_X1) & (y > CH_Y0) & (y < CH_Y1)
+    img[..., 3] = np.where(hole, 0, img[..., 3])
+    return img
 
 
 def booth_bulb_cage(sc):
@@ -413,6 +426,7 @@ def build(out_dir, sc, save):
     for k in range(PULSE):
         put(f'cabina_alone_f{k}', bulb_halo(W, H, sc, *BEACON, k, PULSE, radius=11.0, strength=0.85, spill=spill))
     put('cabina_vetro', booth_glass(sc))
+    put('cabina_cornice', booth_frame(sc))
     for k in range(FRAMES):
         put(f'cabina_attivo_f{k}', booth_active(k, sc))
     for k in range(6):
@@ -457,6 +471,8 @@ def build(out_dir, sc, save):
         'strato cabina gabbia normale 0 1 0 dietro *',
         f'strato cabina attivo additivo 1 {FRAMES} 12 dietro 0 presenza',
         'strato cabina cambio additivo 1 6 20 dietro 0 cambio',
+        'strato cabina cornice normale 0 1 0 davanti 0 presenza',
+        'strato cabina cornice normale 0 1 0 davanti 1,2',
         'strato cabina vetro normale 0 1 0 davanti *',
         'strato cabina lampo additivo 1 4 24 davanti 1',
         'strato cabina lampo2 additivo 1 4 24 davanti 2',
