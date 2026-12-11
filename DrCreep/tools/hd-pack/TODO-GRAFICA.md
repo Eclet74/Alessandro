@@ -157,6 +157,9 @@ rooms 0/4/8 and others).
     neglect (cracks, damp, broken and crooked pieces, cobwebs, dust), darker corners and
     harsher, more uneven light, unsettling details; prompts and grading in this direction.
     The four themes already made stay as they are for now (user: variety does not hurt).
+25. **Mummy elements older and more ruined** (user, 12/12/2026): the tomb (tomb.py) and the
+    ankh button should look more ancient and crumbling: worn and chipped stone, cracks, missing
+    pieces, dust and sand, faded paint on the hieroglyphs. See also 14 (bandage colour).
 
 ### Audio
 
