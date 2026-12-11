@@ -160,6 +160,9 @@ rooms 0/4/8 and others).
 25. **Mummy elements older and more ruined** (user, 12/12/2026): the tomb (tomb.py) and the
     ankh button should look more ancient and crumbling: worn and chipped stone, cracks, missing
     pieces, dust and sand, faded paint on the hieroglyphs. See also 14 (bandage colour).
+26. **Title scene: fall through the trapdoor** (user, 12/12/2026): the mummy and Frankenstein
+    now drop into the trapdoor at the right height, but they vanish at once instead of falling
+    a little further below the walkway before disappearing.
 
 ### Audio
 
