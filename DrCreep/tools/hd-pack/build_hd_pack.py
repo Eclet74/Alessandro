@@ -919,28 +919,14 @@ def main():
     put_walker(143, front, 8.5, head_x(front), 19.0)
 
     # --- tile pieces redrawn from the original shapes -------------------------------------------
-    import walkways
-    endfix = lambda i, im: walkways.crisp_end(im, i, SC) if i in (27, 29) else im   # straight oblique ends
-    for i in (27, 28, 29):                                    # walkways: stone slabs (room colour)
-        put_gfx(i, endfix(i, walkway_piece(gd.decode(i), seed=11)))
-    # (0.21.0) variants of the walkway pieces, one picked per position by the renderer
-    # ("varianti" in hd.txt), and a material per room colour ("materiale", materials.py)
-    import walkways, materials
-    N_VAR = {27: 7, 28: 16, 29: 7}
-    for i in (27, 28, 29):
-        full = i == 28
-        vs = walkways.variants(walkway_piece, gd.decode(i), SC, 11, n_plain=8 if full else 4)
-        assert len(vs) == N_VAR[i] - 1
-        for k, v in enumerate(vs, 1):
-            save(endfix(i, v), os.path.join(args.out, f'gfx_{i}_v{k}.png'))
-        for c, name in materials.MATERIALS.items():
-            mv = materials.variants(gd.decode(i), name, SC, 11 if full else 5, full)
-            assert len(mv) == N_VAR[i]
-            save(endfix(i, mv[0]), os.path.join(args.out, f'gfx_{i}_{name}.png'))
-            for k, v in enumerate(mv[1:], 1):
-                save(endfix(i, v), os.path.join(args.out, f'gfx_{i}_{name}_v{k}.png'))
-    material_lines = [f'varianti gfx {i} {n}' for i, n in N_VAR.items()] + \
-                     [f'materiale {c} {name}' for c, name in sorted(materials.MATERIALS.items())]
+    # walkways (slabs.py, 0.31.0): 16 designs of a whole slab per material (the neutral stone
+    # "pietra" is tinted with the room colour by the engine; the others: "materiale C NAME"),
+    # picked per slab by the renderer and changed only on the oblique joints ("lastra" in hd.txt)
+    import slabs, materials
+    slab_lines, slab_base = slabs.build(lambda im, n: save(im, os.path.join(args.out, n + '.png')), SC,
+                                        ['pietra'] + list(materials.MATERIALS.values()))
+    put_gfx(28, slab_base['pietra'])
+    material_lines = slab_lines + [f'materiale {c} {name}' for c, name in sorted(materials.MATERIALS.items())]
     # ladders and poles (climb.py): copper ladders in front of whole walkways, steel poles
     import climb
     for i in (40, 43):
@@ -956,7 +942,7 @@ def main():
         img[..., 3:] = np.maximum(img[..., 3:], lad[..., 3:])
         put_gfx(i, img)
         for c, name in materials.MATERIALS.items():          # the same on each material
-            ms = materials.piece(gd.decode(28), name, SC)
+            ms = slab_base[name]
             mb = ms[:gd.box(41)[1] * SC] if i == 41 else np.concatenate([ms] * 3, axis=1)
             mi = mb.copy()
             mi[..., :3] = lad[..., :3] * a + mi[..., :3] * (1 - a)

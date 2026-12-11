@@ -136,6 +136,7 @@ private:
     // Depth: images that stay in front of sprites placed "behind the background"
     std::map<int, bool>               mFrontGfx;
     std::map<int, int>                mVariantsGfx;      // gfx ID -> number of variants (gfx_ID_vK)
+    std::map<int, int>                mSlabGfx;          // gfx ID -> slab mode ("lastra" in hd.txt)
     std::map<int, std::string>        mMaterials;        // room colour -> material (gfx_ID_NAME, untinted)
     std::vector<sObject>              mObjects;
     struct sMapRoom { int cellX, py, w, h, col; };
@@ -218,6 +219,7 @@ private:
     sTexture   *textureGet(const std::string &pName, int pW, int pH, int pTint);
     sTexture   *loadScaled(const std::string &pFile, int pW, int pH);
     void        blit(const sTexture *pTex, int pX, int pY, const uint8_t *pMask = nullptr, int pMaskW = 0);
+    void        blitSlab(const sTexture *pTex, const sTexture *pTail, int pX, int pY, int pS);
     void        fillBlock(int pX, int pY, int pW, int pH, uint32_t pColor);
     void        smoothPixels(const std::vector<uint8_t> &pCol);
     void        configLoad();

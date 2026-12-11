@@ -94,6 +94,12 @@ void cHDRenderer::configLoad() {
             // varianti gfx ID N : gfx_ID.png and gfx_ID_v1..v(N-1).png, one chosen per position
             std::string kind; int id, n;
             if (ss >> kind >> id >> n && kind == "gfx" && n > 1) mVariantsGfx[id] = n;
+        } else if (key == "lastra") {
+            // lastra gfx ID MODE : walkway piece whose variants are whole slabs, picked per slab
+            // (0: its own design, 1: the previous piece's tail left of the oblique joint and its
+            // own design right of it, 2: the previous piece's design)
+            std::string kind; int id, mode;
+            if (ss >> kind >> id >> mode && kind == "gfx") mSlabGfx[id] = mode;
         } else if (key == "materiale") {
             // materiale C NAME : pieces tinted with room colour C use gfx_ID_NAME[_vK].png instead,
             // already in their colours (not tinted)
@@ -772,6 +778,33 @@ void cHDRenderer::blit(const sTexture *pTex, int pX, int pY, const uint8_t *pMas
     }
 }
 
+// Walkway piece (8 x 8 engine px): pTail left of the slab joint (x + y < 8 on the walking
+// surface, rows 0-5; x < 2 on the front face, rows 6-7), pTex right of it
+void cHDRenderer::blitSlab(const sTexture *pTex, const sTexture *pTail, int pX, int pY, int pS) {
+    if (pTail->w != pTex->w || pTail->h != pTex->h) { blit(pTex, pX, pY); return; }
+    for (int y = 0; y < pTex->h; ++y) {
+        int dy = pY + y;
+        if (dy < 0 || dy >= mFrameH) continue;
+        uint32_t *row = &mFrame[(size_t)dy * mFrameW];
+        // joint in texture pixels: x + 0.5 >= (8 - (y + 0.5) / S) * S on the top
+        float bound = (y < 6 * pS) ? (8.0f * pS - (y + 0.5f)) : 2.0f * pS;
+        for (int x = 0; x < pTex->w; ++x) {
+            int dx = pX + x;
+            if (dx < 0 || dx >= mFrameW) continue;
+            const sTexture *t = (x + 0.5f >= bound) ? pTex : pTail;
+            uint32_t s = t->px[(size_t)y * t->w + x];
+            uint32_t a = s >> 24;
+            if (!a) continue;
+            if (a == 255) { row[dx] = s; continue; }
+            uint32_t d = row[dx], ia = 255 - a;
+            uint32_t r = ((s >> 16) & 255) + (((d >> 16) & 255) * ia) / 255;
+            uint32_t g = ((s >> 8) & 255) + (((d >> 8) & 255) * ia) / 255;
+            uint32_t b = (s & 255) + ((d & 255) * ia) / 255;
+            row[dx] = 0xFF000000u | (std::min(r, 255u) << 16) | (std::min(g, 255u) << 8) | std::min(b, 255u);
+        }
+    }
+}
+
 // Premultiplied texture, multiplied by pRgb, blended with pMode
 void cHDRenderer::blitBlend(const sTexture *pTex, int pX, int pY, int pMode, uint32_t pRgb) {
     const uint32_t cr = (pRgb >> 16) & 255, cg = (pRgb >> 8) & 255, cb = pRgb & 255;
@@ -1243,6 +1276,7 @@ void cHDRenderer::compose(cScreenSurface *pSurface, cScreenSurface *pBitmap, con
     // Which stamps are still on screen and have an HD texture
     std::fill(mCover.begin(), mCover.end(), 0);
     std::vector<std::pair<const sStamp *, sTexture *>> draws;
+    std::map<const sStamp *, sTexture *> tails;       // walkway pieces: the previous slab's tail
     std::vector<const sStamp *> labels;
     int crownX0 = 320, crownX1 = 0, crownY0 = 200, crownY1 = 0;   // escape screen crowns (C64 pixels)
     mHoleMap.assign(40 * 200, 0);
@@ -1296,7 +1330,24 @@ void cHDRenderer::compose(cScreenSurface *pSurface, cScreenSurface *pBitmap, con
                 }
             }
             auto vr = mVariantsGfx.find(s.id);
-            if (vr != mVariantsGfx.end()) {
+            auto sl = mSlabGfx.find(s.id);
+            if (vr != mVariantsGfx.end() && sl != mSlabGfx.end()) {
+                // walkway slabs: one design per slab, the same hash for all the pieces of a row
+                auto design = [&](int cx) {
+                    uint32_t h = (uint32_t)(cx + 64) * 73856093u ^ (uint32_t)(s.py + 256) * 19349663u ^ 28u * 83492791u;
+                    h ^= h >> 13; h *= 0x5bd1e995u; h ^= h >> 15;
+                    return (int)(h % (uint32_t)vr->second);
+                };
+                auto variant = [&](int k) {
+                    std::ostringstream vn; vn << name.str();
+                    if (k > 0) vn << "_v" << k;
+                    return textureGet(vn.str(), s.w * 8 * S, s.h * S, tint);
+                };
+                int k = design(s.cellX), kp = design(s.cellX - 1);
+                tex = variant(sl->second == 2 ? kp : k);
+                if (tex && sl->second == 1 && kp != k)
+                    if (sTexture *tt = variant(kp)) tails[&s] = tt;
+            } else if (vr != mVariantsGfx.end()) {
                 // the same piece at the same place always gets the same variant (no flicker)
                 uint32_t h = (uint32_t)(s.cellX + 64) * 73856093u ^ (uint32_t)(s.py + 256) * 19349663u ^ (uint32_t)s.id * 83492791u;
                 h ^= h >> 13; h *= 0x5bd1e995u; h ^= h >> 15;
@@ -1408,7 +1459,11 @@ void cHDRenderer::compose(cScreenSurface *pSurface, cScreenSurface *pBitmap, con
 
     // HD images, in drawing order
     for (auto &d : draws) {
-        blit(d.second, (BMP_X + d.first->cellX * 8) * S, (BMP_Y + d.first->py) * S);
+        auto tl = tails.find(d.first);
+        if (tl != tails.end())
+            blitSlab(d.second, tl->second, (BMP_X + d.first->cellX * 8) * S, (BMP_Y + d.first->py) * S, S);
+        else
+            blit(d.second, (BMP_X + d.first->cellX * 8) * S, (BMP_Y + d.first->py) * S);
         // Live light overlay: colour read from the C64 colour memory now (the game recolours
         // some objects, e.g. the teleport booth, by changing only the colour data)
         auto lr = mLightGfx.find(d.first->id);
