@@ -606,6 +606,44 @@ def build(out_dir, d64=None, log=print):
                 lines.append(f'pezzo {pn} {x - 1:.2f} {y - hgt - 1:.2f} {sh.shape[1] / SC:.2f} {sh.shape[0] / SC:.2f}')
                 lines += effects_for(name, x, y - hgt, s.shape[1] / SC, hgt, s, out_dir, f'stz_{castle}_{room}_{k}')
                 k += 1
+            elif cmd == 'tubo':
+                # tubo MATERIAL RADIUS X,Y X,Y ... [inizio=muro|libero] [fine=muro|libero]
+                #      [fascette=A,B] [griglie=A-B,C-D] [sfiato=X] [flange=A,B|auto]
+                # (A, B: arc lengths along the pipe, engine px; X: abscissa of the vent)
+                import pipes
+                mat, rad = r[1], float(r[2])
+                pts = [tuple(map(float, t.split(','))) for t in r[3:] if '=' not in t]
+                opt = dict(t.split('=', 1) for t in r[3:] if '=' in t)
+                xs = [p[0] for p in pts]; ys = [p[1] for p in pts]
+                mg = rad * 2 + 4
+                cv = pipes.Canvas(min(xs) - mg, min(ys) - mg - 6, max(xs) + mg, max(ys) + mg)
+                check(boxes, (min(xs) - rad, min(ys) - rad, max(xs) + rad, max(ys) + rad), f'tubo', log, margin=0)
+                seed = int(sum(xs) + 3 * sum(ys))
+                mouth = None
+                if 'sfiato' in opt:
+                    vx = float(opt['sfiato'])
+                    vy = next(p0[1] for p0, p1 in zip(pts, pts[1:]) if p0[1] == p1[1] and min(p0[0], p1[0]) <= vx <= max(p0[0], p1[0]))
+                    mouth = pipes.vent(cv, vx, vy - rad, rad * 0.55, mat, height=4.5, seed=seed)
+                grl = [tuple(map(float, g.split('-'))) for g in opt['griglie'].split(',')] if 'griglie' in opt else []
+                fl = opt.get('flange', 'auto')
+                fl = fl if fl == 'auto' else [float(v) for v in fl.split(',')]
+                P, T, arc = pipes.pipe(cv, pts, rad, mat, ends=(opt.get('inizio', 'muro'), opt.get('fine', 'muro')),
+                                       flanges=fl, seed=seed,
+                                       straps=[float(v) for v in opt['fascette'].split(',')] if 'fascette' in opt else (),
+                                       grilles=grl)
+                img = pipes.shadow_and_result(cv)
+                pn = f'stz_{castle}_{room}_{k}'; k += 1
+                save(img, os.path.join(out_dir, pn + '.png'))
+                lines.append(f'pezzo {pn} {cv.x0:.2f} {cv.y0:.2f} {cv.W / SC:.2f} {cv.H / SC:.2f}')
+                for (g0, g1) in grl:                       # fire flickering behind the grilles
+                    q = P[int(np.argmin(np.abs(arc - (g0 + g1) / 2)))]
+                    lines.append(f'luce {q[0]:.2f} {q[1]:.2f} {rad * 3.2:.1f} 255 110 35 0.40 0.70')
+                if mouth:                                  # steam from the vent now and then
+                    fw, fh = 16, 18
+                    base = f'stz_{castle}_{room}_{k}'; k += 1
+                    fr = steam_frames(fw, fh, fw / 2, fh - 2, seed=seed, drift=0.3)
+                    for i, f in enumerate(fr, 1): save(f, os.path.join(out_dir, f'{base}_f{i}.png'))
+                    lines.append(f'evento {base} {len(fr)} 12 4 9 {mouth[0] - fw / 2:.2f} {mouth[1] - fh + 2:.2f} {fw:.2f} {fh:.2f}')
             elif cmd in ('fiamma', 'luce', 'bolle'):
                 lines.append(' '.join(r))
         lines.append('fine')
