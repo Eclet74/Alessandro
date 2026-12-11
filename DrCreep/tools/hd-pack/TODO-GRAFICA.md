@@ -163,6 +163,10 @@ rooms 0/4/8 and others).
 26. **Title scene: fall through the trapdoor** (user, 12/12/2026): the mummy and Frankenstein
     now drop into the trapdoor at the right height, but they vanish at once instead of falling
     a little further below the walkway before disappearing.
+27. **Trapdoor on tiled walkways** (user, 12/12/2026): on walkways divided into slabs/tiles
+    (materials with joints, e.g. piastrelle, marmo, metal plates) the oblique projection of the
+    trapdoor does not match the joints of the walkway exactly: align the trapdoor edges with
+    the slab grid (or hide the joints under it).
 
 ### Audio
 
