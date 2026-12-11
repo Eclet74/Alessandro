@@ -5550,7 +5550,9 @@ void cCreep::obj_Door_InFront( byte pSpriteNumber, byte pObjectNumber ) {
 		return;
 
 	// 4085
-	if( mRoomSprites[pSpriteNumber].Sprite_field_1E != 1 )
+	// (HD: up alone enters, as well as the original up+right, or up+left)
+	byte dir = mRoomSprites[pSpriteNumber].Sprite_field_1E;
+	if( dir != 1 && dir != 0 && dir != 7 )
 		return;
 	
 	byte playerNumber = mRoomSprites[pSpriteNumber].playerNumber;
@@ -7437,10 +7439,16 @@ void cCreep::obj_Teleport_InFront( byte pSpriteNumber, byte pObjectNumber ) {
 	word_40 = readLEWord( &mRoomObjects[pObjectNumber].objNumber );
 	if(! (mRoomSprites[pSpriteNumber].mButtonState) ) {
 		// 4ED4
-		if( (mRoomSprites[pSpriteNumber].Sprite_field_1E) )
+		// HD: the original changed the colour only on every 16th frame while up was held, so a
+		// short tap was often lost. Now a tap changes it at once; held, it repeats (first after
+		// 20 frames, then every 14)
+		int &held = mTeleportHeld[ mRoomSprites[pSpriteNumber].playerNumber & 1 ];
+		if( (mRoomSprites[pSpriteNumber].Sprite_field_1E) ) {
+			held = 0;
 			return;
-
-		if( mEngine_Ticks & 0x0F )
+		}
+		int n = held++;
+		if( n != 0 && (n < 20 || (n - 20) % 14) )
 			return;
 		
 		// Change teleport destination

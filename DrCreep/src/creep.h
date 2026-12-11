@@ -334,6 +334,7 @@ protected:
 	byte		 mMusicPlaying, mSaveGameLoaded, mCastleChanged;
 
 	byte		 mEngine_Ticks;
+	int			 mTeleportHeld[2] = { 0, 0 };	// HD: frames 'up' has been held in a teleport booth, per player
 	char		 mPlayingSound;					
 
 	byte		 mPlayerExecutingSpriteNumber, mCurrentPlayer;

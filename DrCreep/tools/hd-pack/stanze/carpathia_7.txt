@@ -1,0 +1,9 @@
+# Carpathia room 7, theme Alchemy laboratory (first real game room with a themed backdrop).
+# Free wall measured on the room screenshot (engine px): above the top walkway x 48-104 and
+# 120-142 (y 0-28), under the conveyor x 64-100 (y 56-84), bottom right x 222-284 (y 146-176)
+#. Only these spots: the room is crowded.
+tema alchimia
+nicchia 56 3 38 23 arco sporca crepe alambicco:13:0.28 bunsen:15:0.74
+nicchia 123 5 16 21 arco ragnatela_dx profonda=4 homunculus:15:0.5
+nicchia 66 57 30 26 arco rotta crepe ragnatela grimorio:17:0.5:r-7
+nicchia 226 146 36 27 arco sporca alambicco_rame:20:0.36 vaso:8:0.84:r90:rotto:cocci

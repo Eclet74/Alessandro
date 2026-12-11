@@ -34,7 +34,7 @@ PULSE = 6               # halo frames
 # Booth: box 40x48 placed 4 left and 16 above the original image 111 (32x32): the original front
 # face (0..23 x 8..32) becomes 4..27 x 24..48, the side face recedes 6 pixels up-right.
 BOOTH_W, BOOTH_H, BOOTH_DX, BOOTH_DY = 40, 48, -4, -16
-BEACON = (15.5, 9.0)
+BEACON = (15.5, 16.6)     # (0.32.0: lowered onto a flat dome, it overlapped the walkway above)
 CH_X0, CH_X1, CH_Y0, CH_Y1 = 8.6, 22.4, 26.5, 43.0      # glass chamber (where the player stands)
 # Receiver: box 32x40 placed 8 left and 8 above the original image 114 (orb centre at 7,8)
 REC_W, REC_H, REC_DX, REC_DY = 32, 40, -8, -8
@@ -195,11 +195,11 @@ def booth_body(sc):
     c.poly([(fx1 + 0.6, 21.6), (fx1 + dep + 0.6, 15.6), (fx1 + dep + 0.6, 19.0), (fx1 + 0.6, 25.0)], BRASS_DARK, outline=OUTLINE, width=0.25)
     # --- copper dome and beacon post ----------------------------------------------------------
     bx, by = BEACON
-    c.d.chord(c.P([(bx - 8.5, 15.6), (bx + 8.5, 27.0)]), 180, 360, fill=COPPER, outline=COPPER_DARK, width=max(1, int(0.35 * c.U)))
-    c.d.arc(c.P([(bx - 7.4, 16.6), (bx + 7.4, 26.0)]), 200, 260, fill=COPPER_LIGHT, width=max(1, int(0.5 * c.U)))
+    c.d.chord(c.P([(bx - 8.5, 20.2), (bx + 8.5, 27.2)]), 180, 360, fill=COPPER, outline=COPPER_DARK, width=max(1, int(0.35 * c.U)))
+    c.d.arc(c.P([(bx - 7.4, 21.0), (bx + 7.4, 26.4)]), 200, 260, fill=COPPER_LIGHT, width=max(1, int(0.5 * c.U)))
     for t in (-0.6, 0.0, 0.6):                                          # dome ribs
-        c.line([(bx + t * 8.0, 21.2), (bx + t * 3.0, 16.4)], COPPER_DARK, 0.3)
-    c.poly([(bx - 1.2, 15.2), (bx + 1.2, 15.2), (bx + 1.0, 17.0), (bx - 1.0, 17.0)], BRASS_DARK)
+        c.line([(bx + t * 8.0, 23.6), (bx + t * 3.0, 20.6)], COPPER_DARK, 0.3)
+    c.poly([(bx - 1.6, 19.6), (bx + 1.6, 19.6), (bx + 1.3, 21.0), (bx - 1.3, 21.0)], BRASS_DARK)
     # two small insulators with spark gaps on the roof corners (Tesla flavour)
     for xx, yy in ((6.0, 21.6), (25.0, 21.6)):
         c.poly([(xx - 0.8, yy), (xx + 0.8, yy), (xx + 0.5, yy - 2.6), (xx - 0.5, yy - 2.6)], (210, 206, 196, 255), outline=(90, 86, 80, 255), width=0.2)
@@ -409,7 +409,7 @@ def build(out_dir, sc, save):
     put('cabina_gabbia', booth_bulb_cage(sc))
     x, y = _field(W, H, sc)
     # the beacon also lights the copper dome and the deck below it
-    spill = np.exp(-(((x - BEACON[0]) / 8.0) ** 2 + ((y - 19.0) / 3.0) ** 2)) * 0.25
+    spill = np.exp(-(((x - BEACON[0]) / 8.0) ** 2 + ((y - 22.0) / 2.5) ** 2)) * 0.25
     for k in range(PULSE):
         put(f'cabina_alone_f{k}', bulb_halo(W, H, sc, *BEACON, k, PULSE, radius=11.0, strength=0.85, spill=spill))
     put('cabina_vetro', booth_glass(sc))
