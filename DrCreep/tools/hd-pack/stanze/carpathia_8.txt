@@ -1,0 +1,5 @@
+tema caldaia
+nicchia 8 6 32 52 arco sporca crepe caldaia:45:0.5
+nicchia 106 163 30 25 piatta grezza profonda=5 carbone:24:0.48
+muro_pezzo fornace 197 186 31
+muro_pezzo valvola 128 133 11

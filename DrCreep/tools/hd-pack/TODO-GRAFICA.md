@@ -64,6 +64,14 @@ rooms 0/4/8 and others).
    border and towards the F-key bar; tall objects overlap the walkway above (Frankenstein coffins
    in stacked rooms: cables and top cross the walkway; teleport booth lamp crosses the walkway
    above or the room's top edge). Shorten or clip them to the room / walkway.
+   Room review of 11/12/2026 (all rooms of castles 2-14 captured): the teleport booth beacon was
+   lowered (0.32.0) and in a column of booths the upper booth is now drawn over the beacon of the
+   one below (0.33.0). Still critical: **Frankenstein coffins stacked in a column or on a
+   staircase** (e.g. Baskerville 4, Alternation 6, Callanwolde 6/10/12/15/19, Lovecraft 7/13,
+   Parthenia 15): the open lid swings left over the end of the walkway on that side and the
+   coffins touch each other; a narrower lid (opened more towards the viewer) or a lid drawn
+   behind the walkway would fix it. Less critical: mummy tombs crossed by walkways or ladders
+   (Baskerville 17, Parthenia 10) follow the original layout.
 5. **Second player**: make it more distinct, turning it into a woman (as in
    riferimenti/mood-1.webp).
 5a. **Death frames when the player sprite is redrawn** (user, 11/12/2026): in the death

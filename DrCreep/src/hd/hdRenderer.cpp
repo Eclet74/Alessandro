@@ -1494,18 +1494,27 @@ void cHDRenderer::compose(cScreenSurface *pSurface, cScreenSurface *pBitmap, con
     mAnimObjects = false;
     if (introBg)
         introSceneDraw(S);
-    else
+    else {
+    // layered objects (teleport booths and receivers) from the bottom of the room up: in a
+    // column of booths the upper one covers the beacon of the one below, instead of the beacon
+    // being drawn over the base of the upper booth
+    std::vector<const sObject *> layered;
+    for (const auto &o : mObjects)
+        if (mLayers.count(o.type)) layered.push_back(&o);
+    std::stable_sort(layered.begin(), layered.end(),
+                     [](const sObject *a, const sObject *b) { return a->py > b->py; });
+    for (const sObject *o : layered) {
+        mAnimObjects = true;              // time-driven layers (presence, changes, pulses)
+        objectLayers(*o, false, S);
+    }
     for (const auto &o : mObjects) {
-        if (mLayers.count(o.type)) {
-            mAnimObjects = true;          // time-driven layers (presence, changes, pulses)
-            objectLayers(o, false, S);
-            continue;
-        }
+        if (mLayers.count(o.type)) continue;
         const sObjectRule &r = mObjectRules[o.type];
         std::ostringstream n; n << o.type << "_" << o.state;
         sTexture *t = textureGet(n.str(), r.w * S, r.h * S, o.tint);
         if (!t) t = textureGet(o.type, r.w * S, r.h * S, o.tint);
         if (t) blit(t, (BMP_X + o.cellX * 8 + r.dx) * S, (BMP_Y + o.py + r.dy) * S);
+    }
     }
 
     // Text

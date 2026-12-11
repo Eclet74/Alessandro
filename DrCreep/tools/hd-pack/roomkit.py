@@ -29,11 +29,17 @@ SHEETS = {
         'homunculus2': (410, 345, 670, 704), 'grimorio': (670, 345, 1060, 704),
         'alambicco_rame': (1060, 345, 1400, 704),
     },
+    'caldaia_oggetti.jpg': {
+        'fornace': (40, 50, 490, 630), 'caldaia': (570, 50, 830, 625),
+        'carbone': (900, 0, 1380, 390), 'valvola': (1080, 390, 1380, 650),
+    },
 }
 # wall textures: theme -> (file, stone courses in the image); a course is 8 engine px
-WALLS = {'alchimia': ('alchimia_muro.jpg', 14)}   # (the course count is no longer used: the mortar lines are found)
+WALLS = {'alchimia': ('alchimia_muro.jpg', 14), 'caldaia': ('caldaia_muro.jpg', 14)}   # (the course count is no longer used: the mortar lines are found)
+DESTREAK = {'caldaia': 1.0}
+CROP = {'caldaia': (0.22, 0.80, 0.10, 1.0)}     # theme -> (x0, x1, y0, y1) fractions of the AI picture      # theme -> how much of the vertical streaks to flatten (0..1)
 # colour grading of each theme (multiplier per channel, then gamma, then saturation)
-GRADE = {'alchimia': ((0.50, 0.60, 0.56), 1.15, 0.75)}
+GRADE = {'alchimia': ((0.50, 0.60, 0.56), 1.15, 0.75), 'caldaia': ((0.70, 0.56, 0.50), 1.10, 0.75)}
 
 
 # ---------------------------------------------------------------------------
@@ -77,9 +83,19 @@ def wall_tile(theme):
     """
     f, courses = WALLS[theme]
     img = np.asarray(Image.open(os.path.join(SRC, f)).convert('RGB'), np.float32)
+    if theme in CROP:                                   # keep the even part of the picture
+        x0, x1, y0, y1 = CROP[theme]
+        img = img[int(y0 * img.shape[0]):int(y1 * img.shape[0]), int(x0 * img.shape[1]):int(x1 * img.shape[1])]
     lum = img.mean(axis=-1)
-    low = ndimage.gaussian_filter(lum, img.shape[0] / 10)
+    low = ndimage.gaussian_filter(lum, img.shape[0] / (16 if theme in DESTREAK else 10))
     img = img * (lum.mean() / np.maximum(low, 1))[..., None]
+    if theme in DESTREAK:
+        # long vertical soot runs would repeat as stripes across the room: each column is
+        # brought to the same mean brightness, then half of the original streaks are kept
+        lum = img.mean(axis=-1)
+        colm = ndimage.gaussian_filter(ndimage.uniform_filter1d(lum, img.shape[0] // 2, axis=0, mode='wrap'), (0, 6))
+        k = (lum.mean() / np.maximum(colm, 1)) ** DESTREAK[theme]
+        img = img * k[..., None]
     # mortar lines: rows where most pixels are dark (a continuous dark band across the wall).
     # The AI courses are irregular, so they are found one by one, not from an expected period
     thr = np.percentile(img.mean(axis=-1), 25)
@@ -149,7 +165,8 @@ def niche(w, h, wall, theme, arch=True, depth=3.0, wear=(), seed=0):
     Oblique projection: the back of the niche is shifted up-right by depth (engine px), so the
     inner left face (in shadow, it faces right, away from the light) and the floor (lit) show.
     wear (0.27.0): 'rotta' broken rim (jagged opening, stones missing), 'crepe' cracks running
-    into the wall, 'sporca' soot, grime, damp streaks and moss. Cobwebs go in front of the
+    into the wall, 'sporca' soot, grime, damp streaks and moss; 'grezza' (0.32.0) a rough hole
+    hacked out of the bricks, with no dressed rim. Cobwebs go in front of the
     contents (cobweb()).
     """
     rng = np.random.default_rng(seed)
@@ -177,8 +194,27 @@ def niche(w, h, wall, theme, arch=True, depth=3.0, wear=(), seed=0):
         dO = ndimage.distance_transform_edt(~O0)
         bite = np.clip(noise(SC * 1.6) * 0.9, 0, None) * rim * 1.1 + np.clip(noise(SC * 0.4), 0, None) * SC * 0.25
         O = O0 | ((dO < bite) & (yy > off + SC))          # not the very top of the arch
-    B = shape(off + D * 0.7, off - D * 0.7) & O0          # back panel visible through the opening
-    B = B | (O & ~O0 & (yy < off + H - D * 0.5) & (xx > off + D))   # bites into the back panel
+    rough = 'grezza' in wear
+    if rough:
+        # hacked-out hole (0.32.0): no dressed rim, the outline follows broken brick ends (steps
+        # of brick size, staggered courses) and is jagged at a finer scale
+        bw, bh = SC * 3.4, SC * 2.0
+        row = (yy // bh).astype(int)
+        col = ((xx + (row % 2) * bw / 2) // bw).astype(int)
+        cell = rng.random((row.max() + 2, col.max() + 2))
+        sd = np.where(O0, -ndimage.distance_transform_edt(O0), ndimage.distance_transform_edt(~O0))
+        step = (cell[row, col] - 0.45) * SC * 4.5
+        O = (sd - step - noise(SC * 1.2) * SC * 1.2 - noise(SC * 0.3) * SC * 0.5) < 0
+        O &= yy < off + H + SC * 0.6           # the bottom stays roughly level: the heap stands on it
+        lab, n = ndimage.label(O)
+        if n > 1:
+            O = lab == (np.argmax(ndimage.sum(O, lab, range(1, n + 1))) + 1)
+        sx, sy = int(round(D * 0.7)), int(round(D * 0.7))
+        B = np.roll(np.roll(O, sx, 1), -sy, 0) & O
+    else:
+        B = shape(off + D * 0.7, off - D * 0.7) & O0          # back panel visible through the opening
+    if not rough:
+        B = B | (O & ~O0 & (yy < off + H - D * 0.5) & (xx > off + D))   # bites into the back panel
     side = O & ~B
     # left face: side pixels left of the back panel on the same row; the others are the floor
     bx = np.where(B.any(axis=1), np.argmax(B, axis=1), Wt)
@@ -206,8 +242,39 @@ def niche(w, h, wall, theme, arch=True, depth=3.0, wear=(), seed=0):
     gy, gx = np.gradient(ndimage.gaussian_filter(O.astype(np.float32), SC * 0.8))
     lightdir = np.clip(-(gx * -0.7 + gy * -0.7) * 40, -1, 1)   # >0 on the upper left of the ring
     rimc = tex * (1.05 + 0.25 * lightdir[..., None])
-    rgb[ring] = rimc[ring]
-    a[ring] = np.clip(rim_t[ring] * 1.6, 0, 1)
+    if not rough:
+        rgb[ring] = rimc[ring]
+        a[ring] = np.clip(rim_t[ring] * 1.6, 0, 1)
+    if rough:
+        # dug into the core of the wall: dark, lumpy, no clean back panel
+        blot = np.clip(0.78 + 0.22 * noise(SC * 0.8), 0.45, 1.1)
+        earth = np.array([34, 26, 22], np.float32)
+        rgb[B] = (rgb[B] * 0.55 + earth * 0.45) * blot[B][:, None]
+        rgb[floor] = (tex[floor] * 0.45 + earth * 0.55) * blot[floor][:, None]
+        # broken brick ends around the hole: fresh, lighter fractures facing the light, dark
+        # gaps elsewhere; a few loose bricks missing just outside the hole
+        ring = ndimage.binary_dilation(O, iterations=max(1, int(SC * 0.7))) & ~O
+        frac_c = tex * (0.80 + 0.35 * np.clip(lightdir, 0, 1)[..., None]) + np.array([8, 3, 0])
+        dark = lightdir < -0.15
+        rgb[ring] = frac_c[ring]
+        rgb[ring & dark] = tex[ring & dark] * 0.40
+        a[ring] = 1.0
+        band = ndimage.binary_dilation(O, iterations=int(SC * 2.6)) & ~ndimage.binary_dilation(O, iterations=int(SC * 0.7))
+        missing = band & (cell[row, col] > 0.80)
+        rgb[missing] = tex[missing] * 0.38
+        a[missing] = 1.0
+        edge = ndimage.binary_dilation(missing, iterations=max(1, SC // 4)) & ~missing & band
+        rgb[edge] = tex[edge] * 0.6
+        a[edge] = 1.0
+        # coal dust smeared on the wall below the hole
+        below = (yy > off + H * 0.8) & (yy < off + H + SC * 4) & ~O
+        span = ndimage.binary_dilation(O, iterations=int(SC * 1.5)).any(axis=0)[None, :]
+        dust = below & span & (noise(SC * 0.6) > -0.3)
+        fade = np.clip(1 - (yy - off - H) / (SC * 4), 0, 1) * 0.55
+        sel = dust & (a < 0.99)
+        rgb[sel] = 14
+        a[sel] = np.maximum(a[sel], fade[sel])
+        rgb[dust & (a >= 0.99)] *= 0.6
     if 'rotta' in wear:
         # stones missing from the rim: rough darker holes with a lit lower edge
         holes = ring & (noise(SC * 0.9) > 1.15)
@@ -496,7 +563,7 @@ def build(out_dir, d64=None, log=print):
                 items = [t for t in r[6:] if ':' in t]
                 depth = next((float(t.split('=')[1]) for t in flags if t.startswith('profonda=')), 3.0)
                 seed = int(x * 7 + y * 13)
-                wear = [t for t in flags if t in ('rotta', 'crepe', 'sporca')]
+                wear = [t for t in flags if t in ('rotta', 'crepe', 'sporca', 'grezza')]
                 img, m, floor_y = niche(int(w), int(h), wall, theme, arch=(r[5] == 'arco'),
                                         depth=depth, wear=wear, seed=seed)
                 fx = []
@@ -537,11 +604,40 @@ def build(out_dir, d64=None, log=print):
                 pn = f'stz_{castle}_{room}_{k}'; k += 1
                 save(sh, os.path.join(out_dir, pn + '.png'))
                 lines.append(f'pezzo {pn} {x - 1:.2f} {y - hgt - 1:.2f} {sh.shape[1] / SC:.2f} {sh.shape[0] / SC:.2f}')
+                lines += effects_for(name, x, y - hgt, s.shape[1] / SC, hgt, s, out_dir, f'stz_{castle}_{room}_{k}')
+                k += 1
             elif cmd in ('fiamma', 'luce', 'bolle'):
                 lines.append(' '.join(r))
         lines.append('fine')
         log(f'stanza {castle} {room}: tema {theme}, {k} immagini')
     return lines
+
+
+def steam_frames(w, h, sx, sy, n=12, seed=0, drift=0.0):
+    """A puff of steam (w x h engine px, source at (sx, sy) engine px in the frame): soft blobs
+    that leave the source, rise, grow and fade."""
+    rng = np.random.default_rng(seed)
+    W, H = int(w * SC), int(h * SC)
+    yy, xx = np.mgrid[0:H, 0:W].astype(np.float32) + 0.5
+    blobs = [(rng.random() * 0.35, (rng.random() - 0.5) * 1.6, 0.7 + 0.6 * rng.random()) for _ in range(9)]
+    out = []
+    for f in range(n):
+        t = (f + 1) / n
+        al = np.zeros((H, W), np.float32)
+        for (t0, dx, sz) in blobs:
+            u = (t - t0) / (1 - t0)
+            if u <= 0: continue
+            cx = (sx + dx * u * 3 + drift * u * 4) * SC
+            cy = (sy - u * h * 0.75) * SC
+            r = (0.8 + u * 3.2) * sz * SC
+            k = (1 - u) ** 1.3 * min(1.0, u * 6)
+            al = np.maximum(al, np.exp(-((xx - cx) ** 2 + (yy - cy) ** 2) / (2 * r * r)) * k)
+        al = ndimage.gaussian_filter(al, SC * 0.3) * 0.75
+        img = np.zeros((H, W, 4), np.float32)
+        img[..., :3] = (215, 212, 205)
+        img[..., 3] = np.clip(al, 0, 1) * 255
+        out.append(img)
+    return out
 
 
 def effects_for(name, ox, oy, sw, sh, s, out_dir, base):
@@ -566,6 +662,24 @@ def effects_for(name, ox, oy, sw, sh, s, out_dir, base):
         fr = page_frames(s)
         for i, f in enumerate(fr, 1): save(f, os.path.join(out_dir, f'{base}_f{i}.png'))
         L.append(f'evento {base} {len(fr)} 10 6 14 {ox:.2f} {oy:.2f} {sw:.2f} {sh:.2f}')
+    if name == 'fornace':
+        # glowing coals: a warm flickering light and small flames licking out of the coal bed
+        hot = a & (rgb[..., 0] > 200) & (rgb[..., 1] > 90) & (rgb[..., 2] < 90)
+        if hot.sum() > 20:
+            ys, xs = np.nonzero(hot)
+            cx, cy = ox + xs.mean() / SC, oy + ys.mean() / SC
+            x0, x1, y1 = np.percentile(xs, 10) / SC, np.percentile(xs, 90) / SC, np.percentile(ys, 85) / SC
+            L.append(f'luce {cx:.2f} {cy:.2f} {max(sw, sh) * 1.1:.1f} 255 120 40 0.30 0.45')
+            for fr in (0.25, 0.6, 0.85):
+                L.append(f'fiamma {ox + x0 + (x1 - x0) * fr:.2f} {oy + y1:.2f} 0.8 giallo')
+    if name in ('caldaia', 'valvola'):
+        # a puff of steam now and then: from the top pipe of the boiler, from the valve's joint
+        sx_, sy_ = (sw * 0.5, sh * 0.06) if name == 'caldaia' else (sw * 0.78, sh * 0.45)
+        fw, fh = 16, 18
+        fr = steam_frames(fw, fh, fw / 2, fh - 2, seed=len(base), drift=0.4)
+        for i, f in enumerate(fr, 1): save(f, os.path.join(out_dir, f'{base}_f{i}.png'))
+        L.append(f'evento {base} {len(fr)} 12 {5 if name == "caldaia" else 8} {11 if name == "caldaia" else 16} '
+                 f'{ox + sx_ - fw / 2:.2f} {oy + sy_ - fh + 2:.2f} {fw:.2f} {fh:.2f}')
     for fx_, fy_ in FLAMES.get(name, []):
         L.append(f'fiamma {ox + fx_ * sw:.2f} {oy + fy_ * sh:.2f} 1.0 giallo')
         L.append(f'luce {ox + fx_ * sw:.2f} {oy + fy_ * sh - 1:.2f} 12 255 170 80 0.12 0.35')
