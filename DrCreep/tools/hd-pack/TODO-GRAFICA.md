@@ -129,6 +129,10 @@ rooms 0/4/8 and others).
     white, so the room colour is hard to recognise; darken / saturate their tint.
 16. **Force field timer (gfx 63)**: the dial must leave the countdown digits readable (gfx 64
     stays original because it changes during the game).
+17. **Credits page (F5)** (user, 11/12/2026): review the end credits in
+    `cHDRenderer::creditsDraw` (contents, layout, the newer assets and tools).
+18. **Graphic castle selection menu** (user, 11/12/2026): evaluate a graphic menu for choosing
+    the castle to play (e.g. castle pictures or previews instead of the text list).
 
 ### Audio
 
@@ -142,6 +146,9 @@ rooms 0/4/8 and others).
 - Audit: castle 8 room 0 showed only the backdrop (no walkways or objects): check whether it is
   an unused room or a drawing problem.
 - Sound effects not heard yet: laser death and fall death (needs two players).
+- 0.40.0 automatic room themes (user check pending): only 4 of the 97 automatic rooms were
+  looked at in the game; check the others for badly placed pieces.
+- Jacob's ladder arc and ray gun laser firing were not seen moving in the game.
 
 ## Done
 
