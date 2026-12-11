@@ -22,6 +22,7 @@ OX, OY = 20.0, 6.0                       # original image origin inside the box
 D = 3.5                                  # outer depth (up and right)
 DI = 3.0                                 # inner depth (back panel)
 OUTER = [(4.0, 2.0), (13.0, 2.0), (15.5, 9.0), (13.0, 28.0), (4.0, 28.0), (1.5, 9.0)]
+LID_K = 0.42                             # foreshortening of the open lid (0.33.0)
 INNER = [(5.2, 3.5), (11.8, 3.5), (13.9, 9.3), (11.8, 26.4), (5.2, 26.4), (3.1, 9.3)]
 
 WOOD = np.array((104, 66, 38), np.float32)
@@ -107,18 +108,21 @@ def _hex_edges(poly):
 
 def _lid(cv, side, rng):
     """The lid leaning against the wall beside the coffin (seen from the front, a little tilted)."""
+    # 0.33.0: the lid is swung open towards the viewer, so it is seen foreshortened (LID_K of
+    # its width) close to the coffin; full width it read as a second coffin and covered the end
+    # of the walkway beside it in rooms with coffins stacked in a column
     if side < 0:                                      # left of the coffin, top leaning right
-        base = (-4.6, 25.6); ang = np.radians(-4)
+        base = (-1.0, 25.6); ang = np.radians(-3)
     else:                                             # right of the coffin, behind its side
-        base = (21.0, 25.6); ang = np.radians(4)
+        base = (20.2, 25.6); ang = np.radians(3)
     cx = (OUTER[0][0] + OUTER[1][0]) / 2
     pts = []
     for px, py in OUTER:
-        lx, ly = px - cx, py - 28.0
+        lx, ly = (px - cx) * LID_K, py - 28.0
         pts.append((base[0] + lx * np.cos(ang) - ly * np.sin(ang), base[1] + lx * np.sin(ang) + ly * np.cos(ang)))
     # its thickness: an edge up-right of it, dark
-    edge = cv.mask(pts, 0.9, -0.9)
-    cv.paint(edge, WOOD_DARK * 1.2)
+    edge = cv.mask(pts, 1.2 * -side, -0.5)            # thickness, on the side away from the coffin
+    cv.paint(edge, WOOD_DARK * 1.2 if side > 0 else WOOD * 0.8)
     m = cv.mask(pts)
     # lid coordinates (u across, v along)
     ca, sa = np.cos(-ang), np.sin(-ang)
@@ -128,8 +132,8 @@ def _lid(cv, side, rng):
     col *= (1.05 - 0.25 * np.clip((v + 26) / 26, 0, 1))[..., None]     # darker towards the floor
     cv.paint(m, col)
     # iron rim band with rivets (inset hexagon outline)
-    inset = [(base[0] + (px - cx) * 0.78 * np.cos(ang) - (py - 28.0) * 0.9 * np.sin(ang) + 0,
-              base[1] + (px - cx) * 0.78 * np.sin(ang) + ((py - 28.0) * 0.9 - 1.3) * np.cos(ang)) for px, py in OUTER]
+    inset = [(base[0] + (px - cx) * 0.78 * LID_K * np.cos(ang) - (py - 28.0) * 0.9 * np.sin(ang) + 0,
+              base[1] + (px - cx) * 0.78 * LID_K * np.sin(ang) + ((py - 28.0) * 0.9 - 1.3) * np.cos(ang)) for px, py in OUTER]
     band = cv.mask(pts) - cv.mask(inset)
     cv.paint(np.clip(band, 0, 1), IRON * (1 + 0.15 * _noise(cv.x.shape, cv.U * 0.5, rng))[..., None])
     rv = []
@@ -143,12 +147,12 @@ def _lid(cv, side, rng):
     cv.paint(rm * m, IRON_LIGHT * 0.8); cv.paint(rh * m, (235, 238, 240))
     # brass plate with two terminals near the top
     tx, ty = base[0] - 21.5 * np.sin(ang), base[1] - 21.5 * np.cos(ang)
-    plate = (np.abs((cv.x - tx) * ca - (cv.y - ty) * sa) < 2.0) & (np.abs((cv.x - tx) * sa + (cv.y - ty) * ca) < 1.2)
+    plate = (np.abs((cv.x - tx) * ca - (cv.y - ty) * sa) < 2.0 * LID_K) & (np.abs((cv.x - tx) * sa + (cv.y - ty) * ca) < 1.2)
     cv.paint(plate.astype(np.float32) * m, BRASS * 0.85)
-    tm, th = _rivets(cv, [(tx - 1.0 * np.cos(ang), ty - 1.0 * np.sin(ang)), (tx + 1.0 * np.cos(ang), ty + 1.0 * np.sin(ang))], 0.55)
+    tm, th = _rivets(cv, [(tx, ty)], 0.5)
     cv.paint(tm, BRASS * 1.1); cv.paint(th, (250, 226, 160))
     # a long crack in the wood
-    cr = cv.lines([[(base[0] - 1.0, base[1] - 4), (base[0] - 0.3, base[1] - 9), (base[0] - 1.2, base[1] - 13)]], 0.22)
+    cr = cv.lines([[(base[0] - 0.4, base[1] - 4), (base[0] - 0.1, base[1] - 9), (base[0] - 0.5, base[1] - 13)]], 0.18)
     cv.paint(cr * m, WOOD_DARK * 0.6, alpha=False)
     return m
 

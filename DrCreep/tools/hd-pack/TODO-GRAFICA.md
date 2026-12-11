@@ -69,8 +69,8 @@ rooms 0/4/8 and others).
    one below (0.33.0). Still critical: **Frankenstein coffins stacked in a column or on a
    staircase** (e.g. Baskerville 4, Alternation 6, Callanwolde 6/10/12/15/19, Lovecraft 7/13,
    Parthenia 15): the open lid swings left over the end of the walkway on that side and the
-   coffins touch each other; a narrower lid (opened more towards the viewer) or a lid drawn
-   behind the walkway would fix it. Less critical: mummy tombs crossed by walkways or ladders
+   coffins touch each other. Fixed in 0.33.1: the lid is swung open towards the viewer and seen
+   foreshortened next to the coffin; in a column the upper coffin is drawn over the one below. Less critical: mummy tombs crossed by walkways or ladders
    (Baskerville 17, Parthenia 10) follow the original layout.
 5. **Second player**: make it more distinct, turning it into a woman (as in
    riferimenti/mood-1.webp).
