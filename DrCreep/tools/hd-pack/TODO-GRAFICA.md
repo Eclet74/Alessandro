@@ -133,6 +133,12 @@ rooms 0/4/8 and others).
     `cHDRenderer::creditsDraw` (contents, layout, the newer assets and tools).
 18. **Graphic castle selection menu** (user, 11/12/2026): evaluate a graphic menu for choosing
     the castle to play (e.g. castle pictures or previews instead of the text list).
+19. **Smoother animations** (user, 12/12/2026, after testing 0.40.0): with the SpriteCook
+    credits (next reset of the free credits: 1/10/2027), besides finishing what is missing
+    (mummy, Frankenstein, skeleton / charred / mummy death figures), add a few in-between frames
+    to the animations (walk, climb, deaths, monsters) so they are a little smoother. Without
+    overdoing it: they must not look out of place next to the rest of the graphics, which keeps
+    the few-frame feel of the original.
 
 ### Audio
 
