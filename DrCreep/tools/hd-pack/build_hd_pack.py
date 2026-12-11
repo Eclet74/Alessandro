@@ -702,9 +702,11 @@ def main():
     # gun on a carriage whose gears mesh with the rack: the four frames of the original
     # (chosen by gun_y & 3: 100, 97, 98, 99) turn the gears one pixel of travel each
     import gears
-    gun_layer = gears.place_gun(gun, resize, SC)
+    # (0.38.0) barrel on the laser row, clamp band holding the gun on the carriage plate
+    gun_layer, body = gears.place_gun_aligned(gun, resize, SC)
+    mount, wires = gears.gun_mount(body, SC), gears.gun_wires(body, SC)
     for j in range(4):
-        frame = gears.gun_frame((j + 1) & 3, gun_layer, SC)
+        frame = gears.gun_frame((j + 1) & 3, gun_layer, SC, mount, wires)
         put_gfx(97 + j, frame)
         put_gfx(101 + j, mirror(frame))
     for k in range(4):                   # main gear over the rack, moved by the game with the gun
