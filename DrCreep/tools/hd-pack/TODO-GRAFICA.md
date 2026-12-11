@@ -142,7 +142,11 @@ rooms 0/4/8 and others).
 20. **Teleport booth: player overlap and glass** (user, 12/12/2026, testing 0.40.0): the player
     inside the booth is better, but something goes wrong when he comes out; and in rooms with
     several booths, when the player enters one, the part that is redrawn ends up covering the
-    glowing sphere (the user will send screenshots). Also stress that he is inside a cabin:
+    glowing sphere. Screenshots from the user: riferimenti/teletrasporto-bug-1.png (player
+    inside: the roof layer redrawn over the booth covers the lower half of the red beacon
+    sphere, and the player's arm sticks out over the right side panel) and
+    teletrasporto-bug-2.png (the same booth as it should be: sphere whole on the roof).
+    Also stress that he is inside a cabin:
     make the glass a little more opaque, or add reflections on the outside of the glass.
 21. **Switched-off force field emitter over the player** (user, 12/12/2026): when the player
     walks in front of the emitter of a switched-off force field the drawing order is wrong
