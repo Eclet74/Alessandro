@@ -66,6 +66,10 @@ rooms 0/4/8 and others).
    above or the room's top edge). Shorten or clip them to the room / walkway.
 5. **Second player**: make it more distinct, turning it into a woman (as in
    riferimenti/mood-1.webp).
+5a. **Death frames when the player sprite is redrawn** (user, 11/12/2026): in the death
+   animations (deaths.py, morte_CAUSA_fN), once the player has collapsed on the floor the open
+   eyes must become crosses (X X, cartoon style). Do it for both players and every cause
+   (lightning, laser, fall, mummy, Frankenstein, generic) when the player sprites are remade.
 5c. **Depth order between the player and the room objects** (user, 10/12/2026): when the player
    walks through an object that stands across the walkway depth (e.g. the force field: the
    player passes in front of the sheet and of the receiver, which should be partly in front of
