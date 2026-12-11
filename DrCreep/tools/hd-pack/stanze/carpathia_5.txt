@@ -1,0 +1,25 @@
+tema biblioteca
+# (0.39.0) Victorian library with dusty books (user, 11/12/2026); the walkways of this room are
+# already wooden. Bookcases stand on the walkways, between the force fields and the ladder.
+# upper left, on walkway 88
+muro_pezzo libreria 50 88 40
+muro_pezzo pendola 77 88 38
+muro_pezzo libreria_stretta2 93 88 40
+muro_pezzo mappamondo 117 88 20
+# middle left, on walkway 136
+muro_pezzo credenza 50 136 20
+muro_pezzo applique 76 122 10
+muro_pezzo scrittoio 86 136 30
+muro_pezzo libreria2 116 136 32
+# lower left, beside the door
+muro_pezzo libreria_stretta 50 192 36
+muro_pezzo mappamondo 123 192 18
+# right side, between the walkways
+muro_pezzo credenza2 168 64 18
+muro_pezzo ritratto 198 60 15
+muro_pezzo applique 224 56 9
+muro_pezzo libreria 167 112 32
+muro_pezzo credenza 190 112 18
+muro_pezzo libreria_stretta 215 112 32
+muro_pezzo libreria2 167 160 30
+muro_pezzo applique 188 146 9

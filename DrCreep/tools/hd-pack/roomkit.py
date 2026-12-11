@@ -43,14 +43,26 @@ SHEETS = {
         'quadro2': (80, 31, 467, 332), 'coltello2': (530, 14, 859, 323), 'isolatori2': (890, 72, 1372, 275),
         'jacob2': (122, 353, 370, 689), 'voltmetro2': (549, 349, 840, 657),
     },
+    # (0.39.0) Victorian library with dusty books
+    'biblioteca_oggetti.jpg': {
+        'libreria': (74, 21, 461, 649), 'credenza': (531, 159, 997, 641), 'libreria_stretta': (1083, 81, 1339, 642),
+    },
+    'biblioteca_oggetti2.jpg': {
+        'libreria2': (84, 16, 445, 649), 'credenza2': (527, 248, 954, 637), 'libreria_stretta2': (1047, 72, 1321, 643),
+    },
+    'biblioteca_oggetti3.jpg': {
+        'mappamondo': (65, 10, 429, 577), 'scrittoio': (376, 55, 910, 687), 'ritratto': (585, 40, 905, 398),
+        'applique': (953, 111, 1085, 366), 'pendola': (1137, 14, 1359, 690),
+    },
 }
 # wall textures: theme -> (file, stone courses in the image); a course is 8 engine px
-WALLS = {'alchimia': ('alchimia_muro.jpg', 14), 'caldaia': ('caldaia_muro.jpg', 14), 'laboratorio': ('laboratorio_muro.jpg', 14)}   # (the course count is no longer used: the mortar lines are found)
+WALLS = {'alchimia': ('alchimia_muro.jpg', 14), 'caldaia': ('caldaia_muro.jpg', 14), 'laboratorio': ('laboratorio_muro.jpg', 14),
+         'biblioteca': ('biblioteca_muro.jpg', 8)}   # (the course count is no longer used: the mortar lines are found)
 DESTREAK = {'caldaia': 1.0}
-CROP = {'caldaia': (0.22, 0.80, 0.10, 1.0)}     # theme -> (x0, x1, y0, y1) fractions of the AI picture      # theme -> how much of the vertical streaks to flatten (0..1)
+CROP = {'caldaia': (0.22, 0.80, 0.10, 1.0), 'biblioteca': (0.07, 0.93, 0.05, 0.93)}     # theme -> (x0, x1, y0, y1) fractions of the AI picture      # theme -> how much of the vertical streaks to flatten (0..1)
 # colour grading of each theme (multiplier per channel, then gamma, then saturation)
 GRADE = {'alchimia': ((0.50, 0.60, 0.56), 1.15, 0.75), 'caldaia': ((0.70, 0.56, 0.50), 1.10, 0.75),
-         'laboratorio': ((0.52, 0.58, 0.70), 1.10, 0.80)}
+         'laboratorio': ((0.52, 0.58, 0.70), 1.10, 0.80), 'biblioteca': ((0.84, 0.68, 0.54), 1.05, 0.80)}
 
 
 # ---------------------------------------------------------------------------
@@ -130,7 +142,8 @@ def wall_tile(theme):
     return np.dstack([t, np.full(t.shape[:2], 255, np.float32)]), (W / SC, size)
 
 
-CANDLES = {'alambicco_rame': 3}   # sprites with painted candle flames (how many)
+CANDLES = {'alambicco_rame': 3, 'credenza': 1, 'credenza2': 2}   # sprites with painted candle flames (how many)
+DESPILL = ('scrittoio', 'applique')   # sprites with a lamp glow tinted by the magenta key
 FLAMES = {}     # sprite name -> [(x, y_base) fractions of the sprite]: candle flames drawn by code
 
 def sprites():
@@ -165,6 +178,17 @@ def sprites():
                     sub[..., 3][bright | warm] = 0
                     fl.append(((x0 + x1) / 2 / img.shape[1], y1 / img.shape[0]))
                 FLAMES[name] = fl
+            if name in DESPILL:
+                # magenta background bled into the lamp glow: the pink light cone under the desk
+                # lamp is cut away (the renderer lights it), the pink lamp glass turns amber
+                pink = (rgb[..., 0] > 140) & (rgb[..., 0] > rgb[..., 1] + 30) & (rgb[..., 2] > rgb[..., 1] - 10)
+                if name == 'scrittoio':
+                    cone = ndimage.binary_fill_holes(ndimage.binary_closing(pink, iterations=6))
+                    a[ndimage.binary_dilation(cone, iterations=5)] = 0
+                else:
+                    r_ = rgb[..., 0][pink]
+                    rgb[..., 1][pink] = np.maximum(rgb[..., 1][pink], r_ * 0.72)
+                    rgb[..., 2][pink] = rgb[..., 1][pink] * 0.55
             out[name] = img
     return out
 
@@ -793,6 +817,12 @@ def effects_for(name, ox, oy, sw, sh, s, out_dir, base):
         fr = spark_frames(sw, sh, seed=len(base))
         for i, f in enumerate(fr, 1): save(f, os.path.join(out_dir, f'{base}_f{i}.png'))
         L.append(f'evento {base} {len(fr)} 16 4 10 {ox:.2f} {oy:.2f} {sw:.2f} {sh:.2f}')
+    if name == 'applique':
+        # oil lamp on the wall: a warm, unsteady glow on the panelling
+        L.append(f'luce {ox + sw * 0.5:.2f} {oy + sh * 0.3:.2f} {sh * 2.6:.1f} 255 170 80 0.20 0.40')
+    if name == 'scrittoio':
+        # banker's lamp: a steady pool of light on the desk under the green shade
+        L.append(f'luce {ox + sw * 0.2:.2f} {oy + sh * 0.5:.2f} {sw * 0.9:.1f} 255 220 150 0.20 0.08')
     for fx_, fy_ in FLAMES.get(name, []):
         L.append(f'fiamma {ox + fx_ * sw:.2f} {oy + fy_ * sh:.2f} 1.0 giallo')
         L.append(f'luce {ox + fx_ * sw:.2f} {oy + fy_ * sh - 1:.2f} 12 255 170 80 0.12 0.35')
