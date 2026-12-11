@@ -152,6 +152,11 @@ rooms 0/4/8 and others).
 23. **Frankenstein's coffin** (user, 12/12/2026): still not convincing: too bright and too
     straight. It should be crooked, dark, falling to pieces (it now spoils the horror film
     mood), and with the monster still inside it is hard to read.
+24. **Stronger horror film mood in the rooms still to do** (user, 12/12/2026): the rooms look
+    too neat, almost cosy. In the themes still to make, push the horror film mood: decay and
+    neglect (cracks, damp, broken and crooked pieces, cobwebs, dust), darker corners and
+    harsher, more uneven light, unsettling details; prompts and grading in this direction.
+    To evaluate with the user: whether to roughen the four themes already made as well.
 
 ### Audio
 
