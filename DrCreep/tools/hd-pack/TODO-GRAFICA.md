@@ -181,6 +181,22 @@ rooms 0/4/8 and others).
     in the upper clips or down in the lower ones.
     0.40.1: redrawn this way (controls.knife_switch); waiting for the user's check.
 
+### Other platforms (to evaluate at the end of the implementation)
+
+- **Browser version** (user, 12/12/2026): Emscripten build (C++/SDL2 to WebAssembly), one
+  build for every browser on Windows, Mac and Linux, no executable for the OS to block.
+  Delivery stays a complete zip, NOT online: "unzip everything in a folder and open this".
+  Browsers refuse to load WebAssembly and data files from a page opened from disk (file://),
+  so it has to be a single-file build (wasm, .d64 and HD pack embedded in the page/script,
+  -sSINGLE_FILE and embedded data instead of preloaded files): check the load time with
+  ~60 MB of data, saving from file:// (localStorage / IndexedDB differ by browser), audio
+  starting only after a click, full screen, F keys not taken by the browser, and the speed of
+  the software HD renderer in WebAssembly.
+- **Mac native** (alternative): same SDL2 code, built on a GitHub Actions macOS runner; not
+  signed without an Apple developer account (first start: right click -> Open).
+- **Android**: SDL2 + NDK build (GitHub Actions), needs on-screen touch controls (virtual
+  joystick and fire), screen fitting and the data (d64 + HD pack) in the APK.
+
 ### Audio
 
 - No open items.
