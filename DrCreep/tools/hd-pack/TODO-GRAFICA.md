@@ -148,6 +148,8 @@ rooms 0/4/8 and others).
     teletrasporto-bug-2.png (the same booth as it should be: sphere whole on the roof).
     Also stress that he is inside a cabin:
     make the glass a little more opaque, or add reflections on the outside of the glass.
+    0.40.1: done (bulb no longer covered, frame in front while the figure overlaps the booth
+    volume, glass with a milky film and slanted reflections); waiting for the user's check.
 21. **Switched-off force field emitter over the player** (user, 12/12/2026): when the player
     walks in front of the emitter of a switched-off force field the drawing order is wrong
     (a case of 5c).
@@ -177,6 +179,7 @@ rooms 0/4/8 and others).
     copper/orange U-shaped blade on two hinges with knurled knobs, a single handle, brass
     contact clips above (where the blade goes when on) and below. On / off states: the blade up
     in the upper clips or down in the lower ones.
+    0.40.1: redrawn this way (controls.knife_switch); waiting for the user's check.
 
 ### Audio
 

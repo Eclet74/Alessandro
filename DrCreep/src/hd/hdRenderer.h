@@ -58,7 +58,8 @@ private:
     struct sTextRun { int x, y, w, h, col, font; std::string text; std::vector<uint8_t> cols; bool title; };
     // Scene object with an explicit state, set by the game logic (trapdoors, switches...):
     // drawn as TYPE_STATE.png in the box given by "oggetto TYPE W H DX DY" in hd.txt
-    struct sObject { std::string type; int index, cellX, py, state, seq, tint; uint32_t changed = 0, ping = 0; };
+    struct sObject { std::string type; int index, cellX, py, state, seq, tint; uint32_t changed = 0, ping = 0;
+                     bool inside = false; };   // a sprite overlaps the object's volume (front "presenza" layers)
     struct sObjectRule { int w, h, dx, dy; };
     // Layer of a scene object ("strato" in hd.txt): TYPE_NAME.png (or TYPE_NAME_fN.png when
     // animated), blended normally, additively (light) or by multiplication (shadow, coloured glass),

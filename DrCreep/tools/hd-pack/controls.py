@@ -184,45 +184,72 @@ def trapdoor_control(state, sc):
 
 
 def knife_switch(state, sc):
-    """Lightning machine switch (box 24x28, original base 24x20 at 0,8): double-pole copper
-    knife switch on a slate plate, black bakelite handle, a small caged lamp.
-    1 = on: blades up in the jaws, lamp lit, a blue spark; 0 = off: blades swung out."""
+    """Lightning machine switch (box 24x28, original base 24x20 at 0,8), 0.40.1 after the
+    user's reference (riferimenti/interruttore-fulmini.webp): a classic knife switch on a dark
+    slate plate. A wide copper U-shaped blade turns on two hinge posts with knurled knobs, one
+    copper handle with a round end, brass contact clips above and below.
+    1 = on: the blade up, in the upper clips (a blue spark, the lamp lit);
+    0 = off: the blade down, in the lower clips."""
     c = Canvas(24, 28, sc)
-    x0, x1, y0, y1 = 6.5, 17.5, 13.0, 26.0
-    plate(c, x0, y0, x1, y1)
-    cx = 12.0
-    hy, jy = 23.4, 16.2                     # hinge (bottom) and jaws (top)
-    # cables from the hinge clips out of the plate
-    for dx in (-2.3, 2.3):
-        c.line([(cx + dx, hy + 0.6), (cx + dx, y1 + 0.3)], (16, 14, 14, 255), 0.55)
-    # jaws and hinge posts (copper blocks with brass screws)
-    for dx in (-2.3, 2.3):
-        for y, hgt in ((jy, 2.2), (hy, 1.6)):
-            c.poly([(cx + dx - 0.9, y - hgt / 2), (cx + dx + 0.9, y - hgt / 2), (cx + dx + 0.9, y + hgt / 2), (cx + dx - 0.9, y + hgt / 2)],
-                   COPPER, outline=COPPER_DK, width=0.18)
-            c.line([(cx + dx - 0.7, y - hgt / 2 + 0.2), (cx + dx + 0.7, y - hgt / 2 + 0.2)], COPPER_HI, 0.18)
-        bolt(c, cx + dx, jy + 1.6, 0.35)
-    # blades
-    L = 8.6
-    ang = math.radians(-90 if state == 1 else -35)          # -90 = straight up
-    tipx, tipy = math.cos(ang) * L, math.sin(ang) * L
-    for dx in (-2.3, 2.3):
-        c.line([(cx + dx, hy), (cx + dx + tipx, hy + tipy)], COPPER_DK, 0.75)
-        c.line([(cx + dx - 0.12, hy), (cx + dx + tipx - 0.12, hy + tipy)], COPPER_HI, 0.3)
-        c.circle(cx + dx, hy, 0.55, BRASS, outline=BRASS_DK, width=0.12)
-    # cross bar and handle
-    bx, by = cx + tipx * 0.92, hy + tipy * 0.92
-    c.line([(bx - 3.0, by), (bx + 3.0, by)], BAKELITE, 0.8)
-    hx, hy2 = bx + math.cos(ang) * 3.4, by + math.sin(ang) * 3.4
-    handle(c, bx, by, hx, hy2, 0.45, 0.7, 0.95)
+    x0, x1, y0, y1 = 6.2, 17.8, 8.6, 25.2
+    plate(c, x0, y0, x1, y1, r=0.7)
+    # two shallow grooves in the plate, like the reference
+    for gx in (10.6, 13.4):
+        c.line([(gx, y0 + 1.2), (gx, y0 + 5.0)], SLATE_DK, 0.3)
+        c.line([(gx + 0.25, y0 + 1.2), (gx + 0.25, y0 + 5.0)], SLATE_HI[:3] + (120,), 0.12)
+    cx, py = 12.0, 17.0                      # hinge axis
+    ax = 3.3                                 # the blade arms at cx -/+ ax
+    up = state == 1
+
+    def clips(yc, h):
+        for dx in (-ax, ax):
+            for o in (-0.55, 0.55):
+                xx = cx + dx + o
+                c.poly([(xx - 0.3, yc - h / 2), (xx + 0.3, yc - h / 2), (xx + 0.3, yc + h / 2), (xx - 0.3, yc + h / 2)],
+                       BRASS, outline=BRASS_DK, width=0.12)
+                c.line([(xx - 0.1, yc - h / 2 + 0.2), (xx - 0.1, yc + h / 2 - 0.2)], BRASS_HI, 0.14)
+            # shadow of the clip on the plate
+            c.line([(cx + dx - 0.6, yc + h / 2 + 0.25), (cx + dx + 0.9, yc + h / 2 + 0.25)], (0, 0, 0, 110), 0.3)
+    clips(11.4, 3.0)                         # upper clips (on)
+    clips(22.6, 2.4)                         # lower clips (off)
+    # hinge posts with knurled knobs on the outside
+    for sgn in (-1, 1):
+        kx = cx + sgn * (ax + 1.35)
+        c.circle(kx + 0.15, py + 0.2, 1.25, (0, 0, 0, 120))
+        c.circle(kx, py, 1.2, (62, 60, 64, 255), outline=(10, 10, 12, 255), width=0.15)
+        for k in range(9):                   # knurling
+            yy = py - 1.0 + k * 0.25
+            c.line([(kx - 0.9, yy), (kx + 0.9, yy)], (24, 22, 26, 255) if k % 2 else (120, 116, 122, 255), 0.09)
+        c.circle(cx + sgn * ax, py, 0.6, (90, 88, 92, 255), outline=(20, 20, 22, 255), width=0.12)
+    # the blade: two arms from the hinges to the clips, two cross bars, the handle
+    end = 11.0 if up else 23.0
+    d = -1 if up else 1                      # direction from the hinge to the clips
+    for sgn in (-1, 1):
+        xx = cx + sgn * ax
+        c.poly([(xx - 0.55, py), (xx + 0.55, py), (xx + 0.55, end), (xx - 0.55, end)], COPPER, outline=COPPER_DK, width=0.15)
+        c.line([(xx - 0.2, py + d * 0.4), (xx - 0.2, end - d * 0.2)], COPPER_HI, 0.22)
+        c.circle(xx, py, 0.75, COPPER, outline=COPPER_DK, width=0.15)
+        c.circle(xx - 0.2, py - 0.2, 0.25, COPPER_HI)
+    for t in (0.42, 0.78):
+        by = py + (end - py) * t
+        c.poly([(cx - ax, by - 0.42), (cx + ax, by - 0.42), (cx + ax, by + 0.42), (cx - ax, by + 0.42)], COPPER, outline=COPPER_DK, width=0.15)
+        c.line([(cx - ax + 0.4, by - 0.15), (cx + ax - 0.4, by - 0.15)], COPPER_HI, 0.16)
+    # small tab joining the first bar to the switch body, then the handle out past the plate
+    hb = py + (end - py) * 0.78
+    tip = 4.2 if up else 27.3
+    c.poly([(cx - 0.55, hb), (cx + 0.55, hb), (cx + 0.45, tip - d * 1.2), (cx - 0.45, tip - d * 1.2)], COPPER, outline=COPPER_DK, width=0.15)
+    c.d.ellipse(c.P([(cx - 1.05, min(tip, tip - d * 2.6)), (cx + 1.05, max(tip, tip - d * 2.6))]),
+                fill=COPPER, outline=COPPER_DK, width=max(1, int(0.15 * c.U)))
+    c.line([(cx - 0.35, tip - d * 0.6), (cx - 0.35, tip - d * 2.0)], COPPER_HI, 0.3)
     out = wear(c.result(), sc, 31 + state)
     b = Canvas(24, 28, sc)
-    b.line([(x0 + 0.2, 16.8), (4.6, 16.8), (4.6, 15.6)], CAGE, 0.35)
-    caged_bulb(b, 4.6, 13.4, 1.35, (150, 200, 255), state == 1)
+    b.line([(x0 + 0.2, 13.4), (4.4, 13.4), (4.4, 12.2)], CAGE, 0.35)
+    caged_bulb(b, 4.4, 10.0, 1.35, (150, 200, 255), up)
     out = _over(out, wear(b.result(), sc, 41, 0.6, 0.4))
-    if state == 1:
-        out = _glow(out, sc, (cx, jy - 0.2), (130, 180, 255), radius=2.4, strength=0.85)
-        out = _glow(out, sc, (4.6, 13.4), (160, 205, 255), radius=2.4, strength=0.6)
+    if up:
+        for dx in (-ax, ax):
+            out = _glow(out, sc, (cx + dx, 11.6), (130, 180, 255), radius=1.8, strength=0.7)
+        out = _glow(out, sc, (4.4, 10.0), (160, 205, 255), radius=2.4, strength=0.6)
     return out
 
 

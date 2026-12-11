@@ -218,7 +218,12 @@ def booth_frame(sc):
     img = booth_body(sc)
     x, y = _field(BOOTH_W, BOOTH_H, sc)
     hole = (x > CH_X0) & (x < CH_X1) & (y > CH_Y0) & (y < CH_Y1)
-    img[..., 3] = np.where(hole, 0, img[..., 3])
+    # (0.40.1) nor the beacon: the bulb and its cage are drawn behind the sprites, over the
+    # dome; redrawing the dome in front of them cut the lower half of the bulb away
+    bulb = bulb_glass(BOOTH_W, BOOTH_H, sc, *BEACON)[..., 3] > 8
+    cage = booth_bulb_cage(sc)[..., 3] > 8
+    lamp = bulb | cage
+    img[..., 3] = np.where(hole | lamp, 0, img[..., 3])
     return img
 
 
@@ -263,6 +268,13 @@ def booth_glass(sc):
     a += 0.55 * np.exp(-((u + 0.62) / 0.07) ** 2)                          # long reflection on the left
     a += 0.22 * np.exp(-((u + 0.42) / 0.04) ** 2)
     a += 0.30 * np.exp(-((u - 0.70) / 0.05) ** 2)                          # thin one on the right
+    # (0.40.1) a little more glass, so the player reads as shut inside a cabin: a faint
+    # milky film, two slanted reflections of the room light across the front, darker at the
+    # bottom where the glass meets the floor plate
+    a += 0.08
+    d = (x - CH_X0) + (y - CH_Y0) * 0.55                                   # slanted coordinate
+    a += 0.20 * np.exp(-((d - 8.0) / 0.9) ** 2) + 0.12 * np.exp(-((d - 10.6) / 0.45) ** 2)
+    a += 0.10 * np.exp(-((d - 18.0) / 0.6) ** 2)
     a *= 0.75 + 0.25 * np.clip((y - CH_Y0) / 4, 0, 1)
     out[..., 0], out[..., 1], out[..., 2] = 225, 240, 255
     out[..., 3] = np.where(inside, np.clip(a, 0, 1) * 255, 0)

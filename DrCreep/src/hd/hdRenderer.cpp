@@ -1050,6 +1050,10 @@ void cHDRenderer::objectLayers(const sObject &pObj, bool pFront, int S) {
         if (!l.states.empty() && std::find(l.states.begin(), l.states.end(), pObj.state) == l.states.end())
             continue;
         bool pinged = pObj.ping != 0 && now - pObj.ping <= 150;
+        // in front of the sprites the "presence" layers (the booth frame) follow where the
+        // figure is, not the game's collision, which ends as soon as the player leaves the
+        // chamber: otherwise he jumps in front of the pilaster and the side of the booth
+        if (pFront && pObj.inside) pinged = true;
         if ((l.cond == 1 && !pinged) || (l.cond == 3 && pinged))
             continue;
         std::ostringstream n; n << pObj.type << "_" << l.name;
@@ -1842,7 +1846,22 @@ void cHDRenderer::compose(cScreenSurface *pSurface, cScreenSurface *pBitmap, con
         }
     }
 
-    // Object layers in front of the sprites (glass, flashes)
+    // Object layers in front of the sprites (glass, flashes). Teleport booth: a figure
+    // standing in its volume (between the front face and the end of the side face, at the
+    // height of the chamber) is behind the booth frame, seen only through the glass.
+    for (auto &o : mObjects) {
+        o.inside = false;
+        if (o.type != "cabina" || !mObjectRules.count(o.type)) continue;
+        const sObjectRule &r = mObjectRules[o.type];
+        int bx = BMP_X + o.cellX * 8 + r.dx, by = BMP_Y + o.py + r.dy;
+        for (int i = 0; i < 8 && !o.inside; ++i) {
+            cSprite *sp = pSprites[i];
+            if (!sp || !sp->_rEnabled || !sp->_surface) continue;
+            float fx0 = sp->mX + 2.0f, fx1 = sp->mX + 14.0f;      // the figure: columns 2..13
+            float fy1 = sp->mY + 21.0f;                             // its feet
+            o.inside = fx1 > bx + 4 && fx0 < bx + 33 && fy1 > by + 26 && fy1 < by + 52;
+        }
+    }
     for (const auto &o : mObjects)
         if (mLayers.count(o.type))
             objectLayers(o, true, S);
