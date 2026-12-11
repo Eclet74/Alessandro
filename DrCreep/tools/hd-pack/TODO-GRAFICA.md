@@ -19,6 +19,11 @@ rooms 0/4/8 and others).
    feet must be only a few pixels apart (about 4 on a 20 px figure), otherwise they slide;
    legrig.narrow_stride closes the generated strides, but ask for short, shuffling steps in the
    prompt already.
+   Progress 0.34.0: the player sprites of both players are redrawn (SpriteCook, shaded, no torch;
+   a light beam could be added by code later). Still to do: mummy and Frankenstein with the same
+   treatment; the door walk figures (porta_spalle/porta_fronte, door_walk.jpg) and the skeleton,
+   charred and mummy-wrapped death figures still come from the old sheets (male explorer, also
+   for player 2).
 2. **Room themes and backdrop variety** (user + audit): every room shows the same backdrop (the
    same pipe column and cobwebs on the right, large empty walls), so all rooms look alike.
    Walkway materials per room colour are done (0.21.0); still to do: typical props for each
@@ -73,11 +78,14 @@ rooms 0/4/8 and others).
    foreshortened next to the coffin; in a column the upper coffin is drawn over the one below. Less critical: mummy tombs crossed by walkways or ladders
    (Baskerville 17, Parthenia 10) follow the original layout.
 5. **Second player**: make it more distinct, turning it into a woman (as in
-   riferimenti/mood-1.webp).
+   riferimenti/mood-1.webp). Done in 0.34.0 (NAME_p2.png images; the door walk figures are
+   still the old shared ones).
 5a. **Death frames when the player sprite is redrawn** (user, 11/12/2026): in the death
    animations (deaths.py, morte_CAUSA_fN), once the player has collapsed on the floor the open
    eyes must become crosses (X X, cartoon style). Do it for both players and every cause
    (lightning, laser, fall, mummy, Frankenstein, generic) when the player sprites are remade.
+   0.34.0: the knocked-out pose (Frankenstein, generic, fall) has X X eyes for both players; the
+   electrocuted, laser and mummy deaths end as skeleton/ash/mummy, so no eyes are visible.
 5c. **Depth order between the player and the room objects** (user, 10/12/2026): when the player
    walks through an object that stands across the walkway depth (e.g. the force field: the
    player passes in front of the sheet and of the receiver, which should be partly in front of

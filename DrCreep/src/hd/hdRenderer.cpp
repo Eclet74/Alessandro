@@ -234,6 +234,15 @@ cHDRenderer::sTexture *cHDRenderer::textureGet(const std::string &pName, int pW,
     return tex;
 }
 
+std::string cHDRenderer::playerImage(const std::string &pName, int pColour) {
+    if (pColour < 0 || (pColour & 15) != mPlayerCol[1] || mPlayerCol[0] == mPlayerCol[1])
+        return pName;
+    std::string p2 = pName + "_p2";
+    if (mMissing.count(p2))
+        return pName;
+    return p2;      // textureGet marks it missing if there is no such file; callers fall back
+}
+
 // ---------------------------------------------------------------------------
 // Stamps (images drawn by cCreep::screenDraw)
 // ---------------------------------------------------------------------------
@@ -342,7 +351,10 @@ void cHDRenderer::deathDraw(cSprite **pSprites, int S) {
         frame = std::min((int)(t * a.fps), a.frames - 1);
     }
     std::ostringstream n; n << "morte_" << name << "_f" << frame;
-    sTexture *tex = textureGet(n.str(), mDeathW * S, mDeathH * S, mDeath.colour);
+    std::string p2 = playerImage(n.str(), mDeath.colour);
+    sTexture *tex = textureGet(p2, mDeathW * S, mDeathH * S, mDeath.colour);
+    if (tex) { n.str(""); n << p2; }
+    else tex = textureGet(n.str(), mDeathW * S, mDeathH * S, mDeath.colour);
     if (!tex)
         return;
     if (mDeath.left) {
@@ -516,7 +528,8 @@ void cHDRenderer::doorWalkDraw(const sDoorWalk &pW, int S) {
     float cx = vpX + (pW.x0 - vpX) * k;
     int frame = (int)(fabsf(z - pW.z0) / 0.26f) % mFigFrames;
     std::ostringstream n; n << (pW.in ? "porta_spalle_f" : "porta_fronte_f") << frame;
-    sTexture *tex = textureGet(n.str(), mFigW * S, mFigH * S, pW.colour);
+    sTexture *tex = textureGet(playerImage(n.str(), pW.colour), mFigW * S, mFigH * S, pW.colour);
+    if (!tex) tex = textureGet(n.str(), mFigW * S, mFigH * S, pW.colour);
     if (!tex)
         return;
     // light: the room colour beyond the door, the figure darker (against the light) going deeper
@@ -1015,7 +1028,12 @@ void cHDRenderer::introSceneDraw(int S) {
             clip = kSceneWalkY + 5;
             if (y - 20 > kSceneWalkY + 5) return;
         }
-        sceneSprite(n.str(), x, y, 24, 21, scale, alpha, clip, tint);
+        std::string img = n.str();
+        if (player) {
+            std::string p2 = playerImage(img, tint);
+            if (p2 != img && textureGet(p2, 24 * mScale, 21 * mScale, tint)) img = p2;
+        }
+        sceneSprite(img, x, y, 24, 21, scale, alpha, clip, tint);
     };
     figure(false, sc.cx, sc.cEnter, cStart, sc.falling, -1);
     if (p2) figure(true, sc.px2, sc.pEnter2, pStart2, false, mPlayerCol[1]);
@@ -1729,7 +1747,12 @@ void cHDRenderer::compose(cScreenSurface *pSurface, cScreenSurface *pBitmap, con
             int tint = mTintSpr.count(sp->mImageID) ? (sp->_color & 15) : -1;
             std::ostringstream name; name << "spr_" << sp->mImageID;
             texName = name.str();
-            tex = textureGet(texName, sw * S, sh * S, tint);
+            tex = nullptr;
+            if (tint >= 0) {
+                std::string p2 = playerImage(texName, tint);
+                if (p2 != texName && (tex = textureGet(p2, sw * S, sh * S, tint))) texName = p2;
+            }
+            if (!tex) tex = textureGet(texName, sw * S, sh * S, tint);
         }
         // translucent shadow under the feet of the walking figures (player, mummy, Frankenstein)
         if (tex && (base >= 0 || (sp->mImageID >= 0 && sp->mImageID <= 5)))
@@ -2167,7 +2190,7 @@ void cHDRenderer::creditsDraw(int S) {
         { 4, "procedural props, map, menus, texts and credits" },
         { 4, "audio integration and Windows build" }, { 5, "" },
         { 2, "Project, art direction and testing" }, { 3, "Alessandro Olivieri  aka  Eclet74" }, { 5, "" },
-        { 2, "HD artwork" }, { 3, "AI images generated with Magnific" },
+        { 2, "HD artwork" }, { 3, "AI images generated with Magnific and SpriteCook" },
         { 4, "rooms, characters and objects, redrawn and fitted to the original shapes" }, { 5, "" },
         { 2, "Music" }, { 3, "Kevin MacLeod  (incompetech.com)" },
         { 4, "Graveyard Shift  -  Halls of the Undead" }, { 4, "Phantom from Space  -  Supernatural Radio A" },

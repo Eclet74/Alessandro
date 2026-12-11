@@ -132,7 +132,8 @@ def _smoke(fr, rng, cx, top, t, n=6, rgb=(105, 115, 160)):
 
 
 # ---------------------------------------------------------------------------------------------
-def electrocuted(sc, electro, skeleton, sa):
+def electrocuted(sc, electro, skeleton, sa, se=None):
+    se = se or sa
     frames = []
     rng = np.random.default_rng(5)
     skeleton = _xray(skeleton)
@@ -140,7 +141,7 @@ def electrocuted(sc, electro, skeleton, sa):
         fr = Frame(sc)
         if k % 2 == 0:
             fr.glow(CX, FEET - 11, 13, 14, (170, 210, 255), 0.45)
-            fr.put(electro, sa)
+            fr.put(electro, se)
             _sparks(fr, rng, CX, FEET - 12, 7, 6)
         else:
             fr.glow(CX, FEET - 11, 12, 13, (20, 30, 60), 0.75)       # x-ray: dark halo
@@ -153,7 +154,7 @@ def electrocuted(sc, electro, skeleton, sa):
         burnt = _recolour(electro, 0.35, (18, 10, 4))
         h, w = burnt.shape[:2]
         squashed = _arr(_img(burnt).resize((w, max(1, int(h * sy))), Image.LANCZOS))
-        fr.put(squashed, sa, alpha=alpha)
+        fr.put(squashed, se, alpha=alpha)
         _smoke(fr, np.random.default_rng(9), CX, FEET - 20 * sy, k / 6)
         frames.append(fr.result())
     return frames
@@ -310,23 +311,34 @@ def knocked(sc, stand, ss, ko, sc_ko, stars=True):
     return frames
 
 
-def build(out_dir, sc, save, src):
-    """src: dict with the figures (float RGBA cut from the sheets) and 'stand' (walk pose)."""
+def build(out_dir, sc, save, src, suffix=''):
+    """src: dict with the figures (float RGBA cut from the sheets) and 'stand' (walk pose).
+    Optional (0.34.0 player sheets): 'electro_h' (height of the electrocuted figure, engine px),
+    'ko_len' (length of the knocked-out figure) and 'lying' defaulting to the knocked-out one;
+    suffix '_p2' writes player 2's frames (morte_CAUSA_fN_p2.png)."""
     import os
     def put(name, frames):
         for k, f in enumerate(frames):
-            save(f, os.path.join(out_dir, f'morte_{name}_f{k}.png'))
+            save(f, os.path.join(out_dir, f'morte_{name}_f{k}{suffix}.png'))
         return len(frames)
     # scales: engine pixels per sheet pixel, from the standing figures of each sheet
     ss = STAND_H / _height(src['stand'])
     sa = (STAND_H + 1.5) / _height(src['skeleton'])                # skeleton ~ standing height
     sb = (STAND_H + 0.5) / _height(src['mummy'])
-    s_ko = (STAND_H + 0.5) / _height(src['standing_c'])
+    if 'ko_len' in src:
+        se = src['electro_h'] / _height(src['electro'])
+        sf = se                                                    # same sheet, same drawing scale
+        s_ko = src['ko_len'] / src['ko'].shape[1]
+        s_ly = s_ko
+    else:
+        se = sf = sa
+        s_ko = (STAND_H + 0.5) / _height(src['standing_c'])
+        s_ly = sb
     n = {}
-    n['fulmine'] = put('fulmine', electrocuted(sc, src['electro'], src['skeleton'], sa))
+    n['fulmine'] = put('fulmine', electrocuted(sc, src['electro'], src['skeleton'], sa, se))
     n['laser'] = put('laser', burnt(sc, src['stand'], ss, src['charred'], sb))
-    n['caduta_volo'] = put('caduta_volo', falling(sc, src['fall'], sa))
-    n['caduta'] = put('caduta', splat(sc, src['lying'], sb))
+    n['caduta_volo'] = put('caduta_volo', falling(sc, src['fall'], sf))
+    n['caduta'] = put('caduta', splat(sc, src['lying'], s_ly))
     n['mummia'] = put('mummia', mummified(sc, src['stand'], ss, src['mummy'], sb))
     n['frankie'] = put('frankie', knocked(sc, src['stand'], ss, src['ko'], s_ko, True))
     n['generico'] = put('generico', knocked(sc, src['stand'], ss, src['ko'], s_ko, False))

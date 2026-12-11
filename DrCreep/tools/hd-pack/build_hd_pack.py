@@ -604,7 +604,7 @@ def main():
                 img = full
         save(img, os.path.join(args.out, f'{kind}_{i}{suffix}.png'))
 
-    def fit_id(i, obj, mode='contain', anchor='bc', kind=None, rect=None):
+    def fit_id(i, obj, mode='contain', anchor='bc', kind=None, rect=None, suffix=''):
         kind = kind or ('spr' if gd.is_sprite(i) else 'gfx')
         box = gd.box(i)
         r = rect or gd.bbox(i)
@@ -612,7 +612,7 @@ def main():
         img = place(obj.img if lift else obj, box, r, mode, anchor)
         if lift:                                 # one original pixel higher
             img = np.concatenate([img[SC:], np.zeros((SC,) + img.shape[1:], img.dtype)], 0)
-        put_gfx(i, img, kind)
+        put_gfx(i, img, kind, suffix)
 
     def union(ids):
         """Common box for the frames of one animation, so the figure keeps the same size."""
@@ -733,39 +733,40 @@ def main():
     fit_id(122, lever, 'contain', 'c')
 
     # --- characters --------------------------------------------------------------------
-    rgba, objs = sheet('player.jpg')
-    pl = [crop(rgba, b) for b in objs]
-    # stride / legs together / stride: the passing pose is rigged from the stride (legrig.py)
-    walk = legrig.walk_cycle(pl[0], pl[2]); cheer = pl[-1]
-    rgba, objs = sheet('climb.jpg')
-    cl = [crop(rgba, b) for b in objs]
-    pclimb, fclimb = cl[:2], cl[2]
-    ur, ul = union(range(3, 6)), union(range(0, 3))
-    for n in range(3):                       # engine: 3-5 = walking right, 0-2 = walking left
-        fit_id(n + 3, walk[n], kind='spr', rect=ur)
-        fit_id(n, mirror(walk[n]), kind='spr', rect=ul)
-    fit_id(38, pclimb[0], kind='spr')         # sliding down a pole: hands up, holding on
-    fit_id(46, pclimb[0], kind='spr'); fit_id(47, pclimb[1], kind='spr')
-    fit_id(48, mirror(pclimb[0]), kind='spr'); fit_id(49, mirror(pclimb[1]), kind='spr')
-    for n, i in enumerate(range(151, 155)):
-        fit_id(i, cheer if n % 2 == 0 else mirror(cheer), kind='spr')
-    # teleport / death shrink: same figure, smaller and smaller
-    for i in range(30, 36):
-        fit_id(i, walk[1], kind='spr')
-
-    # --- player deaths (deaths.py): poses from death_a/b/c.jpg ---------------------------
+    # (0.34.0) both players from the SpriteCook sheets (players.py): player 1 the explorer,
+    # player 2 the red-haired woman, written as NAME_p2.png (the renderer uses them when the
+    # sprite has player 2's colour). The old skeleton, charred and mummy-wrapped death figures
+    # still come from death_a/b.jpg.
+    import players
     ra = key_magenta(load_rgb('death_a.jpg')); oa = components(ra, merge=4)
     rb = key_magenta(load_rgb('death_b.jpg')); ob = components(rb, merge=20)
-    rc = key_magenta(load_rgb('death_c.jpg')); oc = components(rc, merge=20)
-    # (0.20.0) knocked out: the figure lying on its back on the left of death_c.jpg (the one
-    # on the right had a second hat and a boot in place of an arm); its loose hat is dropped
-    ko = largest_part(crop(rc, oc[0]))
-    fall_box = (min(oa[2][0], oa[3][0]), min(oa[2][1], oa[3][1]), max(oa[2][2], oa[3][2]), max(oa[2][3], oa[3][3]))
-    stand = walk[1].img if isinstance(walk[1], bob) else walk[1]
-    death_lines = deaths.build(args.out, SC, save, {
-        'stand': stand, 'electro': crop(ra, oa[0]), 'skeleton': crop(ra, oa[1]), 'fall': crop(ra, fall_box),
-        'lying': crop(rb, ob[0]), 'charred': crop(rb, ob[1]), 'mummy': crop(rb, ob[2]),
-        'ko': ko, 'standing_c': crop(rc, oc[2])})
+    ur, ul = union(range(3, 6)), union(range(0, 3))
+    death_lines = None
+    for suf in ('', '_p2'):
+        pf = players.figures(SRC, suf, mirror)
+        walk, pclimb, cheer = pf['walk'], pf['climb'], pf['cheer']
+        for n in range(3):                       # engine: 3-5 = walking right, 0-2 = walking left
+            fit_id(n + 3, walk[n], kind='spr', rect=ur, suffix=suf)
+            fit_id(n, mirror(walk[n]), kind='spr', rect=ul, suffix=suf)
+        # climbing and cheering at the walk's scale (each pose fitted to its own box came out
+        # bigger or smaller than the walking figure)
+        kw = min((ur[3] - ur[1]) / walk[0].shape[0], (ur[2] - ur[0]) / walk[0].shape[1])
+        def at_walk_scale(i, img):
+            x0, y0, x1, y1 = gd.bbox(i)
+            return (x0, max(0, y1 - img.shape[0] * kw), x1, y1)
+        cr = at_walk_scale(46, pclimb[0])
+        for i, img in ((38, pclimb[0]), (46, pclimb[0]), (47, pclimb[1]), (48, mirror(pclimb[0])), (49, mirror(pclimb[1]))):
+            fit_id(i, img, kind='spr', rect=cr, suffix=suf)    # 38: sliding down a pole, hands up
+        for n, i in enumerate(range(151, 155)):
+            fit_id(i, cheer if n % 2 == 0 else mirror(cheer), kind='spr', rect=at_walk_scale(i, cheer), suffix=suf)
+        for i in range(30, 36):                  # teleport / death shrink: the passing pose
+            fit_id(i, walk[1], kind='spr', suffix=suf)
+        # player deaths (deaths.py)
+        lines = deaths.build(args.out, SC, save, {
+            'stand': players.trim(walk[1]), 'electro': pf['electro'], 'skeleton': crop(ra, oa[1]),
+            'fall': pf['fall'], 'lying': pf['ko'], 'charred': crop(rb, ob[1]), 'mummy': crop(rb, ob[2]),
+            'ko': pf['ko'], 'electro_h': pf['electro_h'], 'ko_len': pf['ko_len']}, suffix=suf)
+        death_lines = death_lines or lines
     teleport_lines += [''] + death_lines + door_lines
     # force field receiver: ring set into the walkway (behind the sprites), light where the beam
     # lands (additive, in front, only while the field is on)

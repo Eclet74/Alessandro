@@ -100,6 +100,9 @@ private:
 public:
     void        playerColoursSet(int p1, int p2) { mPlayerCol[0] = p1 & 15; mPlayerCol[1] = p2 & 15; }
 private:
+    // player 2 has its own images (NAME_p2.png, a woman): used when the colour is player 2's
+    // and the two players have different colours; falls back to NAME
+    std::string playerImage(const std::string &pName, int pColour);
     void        introSceneStart(uint32_t pNow);
     void        introSceneDraw(int S);
     void        sceneSprite(const std::string &pName, float pX, float pY, int pW, int pH,
