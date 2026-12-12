@@ -692,6 +692,9 @@ def main():
         bw, bh = gd.box(i)
         if bw > bh: k = rotate90(k, 1)          # horizontal key slot
         fit_id(i, tint(k, col), 'contain', 'c')
+    # (0.46.0) castle map arrow (sprites 18-21: up, right, down, left), drawn by code in place of the blocky C64 pixels
+    for i, dr in zip((18, 19, 20, 21), ('up', 'right', 'down', 'left')):
+        put_gfx(i, props.map_arrow(dr, SC), 'spr')
     # (0.25.2) lock: a domed boss in the key colour with a brass keyhole (props.lock_boss);
     # the AI lock (sorgenti_ai/lock.jpg) looked like a safe opening the door next to it
     put_gfx(88, props.lock_boss(SC, *gd.box(88)))

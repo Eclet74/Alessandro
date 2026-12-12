@@ -774,3 +774,51 @@ def ankh_plaque(ankh, sc, w=16, h=23):
     out[gone] = 0
     out[..., :3] *= 0.88                                                        # duller overall
     return out
+
+
+def map_arrow(direction, sc):
+    """Castle map arrow (sprites 18-21, 0.46.0): the flashing arrow that marks the player's door,
+    drawn instead of the blocky C64 pixels. A solid bevelled ivory arrow with a dark outline and
+    a soft golden glow, like the door marks of the HD map (the sprite colour is not used: it is
+    dark, the C64 arrow shows its white multicolour pixels). direction: 'up', 'right', 'down', 'left'; the shape keeps
+    the extent of the original image (engine px, top left of the 24x21 sprite)."""
+    from scipy import ndimage
+    U = sc * 4
+    W, H = 24, 21
+    L, hb, h, s = 9.0, 4.4, 3.9, 1.4            # length, head base, head and shaft half widths
+    canon = [(0, -s), (hb, -s), (hb, -h), (L, 0), (hb, h), (hb, s), (0, s)]
+    place = {'right': lambda u, v: (0.7 + u, 4.5 + v),
+             'left': lambda u, v: (9.7 - u, 4.5 + v),
+             'up': lambda u, v: (4.6 + v, 9.8 - u),
+             'down': lambda u, v: (4.6 + v, u + 0.6)}[direction]
+    pts = [place(u, v) for u, v in canon]
+    m = Image.new('L', (W * U, H * U), 0)
+    ImageDraw.Draw(m).polygon([(x * U, y * U) for x, y in pts], fill=255)
+    m = np.asarray(m, np.float32) / 255
+    yy, xx = np.mgrid[0:H * U, 0:W * U].astype(np.float32) / U
+    out = np.zeros((H * U, W * U, 4), np.float32)
+    # soft glow, then the dark outline, then the body
+    big = ndimage.binary_dilation(m > 0.5, iterations=int(U * 0.5)).astype(np.float32)
+    glow = ndimage.gaussian_filter(big, U * 0.9)
+    out[..., :3] = np.array((255, 196, 90), np.float32)
+    out[..., 3] = glow * 150
+    ol = ndimage.gaussian_filter(big, U * 0.12)
+    out[..., :3] = out[..., :3] * (1 - ol[..., None]) + 16 * ol[..., None]
+    out[..., 3] = np.maximum(out[..., 3], ol * 255)
+    # body: lit from the upper left, a light bevel along the inside of the lit edges
+    cx, cy = np.mean([p[0] for p in pts]), np.mean([p[1] for p in pts])
+    shade = 0.78 - 0.07 * ((xx - cx) + (yy - cy))
+    inner = ndimage.binary_erosion(m > 0.5, iterations=int(U * 0.45))
+    sh = np.zeros_like(inner); k = int(U * 0.35)
+    sh[k:, k:] = inner[:-k, :-k]
+    shade = np.where((m > 0.5) & ~sh, shade + 0.18, shade)          # lit rim (top/left)
+    shade = np.where(inner & ~np.roll(np.roll(inner, -k, 0), -k, 1), shade - 0.2, shade)
+    body = np.clip(shade, 0.25, 1.0)[..., None] * np.array((255, 244, 218), np.float32)
+    mb = ndimage.gaussian_filter(m, U * 0.08)[..., None]
+    out[..., :3] = out[..., :3] * (1 - mb) + body * mb
+    img = Image.fromarray(np.dstack([out[..., :3] * out[..., 3:] / 255, out[..., 3:]]).clip(0, 255).astype(np.uint8), 'RGBA')
+    img = img.resize((W * sc, H * sc), Image.LANCZOS)
+    r = np.asarray(img, np.float32).copy()
+    a = np.maximum(r[..., 3:] / 255, 1e-3)
+    r[..., :3] = np.clip(r[..., :3] / a, 0, 255)
+    return r
