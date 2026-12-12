@@ -7,7 +7,8 @@
  *  fiamma X Y SIZE giallo|blu               candle / burner flame (X, Y = base of the flame)
  *  bolle X Y W H R G B N                    N bubbles rising in the liquid rectangle
  *  luce X Y RADIUS R G B STRENGTH FLICKER   additive light, flickering by FLICKER (0..1)
- *  evento IMAGE FRAMES FPS MIN MAX X Y W H  frames IMAGE_f1..fN played now and then (every MIN..MAX s)
+ *  evento IMAGE FRAMES FPS MIN MAX X Y W H  frames IMAGE_f1..fN played now and then (every MIN..MAX s);
+ *                                           MIN = MAX = 0: played in an endless loop (turning gears)
  *  fine
  *
  * Coordinates are engine pixels of the room (320x200). The wall and the pieces are composed once
@@ -216,6 +217,7 @@ bool cHDRenderer::kitDraw(int S) {
             if (mKitStart[i] == 0 && now >= mKitNext[i]) mKitStart[i] = now;
             if (mKitStart[i]) {
                 int f = (int)((now - mKitStart[i]) / 1000.0f * e.fps);
+                if (e.maxS <= 0) f %= std::max(1, e.frames);      // MIN = MAX = 0: endless loop
                 if (f >= e.frames) {
                     mKitStart[i] = 0;
                     mKitNext[i] = now + (uint32_t)((e.minS + kitRand() * (e.maxS - e.minS)) * 1000.0f);

@@ -46,6 +46,12 @@ rooms 0/4/8 and others).
    stone, gothic windows with moonlight and storm flashes, vampire portrait, torn banners,
    suits of armour, throne, dripping candelabra). Still without a theme: black, cyan, grey,
    light green, yellow and light grey rooms (76).
+   0.42.0 (user 12/12/2026: "another couple of the missing rooms"): prigione for the 21 grey
+   rooms (dungeon: animated wall torches, chains, chained skeleton, barred grate, hanging
+   cage, iron maiden, rack, barrels) and ingranaggi for the 20 yellow rooms (clockwork: large
+   riveted brass plates, gears turning for ever, pendulum clock, automatons, steam pipe with a
+   gauge, cracked clock face, counterweight, workbench). Still without a theme: black, cyan,
+   light green and light grey rooms (35).
    Backdrop elements (user, 10/12/2026): mostly set in niches cut into the wall (wide alcoves
    for large pieces; torches, signs, windows directly on the wall). ROOM-THEMES.md lists 3-5
    candidates per room with placement and animation class; a room shows only those that fit in
@@ -193,9 +199,11 @@ rooms 0/4/8 and others).
 30. **Gothic hall: no vampire portrait, animated wall torches** (user, 12/12/2026): remove
     'ritratto_vampiro' from the gotica theme (a similar portrait is already in the library);
     add animated wall torches instead, for atmosphere.
+    0.42.0: done (the dungeon torch, with a live flame and glow).
 31. **Gothic hall: one window per room** (user, 12/12/2026): the windows cannot be placed in
     an orderly way, so at most one 'finestra' per room (MAX_SAME, and the hang loop must
     respect it).
+    0.42.0: done (the hang loop now follows MAX_SAME; finestra: 1).
 32. **Gothic window must read as a hole in the wall** (user, 12/12/2026): it now looks like a
     picture hung on the wall. It needs stronger contrast and a darker inside than anything
     else in the room (deep embrasure, dark night sky, shadowed reveal), so it looks like an
@@ -234,6 +242,8 @@ rooms 0/4/8 and others).
 - Jacob's ladder arc and ray gun laser firing were not seen moving in the game.
 - 0.41.0 gothic window storm flash: checked on the frames, not caught in the game; mausoleo
   and gotica checked in Callanwolde 0, Parthenia 1, Doublecross 0 and Carpathia 0 only.
+- 0.42.0 prigione / ingranaggi checked in Callanwolde 3 and 4, Doublecross 2, Parthenia 9 and
+  Romania 0 only; in the dungeon the chains and the cage are very dark against the wall.
 
 ## Done
 

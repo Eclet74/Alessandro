@@ -8,6 +8,8 @@ applied to every room of the same colour in all the castles.
     room colour 10 light red  caldaia      boiler room (pipes along the wall)
     room colour 14 light blue mausoleo     mausoleum (0.41.0: weeping angels, sarcophagi, urns)
     room colour 4  purple     gotica       gothic hall (0.41.0: stormy windows, armour, throne)
+    room colour 12 grey       prigione     dungeon (0.42.0: torches, chains, skeleton, iron maiden)
+    room colour 7  yellow     ingranaggi   clockwork room (0.42.0: turning gears, automatons)
 
 The colours are those of the hand-made rooms (Carpathia 7 and Tutorial 2, Carpathia 2,
 Carpathia 5, Carpathia 8); the walkway material follows the same colours (materials.py).
@@ -21,7 +23,8 @@ roomkit.build like a hand-made layout. A hand-made layout always wins over the a
 import numpy as np
 from scipy import ndimage
 
-THEME_BY_COLOUR = {5: 'alchimia', 6: 'laboratorio', 8: 'biblioteca', 10: 'caldaia', 14: 'mausoleo', 4: 'gotica'}
+THEME_BY_COLOUR = {5: 'alchimia', 6: 'laboratorio', 8: 'biblioteca', 10: 'caldaia', 14: 'mausoleo', 4: 'gotica',
+                   12: 'prigione', 7: 'ingranaggi'}
 
 W, H = 320, 200
 
@@ -242,6 +245,8 @@ STAND = {
     'mausoleo': [('angelo', 24, 32), ('sarcofago', 14, 18), ('urna', 13, 17), ('candelabro', 20, 26),
                  ('colonna', 18, 24), ('ossario', 16, 20)],
     'gotica': [('armatura', 22, 26), ('trono', 20, 25), ('candelabro', 18, 23)],
+    'prigione': [('vergine', 24, 29), ('botte', 12, 15), ('botti', 14, 17), ('cavalletto', 17, 21)],
+    'ingranaggi': [('pendola_ingranaggi', 28, 34), ('automa', 21, 25), ('automa2', 21, 25), ('banco', 14, 17)],
 }
 # pieces hung on the wall: (name, height min, height max)
 HANG = {
@@ -250,10 +255,14 @@ HANG = {
                     ('voltmetro', 13, 18), ('voltmetro2', 13, 16), ('schema', 22, 30), ('isolatori', 8, 12),
                     ('isolatori2', 7, 9)],
     'mausoleo': [('corona', 11, 14), ('ossario', 15, 19)],
-    'gotica': [('finestra', 32, 42), ('ritratto_vampiro', 17, 22), ('stendardo', 22, 28),
+    'gotica': [('finestra', 32, 42), ('torcia', 12, 15), ('stendardo', 22, 28),
                ('candelabro_muro', 8, 10), ('candeliere', 10, 12)],
+    'prigione': [('torcia', 13, 16), ('catene', 15, 20), ('scheletro', 22, 27), ('grata', 16, 20),
+                 ('gabbia', 21, 26)],
+    'ingranaggi': [('ingranaggio', 22, 30), ('ingranaggio2', 15, 21), ('ingranaggio3', 17, 24), ('quadrante', 19, 25),
+                   ('tubo_manometro', 20, 26), ('peso', 16, 20)],
 }
-HANG_N = {'gotica': (7, 11), 'mausoleo': (5, 9)}   # how many wall pieces (min, max+1)
+HANG_N = {'gotica': (7, 11), 'mausoleo': (5, 9), 'prigione': (6, 10), 'ingranaggi': (6, 10)}   # how many wall pieces (min, max+1)
 # alchemy niches: (w, h, shape, flags, items name:height:xfrac[:options])
 NICHES = [
     (38, 24, 'arco', 'sporca crepe', ['alambicco:13:0.28', 'bunsen:15:0.74']),
@@ -279,7 +288,10 @@ def layout(theme, boxes, spr, seed):
     if theme in STAND:
         _stand(rows, wall, theme, spr, rng)
     if theme in HANG:
-        _hang(rows, wall, theme, spr, rng, n=int(rng.integers(*HANG_N.get(theme, (4, 8)))))
+        n = int(rng.integers(*HANG_N.get(theme, (4, 8))))
+        if theme in HANG_N:     # a big empty wall gets more pieces
+            n = int(round(n * np.clip((1 - wall.occ.mean()) / 0.5, 1.0, 2.2)))
+        _hang(rows, wall, theme, spr, rng, n=n)
     if theme == 'alchimia':
         _niches(rows, wall, rng, n=int(rng.integers(4, 7)))
     if theme == 'caldaia':
@@ -289,7 +301,9 @@ def layout(theme, boxes, spr, seed):
 
 
 MAX_SAME = {'valvole': 2, 'pendola': 1, 'scrittoio': 1, 'mappamondo': 2, 'scaffale': 2,
-            'angelo': 2, 'sarcofago': 1, 'trono': 1, 'finestra': 3, 'ritratto_vampiro': 1, 'ossario': 2}
+            'angelo': 2, 'sarcofago': 1, 'trono': 1, 'finestra': 1, 'ossario': 2,
+            'vergine': 1, 'cavalletto': 1, 'scheletro': 1, 'grata': 1, 'gabbia': 1,
+            'pendola_ingranaggi': 1, 'quadrante': 1, 'automa': 1, 'automa2': 1, 'banco': 1}
 
 
 def _stand(rows, wall, theme, spr, rng):
@@ -329,8 +343,13 @@ def _stand(rows, wall, theme, spr, rng):
 def _hang(rows, wall, theme, spr, rng, n):
     items = HANG.get(theme, [])
     order = list(rng.permutation(len(items)))
-    for i in range(n):
+    used = {}
+    i = placed = 0
+    while placed < n and i < n + 3 * len(items):
         name, hmin, hmax = items[order[i % len(order)]]
+        i += 1
+        if used.get(name, 0) >= MAX_SAME.get(name, 3): continue      # one window per room...
+        used[name] = used.get(name, 0) + 1; placed += 1
         hh = hmin + rng.random() * (hmax - hmin)
         w = hh * _aspect(spr, name)
         for (x, y) in wall.spots(w + 6, hh + 6, rng)[:1]:

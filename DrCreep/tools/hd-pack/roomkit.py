@@ -57,6 +57,8 @@ SHEETS = {
         'candelabro': (1180, 15, 1362, 356), 'corona': (411, 379, 698, 665), 'colonna': (789, 335, 1074, 664),
         'ossario': (1118, 367, 1393, 657),
     },
+    'prigione_oggetti.jpg': {'torcia': (86, 16, 219, 415), 'catene': (329, 31, 548, 352), 'scheletro': (555, 31, 857, 426), 'grata': (892, 31, 1361, 321), 'botte': (78, 446, 269, 670), 'botti': (269, 446, 696, 670), 'vergine': (759, 305, 939, 670), 'cavalletto': (923, 383, 1158, 670), 'gabbia': (1197, 332, 1369, 670)},
+    'ingranaggi_oggetti.jpg': {'ingranaggio': (110, 31, 410, 310), 'ingranaggio2': (451, 47, 707, 285), 'quadrante': (849, 34, 1130, 300), 'tubo_manometro': (1130, 16, 1385, 344), 'pendola_ingranaggi': (55, 300, 242, 676), 'automa': (352, 332, 540, 676), 'automa2': (626, 332, 798, 676), 'peso': (845, 321, 986, 649), 'banco': (1020, 410, 1392, 681)},
     'gotica_oggetti.jpg': {
         'finestra': (20, 20, 436, 650), 'ritratto_vampiro': (471, 40, 681, 313), 'stendardo': (703, 23, 872, 406),
         'candelabro_muro': (1165, 68, 1349, 215), 'trono': (1052, 222, 1391, 678), 'armatura': (473, 322, 683, 671),
@@ -70,13 +72,16 @@ SHEETS = {
 # wall textures: theme -> (file, stone courses in the image); a course is 8 engine px
 WALLS = {'alchimia': ('alchimia_muro.jpg', 14), 'caldaia': ('caldaia_muro.jpg', 14), 'laboratorio': ('laboratorio_muro.jpg', 14),
          'biblioteca': ('biblioteca_muro.jpg', 14), 'mausoleo': ('mausoleo_muro.jpg', 14),
-         'gotica': ('gotica_muro.jpg', 14)}   # (the course count is no longer used: the mortar lines are found)
+         'gotica': ('gotica_muro.jpg', 14), 'prigione': ('prigione_muro.jpg', 14),
+         'ingranaggi': ('ingranaggi_muro.jpg', 14)}   # (the course count is no longer used: the mortar lines are found)
 DESTREAK = {'caldaia': 1.0}
-CROP = {'caldaia': (0.22, 0.80, 0.10, 1.0), 'gotica': (0.12, 0.88, 0.10, 0.90)}     # theme -> (x0, x1, y0, y1) fractions of the AI picture      # theme -> how much of the vertical streaks to flatten (0..1)
+COURSE_SCALE = {'ingranaggi': 2.0, 'prigione': 1.6}   # theme -> course height in units of 8 px (large brass plates)
+CROP = {'caldaia': (0.22, 0.80, 0.10, 1.0), 'gotica': (0.12, 0.88, 0.10, 0.90), 'ingranaggi': (0.08, 0.88, 0.0, 1.0)}     # theme -> (x0, x1, y0, y1) fractions of the AI picture      # theme -> how much of the vertical streaks to flatten (0..1)
 # colour grading of each theme (multiplier per channel, then gamma, then saturation)
 GRADE = {'alchimia': ((0.50, 0.60, 0.56), 1.15, 0.75), 'caldaia': ((0.70, 0.56, 0.50), 1.10, 0.75),
          'laboratorio': ((0.52, 0.58, 0.70), 1.10, 0.80), 'biblioteca': ((0.64, 0.57, 0.50), 1.10, 0.75),
-         'mausoleo': ((0.54, 0.58, 0.64), 1.25, 0.45), 'gotica': ((0.56, 0.48, 0.66), 1.25, 0.85)}
+         'mausoleo': ((0.54, 0.58, 0.64), 1.25, 0.45), 'gotica': ((0.56, 0.48, 0.66), 1.25, 0.85),
+         'prigione': ((0.80, 0.82, 0.86), 1.05, 0.60), 'ingranaggi': ((0.76, 0.66, 0.46), 1.12, 0.70)}
 SOFTEN = {'mausoleo': 4.0}   # theme -> blur (source px) of the fine marble veins, that turn into hatching when shrunk
 
 
@@ -152,7 +157,7 @@ def wall_tile(theme):
     t = img[:, :w].copy()
     ramp = np.linspace(0, 1, band)[None, :, None]
     t[:, :band] = img[:, w:] * (1 - ramp) + img[:, :band] * ramp     # right edge flows into the left
-    size = n_courses * 8                                              # engine px (course = 8 px)
+    size = int(n_courses * 8 * COURSE_SCALE.get(theme, 1))            # engine px (course = 8 px)
     H = size * SC; W = int(round(H * t.shape[1] / t.shape[0]))
     t = np.asarray(Image.fromarray(np.clip(t, 0, 255).astype(np.uint8)).resize((W, H), Image.LANCZOS), np.float32)
     t = grade(t, theme)
@@ -161,8 +166,13 @@ def wall_tile(theme):
 
 CANDLES = {'alambicco_rame': 3, 'credenza': 1, 'credenza2': 2, 'candelabro': 5, 'candelabro_muro': 4, 'candeliere': 3}   # sprites with painted candle flames (how many)
 DESPILL = ('scrittoio', 'applique')   # sprites with a lamp glow tinted by the magenta key
-PINKCUT = ('angelo', 'finestra', 'candelabro', 'candelabro_muro', 'candeliere')   # magenta light leak / candle halos: cut away
+PINKCUT = ('angelo', 'finestra', 'candelabro', 'candelabro_muro', 'candeliere', 'torcia', 'gabbia', 'vergine',
+           'cavalletto', 'ingranaggio', 'pendola_ingranaggi', 'grata', 'scheletro')   # magenta light leak / candle halos: cut away
 WARMWAX = ('candelabro', 'candelabro_muro', 'candeliere')
+TORCHES = {'torcia': 0.41}   # wall torches: painted flame above this height fraction, replaced by code
+CLEAR = {'scheletro': [(751, 305, 857, 426)], 'cavalletto': [(923, 383, 939, 670)],
+         'vergine': [(759, 305, 800, 322)]}   # sheet rects of a neighbour
+RECOLOUR = ('quadrante',)    # magenta seen through translucent glass: back to yellowed ivory
 FLAMES = {}     # sprite name -> [(x, y_base) fractions of the sprite]: candle flames drawn by code
 
 def sprites():
@@ -171,7 +181,15 @@ def sprites():
     for f, cells in SHEETS.items():
         k = B.key_magenta(np.asarray(Image.open(os.path.join(SRC, f)).convert('RGB'), np.float32))
         for name, (x0, y0, x1, y1) in cells.items():
-            img = B.largest_part(k[y0:y1, x0:x1]).copy()
+            cut = k[y0:y1, x0:x1].copy()
+            for cx0, cy0, cx1, cy1 in CLEAR.get(name, []):
+                cut[max(0, cy0 - y0):max(0, cy1 - y0), max(0, cx0 - x0):max(0, cx1 - x0), 3] = 0
+            if name in RECOLOUR:
+                c3 = cut[..., :3]
+                pink = (c3[..., 0] > c3[..., 1] + 25) & (c3[..., 2] > c3[..., 1] + 5)
+                lum = c3[..., 0][pink] * 0.5 + c3[..., 2][pink] * 0.3 + c3[..., 1][pink] * 0.2
+                c3[..., 0][pink], c3[..., 1][pink], c3[..., 2][pink] = lum * 1.05, lum * 0.95, lum * 0.72
+            img = B.largest_part(cut).copy()
             rgb, a = img[..., :3], img[..., 3]
             # painted candle flames: removed, the renderer draws animated ones in their place
             if name in CANDLES:
@@ -204,10 +222,20 @@ def sprites():
                     if n2 > 1:
                         sz = ndimage.sum(np.ones_like(a), lab2, range(1, n2 + 1))
                         a[(lab2 > 0) & (sz[np.maximum(lab2 - 1, 0)] < 60)] = 0
+            if name in TORCHES:
+                # the painted flame goes, the renderer draws a live one on the cup
+                yc = int(img.shape[0] * TORCHES[name])
+                img[:yc, :, 3] = 0
+                img = B.largest_part(img).copy()
+                rgb, a = img[..., :3], img[..., 3]
+                xs = np.nonzero(a[3] > 128)[0]      # the cut is cropped: the cup rim is at the top
+                FLAMES[name] = [((xs.min() + xs.max()) / 2 / img.shape[1] if len(xs) else 0.5, 4 / img.shape[0])]
             if name in PINKCUT:
                 pink = (rgb[..., 0] > 100) & (rgb[..., 0] > rgb[..., 1] + 25) & (rgb[..., 2] > rgb[..., 1] + 5)
+                # pale salmon light leak (magenta glow washed out by a light spot in the sheet)
+                pink |= (rgb[..., 0] > 200) & (rgb[..., 0] > rgb[..., 1] + 50) & (rgb[..., 2] > 120) & (rgb[..., 2] > rgb[..., 1] - 35)
                 a[ndimage.binary_dilation(pink, iterations=1)] = 0
-                img = B.largest_part(img).copy() if name in ('angelo', 'finestra') else img
+                img = B.largest_part(img).copy() if name in ('angelo', 'finestra', 'ingranaggio', 'pendola_ingranaggi') else img
                 rgb, a = img[..., :3], img[..., 3]
             if name in DESPILL:
                 # magenta background bled into the lamp glow: the pink light cone under the desk
@@ -221,6 +249,15 @@ def sprites():
                     rgb[..., 1][pink] = np.maximum(rgb[..., 1][pink], r_ * 0.72)
                     rgb[..., 2][pink] = rgb[..., 1][pink] * 0.55
             out[name] = img
+    if 'ingranaggio2' in out:
+        # a brass twin of the round iron gear (the big brass gear lost teeth to the light leak)
+        g = out['ingranaggio2'].copy()
+        lum = g[..., :3].mean(axis=-1, keepdims=True) / 255
+        ramp = np.array([[40, 26, 8], [150, 104, 34], [226, 182, 80], [255, 240, 170]], np.float32)
+        t = np.clip(lum * 1.15, 0, 1) * 3
+        i0 = np.minimum(t.astype(int), 2)
+        g[..., :3] = ramp[i0[..., 0]] + (ramp[i0[..., 0] + 1] - ramp[i0[..., 0]]) * (t - i0)
+        out['ingranaggio3'] = g
     return out
 
 
@@ -682,7 +719,15 @@ def build(out_dir, d64=None, log=print):
                 sh = np.zeros((s.shape[0] + 2 * SC, s.shape[1] + 2 * SC, 4), np.float32)
                 sha = ndimage.gaussian_filter(s[..., 3], SC * 0.6) * 0.55
                 sh[SC + SC // 2:SC + SC // 2 + s.shape[0], SC + SC // 2:SC + SC // 2 + s.shape[1], 3] = sha
-                paste(sh, s, SC, SC)
+                if name in ROTATE:
+                    # a turning gear: the backdrop keeps only its shadow, the gear itself is a
+                    # looping event (MIN = MAX = 0) drawn over it
+                    fr = gear_frames(s, ROTATE[name])
+                    gn = f'stz_{castle}_{room}_{k}_g'
+                    for i, f in enumerate(fr, 1): save(f, os.path.join(out_dir, f'{gn}_f{i}.png'))
+                    lines.append(f'evento {gn} {len(fr)} 6 0 0 {x:.2f} {y - hgt:.2f} {s.shape[1] / SC:.2f} {hgt:.2f}')
+                else:
+                    paste(sh, s, SC, SC)
                 pn = f'stz_{castle}_{room}_{k}'; k += 1
                 save(sh, os.path.join(out_dir, pn + '.png'))
                 lines.append(f'pezzo {pn} {x - 1:.2f} {y - hgt - 1:.2f} {sh.shape[1] / SC:.2f} {sh.shape[0] / SC:.2f}')
@@ -810,6 +855,25 @@ def spark_frames(w, h, n=6, seed=0):
     return out
 
 
+ROTATE = {'ingranaggio2': -1, 'ingranaggio3': 1}   # gears turning for ever (direction); round ones only
+
+
+def gear_frames(s, direction, n=48):
+    """Frames (sprite size) of a whole turn of a gear (the spokes would jump with a one-tooth
+    loop): played in a loop it turns for ever."""
+    step = 360.0 / n
+    pm = s.copy()
+    pm[..., :3] *= pm[..., 3:] / 255
+    out = []
+    for f in range(n):
+        r = ndimage.rotate(pm, -direction * step * f, axes=(1, 0), reshape=False, order=1, mode='constant')
+        al = np.clip(r[..., 3:], 0, 255)
+        r[..., :3] = np.where(al > 0, r[..., :3] * 255 / np.maximum(al, 1e-3), 0)
+        r[..., 3:] = al
+        out.append(np.clip(r, 0, 255))
+    return out
+
+
 def window_frames(s, n=7, seed=3):
     """Frames (sprite size) of lightning seen through a gothic window: the glass flashes
     pale blue twice and a bolt forks down the sky behind the panes."""
@@ -922,6 +986,10 @@ def effects_for(name, ox, oy, sw, sh, s, out_dir, base):
         # pale, cold light on the marble
         L.append(f'luce {ox + sw * 0.5:.2f} {oy + sh * 0.35:.2f} {max(sw, sh) * 1.0:.1f} 170 200 255 0.08 0.05')
     for fx_, fy_ in FLAMES.get(name, []):
+        if name in TORCHES:
+            L.append(f'fiamma {ox + fx_ * sw:.2f} {oy + fy_ * sh:.2f} 2.6 giallo')
+            L.append(f'luce {ox + fx_ * sw:.2f} {oy + fy_ * sh - 4:.2f} 34 255 150 60 0.26 0.45')
+            continue
         L.append(f'fiamma {ox + fx_ * sw:.2f} {oy + fy_ * sh:.2f} 1.0 giallo')
         L.append(f'luce {ox + fx_ * sw:.2f} {oy + fy_ * sh - 1:.2f} 12 255 170 80 0.12 0.35')
     return L
