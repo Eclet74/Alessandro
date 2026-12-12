@@ -173,7 +173,7 @@ of 10/12/2026.
 - Poles: continuous iron/steel cylinder (gfx 36), dedicated pose for sliding (sprite 38).
 - Teleport booth with layers (teleport.py, 0.6.0) and receivers; doorbells as a push button with
   a bell.
-- Backdrop: continuous castle wall (sorgenti_ai/backdrop.png).
+- Backdrop: continuous castle wall (sorgenti_ai/backdrop.png); since 0.51.0 the title, attract-loop and menu wall is sorgenti_ai/backdrop_horror.png (room-scale bricks, skulls, hands from cracks, eyes in fissures).
 - Title and instruction screens in modern style (screens.py), with the audio credits.
 - Walk cycles with a passing pose (legrig.py); stride closed for the mummy and Frankenstein
   (legrig.narrow_stride, 0.20.0).

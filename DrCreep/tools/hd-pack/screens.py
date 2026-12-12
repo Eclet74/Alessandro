@@ -47,7 +47,7 @@ def glow_text(img, xy, text, fnt, fill, glow=None, anchor='la', radius=10, shado
 
 
 def wall_background(W, H, dim=0.38):
-    bg = Image.open(os.path.join(SRC, 'backdrop.png')).convert('RGB')
+    bg = Image.open(os.path.join(SRC, 'backdrop_horror.png')).convert('RGB')
     bw, bh = bg.size
     s = max(W / bw, H / bh)
     bg = bg.resize((int(bw * s) + 1, int(bh * s) + 1), Image.LANCZOS).crop((0, 0, W, H))
@@ -219,7 +219,7 @@ def title_intro(path, W, H):
     'THE CASTLES OF / DOCTOR CREEP' (rows 12-63) and the byline under the scene (row 120).
     The scene (walkway between two doors, rows 64-112: see cHDRenderer::introSceneDraw), the
     castle name (row 160) and 'PRESS ACTION OR MENU' (row 192) are drawn by the game on top."""
-    src = Image.open(os.path.join(SRC, 'backdrop.png')).convert('RGB')
+    src = Image.open(os.path.join(SRC, 'backdrop_horror.png')).convert('RGB')
     sw, sh = src.size
     cw = int(sh * 1.6)
     bg = src.crop(((sw - cw) // 2, 0, (sw - cw) // 2 + cw, sh)).resize((W, H), Image.LANCZOS)

@@ -624,9 +624,12 @@ def main():
         return rgba, components(rgba, merge)
 
     # --- backdrop and title ---------------------------------------------------
-    bd = Image.open(os.path.join(SRC, 'backdrop.png')).convert('RGB')
+    # title/menu wall: room-scale bricks with built-in horror (skulls, hands from cracks, eyes in
+    # fissures); darkened to the brightness of the previous backdrop
+    bd = Image.open(os.path.join(SRC, 'backdrop_horror.png')).convert('RGB')
     w, h = bd.size; cw = int(h * 1.6)
     bd = bd.crop(((w - cw) // 2, 0, (w - cw) // 2 + cw, h)).resize((320 * SC // 2, 200 * SC // 2), Image.LANCZOS)
+    bd = Image.eval(bd, lambda v: int(v * 0.78))
     bd.save(os.path.join(args.out, 'backdrop.png'))
     tt = Image.open(os.path.join(SRC, 'title.jpg')).convert('RGB')
     w, h = tt.size; cw = int(h * 1.6)
