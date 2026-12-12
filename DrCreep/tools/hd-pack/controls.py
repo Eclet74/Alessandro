@@ -189,15 +189,17 @@ def knife_switch(state, sc):
     slate plate. A wide copper U-shaped blade turns on two hinge posts with knurled knobs, one
     copper handle with a round end, brass contact clips above and below.
     1 = on: the blade up, in the upper clips (a blue spark, the lamp lit);
-    0 = off: the blade down, in the lower clips."""
+    0 = off: the blade down, in the lower clips.
+    0.47.0: the switch is kept inside the original image (y >= 8): the handle no longer pokes
+    up over the walkway above."""
     c = Canvas(24, 28, sc)
-    x0, x1, y0, y1 = 6.2, 17.8, 8.6, 25.2
+    x0, x1, y0, y1 = 6.2, 17.8, 8.6, 26.0
     plate(c, x0, y0, x1, y1, r=0.7)
     # two shallow grooves in the plate, like the reference
     for gx in (10.6, 13.4):
         c.line([(gx, y0 + 1.2), (gx, y0 + 5.0)], SLATE_DK, 0.3)
         c.line([(gx + 0.25, y0 + 1.2), (gx + 0.25, y0 + 5.0)], SLATE_HI[:3] + (120,), 0.12)
-    cx, py = 12.0, 17.0                      # hinge axis
+    cx, py = 12.0, 18.4                      # hinge axis
     ax = 3.3                                 # the blade arms at cx -/+ ax
     up = state == 1
 
@@ -210,8 +212,8 @@ def knife_switch(state, sc):
                 c.line([(xx - 0.1, yc - h / 2 + 0.2), (xx - 0.1, yc + h / 2 - 0.2)], BRASS_HI, 0.14)
             # shadow of the clip on the plate
             c.line([(cx + dx - 0.6, yc + h / 2 + 0.25), (cx + dx + 0.9, yc + h / 2 + 0.25)], (0, 0, 0, 110), 0.3)
-    clips(11.4, 3.0)                         # upper clips (on)
-    clips(22.6, 2.4)                         # lower clips (off)
+    clips(13.2, 3.0)                         # upper clips (on)
+    clips(23.8, 2.4)                         # lower clips (off)
     # hinge posts with knurled knobs on the outside
     for sgn in (-1, 1):
         kx = cx + sgn * (ax + 1.35)
@@ -222,7 +224,7 @@ def knife_switch(state, sc):
             c.line([(kx - 0.9, yy), (kx + 0.9, yy)], (24, 22, 26, 255) if k % 2 else (120, 116, 122, 255), 0.09)
         c.circle(cx + sgn * ax, py, 0.6, (90, 88, 92, 255), outline=(20, 20, 22, 255), width=0.12)
     # the blade: two arms from the hinges to the clips, two cross bars, the handle
-    end = 11.0 if up else 23.0
+    end = 12.8 if up else 24.2
     d = -1 if up else 1                      # direction from the hinge to the clips
     for sgn in (-1, 1):
         xx = cx + sgn * ax
@@ -236,7 +238,7 @@ def knife_switch(state, sc):
         c.line([(cx - ax + 0.4, by - 0.15), (cx + ax - 0.4, by - 0.15)], COPPER_HI, 0.16)
     # small tab joining the first bar to the switch body, then the handle out past the plate
     hb = py + (end - py) * 0.78
-    tip = 4.2 if up else 27.3
+    tip = 9.2 if up else 27.7
     c.poly([(cx - 0.55, hb), (cx + 0.55, hb), (cx + 0.45, tip - d * 1.2), (cx - 0.45, tip - d * 1.2)], COPPER, outline=COPPER_DK, width=0.15)
     c.d.ellipse(c.P([(cx - 1.05, min(tip, tip - d * 2.6)), (cx + 1.05, max(tip, tip - d * 2.6))]),
                 fill=COPPER, outline=COPPER_DK, width=max(1, int(0.15 * c.U)))
@@ -248,7 +250,7 @@ def knife_switch(state, sc):
     out = _over(out, wear(b.result(), sc, 41, 0.6, 0.4))
     if up:
         for dx in (-ax, ax):
-            out = _glow(out, sc, (cx + dx, 11.6), (130, 180, 255), radius=1.8, strength=0.7)
+            out = _glow(out, sc, (cx + dx, 13.4), (130, 180, 255), radius=1.8, strength=0.7)
         out = _glow(out, sc, (4.4, 10.0), (160, 205, 255), radius=2.4, strength=0.6)
     return out
 

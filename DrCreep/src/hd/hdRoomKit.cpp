@@ -154,6 +154,8 @@ bool cHDRenderer::kitDraw(int S) {
     if (mKitNext.size() != room.fx.size()) {
         mKitNext.assign(room.fx.size(), 0);
         mKitStart.assign(room.fx.size(), 0);
+        mKitSeed ^= now * 2654435761u;              // a different sequence at every visit
+        mKitLastEvent = 0;
         for (size_t i = 0; i < room.fx.size(); ++i)
             mKitNext[i] = now + (uint32_t)((room.fx[i].minS * 0.5f + kitRand() * room.fx[i].maxS) * 1000.0f);
     }
@@ -214,7 +216,15 @@ bool cHDRenderer::kitDraw(int S) {
                     }
             }
         } else if (e.type == 4) {                   // random event: frames played now and then
-            if (mKitStart[i] == 0 && now >= mKitNext[i]) mKitStart[i] = now;
+            if (mKitStart[i] == 0 && now >= mKitNext[i]) {
+                // two events never together: one waits at least 2 s after the end of another
+                if (mKitLastEvent && e.maxS > 0 && (int32_t)(now - (mKitLastEvent + 2000)) < 0)
+                    mKitNext[i] = mKitLastEvent + 2000 + (uint32_t)(kitRand() * 5000.0f);
+                else {
+                    mKitStart[i] = now;
+                    if (e.maxS > 0) mKitLastEvent = now + (uint32_t)(e.frames * 1000.0f / std::max(1.0f, (float)e.fps));
+                }
+            }
             if (mKitStart[i]) {
                 int f = (int)((now - mKitStart[i]) / 1000.0f * e.fps);
                 if (e.maxS <= 0) f %= std::max(1, e.frames);      // MIN = MAX = 0: endless loop

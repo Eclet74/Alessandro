@@ -132,6 +132,7 @@ private:
     sTexture                         *mKitTex = nullptr;
     std::vector<uint32_t>             mKitNext, mKitStart;   // random events: next start, current start (ms)
     uint32_t                          mKitSeed = 12345;
+    uint32_t                          mKitLastEvent = 0;     // end of the last random event (ms)
     void        kitLoad();
     bool        kitDraw(int S);                // false: no kit for this room (plain backdrop)
     bool        kitAnimated() const;

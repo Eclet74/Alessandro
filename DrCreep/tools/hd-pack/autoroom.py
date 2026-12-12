@@ -245,7 +245,7 @@ STAND = {
     'biblioteca': [('libreria', 30, 42), ('libreria2', 28, 40), ('libreria_stretta', 28, 40),
                    ('libreria_stretta2', 28, 40), ('pendola', 30, 38), ('credenza', 16, 21),
                    ('credenza2', 15, 19), ('mappamondo', 15, 20), ('scrittoio', 24, 30)],
-    'laboratorio': [('jacob', 26, 38), ('jacob2', 26, 38), ('valvole', 12, 15)],
+    'laboratorio': [('jacob', 26, 38), ('tesla', 26, 36), ('valvole', 12, 15)],
     'alchimia': [('scaffale', 16, 22)],
     'mausoleo': [('angelo', 24, 32), ('sarcofago', 14, 18), ('urna', 13, 17), ('candelabro', 20, 26),
                  ('colonna', 18, 24), ('ossario', 16, 20)],
@@ -309,6 +309,8 @@ def layout(theme, boxes, spr, seed):
         if theme in HANG_N:     # a big empty wall gets more pieces
             n = int(round(n * np.clip((1 - wall.occ.mean()) / 0.5, 1.0, 2.2)))
         _hang(rows, wall, theme, spr, rng, n=n)
+    if theme == 'laboratorio':
+        _cables(rows, wall, rng, n=int(rng.integers(2, 5)))
     if theme == 'alchimia':
         _niches(rows, wall, rng, n=int(rng.integers(4, 7)))
     if theme == 'caldaia':
@@ -323,7 +325,7 @@ MAX_SAME = {'valvole': 2, 'pendola': 1, 'scrittoio': 1, 'mappamondo': 2, 'scaffa
             'pendola_ingranaggi': 1, 'quadrante': 1, 'automa': 1, 'automa2': 1, 'banco': 1,
             'specchio': 1, 'specchio_ovale': 1, 'vasca': 2, 'operatoria': 1, 'lampada_op': 1, 'armadio': 1,
             'sedia': 1, 'tavola_anatomica': 1, 'monaco': 2, 'tomba': 1, 'croce': 2,
-            'ventola': 2, 'scatola_fusibili': 1, 'carrucola': 1, 'manometri': 1, 'mantice': 1, 'grata_lava': 2}
+            'ventola': 2, 'scatola_fusibili': 1, 'carrucola': 1, 'manometri': 1, 'mantice': 1, 'grata_lava': 2, 'tesla': 1}
 
 
 def _stand(rows, wall, theme, spr, rng):
@@ -373,8 +375,81 @@ def _hang(rows, wall, theme, spr, rng, n):
         hh = hmin + rng.random() * (hmax - hmin)
         w = hh * _aspect(spr, name)
         for (x, y) in wall.spots(w + 6, hh + 6, rng)[:1]:
+            if name in GEARS:
+                rows += _gear_mechanism(wall, name, x + 3, y + 3, hh, rng)
             rows.append(['muro_pezzo', name, f'{x + 3}', f'{y + 3 + hh:.0f}', f'{hh:.0f}'])
             wall.mark(x, y, x + w + 6, y + hh + 6, pad=6)
+
+
+GEARS = ('ingranaggio2', 'ingranaggio3')     # the turning gears (roomkit.ROTATE)
+
+
+def _gear_mechanism(wall, name, x, y, hh, rng):
+    """(0.48.0) What the turning gear is part of: a smaller meshing gear, a drive shaft into
+    the wall, a bracket holding its axle, or a flange bolted to the wall. Rows drawn before
+    the gear (they are behind it); the space they take is marked on the wall."""
+    R = hh / 2
+    cx, cy = x + R, y + R
+    kinds = ['treno', 'albero', 'staffa', 'flangia']
+    rng.shuffle(kinds)
+    for kind in kinds + ['nulla']:
+        if kind == 'treno':
+            other = 'ingranaggio3' if name == 'ingranaggio2' else 'ingranaggio2'
+            h2 = round(hh * (0.58 + 0.12 * rng.random()))
+            R2 = h2 / 2
+            d = (R + R2) * 0.86
+            for a in rng.permutation([35, 145, 215, 325, 0, 180]):
+                a = np.radians(a)
+                x2, y2 = cx + np.cos(a) * d - R2, cy + np.sin(a) * d - R2
+                if wall.free(x2 - 2, y2 - 2, x2 + h2 + 2, y2 + h2 + 2):
+                    wall.mark(x2, y2, x2 + h2, y2 + h2, pad=5)
+                    return [['muro_pezzo', other, f'{x2:.1f}', f'{y2 + h2:.1f}', f'{h2:.0f}',
+                             f'fps={6 * hh / h2:.2f}']]
+        elif kind == 'albero':
+            ln = R + 8 + rng.random() * 12
+            for side in rng.permutation([-1, 1]):
+                xe = cx + side * ln
+                fl = max(0.9, R * 0.11) * 3.4
+                x0, x1 = min(cx + side * R, xe - fl), max(cx + side * R, xe + fl)
+                if wall.free(x0 - 1, cy - fl - 2, x1 + 2, cy + fl + 3):
+                    wall.mark(x0, cy - fl, x1, cy + fl, pad=4)
+                    return [['meccanismo', 'albero', f'{cx:.1f}', f'{cy:.1f}', f'{R:.1f}', f'{side}', f'{ln:.1f}']]
+        elif kind == 'staffa':
+            if wall.free(cx - R - 4, cy + R, cx + R + 4, cy + R * 1.18 + 3):
+                wall.mark(cx - R - 4, cy + R, cx + R + 4, cy + R * 1.18 + 3, pad=4)
+                return [['meccanismo', 'staffa', f'{cx:.1f}', f'{cy:.1f}', f'{R:.1f}']]
+        elif kind == 'flangia':
+            f = R * 1.16 + 2
+            if wall.free(cx - f, cy - f, cx + f, cy + f):
+                wall.mark(cx - f, cy - f, cx + f, cy + f, pad=4)
+                return [['meccanismo', 'flangia', f'{cx:.1f}', f'{cy:.1f}', f'{R:.1f}']]
+    return []
+
+
+def _cables(rows, wall, rng, n):
+    """(0.48.0) Loose cables hanging between ceramic insulators on the wall, on free wall
+    only (they never cross a game element)."""
+    import cables
+    placed = 0
+    for _ in range(300):
+        if placed >= n: break
+        span = 30 + rng.random() * 70
+        xa = 8 + rng.random() * (W - 16 - span)
+        ya = 6 + rng.random() * (H - 60)
+        xb, yb = xa + span, ya + (rng.random() - 0.5) * 16
+        sag = 5 + rng.random() * 14
+        coil = rng.random() < 0.3
+        pts = cables.catenary(xa, ya, xb, yb, sag, n=24)
+        ok = wall.free(xa - 3, ya - 3, xa + 3, ya + 5) and wall.free(xb - 3, yb - 3, xb + 3, yb + 5)
+        ok = ok and all(wall.free(x - 1.5, y - 1.5, x + 1.5, y + 2.5) for x, y in pts)
+        if coil:
+            mx, my = pts[len(pts) // 2]
+            ok = ok and wall.free(mx - 5, my, mx + 5, my + 12)
+        if not ok: continue
+        for x, y in pts: wall.mark(x - 1, y - 1, x + 1, y + 2, pad=2)
+        wall.mark(xa - 3, ya - 3, xa + 3, ya + 5, pad=2); wall.mark(xb - 3, yb - 3, xb + 3, yb + 5, pad=2)
+        rows.append(['cavo', f'{xa:.1f}', f'{ya:.1f}', f'{xb:.1f}', f'{yb:.1f}', f'{sag:.1f}'] + (['spire'] if coil else []))
+        placed += 1
 
 
 def _niches(rows, wall, rng, n):

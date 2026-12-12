@@ -1547,6 +1547,23 @@ void cHDRenderer::compose(cScreenSurface *pSurface, cScreenSurface *pBitmap, con
         if (!t) t = textureGet(o.type, r.w * S, r.h * S, o.tint);
         if (t) blit(t, (BMP_X + o.cellX * 8 + r.dx) * S, (BMP_Y + o.py + r.dy) * S);
     }
+    // The ends of a conveyor belt cover a triangle of the next walkway slab (they follow its
+    // oblique seam): a ladder standing there (40, 43, and 41 / 44 with their slab) is drawn
+    // again over the belt, so the belt does not run over the ladder
+    for (const auto &o : mObjects) {
+        if (o.type != "nastro") continue;
+        const sObjectRule &r = mObjectRules[o.type];
+        int bx0 = o.cellX * 8 + r.dx - 8, bx1 = o.cellX * 8 + r.dx + r.w + 8;
+        int by0 = o.py + r.dy, by1 = o.py + r.dy + r.h;
+        for (auto &d : draws) {
+            int id = d.first->id;
+            if (d.first->hole || !(id == 40 || id == 41 || id == 43 || id == 44)) continue;
+            int x0 = d.first->cellX * 8, x1 = x0 + d.first->w * 8;
+            int y0 = d.first->py, y1 = y0 + d.first->h;
+            if (x1 <= bx0 || x0 >= bx1 || y1 <= by0 || y0 >= by1) continue;
+            blit(d.second, (BMP_X + x0) * S, (BMP_Y + y0) * S);
+        }
+    }
     }
 
     // Text

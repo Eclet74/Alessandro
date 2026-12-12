@@ -61,7 +61,7 @@ SHEETS = {
     'ingranaggi_oggetti.jpg': {'ingranaggio': (110, 31, 410, 310), 'ingranaggio2': (451, 47, 707, 285), 'quadrante': (849, 34, 1130, 300), 'tubo_manometro': (1130, 16, 1385, 344), 'pendola_ingranaggi': (55, 300, 242, 676), 'automa': (352, 332, 540, 676), 'automa2': (626, 332, 798, 676), 'peso': (845, 321, 986, 649), 'banco': (1020, 410, 1392, 681)},
     'clinica_oggetti.jpg': {'vasca': (39, 0, 375, 654), 'vasi_scaffale': (383, 31, 688, 332), 'operatoria': (790, 149, 1236, 339), 'lampada_op': (1017, 8, 1322, 340), 'armadio': (426, 372, 723, 660), 'cervello': (760, 388, 876, 657), 'sedia': (853, 372, 1139, 670), 'tavola_anatomica': (1170, 372, 1380, 645)},
     'cripta_oggetti.jpg': {'monaco': (19, 13, 294, 676), 'lapide': (363, 44, 613, 357), 'tomba': (302, 443, 707, 660), 'radici': (779, 0, 1170, 300), 'nicchia_teschio': (1186, 13, 1395, 347), 'lanterna': (1061, 278, 1208, 519), 'ossa': (756, 443, 1137, 660), 'croce': (1194, 372, 1395, 685)},
-    'specchio_oggetti.jpg': {'specchio': (113, 5, 504, 660), 'specchio_ovale': (623, 145, 879, 598), 'fantasma': (989, 130, 1333, 607)},
+    'specchio_oggetti.jpg': {'specchio': (113, 5, 504, 660), 'specchio_ovale': (622, 144, 929, 615), 'fantasma': (989, 130, 1333, 607)},
     'industriale_oggetti.jpg': {'ventola': (66, 28, 415, 357), 'gancio': (548, 0, 634, 372), 'lampada_gabbia': (826, 13, 986, 297), 'sfiato': (1058, 39, 1358, 310), 'scatola_fusibili': (34, 379, 258, 685), 'fusti': (310, 404, 681, 685), 'carrucola': (806, 372, 1006, 670), 'manometri': (1134, 399, 1361, 670)},
     'forgia_oggetti.jpg': {'incudine': (19, 59, 344, 294), 'braciere': (360, 81, 591, 294), 'crogiolo': (620, 23, 826, 305), 'ganci_carne': (1089, 19, 1389, 300), 'attrezzi': (13, 347, 325, 676), 'mantice': (332, 316, 645, 670), 'casse': (717, 410, 1072, 681), 'grata_lava': (1119, 347, 1349, 676)},
     'gotica_oggetti.jpg': {
@@ -256,7 +256,7 @@ def sprites():
                 # pale salmon light leak (magenta glow washed out by a light spot in the sheet)
                 pink |= (rgb[..., 0] > 200) & (rgb[..., 0] > rgb[..., 1] + 50) & (rgb[..., 2] > 120) & (rgb[..., 2] > rgb[..., 1] - 35)
                 a[ndimage.binary_dilation(pink, iterations=1)] = 0
-                img = B.largest_part(img).copy() if name in ('angelo', 'finestra', 'ingranaggio', 'pendola_ingranaggi', 'monaco', 'specchio') else img
+                img = B.largest_part(img).copy() if name in ('angelo', 'finestra', 'ingranaggio', 'pendola_ingranaggi', 'monaco', 'specchio', 'specchio_ovale') else img
                 rgb, a = img[..., :3], img[..., 3]
             if name in DESPILL:
                 # magenta background bled into the lamp glow: the pink light cone under the desk
@@ -270,6 +270,9 @@ def sprites():
                     rgb[..., 1][pink] = np.maximum(rgb[..., 1][pink], r_ * 0.72)
                     rgb[..., 2][pink] = rgb[..., 1][pink] * 0.55
             out[name] = img
+    # (0.48.0) the second Jacob's ladder looked like the first: a Tesla coil column instead
+    import teslacoil
+    out['tesla'] = teslacoil.column(420)
     if 'ingranaggio2' in out:
         # a brass twin of the round iron gear (the big brass gear lost teeth to the light leak)
         g = out['ingranaggio2'].copy()
@@ -772,7 +775,15 @@ def build(out_dir, d64=None, log=print):
                         g0[..., :3] *= 0.85
                         for i, f in enumerate(gear_frames(g0, ROTATE[name]), 1):
                             save(f, os.path.join(out_dir, f'{gn}_f{i}.png'))
-                    lines.append(f'evento {gn} 48 6 0 0 {x:.2f} {y - hgt:.2f} {s.shape[1] / SC:.2f} {hgt:.2f}')
+                    fps = next((float(t[4:]) for t in r[5:] if t.startswith('fps=')), 6.0)
+                    lines.append(f'evento {gn} 48 {fps:.2f} 0 0 {x:.2f} {y - hgt:.2f} {s.shape[1] / SC:.2f} {hgt:.2f}')
+                    # (0.48.0) the nut on the axle: it does not turn (a one-frame endless event over the gear)
+                    import gearmount
+                    nut = gearmount.hub_nut(hgt / 2, gearmount.BRASS if name == 'ingranaggio3' else gearmount.IRON)
+                    nn = f'stz_{castle}_{room}_{k}_dado'
+                    save(nut, os.path.join(out_dir, nn + '_f1.png'))
+                    nw = nut.shape[1] / SC
+                    lines.append(f'evento {nn} 1 1 0 0 {x + s.shape[1] / SC / 2 - nw / 2:.2f} {y - hgt / 2 - nw / 2:.2f} {nw:.2f} {nw:.2f}')
                 else:
                     paste(sh, s, SC, SC)
                 pn = f'stz_{castle}_{room}_{k}'; k += 1
@@ -780,6 +791,28 @@ def build(out_dir, d64=None, log=print):
                 lines.append(f'pezzo {pn} {x - 1:.2f} {y - hgt - 1:.2f} {sh.shape[1] / SC:.2f} {sh.shape[0] / SC:.2f}')
                 lines += effects_for(name, x, y - hgt, s.shape[1] / SC, hgt, s, out_dir, f'stz_{castle}_{room}_{k}')
                 k += 1
+            elif cmd == 'cavo':
+                # cavo XA YA XB YB SAG [spire] : a loose cable between two wall insulators (0.48.0)
+                import cables
+                xa, ya, xb, yb, sag = map(float, r[1:6])
+                img, x0, y0 = cables.cable(xa, ya, xb, yb, sag, seed=int(xa * 7 + ya), coil='spire' in r[6:])
+                pn = f'stz_{castle}_{room}_{k}'; k += 1
+                save(img, os.path.join(out_dir, pn + '.png'))
+                lines.append(f'pezzo {pn} {x0:.2f} {y0:.2f} {img.shape[1] / SC:.2f} {img.shape[0] / SC:.2f}')
+            elif cmd == 'meccanismo':
+                # meccanismo KIND CX CY R [SIDE LENGTH] : what a turning gear is part of (0.48.0)
+                import gearmount
+                kind, cx, cy, R = r[1], float(r[2]), float(r[3]), float(r[4])
+                if kind == 'albero':
+                    img, x0, y0 = gearmount.shaft(cx, cy, R, int(r[5]), float(r[6]))
+                elif kind == 'staffa':
+                    img, x0, y0 = gearmount.bracket(cx, cy, R)
+                else:
+                    img, x0, y0 = gearmount.wall_flange(cx, cy, R)
+                img[..., :3] *= 0.85                  # same light as the wall pieces
+                pn = f'stz_{castle}_{room}_{k}'; k += 1
+                save(img, os.path.join(out_dir, pn + '.png'))
+                lines.append(f'pezzo {pn} {x0:.2f} {y0:.2f} {img.shape[1] / SC:.2f} {img.shape[0] / SC:.2f}')
             elif cmd == 'tubo':
                 # tubo MATERIAL RADIUS X,Y X,Y ... [inizio=muro|libero] [fine=muro|libero]
                 #      [fascette=A,B] [griglie=A-B,C-D] [sfiato=X] [flange=A,B|auto]
@@ -949,7 +982,7 @@ def mirror_frames(s, face, n=18):
         env = np.sin(np.pi * f / (n - 1)) ** 1.5 * 0.7
         im = np.zeros((H, W, 4), np.float32)
         x = int((gx0 + gx1) / 2 - f0.shape[1] / 2)
-        y = int(gy0 + (gy1 - gy0) * 0.12 - f * (gy1 - gy0) * 0.01)
+        y = max(0, int(gy0 + (gy1 - gy0) * 0.12 - f / max(1, n - 1) * (gy1 - gy0) * 0.17))
         hh, ww = min(f0.shape[0], H - y), min(f0.shape[1], W - x)
         im[y:y + hh, x:x + ww] = f0[:hh, :ww]
         im[..., 3] *= env * mask
@@ -1083,6 +1116,14 @@ def effects_for(name, ox, oy, sw, sh, s, out_dir, base):
         for i, f in enumerate(fr, 1): save(f, os.path.join(out_dir, f'{base}_f{i}.png'))
         L.append(f'evento {base} {len(fr)} 14 1 4 {ox:.2f} {oy:.2f} {sw:.2f} {sh:.2f}')
         L.append(f'luce {ox + sw / 2:.2f} {oy + sh * 0.5:.2f} {sh * 0.8:.1f} 170 140 255 0.10 0.60')
+    if name == 'tesla':
+        # the bulb flares and small arcs crawl over it, now and then
+        import teslacoil
+        fr = teslacoil.tesla_frames(s, SC)
+        for i, f in enumerate(fr, 1): save(f, os.path.join(out_dir, f'{base}_f{i}.png'))
+        L.append(f'evento {base} {len(fr)} 12 3 9 {ox:.2f} {oy:.2f} {sw:.2f} {sh:.2f}')
+        r_ = min(sh * 0.085, sw * 0.40)
+        L.append(f'luce {ox + sw / 2:.2f} {oy + r_ * 1.6:.2f} {sh * 0.7:.1f} 255 200 130 0.14 0.30')
     if name == 'valvole':
         # warm glow of the vacuum tubes, slightly unsteady
         L.append(f'luce {ox + sw / 2:.2f} {oy + sh * 0.5:.2f} {sw * 0.9:.1f} 255 140 60 0.22 0.25')
@@ -1127,9 +1168,10 @@ def effects_for(name, ox, oy, sw, sh, s, out_dir, base):
         L.append(f'luce {ox + sw * 0.5:.2f} {oy + sh * 0.72:.2f} {sh * 1.8:.1f} 255 170 80 0.20 0.40')
     if name in ('specchio', 'specchio_ovale'):
         # the mirror reflects nothing... but now and then a pale face looks out of it
-        fr = mirror_frames(s, _SPR.get('fantasma'))
+        # (0.47.1: slow and rare, unlike the quick window flashes; never at the same time)
+        fr = mirror_frames(s, _SPR.get('fantasma'), n=24)
         for i, f in enumerate(fr, 1): save(f, os.path.join(out_dir, f'{base}_f{i}.png'))
-        if fr: L.append(f'evento {base} {len(fr)} 7 10 25 {ox:.2f} {oy:.2f} {sw:.2f} {sh:.2f}')
+        if fr: L.append(f'evento {base} {len(fr)} 6 16 34 {ox:.2f} {oy:.2f} {sw:.2f} {sh:.2f}')
     if name == 'finestra':
         # cold moonlight through the panes, and now and then a storm flash
         # (0.45.0: weaker and on the sill, so the opening itself stays dark)
@@ -1140,7 +1182,7 @@ def effects_for(name, ox, oy, sw, sh, s, out_dir, base):
                              .resize((s.shape[1], s.shape[0]), Image.LANCZOS), np.float32)
         fr = window_frames(lit if lit is not None else s)
         for i, f in enumerate(fr, 1): save(f, os.path.join(out_dir, f'{base}_f{i}.png'))
-        if fr: L.append(f'evento {base} {len(fr)} 16 6 15 {ox:.2f} {oy:.2f} {sw:.2f} {sh:.2f}')
+        if fr: L.append(f'evento {base} {len(fr)} 18 5 13 {ox:.2f} {oy:.2f} {sw:.2f} {sh:.2f}')
     if name in ('angelo', 'colonna', 'sarcofago'):
         # pale, cold light on the marble
         L.append(f'luce {ox + sw * 0.5:.2f} {oy + sh * 0.35:.2f} {max(sw, sh) * 1.0:.1f} 170 200 255 0.08 0.05')

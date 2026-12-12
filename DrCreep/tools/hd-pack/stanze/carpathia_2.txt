@@ -2,7 +2,7 @@ tema laboratorio
 # (0.36.0) mad scientist's electrical laboratory (user, 11/12/2026): ceramic insulators, levers,
 # analog meters, 1930s horror film style. Free wall between the three lightning columns.
 muro_pezzo isolatori2 6 100 8
-muro_pezzo jacob2 8 162 38
+muro_pezzo tesla 8 162 36
 muro_pezzo quadro 68 123 27
 muro_pezzo voltmetro 80 160 18
 muro_pezzo isolatori 158 103 12
