@@ -181,8 +181,9 @@ rooms 0/4/8 and others).
     0.45.0: done (the field sprites 53/61/65 are drawn before the figures).
 22. **Plasma tube elbow joint** (user, 12/12/2026): where the green plasma tube bends into the
     wall (0.37.0 elbow), the joint lies on top of the tube instead of looking connected to it.
-    0.45.0: the elbow is gone: a short copper neck rises straight into a bolted iron flange
-    under the walkway above, so the tube hangs from it.
+    0.45.0: the elbow was replaced by a straight neck into a flange under the walkway.
+    User (12/12/2026): wrong, the elbow was fine; the only fault was that it stood behind the
+    tube joint. 0.45.1: elbow restored, drawn coming out of the band's top opening.
 23. **Frankenstein's coffin** (user, 12/12/2026): still not convincing: too bright and too
     straight. It should be crooked, dark, falling to pieces (it now spoils the horror film
     mood), and with the monster still inside it is hard to read.
