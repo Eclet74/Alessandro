@@ -270,6 +270,10 @@ def sprites():
                     rgb[..., 1][pink] = np.maximum(rgb[..., 1][pink], r_ * 0.72)
                     rgb[..., 2][pink] = rgb[..., 1][pink] * 0.55
             out[name] = img
+    if 'radici' in out:
+        # (0.48.0) the roots were cut flat at the top: they come out of a breach in the wall
+        import wallbreach
+        out['radici'] = wallbreach.breach(out['radici'])
     if 'scrittoio' in out:
         # (0.48.0) the painting on the desk was the same old man as the big wall portrait:
         # a Victorian lady instead (AI image, Magnific), painted into the same canvas

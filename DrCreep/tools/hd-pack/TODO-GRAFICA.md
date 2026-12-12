@@ -152,6 +152,7 @@ of 10/12/2026.
   Desk picture and wall portrait showed the same man: the desk one is now a Victorian lady.
   The two electrical panels alike: one is now a board of glowing tubes. Rooms have few pieces,
   so variants of one object never share a room (user, 12/12/2026).
+  Crypt roots cut flat at the top: they now come out of a breach in the wall.
 - Conveyor track at least half as tall under the walkway (user, 12/12/2026; 0.47.0).
 - Cleaned up from the open list (12/12/2026): room themes for every room colour, 217 rooms
   (2, 24: 0.40.0-0.44.0, Hammer horror mood in the later themes); second player as a woman

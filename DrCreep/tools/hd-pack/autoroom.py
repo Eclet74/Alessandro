@@ -271,7 +271,7 @@ HANG = {
     'prigione': [('torcia', 13, 16), ('catene', 15, 20), ('scheletro', 22, 27), ('grata', 16, 20),
                  ('gabbia', 21, 26)],
     'clinica': [('tavola_anatomica', 19, 24), ('vasi_scaffale', 17, 22)],
-    'cripta': [('radici', 20, 26), ('nicchia_teschio', 21, 26), ('lanterna', 14, 17)],
+    'cripta': [('radici', 26, 33), ('nicchia_teschio', 21, 26), ('lanterna', 14, 17)],
     'industriale': [('ventola', 18, 24), ('gancio', 20, 26), ('lampada_gabbia', 11, 14), ('sfiato', 11, 14),
                     ('scatola_fusibili', 15, 19), ('carrucola', 15, 19), ('manometri', 13, 16)],
     'forgia': [('ganci_carne', 15, 19), ('attrezzi', 15, 19), ('grata_lava', 19, 24)],
