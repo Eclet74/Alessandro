@@ -230,6 +230,9 @@ def tomb(state, sc):
     corner = np.hypot(x - (FX1 + D - 0.5), y - (FY0 - D + 0.5)) < 3.2
     corner2 = np.hypot(x - (FX0 + 0.2), y - (FY0 + 0.2)) < 1.4
     gone = bites | corner | corner2
+    # only bites open to the outside (no holes inside the stone)
+    outside = ~(a > 0)
+    gone = ndimage.binary_propagation(outside, mask=gone | outside) & ~outside
     # the broken faces show a darker, rough stone just inside the break
     rim = ndimage.binary_dilation(gone, iterations=int(U * 0.35)) & ~gone & (a > 0)
     rgb[rim] *= 0.62
