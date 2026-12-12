@@ -722,10 +722,15 @@ def build(out_dir, d64=None, log=print):
                 if name in ROTATE:
                     # a turning gear: the backdrop keeps only its shadow, the gear itself is a
                     # looping event (MIN = MAX = 0) drawn over it
-                    fr = gear_frames(s, ROTATE[name])
-                    gn = f'stz_{castle}_{room}_{k}_g'
-                    for i, f in enumerate(fr, 1): save(f, os.path.join(out_dir, f'{gn}_f{i}.png'))
-                    lines.append(f'evento {gn} {len(fr)} 6 0 0 {x:.2f} {y - hgt:.2f} {s.shape[1] / SC:.2f} {hgt:.2f}')
+                    # the frames are drawn once per gear type, at the largest size, and shared by
+                    # all the rooms (the renderer scales them to the event box)
+                    gn = f'ruota_{name}'
+                    if not os.path.exists(os.path.join(out_dir, f'{gn}_f1.png')):
+                        g0 = rgba_resize(spr[name], spr[name].shape[1] * 30 * SC / spr[name].shape[0], 30 * SC)
+                        g0[..., :3] *= 0.85
+                        for i, f in enumerate(gear_frames(g0, ROTATE[name]), 1):
+                            save(f, os.path.join(out_dir, f'{gn}_f{i}.png'))
+                    lines.append(f'evento {gn} 48 6 0 0 {x:.2f} {y - hgt:.2f} {s.shape[1] / SC:.2f} {hgt:.2f}')
                 else:
                     paste(sh, s, SC, SC)
                 pn = f'stz_{castle}_{room}_{k}'; k += 1
