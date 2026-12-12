@@ -22,11 +22,13 @@ from props import Canvas, BRASS, BRASS_LIGHT, BRASS_DARK
 W, H = 64, 20
 TOP = 6.0                      # front edge of the top face (as the walkways: top 0..6, face 6..8)
 FACE = 8.0                     # bottom of the walkway front face: the steel skirt covers 6..8
-R_MID = 4.2                    # radius of the track centre line around the sprockets
-THICK = 1.0
+R_MID = 2.0                    # radius of the track centre line around the sprockets
+                               # (0.47.0: was 4.2, the track hung 7.4 px under the walkway,
+                               # now about 3 px)
+THICK = 0.9
 CY = TOP + R_MID + THICK / 2   # sprocket centres
 LOOP = 128.0
-C1 = 6.6
+C1 = (64.0 - (LOOP - 2 * math.pi * R_MID) / 2) / 2      # centred in the box
 C2 = C1 + (LOOP - 2 * math.pi * R_MID) / 2
 STEP = 2.0                     # track travel per frame (px)
 EXT = 6                        # the top reaches this far past the box on each side (TOP px)
@@ -116,14 +118,13 @@ def belt(direction, k, sc):
 
     # --- the track from the side -------------------------------------------------------
     # chassis inside the loop: dark plate and a riveted beam (hides what is behind)
-    c.d.rounded_rectangle(c.P([(C1, TOP + THICK), (C2, CY + R_MID - THICK * 0.5)]), radius=2 * c.U,
+    c.d.rounded_rectangle(c.P([(C1, TOP + THICK), (C2, CY + R_MID - THICK * 0.5)]), radius=int(1.2 * c.U),
                           fill=(30, 30, 34, 255))
-    c.poly([(C1, TOP + THICK + 0.4), (C2, TOP + THICK + 0.4), (C2, TOP + THICK + 2.2), (C1, TOP + THICK + 2.2)],
-           (78, 70, 62, 255), outline=IRON_DARK, width=0.22)
-    c.line([(C1, TOP + THICK + 0.6), (C2, TOP + THICK + 0.6)], IRON_LIGHT, 0.18)
+    c.poly([(C1, FACE), (C2, FACE), (C2, FACE + 0.9), (C1, FACE + 0.9)],
+           (78, 70, 62, 255), outline=IRON_DARK, width=0.18)
     for n in range(11):
         x = C1 + 3 + n * (C2 - C1 - 6) / 10
-        c.circle(x, TOP + THICK + 1.35, 0.28, BRASS_LIGHT, outline=BRASS_DARK, width=0.1)
+        c.circle(x, FACE + 0.45, 0.22, BRASS_LIGHT, outline=BRASS_DARK, width=0.08)
     # track loop: rubber band and steel links every 2 px, one with a grouser every 8 px
     q = c.layer()
     pts_out, pts_in = [], []
@@ -144,16 +145,16 @@ def belt(direction, k, sc):
         tx, ty = math.cos(a), math.sin(a)
         grouser = (i % 4) == 0
         l = 0.7
-        quad = [(x - tx * l + nx * 0.62, y - ty * l + ny * 0.62), (x + tx * l + nx * 0.62, y + ty * l + ny * 0.62),
-                (x + tx * l - nx * 0.5, y + ty * l - ny * 0.5), (x - tx * l - nx * 0.5, y - ty * l - ny * 0.5)]
+        quad = [(x - tx * l + nx * 0.55, y - ty * l + ny * 0.55), (x + tx * l + nx * 0.55, y + ty * l + ny * 0.55),
+                (x + tx * l - nx * 0.42, y + ty * l - ny * 0.42), (x - tx * l - nx * 0.42, y - ty * l - ny * 0.42)]
         c.poly(quad, LINK_LIGHT if grouser else LINK, outline=LINK_DARK, width=0.12)
         c.circle(x, y, 0.16, LINK_DARK)
     # wheels: toothed drive sprockets at the ends, road wheels, return rollers
-    _wheel(c, C1, CY, R_MID - THICK / 2 - 0.2, spin, teeth=10, spokes=4)
-    _wheel(c, C2, CY, R_MID - THICK / 2 - 0.2, spin, teeth=10, spokes=4)
-    rr = 1.7
-    for n in range(6):
-        x = C1 + (C2 - C1) * (n + 1) / 7
+    _wheel(c, C1, CY, R_MID - THICK / 2 - 0.1, spin, teeth=8, spokes=4)
+    _wheel(c, C2, CY, R_MID - THICK / 2 - 0.1, spin, teeth=8, spokes=4)
+    rr = 0.95
+    for n in range(10):
+        x = C1 + (C2 - C1) * (n + 1) / 11
         _wheel(c, x, CY + R_MID - THICK / 2 - rr - 0.05, rr, spin * R_MID / rr, spokes=3, bronze=False)
 
     # --- the top of the belt, set into the walkway line ----------------------------------
