@@ -5,13 +5,13 @@ Style target: see riferimenti/OBIETTIVO-GRAFICO.md (images obiettivo-1/2, mood-1
 ## Open
 
 Kept to what is still to do; finished items are summarised under "Done" (cleaned up
-12/12/2026, original numbers kept). Items marked "audit" come from the general visual check
+12/12/2026, updated at the end of the 12/12/2026 session with 0.49.0-0.51.0; original numbers
+kept). Items marked "audit" come from the general visual check
 of 10/12/2026.
 
 ### Waiting for the user's check
 
 - 20. Teleport booth: player inside the cabin, milkier glass with reflections (0.40.1).
-- 23. Frankenstein's coffin darker, rotten and crooked (0.45.0).
 - 26. Title scene: the chaser seen falling below the walkway through the trapdoor (0.45.0, not
   caught on a screenshot).
 - 28. Lightning machine knife switch (0.40.1).
@@ -19,6 +19,17 @@ of 10/12/2026.
 - Also changed in 0.45.0 and 0.45.1, to look at: force field emitter behind the player (21),
   plasma tube elbow coming out of the band (22), older mummy tomb and ankh (25), trapdoor on
   the slab joints (27).
+- 0.49.0-0.51.0 (12/12/2026 session), to look at in the Windows build:
+  - New mummy and Frankenstein, new death figures, 8-pose player walk (0.49.0).
+  - Frankenstein's AI coffin, three-quarter view, ruined and crooked, monster asleep inside
+    with eyes opening now and then, empty after he wakes (0.49.0).
+  - Smoother player walk and door tunnel (HD frames drawn while the game waits, 0.49.1);
+    Frankenstein's longer stride (0.49.1).
+  - Frankenstein keeping his size on ladders and poles (0.49.2).
+  - Mummy tomb no longer drawn over the walkway above it (0.49.3).
+  - Frankenstein bear-hug death scene (0.50.0).
+  - New title wall: room-scale bricks, skulls, hands from cracks, eyes in fissures; also
+    used by the attract-loop room previews and the menus (0.51.0).
 
 ### A. Needs AI images
 
@@ -101,6 +112,21 @@ of 10/12/2026.
 
 ### To test in the game
 
+- **Walk stuck in one pose** (user, 12/12/2026, yellow room and Tutorial mummy room; random):
+  the figure slid along frozen in the open-stride pose. Not reproduced here; 0.50.1 computes
+  the pose from the drawn position instead of a summed float. Unconfirmed: if it happens
+  again, note the room, the number of players and how long the game had been running.
+- Bear-hug death (0.50.0): the limp ending and the second player's version were checked only
+  on the generated frames, not in the game.
+- Frankenstein's coffin (0.49.0): the eyes-opening moment was not caught in the game.
+- Mummy tomb fix (0.49.3): checked in Alternation 4; the room of the user's screenshot was
+  not identified, check it there.
+- Smoothness (0.49.1) measured on Linux only (about 34 fps walking, 50 fps in the tunnel);
+  check on the user's Windows PC.
+- Title wall (0.51.0): it is also the fallback backdrop of a room without its own kit
+  backdrop; check that no game room still shows it (it should stay title-only).
+- Menus with the new wall (0.51.0): only the title and the attract loop were looked at.
+
 - Frankenstein sliding down a pole, and chasing in the title scene.
 - Conveyor control (only its idle look was checked).
 - Loading a saved game (saving from the map works).
@@ -121,6 +147,15 @@ of 10/12/2026.
   forge the anvil and the hooks are dark against the basalt.
 
 ## Done
+
+- New title wall (user, 12/12/2026; 0.51.0): same brick scale as the rooms, no pipes, only
+  horror set into the masonry (skulls, hands from cracks, evil eyes in fissures), darkened,
+  static, separate from the room walls (sorgenti_ai/backdrop_horror.png).
+- Fixes of the 12/12/2026 session: player frozen while holding a direction and jerky door
+  tunnel (0.49.1), Frankenstein's stiff walk (0.49.1), Frankenstein shrinking on ladders
+  (0.49.2), mummy tomb over the walkway (0.49.3), walk pose stuck at random (0.50.1, to
+  confirm).
+- Frankenstein's coffin darker, rotten and crooked (23): replaced by the AI coffin of 0.49.0.
 
 - More shaded characters and smoother animations (user, 10-12/12/2026; 0.49.0): mummy and
   Frankenstein (huge, hunched, asymmetric) redrawn with SpriteCook; skeleton, charred and
