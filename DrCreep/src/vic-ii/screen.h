@@ -89,6 +89,7 @@ public:
 	inline string			 levelNameGet() { return mLevelName; }
 
 	void					 refresh();
+	void					 hdTick();				// HD: compose again between game frames while animating
 
 	void					 windowTitleUpdate();
 

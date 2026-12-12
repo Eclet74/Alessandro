@@ -260,7 +260,22 @@ void cCreep::interruptWait( byte pCount) {
 			sleepTime = -sleepTime;
 	}
 
-	Sleep( (dword) sleepTime * pCount );
+	// (0.49.1) the wait is spent refreshing the HD animations (cScreen::hdTick), about every
+	// 10 ms, as long as a compose fits in the time left
+	uint32_t end = SDL_GetTicks() + (uint32_t) sleepTime * pCount;
+	static uint32_t composeMs = 8;
+	for( uint32_t now = SDL_GetTicks(); now < end; now = SDL_GetTicks() ) {
+		if( mScreen && end - now > composeMs + 2 ) {
+			uint32_t t0 = SDL_GetTicks();
+			mScreen->hdTick();
+			uint32_t dt = SDL_GetTicks() - t0;
+			composeMs = (composeMs * 3 + dt) / 4;
+			now = SDL_GetTicks();
+			if( now >= end ) break;
+		}
+		uint32_t left = end - now;
+		Sleep( (dword) std::min<uint32_t>( left, 10 ) );
+	}
 
 	mTicksPrevious = SDL_GetTicks();
 }

@@ -909,8 +909,11 @@ def main():
     # behind, asleep from the front
     frows = players.grid_figures(os.path.join(SRC, 'frankie_hd.png'), [4, 4])
     fs1, fp1, fs2, fp2 = [resize(f, f.shape[1] * 600 / f.shape[0], 600) for f in frows[0]]
-    fw = [closed(fs1), closed(fs1, 2.0), fp1, closed(fs2, 2.0),
-          closed(fs2), closed(fs2, 2.0), fp2, closed(fs1, 2.0)]
+    # (0.49.1) real strides (about 6 px between the feet, the AI poses as drawn) and half-closed
+    # in-betweens: the 2-4 px strides made him shuffle stiffly; the renderer now glides him
+    # smoothly and spreads the cycle over 12 px, so the feet do not slide
+    fw = [closed(fs1, 7.0), closed(fs1, 2.5), fp1, closed(fs2, 2.5),
+          closed(fs2, 7.0), closed(fs2, 2.5), fp2, closed(fs1, 2.5)]
     fx = [head_x(f) for f in fw]
     FX = max(fx); FWR = max(f.shape[1] - h for f, h in zip(fw, fx)); FHM = max(f.shape[0] for f in fw)
     fcyc = []

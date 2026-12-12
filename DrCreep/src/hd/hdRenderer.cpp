@@ -1778,7 +1778,10 @@ void cHDRenderer::compose(cScreenSurface *pSurface, cScreenSurface *pBitmap, con
                 g.base = base; g.fromX = g.toX = g.drawX = x; g.t = now;
             } else if (x != g.toX) {
                 g.period = std::min<uint32_t>(100, std::max<uint32_t>(20, now - g.t));
-                g.fromX = g.drawX; g.toX = x; g.t = now;
+                // (0.49.1) glide from the previous step, not from where the last frame drew it:
+                // a figure that steps on every game frame (the player) is composed right when it
+                // steps, and drawn from the last position it never got away from
+                g.fromX = g.toX; g.toX = x; g.t = now;
             }
             float k = std::min(1.0f, (now - g.t) / (float)g.period);
             float d = g.fromX + (g.toX - g.fromX) * k;
@@ -1787,9 +1790,11 @@ void cHDRenderer::compose(cScreenSurface *pSurface, cScreenSurface *pBitmap, con
             if (now - g.t < 200) mGaitUntil = now + 60;
             ox = (int)std::lround(d * S);
             const bool player = base <= 3;
-            // (0.49.0) the player covers a whole gait in 3 units (frames 3, 4, 5 and back to 3):
-            // 8 poses over those 3 units; standing still, the game's own image
-            int pose = player ? ((int)std::floor(g.dist * 8.0f / 3.0f)) % 8 : ((int)std::floor(g.dist)) % 8;
+            // (0.49.0) the player covers a whole gait in 3 steps of 2 px (frames 3, 4, 5 and back
+            // to 3): 8 poses over those 6 px; standing still, the game's own image
+            // (0.49.1) Frankenstein's longer strides: his cycle covers 12 px
+            const float cycle = player ? 6.0f : (base == 132 || base == 135) ? 12.0f : 8.0f;
+            int pose = ((int)std::floor(g.dist * 8.0f / cycle)) % 8;
             if (!player || now - g.t < 150) {
                 std::ostringstream name; name << "spr_" << base << "_c" << pose;
                 texName = name.str();

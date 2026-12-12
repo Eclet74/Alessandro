@@ -257,6 +257,17 @@ void cScreen::windowTitleUpdate() {
 	mWindow->SetWindowTitle( windowTitle.str() );
 }
 
+// (0.49.1) HD: between the game's frames (while it waits for the next interrupt) compose and
+// show the HD frame again when something is animating (glides, the door tunnel, lights), so
+// the HD animations are not held to the game's ~20 frames per second
+void cScreen::hdTick() {
+	cHDRenderer &hd = cHDRenderer::get();
+	if( !hd.enabled() || mHdTextShown || !hd.animating() )
+		return;
+	hd.compose( mSurface, mBitmap->mSurface, mBitmapBuffer, mBitmapColorData, mBitmapColorRam, mSprites, mBackgroundColors, false );
+	hd.present( mWindow->GetRenderer(), 8, 15, (int) mWindow->GetScreenSize().mWidth, (int) mWindow->GetScreenSize().mHeight );
+}
+
 void cScreen::refresh() {
 	cHDRenderer &hd = cHDRenderer::get();
 	bool hdRedraw = (mBitmapRedraw || mSpriteRedraw || mTextRedraw);
