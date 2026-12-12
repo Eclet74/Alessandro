@@ -205,6 +205,7 @@ rooms 0/4/8 and others).
     portrait. Proposal: a tall gothic wall mirror in a carved black frame, cracked and dusty,
     that reflects nothing (Dracula: no reflection), with a rare event where a pale ghostly
     face fades in and out of the glass; second choice, a stone gargoyle on a wall corbel.
+    Chosen (user, 12/12/2026): the mirror with the occasional ghostly face.
     New Magnific object sheet needed (front view, magenta background).
 31. **Gothic hall: one window per room** (user, 12/12/2026): the windows cannot be placed in
     an orderly way, so at most one 'finestra' per room (MAX_SAME, and the hang loop must
