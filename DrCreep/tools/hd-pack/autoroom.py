@@ -10,6 +10,8 @@ applied to every room of the same colour in all the castles.
     room colour 4  purple     gotica       gothic hall (0.41.0: stormy windows, armour, throne)
     room colour 12 grey       prigione     dungeon (0.42.0: torches, chains, skeleton, iron maiden)
     room colour 7  yellow     ingranaggi   clockwork room (0.42.0: turning gears, automatons)
+    room colour 3  cyan       clinica      asylum operating laboratory (0.43.0: tanks, jars, lamp)
+    room colour 13 light green cripta      flooded crypt (0.43.0: monk statue, tombs, roots, bones)
 
 The colours are those of the hand-made rooms (Carpathia 7 and Tutorial 2, Carpathia 2,
 Carpathia 5, Carpathia 8); the walkway material follows the same colours (materials.py).
@@ -24,7 +26,7 @@ import numpy as np
 from scipy import ndimage
 
 THEME_BY_COLOUR = {5: 'alchimia', 6: 'laboratorio', 8: 'biblioteca', 10: 'caldaia', 14: 'mausoleo', 4: 'gotica',
-                   12: 'prigione', 7: 'ingranaggi'}
+                   12: 'prigione', 7: 'ingranaggi', 3: 'clinica', 13: 'cripta'}
 
 W, H = 320, 200
 
@@ -246,6 +248,9 @@ STAND = {
                  ('colonna', 18, 24), ('ossario', 16, 20)],
     'gotica': [('armatura', 22, 26), ('trono', 20, 25), ('candelabro', 18, 23)],
     'prigione': [('vergine', 24, 29), ('botte', 12, 15), ('botti', 14, 17), ('cavalletto', 17, 21)],
+    'clinica': [('vasca', 29, 35), ('vasi_scaffale', 18, 22), ('operatoria', 14, 17), ('lampada_op', 27, 33),
+                ('armadio', 21, 25), ('cervello', 14, 17), ('sedia', 16, 19)],
+    'cripta': [('monaco', 28, 34), ('lapide', 15, 19), ('tomba', 13, 16), ('ossa', 12, 15), ('croce', 21, 26)],
     'ingranaggi': [('pendola_ingranaggi', 28, 34), ('automa', 21, 25), ('automa2', 21, 25), ('banco', 14, 17)],
 }
 # pieces hung on the wall: (name, height min, height max)
@@ -255,14 +260,17 @@ HANG = {
                     ('voltmetro', 13, 18), ('voltmetro2', 13, 16), ('schema', 22, 30), ('isolatori', 8, 12),
                     ('isolatori2', 7, 9)],
     'mausoleo': [('corona', 11, 14), ('ossario', 15, 19)],
-    'gotica': [('finestra', 32, 42), ('torcia', 12, 15), ('stendardo', 22, 28),
+    'gotica': [('finestra', 32, 42), ('specchio', 34, 42), ('specchio_ovale', 20, 24), ('stendardo', 22, 28),
                ('candelabro_muro', 8, 10), ('candeliere', 10, 12)],
     'prigione': [('torcia', 13, 16), ('catene', 15, 20), ('scheletro', 22, 27), ('grata', 16, 20),
                  ('gabbia', 21, 26)],
+    'clinica': [('tavola_anatomica', 19, 24), ('vasi_scaffale', 17, 22)],
+    'cripta': [('radici', 20, 26), ('nicchia_teschio', 21, 26), ('lanterna', 14, 17)],
     'ingranaggi': [('ingranaggio', 22, 30), ('ingranaggio2', 15, 21), ('ingranaggio3', 17, 24), ('quadrante', 19, 25),
                    ('tubo_manometro', 20, 26), ('peso', 16, 20)],
 }
-HANG_N = {'gotica': (7, 11), 'mausoleo': (5, 9), 'prigione': (6, 10), 'ingranaggi': (6, 10)}   # how many wall pieces (min, max+1)
+HANG_N = {'gotica': (7, 11), 'mausoleo': (5, 9), 'prigione': (6, 10), 'ingranaggi': (6, 10), 'clinica': (5, 9),
+          'cripta': (6, 10)}   # how many wall pieces (min, max+1)
 # alchemy niches: (w, h, shape, flags, items name:height:xfrac[:options])
 NICHES = [
     (38, 24, 'arco', 'sporca crepe', ['alambicco:13:0.28', 'bunsen:15:0.74']),
@@ -303,7 +311,9 @@ def layout(theme, boxes, spr, seed):
 MAX_SAME = {'valvole': 2, 'pendola': 1, 'scrittoio': 1, 'mappamondo': 2, 'scaffale': 2,
             'angelo': 2, 'sarcofago': 1, 'trono': 1, 'finestra': 1, 'ossario': 2,
             'vergine': 1, 'cavalletto': 1, 'scheletro': 1, 'grata': 1, 'gabbia': 1,
-            'pendola_ingranaggi': 1, 'quadrante': 1, 'automa': 1, 'automa2': 1, 'banco': 1}
+            'pendola_ingranaggi': 1, 'quadrante': 1, 'automa': 1, 'automa2': 1, 'banco': 1,
+            'specchio': 1, 'specchio_ovale': 1, 'vasca': 2, 'operatoria': 1, 'lampada_op': 1, 'armadio': 1,
+            'sedia': 1, 'tavola_anatomica': 1, 'monaco': 2, 'tomba': 1, 'croce': 2}
 
 
 def _stand(rows, wall, theme, spr, rng):

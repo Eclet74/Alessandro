@@ -59,6 +59,9 @@ SHEETS = {
     },
     'prigione_oggetti.jpg': {'torcia': (86, 16, 219, 415), 'catene': (329, 31, 548, 352), 'scheletro': (555, 31, 857, 426), 'grata': (892, 31, 1361, 321), 'botte': (78, 446, 269, 670), 'botti': (269, 446, 696, 670), 'vergine': (759, 305, 939, 670), 'cavalletto': (923, 383, 1158, 670), 'gabbia': (1197, 332, 1369, 670)},
     'ingranaggi_oggetti.jpg': {'ingranaggio': (110, 31, 410, 310), 'ingranaggio2': (451, 47, 707, 285), 'quadrante': (849, 34, 1130, 300), 'tubo_manometro': (1130, 16, 1385, 344), 'pendola_ingranaggi': (55, 300, 242, 676), 'automa': (352, 332, 540, 676), 'automa2': (626, 332, 798, 676), 'peso': (845, 321, 986, 649), 'banco': (1020, 410, 1392, 681)},
+    'clinica_oggetti.jpg': {'vasca': (39, 0, 375, 654), 'vasi_scaffale': (383, 31, 688, 332), 'operatoria': (790, 149, 1236, 339), 'lampada_op': (1017, 8, 1322, 340), 'armadio': (426, 372, 723, 660), 'cervello': (760, 388, 876, 657), 'sedia': (853, 372, 1139, 670), 'tavola_anatomica': (1170, 372, 1380, 645)},
+    'cripta_oggetti.jpg': {'monaco': (19, 13, 294, 676), 'lapide': (363, 44, 613, 357), 'tomba': (302, 443, 707, 660), 'radici': (779, 0, 1170, 300), 'nicchia_teschio': (1186, 13, 1395, 347), 'lanterna': (1061, 278, 1208, 519), 'ossa': (756, 443, 1137, 660), 'croce': (1194, 372, 1395, 685)},
+    'specchio_oggetti.jpg': {'specchio': (113, 5, 504, 660), 'specchio_ovale': (623, 145, 879, 598), 'fantasma': (989, 130, 1333, 607)},
     'gotica_oggetti.jpg': {
         'finestra': (20, 20, 436, 650), 'ritratto_vampiro': (471, 40, 681, 313), 'stendardo': (703, 23, 872, 406),
         'candelabro_muro': (1165, 68, 1349, 215), 'trono': (1052, 222, 1391, 678), 'armatura': (473, 322, 683, 671),
@@ -73,15 +76,18 @@ SHEETS = {
 WALLS = {'alchimia': ('alchimia_muro.jpg', 14), 'caldaia': ('caldaia_muro.jpg', 14), 'laboratorio': ('laboratorio_muro.jpg', 14),
          'biblioteca': ('biblioteca_muro.jpg', 14), 'mausoleo': ('mausoleo_muro.jpg', 14),
          'gotica': ('gotica_muro.jpg', 14), 'prigione': ('prigione_muro.jpg', 14),
-         'ingranaggi': ('ingranaggi_muro.jpg', 14)}   # (the course count is no longer used: the mortar lines are found)
+         'ingranaggi': ('ingranaggi_muro.jpg', 14), 'clinica': ('clinica_muro.jpg', 14),
+         'cripta': ('cripta_muro.jpg', 14)}   # (the course count is no longer used: the mortar lines are found)
 DESTREAK = {'caldaia': 1.0}
 COURSE_SCALE = {'ingranaggi': 2.0, 'prigione': 1.6}   # theme -> course height in units of 8 px (large brass plates)
-CROP = {'caldaia': (0.22, 0.80, 0.10, 1.0), 'gotica': (0.12, 0.88, 0.10, 0.90), 'ingranaggi': (0.08, 0.88, 0.0, 1.0)}     # theme -> (x0, x1, y0, y1) fractions of the AI picture      # theme -> how much of the vertical streaks to flatten (0..1)
+CROP = {'caldaia': (0.22, 0.80, 0.10, 1.0), 'gotica': (0.12, 0.88, 0.10, 0.90), 'ingranaggi': (0.08, 0.88, 0.0, 1.0),
+        'clinica': (0.10, 0.90, 0.10, 0.90), 'cripta': (0.13, 0.87, 0.0, 1.0)}     # theme -> (x0, x1, y0, y1) fractions of the AI picture      # theme -> how much of the vertical streaks to flatten (0..1)
 # colour grading of each theme (multiplier per channel, then gamma, then saturation)
 GRADE = {'alchimia': ((0.50, 0.60, 0.56), 1.15, 0.75), 'caldaia': ((0.70, 0.56, 0.50), 1.10, 0.75),
          'laboratorio': ((0.52, 0.58, 0.70), 1.10, 0.80), 'biblioteca': ((0.64, 0.57, 0.50), 1.10, 0.75),
          'mausoleo': ((0.54, 0.58, 0.64), 1.25, 0.45), 'gotica': ((0.56, 0.48, 0.66), 1.25, 0.85),
-         'prigione': ((0.80, 0.82, 0.86), 1.05, 0.60), 'ingranaggi': ((0.76, 0.66, 0.46), 1.12, 0.70)}
+         'prigione': ((0.80, 0.82, 0.86), 1.05, 0.60), 'ingranaggi': ((0.76, 0.66, 0.46), 1.12, 0.70),
+         'clinica': ((0.60, 0.68, 0.64), 1.25, 0.55), 'cripta': ((0.50, 0.57, 0.50), 1.30, 0.50)}
 SOFTEN = {'mausoleo': 4.0}   # theme -> blur (source px) of the fine marble veins, that turn into hatching when shrunk
 
 
@@ -167,12 +173,15 @@ def wall_tile(theme):
 CANDLES = {'alambicco_rame': 3, 'credenza': 1, 'credenza2': 2, 'candelabro': 5, 'candelabro_muro': 4, 'candeliere': 3}   # sprites with painted candle flames (how many)
 DESPILL = ('scrittoio', 'applique')   # sprites with a lamp glow tinted by the magenta key
 PINKCUT = ('angelo', 'finestra', 'candelabro', 'candelabro_muro', 'candeliere', 'torcia', 'gabbia', 'vergine',
-           'cavalletto', 'ingranaggio', 'pendola_ingranaggi', 'grata', 'scheletro')   # magenta light leak / candle halos: cut away
+           'cavalletto', 'ingranaggio', 'pendola_ingranaggi', 'grata', 'scheletro', 'monaco', 'specchio',
+           'specchio_ovale', 'fantasma', 'lanterna', 'sedia')   # magenta light leak / candle halos: cut away
 WARMWAX = ('candelabro', 'candelabro_muro', 'candeliere')
 TORCHES = {'torcia': 0.41}   # wall torches: painted flame above this height fraction, replaced by code
-CLEAR = {'scheletro': [(751, 305, 857, 426)], 'cavalletto': [(923, 383, 939, 670)],
+CLEAR = {'lampada_op': [(1017, 156, 1240, 340)], 'cervello': [(830, 560, 876, 657), (845, 453, 876, 657)],
+         'scheletro': [(751, 305, 857, 426)], 'cavalletto': [(923, 383, 939, 670)],
          'vergine': [(759, 305, 800, 322)]}   # sheet rects of a neighbour
 RECOLOUR = ('quadrante',)    # magenta seen through translucent glass: back to yellowed ivory
+_SPR = {}       # the last sprites() result (the mirror ghost needs the face)
 FLAMES = {}     # sprite name -> [(x, y_base) fractions of the sprite]: candle flames drawn by code
 
 def sprites():
@@ -230,12 +239,19 @@ def sprites():
                 rgb, a = img[..., :3], img[..., 3]
                 xs = np.nonzero(a[3] > 128)[0]      # the cut is cropped: the cup rim is at the top
                 FLAMES[name] = [((xs.min() + xs.max()) / 2 / img.shape[1] if len(xs) else 0.5, 4 / img.shape[0])]
+            if name == 'monaco':        # green statue in a pale pink haze: whatever is not green goes
+                sat = rgb[..., 1] - np.maximum(rgb[..., 0], rgb[..., 2])
+                yy = np.arange(a.shape[0])[:, None]
+                haze = ((sat < 22) & (rgb.mean(axis=-1) > 75) & (yy < a.shape[0] * 0.4)) | \
+                       ((rgb.mean(axis=-1) > 120) & (sat < 45) & (yy < a.shape[0] * 0.18))
+                a[ndimage.binary_opening(haze, iterations=2)] = 0
+                img = B.largest_part(img).copy(); rgb, a = img[..., :3], img[..., 3]
             if name in PINKCUT:
                 pink = (rgb[..., 0] > 100) & (rgb[..., 0] > rgb[..., 1] + 25) & (rgb[..., 2] > rgb[..., 1] + 5)
                 # pale salmon light leak (magenta glow washed out by a light spot in the sheet)
                 pink |= (rgb[..., 0] > 200) & (rgb[..., 0] > rgb[..., 1] + 50) & (rgb[..., 2] > 120) & (rgb[..., 2] > rgb[..., 1] - 35)
                 a[ndimage.binary_dilation(pink, iterations=1)] = 0
-                img = B.largest_part(img).copy() if name in ('angelo', 'finestra', 'ingranaggio', 'pendola_ingranaggi') else img
+                img = B.largest_part(img).copy() if name in ('angelo', 'finestra', 'ingranaggio', 'pendola_ingranaggi', 'monaco', 'specchio') else img
                 rgb, a = img[..., :3], img[..., 3]
             if name in DESPILL:
                 # magenta background bled into the lamp glow: the pink light cone under the desk
@@ -258,6 +274,7 @@ def sprites():
         i0 = np.minimum(t.astype(int), 2)
         g[..., :3] = ramp[i0[..., 0]] + (ramp[i0[..., 0] + 1] - ramp[i0[..., 0]]) * (t - i0)
         out['ingranaggio3'] = g
+    _SPR.update(out)
     return out
 
 
@@ -879,6 +896,35 @@ def gear_frames(s, direction, n=48):
     return out
 
 
+def mirror_frames(s, face, n=18):
+    """Frames (sprite size) of a pale face fading in and out of a dark, empty mirror."""
+    a = s[..., 3] > 128
+    H, W = a.shape
+    inner = ndimage.binary_erosion(ndimage.binary_fill_holes(a), iterations=max(2, int(W * 0.10)))
+    glass = inner & (s[..., :3].mean(axis=-1) < 95)
+    glass = ndimage.binary_closing(glass, iterations=3) & inner
+    ys, xs = np.nonzero(glass)
+    if not len(ys) or face is None:
+        return []
+    gx0, gx1, gy0, gy1 = xs.min(), xs.max(), ys.min(), ys.max()
+    fw = (gx1 - gx0) * 0.78
+    fh = min(fw * face.shape[0] / face.shape[1], (gy1 - gy0) * 0.75)
+    fw = fh * face.shape[1] / face.shape[0]
+    f0 = rgba_resize(face, fw, fh)
+    mask = ndimage.gaussian_filter(glass.astype(np.float32), 1.5)
+    out = []
+    for f in range(n):
+        env = np.sin(np.pi * f / (n - 1)) ** 1.5 * 0.7
+        im = np.zeros((H, W, 4), np.float32)
+        x = int((gx0 + gx1) / 2 - f0.shape[1] / 2)
+        y = int(gy0 + (gy1 - gy0) * 0.12 - f * (gy1 - gy0) * 0.01)
+        hh, ww = min(f0.shape[0], H - y), min(f0.shape[1], W - x)
+        im[y:y + hh, x:x + ww] = f0[:hh, :ww]
+        im[..., 3] *= env * mask
+        out.append(im)
+    return out
+
+
 def window_frames(s, n=7, seed=3):
     """Frames (sprite size) of lightning seen through a gothic window: the glass flashes
     pale blue twice and a bolt forks down the sky behind the panes."""
@@ -981,6 +1027,23 @@ def effects_for(name, ox, oy, sw, sh, s, out_dir, base):
     if name == 'scrittoio':
         # banker's lamp: a steady pool of light on the desk under the green shade
         L.append(f'luce {ox + sw * 0.2:.2f} {oy + sh * 0.5:.2f} {sw * 0.9:.1f} 255 220 150 0.20 0.08')
+    if name in ('vasca', 'cervello') and green.sum() > 20:
+        ys, xs = np.nonzero(green)
+        x0, x1, y0, y1 = np.percentile(xs, 15), np.percentile(xs, 85), np.percentile(ys, 10), np.percentile(ys, 95)
+        L.append(f'bolle {ox + x0 / SC:.2f} {oy + y0 / SC:.2f} {(x1 - x0) / SC:.2f} {(y1 - y0) / SC:.2f} 190 255 160 {5 if name == "vasca" else 3}')
+        L.append(f'luce {ox + sw / 2:.2f} {oy + sh * 0.5:.2f} {max(sw, sh) * 0.9:.1f} 90 255 110 0.20 0.15')
+    if name == 'lampada_op':
+        # the operating lamp, half broken: a cold light that stutters
+        L.append(f'luce {ox + sw * 0.2:.2f} {oy + sh * 0.32:.2f} {sh * 1.1:.1f} 225 240 215 0.24 0.75')
+    if name == 'nicchia_teschio':
+        L.append(f'luce {ox + sw * 0.5:.2f} {oy + sh * 0.62:.2f} {sh * 1.2:.1f} 255 180 90 0.16 0.35')
+    if name == 'lanterna':
+        L.append(f'luce {ox + sw * 0.5:.2f} {oy + sh * 0.72:.2f} {sh * 1.8:.1f} 255 170 80 0.20 0.40')
+    if name in ('specchio', 'specchio_ovale'):
+        # the mirror reflects nothing... but now and then a pale face looks out of it
+        fr = mirror_frames(s, _SPR.get('fantasma'))
+        for i, f in enumerate(fr, 1): save(f, os.path.join(out_dir, f'{base}_f{i}.png'))
+        if fr: L.append(f'evento {base} {len(fr)} 7 10 25 {ox:.2f} {oy:.2f} {sw:.2f} {sh:.2f}')
     if name == 'finestra':
         # cold moonlight through the panes, and now and then a storm flash
         L.append(f'luce {ox + sw * 0.5:.2f} {oy + sh * 0.45:.2f} {sh * 1.3:.1f} 150 180 255 0.16 0.06')

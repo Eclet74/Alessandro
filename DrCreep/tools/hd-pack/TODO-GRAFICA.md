@@ -52,6 +52,13 @@ rooms 0/4/8 and others).
    riveted brass plates, gears turning for ever, pendulum clock, automatons, steam pipe with a
    gauge, cracked clock face, counterweight, workbench). Still without a theme: black, cyan,
    light green and light grey rooms (35).
+   0.43.0 (user 12/12/2026): clinica for the 11 cyan rooms (asylum operating laboratory:
+   cracked white-green tiles, tank with a floating figure and bubbles, jars with organs,
+   operating table under a sheet, stuttering operating lamp, instrument cabinet, wheelchair,
+   brain jar, anatomical chart) and cripta for the 13 light green rooms (flooded crypt: mossy
+   stone with roots and slime, hooded monk statue, tombstones, tomb seen from the front, skull
+   niche with candles, hanging roots, lanterns, bones, ivy cross). Still without a theme: the
+   black (3) and light grey (8) rooms.
    Backdrop elements (user, 10/12/2026): mostly set in niches cut into the wall (wide alcoves
    for large pieces; torches, signs, windows directly on the wall). ROOM-THEMES.md lists 3-5
    candidates per room with placement and animation class; a room shows only those that fit in
@@ -206,6 +213,8 @@ rooms 0/4/8 and others).
     that reflects nothing (Dracula: no reflection), with a rare event where a pale ghostly
     face fades in and out of the glass; second choice, a stone gargoyle on a wall corbel.
     Chosen (user, 12/12/2026): the mirror with the occasional ghostly face.
+    0.43.0: done (tall gothic mirror and oval mirror, one each per room at most, with a pale
+    face fading in and out of the empty glass every 10-25 s; no torches in the gothic hall).
     New Magnific object sheet needed (front view, magenta background).
 31. **Gothic hall: one window per room** (user, 12/12/2026): the windows cannot be placed in
     an orderly way, so at most one 'finestra' per room (MAX_SAME, and the hang loop must
@@ -251,6 +260,9 @@ rooms 0/4/8 and others).
   and gotica checked in Callanwolde 0, Parthenia 1, Doublecross 0 and Carpathia 0 only.
 - 0.42.0 prigione / ingranaggi checked in Callanwolde 3 and 4, Doublecross 2, Parthenia 9 and
   Romania 0 only; in the dungeon the chains and the cage are very dark against the wall.
+- 0.43.0 clinica / cripta checked in Callanwolde 1 and 8 and Parthenia 5 only; in the crypt
+  the busy mossy wall still swallows the small props a little. The mirror ghost was checked
+  on the frames, not caught in the game.
 
 ## Done
 
