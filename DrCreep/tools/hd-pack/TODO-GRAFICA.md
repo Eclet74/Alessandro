@@ -200,6 +200,12 @@ rooms 0/4/8 and others).
     'ritratto_vampiro' from the gotica theme (a similar portrait is already in the library);
     add animated wall torches instead, for atmosphere.
     0.42.0: done (the dungeon torch, with a live flame and glow).
+    Change of plan (user, 12/12/2026): the torches stay in the dungeon (prigione) only; take
+    'torcia' out of the gotica wall pieces again and put something else in place of the
+    portrait. Proposal: a tall gothic wall mirror in a carved black frame, cracked and dusty,
+    that reflects nothing (Dracula: no reflection), with a rare event where a pale ghostly
+    face fades in and out of the glass; second choice, a stone gargoyle on a wall corbel.
+    New Magnific object sheet needed (front view, magenta background).
 31. **Gothic hall: one window per room** (user, 12/12/2026): the windows cannot be placed in
     an orderly way, so at most one 'finestra' per room (MAX_SAME, and the hang loop must
     respect it).
