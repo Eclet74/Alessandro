@@ -214,6 +214,8 @@ static void tintTexture(cHDRenderer::sTexture *pTex, int pColor) {
     }
 }
 
+static const int SPR_LIFT = 9;    // extra rows on top of the tall sprites (spr_ID_alto)
+
 cHDRenderer::sTexture *cHDRenderer::textureGet(const std::string &pName, int pW, int pH, int pTint) {
     std::ostringstream key;
     key << pName << "@" << pW << "x" << pH << "#" << pTint;
@@ -1823,6 +1825,16 @@ void cHDRenderer::compose(cScreenSurface *pSurface, cScreenSurface *pBitmap, con
                 mGaitUntil = now + 60;                            // keep composing while it is on screen
             }
         }
+        // (0.49.2) Frankenstein on a pole or a ladder (138-142): drawn at the scale of his walk,
+        // upright with his arms raised he is taller than the 21-row sprite; those images
+        // (spr_ID_alto) have SPR_LIFT more rows on top, the feet staying on row 20
+        int lift = 0;
+        if (!tex && sp->mImageID >= 138 && sp->mImageID <= 142) {
+            std::ostringstream name; name << "spr_" << sp->mImageID << "_alto";
+            if ((tex = textureGet(name.str(), sw * S, (sh + SPR_LIFT) * S, -1))) {
+                texName = name.str(); lift = SPR_LIFT;
+            }
+        }
         if (!tex && sp->mImageID >= 0) {
             int tint = mTintSpr.count(sp->mImageID) ? (sp->_color & 15) : -1;
             std::ostringstream name; name << "spr_" << sp->mImageID;
@@ -1849,7 +1861,7 @@ void cHDRenderer::compose(cScreenSurface *pSurface, cScreenSurface *pBitmap, con
         const bool behind = sp->_rPriority;
         if (tex) {
             for (int y = 0; y < tex->h; ++y) {
-                int dy = (int)sp->mY * S + y;
+                int dy = ((int)sp->mY - lift) * S + y;
                 if (dy < 0 || dy >= mFrameH) continue;
                 for (int x = 0; x < tex->w; ++x) {
                     int dx = ox + x;
