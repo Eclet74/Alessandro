@@ -22,28 +22,6 @@ of 10/12/2026.
 
 ### A. Needs AI images
 
-1. **More shaded, three-dimensional characters** (user, 10/12/2026): in the prompts ask for
-   volumes modelled by light and shadow (light from the upper left like the rooms, form and cast
-   shadows, no flat cartoon colours), so the characters blend with the rooms. The player frames
-   are fine but need the same treatment; it holds something like a torch: either add a
-   translucent light beam or remove it. Walker stride note for the new sprites: the game moves
-   the mummy and Frankenstein 2 px per frame with 3 frames per cycle, so in the stride poses the
-   feet must be only a few pixels apart (about 4 on a 20 px figure), otherwise they slide;
-   legrig.narrow_stride closes the generated strides, but ask for short, shuffling steps in the
-   prompt already.
-   Progress 0.34.0: the player sprites of both players are redrawn (SpriteCook, shaded, no torch;
-   a light beam could be added by code later). Still to do: mummy and Frankenstein with the same
-   treatment; the skeleton, charred and mummy-wrapped death figures still come from the old
-   sheets (male explorer, also for player 2). Door walk figures redrawn in 0.34.1.
-   Needs SpriteCook credits (next reset 1/10/2027); see also 19.
-
-19. **Smoother animations** (user, 12/12/2026, after testing 0.40.0): with the SpriteCook
-    credits (next reset of the free credits: 1/10/2027), besides finishing what is missing
-    (mummy, Frankenstein, skeleton / charred / mummy death figures), add a few in-between frames
-    to the animations (walk, climb, deaths, monsters) so they are a little smoother. Without
-    overdoing it: they must not look out of place next to the rest of the graphics, which keeps
-    the few-frame feel of the original.
-
 29. **Mausoleum sarcophagus perspective** (user, 12/12/2026, previews of 0.41.0): the
     sarcophagus ('sarcofago', mausoleo_oggetti.jpg) is nice, but turned three quarters its
     perspective does not work standing against the wall. Either put it in a niche (maybe not
@@ -144,6 +122,12 @@ of 10/12/2026.
 
 ## Done
 
+- More shaded characters and smoother animations (user, 10-12/12/2026; 0.49.0): mummy and
+  Frankenstein (huge, hunched, asymmetric) redrawn with SpriteCook; skeleton, charred and
+  mummy-wrapped death figures for both players; 8-pose player walk cycle (in-between poses made
+  with legrig.narrow_stride). Climbing keeps its two poses (the few-frame feel of the original).
+  Frankenstein's coffin redrawn as an AI picture in three-quarter view, ruined and crooked,
+  with the monster asleep inside (eyes opening now and then) and empty once he has left.
 - Overlaps (user, 12/12/2026; 0.48.0): lightning switch lever inside its image, ladders over
   conveyor ends. Oval mirror cut on the side; mirror and window animations in step. Gears all
   alike (now meshing trains, shafts into the wall, brackets, flanges, hub nuts). The two Jacob's

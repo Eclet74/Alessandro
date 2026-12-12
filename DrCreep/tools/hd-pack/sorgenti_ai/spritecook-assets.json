@@ -1,0 +1,42 @@
+{
+  "player_hd.png (style reference upload)": {
+    "asset_id": "426d5e60-a04f-4105-9bbb-5fb853c14b7b",
+    "sha12": "02b07d740230"
+  },
+  "mummy_hd.png": {
+    "asset_id": "aa0a477c-7aaa-460f-904d-f96ab0b25cd8",
+    "sha12": "2055a511fb87"
+  },
+  "frankie_hd.png": {
+    "asset_id": "01c617c5-490a-4a61-b113-112b927cab11",
+    "sha12": "97affebfa755"
+  },
+  "death_extra_p1_hd.png": {
+    "asset_id": "70e55495-5e49-4e01-92d4-48bb06c0e60b",
+    "sha12": "5ed1488f6e55"
+  },
+  "death_extra_p2_hd.png": {
+    "asset_id": "18eac125-c56b-455d-9257-d4c7b1b7e91e",
+    "sha12": "8d3fd0121b74"
+  },
+  "death_p1_hd.png (reference upload)": {
+    "asset_id": "1ab7ba03-c2d3-438e-b59b-25fe7f884855",
+    "sha12": "01b62d0050cd"
+  },
+  "death_p2_hd.png (reference upload)": {
+    "asset_id": "76eef098-1e1e-405e-a0dd-64ccb77c39b1",
+    "sha12": "dc54db52c63b"
+  },
+  "bara_frankie_hd.png": {
+    "asset_id": "0564b6a1-ea53-40f4-8640-53094a603b3d",
+    "sha12": "93387106d70c"
+  },
+  "bara_vuota_hd.png": {
+    "asset_id": "1e5f4e80-22aa-4444-87df-b18aa847b658",
+    "sha12": "1bd43d103285"
+  },
+  "bara_frankie_sveglio_hd.png": {
+    "asset_id": "4ff32ff2-b595-41a5-ad53-ce853a939f86",
+    "sha12": "277e6dd45408"
+  }
+}

@@ -308,3 +308,67 @@ def coffin(state, sc):
     behind_a = np.maximum(cv.a, shadow_a * (1 - cv.a))
     cv.rgb = cv.rgb * (cv.a[..., None] > 0) + 0 * (cv.a[..., None] == 0)    # the shadow is black
     return out(behind_a), out(front)
+
+
+# ---------------------------------------------------------------------------------------------
+# (0.49.0) AI coffin (SpriteCook, sorgenti_ai/bara_*_hd.png): a ruined, crooked coffin in three
+# quarter view, turned towards the exit, with Frankenstein asleep inside, the same coffin empty
+# and the monster with his eyes open (user, 12/12/2026). The three images share the framing.
+# Layers, all behind the sprites (the sleeping sprite 143 is left empty: the renderer draws the
+# "pieno" layer while it is there, state + 2):
+#   vuota  - the empty coffin (states 0/1)
+#   pieno  - the coffin with the monster asleep (states 2/3)
+#   occhi  - the head and shoulders with the eyes open, shown now and then (states 2/3)
+AI_H = 30.0                              # coffin height, engine px
+AI_BOTTOM = 36.0                         # its base, box px (the feet of the sprite are at 33)
+AI_CX = 28.5                             # its centre, box px (the old coffin's axis)
+
+
+def _load(path):
+    return np.asarray(Image.open(path).convert('RGBA'), np.float32)
+
+
+def coffin_ai(src, state, sc):
+    """-> dict name -> RGBA float image of the W x H box at scale sc (state 0 = exit on the
+    right, as drawn; state 1 mirrored)."""
+    import os
+    full = _load(os.path.join(src, 'bara_frankie_hd.png'))
+    empty = _load(os.path.join(src, 'bara_vuota_hd.png'))
+    awake = _load(os.path.join(src, 'bara_frankie_sveglio_hd.png'))
+    # the eyes-open layer: only where the face and the bolts changed, feathered
+    d = np.abs(awake[..., :3] - full[..., :3]).max(2)
+    m = ndimage.binary_opening(d > 40, iterations=2)
+    lab, n = ndimage.label(ndimage.binary_dilation(m, iterations=12))
+    sizes = ndimage.sum(m, lab, range(1, n + 1)) if n else []
+    lab[int(lab.shape[0] * 0.40):] = 0                   # the head and shoulders only
+    sizes = ndimage.sum(m, lab, range(1, n + 1)) if n else [0]
+    keep = lab == (int(np.argmax(sizes)) + 1)            # the face (the biggest change)
+    soft = ndimage.gaussian_filter(ndimage.binary_dilation(keep, iterations=10).astype(np.float32), 6)
+    eyes = awake.copy()
+    eyes[..., 3] *= np.clip(soft, 0, 1)
+    a = np.maximum(full[..., 3], empty[..., 3]) > 24
+    ys, xs = np.nonzero(a)
+    y0, y1, x0, x1 = ys.min(), ys.max() + 1, xs.min(), xs.max() + 1
+    k = AI_H * sc / (y1 - y0)
+    out = {}
+    for name, img in (('vuota', empty), ('pieno', full), ('occhi', eyes)):
+        im = img[y0:y1, x0:x1].copy()
+        im[..., :3] *= 0.86                               # a little darker, as the rooms
+        pil = Image.fromarray(np.clip(im, 0, 255).astype(np.uint8), 'RGBA')
+        pil = pil.resize((max(1, int(round(pil.size[0] * k))), max(1, int(round(pil.size[1] * k)))), Image.LANCZOS)
+        o = np.asarray(pil, np.float32)
+        canvas = np.zeros((H * sc, W * sc, 4), np.float32)
+        if name != 'occhi':                                # soft contact shadow on the floor
+            yy, xx = np.mgrid[0:H * sc, 0:W * sc].astype(np.float32)
+            e = ((xx - AI_CX * sc) / (o.shape[1] * 0.62)) ** 2 + ((yy - (AI_BOTTOM - 0.6) * sc) / (1.6 * sc)) ** 2
+            canvas[..., 3] = np.clip(1 - e, 0, 1) ** 1.5 * 150
+        h, w = o.shape[:2]
+        x = int(round(AI_CX * sc - w / 2)); y = int(round(AI_BOTTOM * sc - h))
+        dst = canvas[y:y + h, x:x + w]
+        al = o[..., 3:] / 255.0
+        dst[..., :3] = o[..., :3] * al + dst[..., :3] * (1 - al)
+        dst[..., 3:] = o[..., 3:] + dst[..., 3:] * (1 - al)
+        if state == 1:
+            canvas = canvas[:, ::-1].copy()
+        out[name] = canvas
+    return out

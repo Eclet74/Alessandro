@@ -113,7 +113,7 @@ void cHDRenderer::configLoad() {
             std::string type, mode, pass, states; sLayer l; int col;
             if (ss >> type >> l.name >> mode >> col >> l.frames >> l.fps >> pass >> states) {
                 std::string cond;
-                if (ss >> cond) l.cond = cond == "presenza" ? 1 : cond == "cambio" ? 2 : cond == "assenza" ? 3 : 0;
+                if (ss >> cond) l.cond = cond == "presenza" ? 1 : cond == "cambio" ? 2 : cond == "assenza" ? 3 : cond == "occhi" ? 4 : 0;
                 l.mode = mode == "additivo" ? BLEND_ADD : mode == "moltiplica" ? BLEND_MULTIPLY : BLEND_NORMAL;
                 l.colour = col != 0;
                 l.frames = std::max(1, l.frames);
@@ -381,6 +381,8 @@ static const uint32_t kDoorGoneMs = 1100;      // the walk goes on into the tunn
 // Walking figures: smooth walk cycle and the shadow under the feet
 // ---------------------------------------------------------------------------
 int cHDRenderer::gaitBase(int pImage) {
+    if (pImage >= 0 && pImage <= 2) return 0;         // (0.49.0) player walking left
+    if (pImage >= 3 && pImage <= 5) return 3;         // (0.49.0) player walking right
     if (pImage >= 75 && pImage <= 77) return 75;      // mummy walking left
     if (pImage >= 78 && pImage <= 80) return 78;      // mummy walking right
     if (pImage >= 132 && pImage <= 134) return 132;   // Frankenstein walking right
@@ -1057,8 +1059,15 @@ void cHDRenderer::objectLayers(const sObject &pObj, bool pFront, int S) {
     for (const auto &l : layers) {
         if (l.front != pFront)
             continue;
-        if (!l.states.empty() && std::find(l.states.begin(), l.states.end(), pObj.state) == l.states.end())
+        // (0.49.0) Frankenstein's coffin with the monster asleep in it: states + 2
+        const int state = pObj.state + (pObj.sleeper ? 2 : 0);
+        if (!l.states.empty() && std::find(l.states.begin(), l.states.end(), state) == l.states.end())
             continue;
+        if (l.cond == 4) {
+            // now and then, for a moment (the sleeping monster opens his eyes)
+            mAnimObjects = true;
+            if ((now + (uint32_t)pObj.index * 2311u) % 7300u >= 700u) continue;
+        }
         bool pinged = pObj.ping != 0 && now - pObj.ping <= 150;
         // in front of the sprites the "presence" layers (the booth frame) follow where the
         // figure is, not the game's collision, which ends as soon as the player leaves the
@@ -1530,6 +1539,19 @@ void cHDRenderer::compose(cScreenSurface *pSurface, cScreenSurface *pBitmap, con
     // layered objects (teleport booths and receivers) from the bottom of the room up: in a
     // column of booths the upper one covers the beacon of the one below, instead of the beacon
     // being drawn over the base of the upper booth
+    // Frankenstein asleep (sprite 143, placed on the coffin's origin + 7 rows) is drawn by
+    // the coffin's own layers
+    for (auto &o : mObjects) {
+        o.sleeper = false;
+        if (o.type != "bara") continue;
+        int ox = BMP_X + o.cellX * 8, oy = BMP_Y + o.py;
+        for (int i = 0; i < 8; ++i) {
+            cSprite *sp = pSprites[i];
+            if (sp && sp->_rEnabled && sp->_surface && sp->mImageID == 143 &&
+                std::abs((int)sp->mX - ox) < 12 && std::abs((int)sp->mY - oy - 7) < 12)
+                o.sleeper = true;
+        }
+    }
     std::vector<const sObject *> layered;
     for (const auto &o : mObjects)
         if (mLayers.count(o.type)) layered.push_back(&o);
@@ -1764,10 +1786,21 @@ void cHDRenderer::compose(cScreenSurface *pSurface, cScreenSurface *pBitmap, con
             g.drawX = d;
             if (now - g.t < 200) mGaitUntil = now + 60;
             ox = (int)std::lround(d * S);
-            int pose = ((int)std::floor(g.dist)) % 8;
-            std::ostringstream name; name << "spr_" << base << "_c" << pose;
-            texName = name.str();
-            tex = textureGet(texName, sw * S, sh * S, -1);
+            const bool player = base <= 3;
+            // (0.49.0) the player covers a whole gait in 3 units (frames 3, 4, 5 and back to 3):
+            // 8 poses over those 3 units; standing still, the game's own image
+            int pose = player ? ((int)std::floor(g.dist * 8.0f / 3.0f)) % 8 : ((int)std::floor(g.dist)) % 8;
+            if (!player || now - g.t < 150) {
+                std::ostringstream name; name << "spr_" << base << "_c" << pose;
+                texName = name.str();
+                int tint = player && mTintSpr.count(sp->mImageID) ? (sp->_color & 15) : -1;
+                if (tint >= 0) {
+                    std::string p2 = playerImage(texName, tint);
+                    if (p2 != texName && (tex = textureGet(p2, sw * S, sh * S, tint))) texName = p2;
+                }
+                if (!tex) tex = textureGet(texName, sw * S, sh * S, tint);
+            }
+            if (!tex) ox = (int)sp->mX * S;
         } else
             g.base = -1;
         // force field (sprites 53 / 61): a flickering sheet of energy, frame and brightness by time

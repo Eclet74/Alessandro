@@ -59,7 +59,7 @@ private:
     // Scene object with an explicit state, set by the game logic (trapdoors, switches...):
     // drawn as TYPE_STATE.png in the box given by "oggetto TYPE W H DX DY" in hd.txt
     struct sObject { std::string type; int index, cellX, py, state, seq, tint; uint32_t changed = 0, ping = 0;
-                     bool inside = false; };   // a sprite overlaps the object's volume (front "presenza" layers)
+                     bool inside = false; bool sleeper = false; };   // a sprite overlaps the object's volume (front "presenza" layers)
     struct sObjectRule { int w, h, dx, dy; };
     // Layer of a scene object ("strato" in hd.txt): TYPE_NAME.png (or TYPE_NAME_fN.png when
     // animated), blended normally, additively (light) or by multiplication (shadow, coloured glass),
@@ -68,7 +68,7 @@ private:
     enum { BLEND_NORMAL, BLEND_ADD, BLEND_MULTIPLY };
     struct sLayer { std::string name; int mode = BLEND_NORMAL; bool colour = false; int frames = 1;
                     float fps = 0; bool front = false; std::vector<int> states;
-                    int cond = 0; };   // 0 always, 1 while pinged (objectPing), 2 just after a change (plays once), 3 while NOT pinged
+                    int cond = 0; };   // 0 always, 1 while pinged (objectPing), 2 just after a change (plays once), 3 while NOT pinged, 4 now and then ("occhi")
     struct sTintRule { int slot; };     // 1,2,3 = bit pair of the C64 colour data, 0 = sprite colour
     struct sLightRule { int slot, dx, dy; };  // overlay tinted with the LIVE colour of cell (+dx, +dy)
 

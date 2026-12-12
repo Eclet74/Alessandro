@@ -129,3 +129,52 @@ def door_figures(src_dir):
         assert len(sel) == 4, (suffix, sel)
         out[suffix] = [_cut(rgba, b) for b in sel]
     return out
+
+
+def sheet_figures(path, merge=10, min_area=4000):
+    """(0.49.0) Figures of a SpriteCook sheet (transparent PNG), in reading order: rows from
+    the top, left to right in each row. Each figure is cut to its own pixels."""
+    rgba = load(path)
+    boxes = _parts(rgba, merge=merge, min_area=min_area)
+    boxes.sort(key=lambda b: (b[1] + b[3]) / 2)
+    rows, cur = [], []
+    for b in boxes:
+        if cur and (b[1] + b[3]) / 2 - np.mean([(c[1] + c[3]) / 2 for c in cur]) > \
+                0.5 * np.mean([c[3] - c[1] for c in cur]):
+            rows.append(cur); cur = []
+        cur.append(b)
+    if cur: rows.append(cur)
+    return [[_cut(rgba, b) for b in sorted(r, key=lambda b: b[0])] for r in rows]
+
+
+def grid_figures(path, ncols):
+    """(0.49.0) As sheet_figures, for sheets whose figures touch: each row (bands split at the
+    emptiest line between them) is cut into ncols[row] figures at the emptiest column near the
+    even split, then each cell keeps its main figure."""
+    rgba = load(path)
+    a = rgba[..., 3] > 40
+    H, W = a.shape
+    rs = a.sum(1)
+    ys = np.nonzero(rs)[0]
+    y0, y1 = ys.min(), ys.max() + 1
+    bands, start = [], y0
+    nrows = len(ncols)
+    for k in range(1, nrows):
+        c = int(y0 + (y1 - y0) * k / nrows)
+        lo, hi = c - (y1 - y0) // (4 * nrows), c + (y1 - y0) // (4 * nrows)
+        cut = lo + int(np.argmin(rs[lo:hi]))
+        bands.append((start, cut)); start = cut
+    bands.append((start, y1))
+    out = []
+    for (b0, b1), n in zip(bands, ncols):
+        cs = a[b0:b1].sum(0)
+        xs = np.nonzero(cs)[0]
+        x0, x1 = xs.min(), xs.max() + 1
+        cuts = [x0]
+        for k in range(1, n):
+            c = int(x0 + (x1 - x0) * k / n)
+            w = (x1 - x0) // (4 * n)
+            cuts.append(c - w + int(np.argmin(cs[c - w:c + w])))
+        cuts.append(x1)
+        out.append([_cut(rgba, (cuts[i], b0, cuts[i + 1], b1)) for i in range(n)])
+    return out

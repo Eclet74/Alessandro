@@ -724,12 +724,15 @@ def main():
     # Frankenstein's coffin (0.20.0): the "bara" object (coffin.py), drawn behind Frankenstein
     # with its sill and one rim in front; the original images 144/145 draw nothing
     import coffin
+    # (0.49.0) the AI coffin (coffin.coffin_ai): empty, with the monster asleep (state + 2,
+    # set by the renderer while sprite 143 is in it) and his eyes opening now and then
     for st, nm in ((0, 'dx'), (1, 'sx')):
-        cb, cf = coffin.coffin(st, SC)
-        save(cb, os.path.join(args.out, f'bara_{nm}_dietro.png'))
-        save(cf, os.path.join(args.out, f'bara_{nm}_davanti.png'))
-        teleport_lines += [f'strato bara {nm}_dietro normale 0 1 1 dietro {st}',
-                           f'strato bara {nm}_davanti normale 0 1 1 davanti {st}']
+        lay = coffin.coffin_ai(SRC, st, SC)
+        for k, img in lay.items():
+            save(img, os.path.join(args.out, f'bara_{nm}_{k}.png'))
+        teleport_lines += [f'strato bara {nm}_vuota normale 0 1 1 dietro {st}',
+                           f'strato bara {nm}_pieno normale 0 1 1 dietro {st + 2}',
+                           f'strato bara {nm}_occhi normale 0 1 1 dietro {st + 2} occhi']
     rgba, objs = sheet('ankh_timer.jpg')
     ankh, timer, lever = [crop(rgba, b) for b in objs[:3]]
     fit_id(68, ankh, 'contain', 'bc')
@@ -740,11 +743,10 @@ def main():
     # --- characters --------------------------------------------------------------------
     # (0.34.0) both players from the SpriteCook sheets (players.py): player 1 the explorer,
     # player 2 the red-haired woman, written as NAME_p2.png (the renderer uses them when the
-    # sprite has player 2's colour). The old skeleton, charred and mummy-wrapped death figures
-    # still come from death_a/b.jpg.
+    # sprite has player 2's colour). (0.49.0) The skeleton, charred and mummy-wrapped death
+    # figures too, one sheet per player (death_extra_p1/p2_hd.png): the woman no longer turns
+    # into the man's skeleton
     import players
-    ra = key_magenta(load_rgb('death_a.jpg')); oa = components(ra, merge=4)
-    rb = key_magenta(load_rgb('death_b.jpg')); ob = components(rb, merge=20)
     ur, ul = union(range(3, 6)), union(range(0, 3))
     death_lines = None
     for suf in ('', '_p2'):
@@ -753,6 +755,31 @@ def main():
         for n in range(3):                       # engine: 3-5 = walking right, 0-2 = walking left
             fit_id(n + 3, walk[n], kind='spr', rect=ur, suffix=suf)
             fit_id(n, mirror(walk[n]), kind='spr', rect=ul, suffix=suf)
+        # (0.49.0) 8-pose walk for the HD glide (spr_3_cN / spr_0_cN): stride, half-closed,
+        # passing, half-closed, other stride, ... The half poses close the stride with the leg
+        # rig and go back on the walk canvas, so the figure keeps its scale and torso position
+        def onto(f, ref):
+            out = np.zeros_like(ref)
+            def torso_x(a):
+                ys = np.nonzero(a[..., 3].max(1) > 128)[0]
+                band = a[ys[0]:ys[0] + (ys[-1] - ys[0]) * 45 // 100, :, 3] > 128
+                return np.nonzero(band.any(0))[0].mean(), ys[-1]
+            (rx, rb), (fx, fb) = torso_x(ref), torso_x(f)
+            dx, dy = int(round(rx - fx)), int(rb - fb)
+            h, w = f.shape[:2]
+            y0, x0 = max(0, dy), max(0, dx)
+            y1, x1 = min(out.shape[0], dy + h), min(out.shape[1], dx + w)
+            out[y0:y1, x0:x1] = f[y0 - dy:y1 - dy, x0 - dx:x1 - dx]
+            return out
+        def spread(f):
+            a = f[..., 3] > 128; ys = np.nonzero(a.any(1))[0]
+            xs = np.nonzero(a[ys[-1] - (ys[-1] - ys[0]) // 10:ys[-1] + 1].any(0))[0]
+            return xs.max() - xs.min()
+        half = [onto(legrig.narrow_stride(f, spread(f) * 0.55), f) for f in (walk[0], walk[2])]
+        cyc = [walk[0], half[0], walk[1], half[1], walk[2], half[1], walk[1], half[0]]
+        for k, f in enumerate(cyc):
+            fit_id(3, f, kind='spr', rect=ur, suffix=f'_c{k}{suf}')
+            fit_id(0, mirror(f), kind='spr', rect=ul, suffix=f'_c{k}{suf}')
         # climbing and cheering at the walk's scale (each pose fitted to its own box came out
         # bigger or smaller than the walking figure)
         kw = min((ur[3] - ur[1]) / walk[0].shape[0], (ur[2] - ur[0]) / walk[0].shape[1])
@@ -767,9 +794,10 @@ def main():
         for i in range(30, 36):                  # teleport / death shrink: the passing pose
             fit_id(i, walk[1], kind='spr', suffix=suf)
         # player deaths (deaths.py)
+        ex = players.sheet_figures(os.path.join(SRC, f'death_extra_{"p2" if suf else "p1"}_hd.png'))[0]
         lines = deaths.build(args.out, SC, save, {
-            'stand': players.trim(walk[1]), 'electro': pf['electro'], 'skeleton': crop(ra, oa[1]),
-            'fall': pf['fall'], 'lying': pf['ko'], 'charred': crop(rb, ob[1]), 'mummy': crop(rb, ob[2]),
+            'stand': players.trim(walk[1]), 'electro': pf['electro'], 'skeleton': ex[0],
+            'fall': pf['fall'], 'lying': pf['ko'], 'charred': ex[1], 'mummy': ex[2],
             'ko': pf['ko'], 'electro_h': pf['electro_h'], 'ko_len': pf['ko_len']}, suffix=suf)
         death_lines = death_lines or lines
     teleport_lines += [''] + death_lines + door_lines
@@ -782,18 +810,8 @@ def main():
     # mummy (0.17.0): a real 3-pose walk cycle (stride, passing with the knee up, other
     # stride, arms stretched forward) from sorgenti_ai/mummy_walk.jpg, and the lying mummy
     # sliding out of its tomb from sorgenti_ai/mummy_lying.jpg
-    rgba = key_magenta(load_rgb('mummy_walk.jpg'))
-    # (0.18.1) the knee-up pose has a third leg (light, between the raised one and the far
-    # one): cut it out and close the outline of the thigh above it
-    from PIL import ImageDraw
-    cut = Image.new('L', (rgba.shape[1], rgba.shape[0]), 0)
-    ImageDraw.Draw(cut).polygon([(530, 403), (568, 398), (584, 410), (584, 478), (605, 486),
-                                 (645, 505), (645, 552), (530, 552)], fill=255)
-    cut = np.asarray(cut) > 0
-    rgba = rgba.copy(); rgba[cut] = 0
-    edge = ndimage.binary_dilation(cut, iterations=3) & ~cut & (rgba[..., 3] > 40)
-    rgba[edge, :3] = np.array([24, 32, 14], np.float32)
-    mobj = sorted(components(rgba), key=lambda b: b[0])[:3]
+    # (0.49.0) new shaded SpriteCook sheet (sorgenti_ai/mummy_hd.png): four real walk poses
+    # (stride, passing, other stride, passing) and the mummy lying on its back
     def keep_main(img):
         # only the main figure: the boxes also catch the hands of the neighbouring figures
         a = img[..., 3] > 40
@@ -804,22 +822,21 @@ def main():
         ys, xs = np.nonzero(img[..., 3] > 0)
         return img[ys.min():ys.max() + 1, xs.min():xs.max() + 1]
 
-    mw = [keep_main(crop(rgba, b)) for b in mobj]
+    mrows = players.sheet_figures(os.path.join(SRC, 'mummy_hd.png'))
+    ms1, mp1, ms2, mp2 = mrows[0]
     # (0.20.0) the mummy moves 2 pixels per frame: close its strides (the feet slid)
     def close_mummy(f):
         for _ in range(2):                   # the rig converges in two passes on these poses
             f = legrig.narrow_stride(f, 4.0 * f.shape[0] / 20.0, hip_frac=0.6)
         return f
-    # (0.25.0) an 8-pose cycle: the AI "knee up" pose was a different body with a high kick and
-    # made the walk jerky; the passing poses come from the rig instead, and each stride has a
-    # half-closed in-between. The renderer picks the pose by the distance walked (spr_ID_cN)
-    A, _, Bst = mw
-    A4, B4 = close_mummy(A), close_mummy(Bst)
     def half_mummy(f):
         for _ in range(2):
             f = legrig.narrow_stride(f, 2.0 * f.shape[0] / 20.0, hip_frac=0.6)
         return f
-    mw = legrig.gait8(A4, half_mummy(A), B4, half_mummy(Bst), 0.6)
+    # 8-pose cycle: stride, closing, passing (drawn), opening, other stride, ... The renderer
+    # picks the pose by the distance walked (spr_ID_cN)
+    mw = [close_mummy(ms1), half_mummy(ms1), mp1, half_mummy(ms2),
+          close_mummy(ms2), half_mummy(ms2), mp2, half_mummy(ms1)]
 
     def head_x(img):
         a = img[..., 3] > 128
@@ -848,27 +865,18 @@ def main():
         put_gfx(i, canvas, 'spr', suffix)
 
     for n in range(8):                       # the cycle, picked by the renderer by position
-        put_walker(78, legrig.relight(cyc[n]), 13.0, HX, suffix=f'_c{n}')
-        put_walker(75, legrig.relight(mirror(cyc[n])), 11.0, cyc[n].shape[1] - HX, suffix=f'_c{n}')
+        put_walker(78, cyc[n], 13.0, HX, suffix=f'_c{n}')
+        put_walker(75, mirror(cyc[n]), 11.0, cyc[n].shape[1] - HX, suffix=f'_c{n}')
     cyc = [cyc[0], cyc[2], cyc[4]]           # the engine's 3 frames: stride, passing, stride
     for n in range(3):                       # engine: 78-80 = walking right, 75-77 = walking left
-        put_walker(78 + n, legrig.relight(cyc[n]), 13.0, HX)
-        put_walker(75 + n, legrig.relight(mirror(cyc[n])), 11.0, cyc[n].shape[1] - HX)
+        put_walker(78 + n, cyc[n], 13.0, HX)
+        put_walker(75 + n, mirror(cyc[n]), 11.0, cyc[n].shape[1] - HX)
 
     # coming out of the tomb (69-74): the original frames grow to the left by 4 pixels while
     # the sprite moves 4 pixels left, the right edge staying in the niche. The whole lying
     # mummy (head on the left) is drawn every time, cut where it is still inside the niche and
     # fading into its shadow there
-    rl = key_magenta(load_rgb('mummy_lying.jpg'))
-    lb = max(components(rl), key=lambda b: (b[2] - b[0]) * (b[3] - b[1]))
-    lie = keep_main(crop(rl, lb))
-    # match the colours of the walking mummy
-    def stats(img):
-        m = img[..., 3] > 200
-        return img[..., :3][m].mean(0), img[..., :3][m].std(0) + 1e-3
-    (m1, s1), (m0, s0) = stats(lie), stats(cyc[0])
-    lie = lie.copy()
-    lie[..., :3] = np.clip((lie[..., :3] - m1) / s1 * s0 + m0, 0, 255)
+    lie = mrows[1][0]                        # (0.49.0) from mummy_hd.png, head on the left
     L = 22.0                                 # length of the lying figure, engine px
     s = L * SC / lie.shape[1]
     lo = resize(lie, lie.shape[1] * s, lie.shape[0] * s)
@@ -896,9 +904,13 @@ def main():
         return legrig.narrow_stride(img, px * img.shape[0] / FH)
     # (0.25.0) 8-pose cycle as for the mummy: the AI passing pose (a high kick) is replaced by
     # rig poses (legrig.gait8)
-    FA, FB = fig('frankie_walk.jpg', 0), fig('frankie_walk.jpg', 2)
-    FA, FB = [resize(f, f.shape[1] * 600 / f.shape[0], 600) for f in (FA, FB)]
-    fw = legrig.gait8(closed(FA), closed(FA, 2.0), closed(FB), closed(FB, 2.0))
+    # (0.49.0) new SpriteCook sheet (sorgenti_ai/frankie_hd.png): a huge, hunched, lopsided
+    # brute (user, 12/12/2026); four real walk poses, two climbing poses and the pole from
+    # behind, asleep from the front
+    frows = players.grid_figures(os.path.join(SRC, 'frankie_hd.png'), [4, 4])
+    fs1, fp1, fs2, fp2 = [resize(f, f.shape[1] * 600 / f.shape[0], 600) for f in frows[0]]
+    fw = [closed(fs1), closed(fs1, 2.0), fp1, closed(fs2, 2.0),
+          closed(fs2), closed(fs2, 2.0), fp2, closed(fs1, 2.0)]
     fx = [head_x(f) for f in fw]
     FX = max(fx); FWR = max(f.shape[1] - h for f, h in zip(fw, fx)); FHM = max(f.shape[0] for f in fw)
     fcyc = []
@@ -907,22 +919,22 @@ def main():
         x = int(round(FX - h)); c[FHM - f.shape[0]:, x:x + f.shape[1]] = f
         fcyc.append(c)
     for n in range(8):
-        put_walker(132, legrig.relight(fcyc[n]), 9.0, FX, FH, suffix=f'_c{n}')
-        put_walker(135, legrig.relight(mirror(fcyc[n])), 12.0, fcyc[n].shape[1] - FX, FH, suffix=f'_c{n}')
+        put_walker(132, fcyc[n], 9.0, FX, FH, suffix=f'_c{n}')
+        put_walker(135, mirror(fcyc[n]), 12.0, fcyc[n].shape[1] - FX, FH, suffix=f'_c{n}')
     fcyc = [fcyc[0], fcyc[2], fcyc[4]]
     for n in range(3):                       # engine: 132-134 = walking right, 135-137 = left
-        put_walker(132 + n, legrig.relight(fcyc[n]), 9.0, FX, FH)
-        put_walker(135 + n, legrig.relight(mirror(fcyc[n])), 12.0, fcyc[n].shape[1] - FX, FH)
+        put_walker(132 + n, fcyc[n], 9.0, FX, FH)
+        put_walker(135 + n, mirror(fcyc[n]), 12.0, fcyc[n].shape[1] - FX, FH)
     # 138: sliding down a pole (seen from behind, both hands up on it)
-    pole = fig('frankie_pole.jpg')
+    pole = frows[1][2]
     put_walker(138, pole, 7.5, head_x(pole), FH)
     # 139-142: climbing a ladder, chosen by the height (two poses and their mirror images)
-    ca, cb = fig('frankie_climb_a.jpg'), fig('frankie_climb_b.jpg')
+    ca, cb = frows[1][0], frows[1][1]
     for i, img in zip(range(139, 143), (ca, cb, mirror(ca), mirror(cb))):
         put_walker(i, img, 8.0, head_x(img), 20.0)
     # 143: asleep, standing in his coffin (front view, eyes closed)
-    front = fig('frankie_front.jpg')
-    put_walker(143, front, 8.5, head_x(front), 19.0)
+    # (0.49.0) drawn by the coffin itself (bara_*_pieno): the sprite is left empty
+    put_gfx(143, np.zeros((21 * SC, 24 * SC, 4), np.float32), 'spr')
 
     # --- tile pieces redrawn from the original shapes -------------------------------------------
     # walkways (slabs.py, 0.31.0): 16 designs of a whole slab per material (the neutral stone
