@@ -325,7 +325,7 @@ MAX_SAME = {'valvole': 2, 'pendola': 1, 'scrittoio': 1, 'mappamondo': 2, 'scaffa
             'pendola_ingranaggi': 1, 'quadrante': 1, 'automa': 1, 'automa2': 1, 'banco': 1,
             'specchio': 1, 'specchio_ovale': 1, 'vasca': 2, 'operatoria': 1, 'lampada_op': 1, 'armadio': 1,
             'sedia': 1, 'tavola_anatomica': 1, 'monaco': 2, 'tomba': 1, 'croce': 2,
-            'ventola': 2, 'scatola_fusibili': 1, 'carrucola': 1, 'manometri': 1, 'mantice': 1, 'grata_lava': 2, 'tesla': 1}
+            'ventola': 2, 'scatola_fusibili': 1, 'carrucola': 1, 'manometri': 1, 'mantice': 1, 'grata_lava': 2, 'tesla': 1, 'radici': 1, 'provette': 1}
 
 
 def _family(name):
