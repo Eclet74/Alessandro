@@ -140,6 +140,7 @@ rooms 0/4/8 and others).
 9. **Keys** (audit): drawn as a thin outline in the key colour, almost invisible on the dark wall
    (e.g. a dark purple key); give them a solid metal body with a coloured tag.
 10. **Ray gun rail (gfx 109)**: looks like a column of stacked pieces.
+    Done (user, 12/12/2026: resolved).
 11. **Ray gun beam** (user, 10/12/2026): the beam leaving the gun is not aligned with the gun
     sprite; check its starting point against the HD gun.
 12. **Ladders cut at the top** (user, 10/12/2026): some ladders stop exactly where the walkway
