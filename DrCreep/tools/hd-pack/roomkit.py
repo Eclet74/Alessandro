@@ -14,7 +14,7 @@ All sizes are engine pixels (room = 320x200); images are saved at SC px per engi
 """
 import os, math
 import numpy as np
-from PIL import Image, ImageDraw
+from PIL import Image, ImageDraw, ImageFilter
 from scipy import ndimage
 
 SC = 8
@@ -270,6 +270,10 @@ def sprites():
                     rgb[..., 1][pink] = np.maximum(rgb[..., 1][pink], r_ * 0.72)
                     rgb[..., 2][pink] = rgb[..., 1][pink] * 0.55
             out[name] = img
+    if 'scrittoio' in out:
+        # (0.48.0) the painting on the desk was the same old man as the big wall portrait:
+        # a Victorian lady instead (AI image, Magnific), painted into the same canvas
+        out['scrittoio'] = desk_portrait(out['scrittoio'])
     # (0.48.0) the second Jacob's ladder looked like the first: a Tesla coil column instead
     import teslacoil
     out['tesla'] = teslacoil.column(420)
@@ -959,6 +963,39 @@ def gear_frames(s, direction, n=48):
         r[..., 3:] = al
         out.append(np.clip(r, 0, 255))
     return out
+
+
+def desk_portrait(s):
+    """Paint the Victorian lady (sorgenti_ai/stanze/ritratto_donna.png) into the canvas of the
+    framed picture standing on the desk sprite (canvas box measured on the cut sprite; the
+    inkwell in front of its bottom right corner is kept)."""
+    p = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'sorgenti_ai', 'stanze', 'ritratto_donna.png')
+    if not os.path.exists(p) or s.shape[:2] != (632, 534):
+        return s
+    s = s.copy()
+    x0, y0, x1, y1 = 256, 51, 476, 324
+    W, H = x1 - x0, y1 - y0
+    src = Image.open(p).convert('RGB')
+    sw, sh = src.size
+    k = max(W / sw, H / sh)
+    src = src.resize((int(sw * k + 1), int(sh * k + 1)), Image.LANCZOS)
+    ox, oy = (src.size[0] - W) // 2, int((src.size[1] - H) * 0.25)
+    src = src.crop((ox, oy, ox + W, oy + H)).filter(ImageFilter.ModeFilter(3))
+    a = np.asarray(src, np.float32)
+    # the old paint: darker, warmer, a varnish vignette, like the rest of the desk
+    lum = a.mean(axis=-1, keepdims=True)
+    a = (a * 0.8 + lum * 0.2) * np.array((1.0, 0.93, 0.80), np.float32) * 0.92
+    yy, xx = np.mgrid[:H, :W]
+    vig = 1 - 0.45 * np.clip(np.hypot((xx - W * 0.45) / (W * 0.62), (yy - H * 0.4) / (H * 0.7)) - 0.35, 0, 1)
+    a *= vig[..., None]
+    m = np.ones((H, W), np.float32)
+    m[292 - y0:, 412 - x0:] = 0                        # the inkwell
+    m = ndimage.gaussian_filter(m, 1.2)
+    m[:2] = m[-2:] = 0; m[:, :2] = m[:, -2:] = 0
+    m = ndimage.gaussian_filter(m, 0.8)[..., None]
+    reg = s[y0:y1, x0:x1, :3]
+    s[y0:y1, x0:x1, :3] = reg * (1 - m) + a * m
+    return s
 
 
 def mirror_frames(s, face, n=18):

@@ -149,6 +149,7 @@ of 10/12/2026.
   alike (now meshing trains, shafts into the wall, brackets, flanges, hub nuts). The two Jacob's
   ladders alike (one is now a Tesla coil column). Loose cables and insulators in the laboratories
   (user's reference pictures: Frankenstein-style lab, ceramic insulators and coiled cables).
+  Desk picture and wall portrait showed the same man: the desk one is now a Victorian lady.
 - Conveyor track at least half as tall under the walkway (user, 12/12/2026; 0.47.0).
 - Cleaned up from the open list (12/12/2026): room themes for every room colour, 217 rooms
   (2, 24: 0.40.0-0.44.0, Hammer horror mood in the later themes); second player as a woman
