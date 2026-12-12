@@ -23,17 +23,19 @@ D = 3.5                                  # outer depth (up and right)
 DI = 3.0                                 # inner depth (back panel)
 OUTER = [(4.0, 2.0), (13.0, 2.0), (15.5, 9.0), (13.0, 28.0), (4.0, 28.0), (1.5, 9.0)]
 LID_K = 0.42                             # foreshortening of the open lid (0.33.0)
+TILT = 5.0                               # 0.45.0: the coffin leans (degrees, top away from the exit)
+LID_TILT = 9.0                           # and the lid slumps against the wall
 INNER = [(5.2, 3.5), (11.8, 3.5), (13.9, 9.3), (11.8, 26.4), (5.2, 26.4), (3.1, 9.3)]
 
-WOOD = np.array((104, 66, 38), np.float32)
-WOOD_DARK = np.array((40, 24, 16), np.float32)
-WOOD_LIGHT = np.array((168, 124, 80), np.float32)
-IRON = np.array((92, 96, 102), np.float32)
-IRON_LIGHT = np.array((176, 182, 188), np.float32)
+WOOD = np.array((74, 52, 36), np.float32)          # 0.45.0: darker, rotten
+WOOD_DARK = np.array((22, 15, 11), np.float32)
+WOOD_LIGHT = np.array((122, 98, 72), np.float32)
+IRON = np.array((80, 66, 56), np.float32)            # rusty
+IRON_LIGHT = np.array((140, 124, 110), np.float32)
 BRASS = np.array((196, 146, 62), np.float32)
 COPPER = np.array((176, 96, 50), np.float32)
 LEATHER = np.array((92, 52, 30), np.float32)
-CLOTH = np.array((96, 30, 40), np.float32)
+CLOTH = np.array((70, 22, 28), np.float32)
 
 
 def _noise(shape, sig, rng):
@@ -112,9 +114,9 @@ def _lid(cv, side, rng):
     # its width) close to the coffin; full width it read as a second coffin and covered the end
     # of the walkway beside it in rooms with coffins stacked in a column
     if side < 0:                                      # left of the coffin, top leaning right
-        base = (-1.0, 25.6); ang = np.radians(-3)
+        base = (-1.0, 25.6); ang = np.radians(-LID_TILT)
     else:                                             # right of the coffin, behind its side
-        base = (20.2, 25.6); ang = np.radians(3)
+        base = (20.2, 25.6); ang = np.radians(LID_TILT)
     cx = (OUTER[0][0] + OUTER[1][0]) / 2
     pts = []
     for px, py in OUTER:
@@ -188,6 +190,12 @@ def coffin(state, sc):
         v = (x - p0[0]) - (y - p0[1])                      # depth coordinate
         col = _wood(cv, v * 1.4, u, rng, shade, 1.4, seed=int(shade * 100))
         cv.paint(m, col)
+        # 0.45.0: rotten planks, some missing (a dark gap) or split
+        pid = np.floor(v * 1.4 / 1.4)
+        gap = np.zeros(x.shape, bool)
+        for k, (u0, u1) in {1: (3.0, 9.0), 2: (12.0, 16.5)}.items():
+            gap |= (pid == k) & (u > u0) & (u < u1)
+        cv.paint(m * gap, WOOD_DARK * 0.45, alpha=False)
         # edges of the faces: a lit back edge, a dark seam
         back = cv.lines([[(p0[0] + D, p0[1] - D), (p1[0] + D, p1[1] - D)]], 0.22)
         cv.paint(back * m, WOOD_LIGHT * shade * 0.9, alpha=False)
@@ -204,9 +212,10 @@ def coffin(state, sc):
 
     # front rim: wood with iron corner plates and rivets, chipped
     rim = np.clip(cv.mask(OUTER) - cv.mask(INNER), 0, 1)
-    chips = (_noise(x.shape, cv.U * 0.35, rng) > 1.9) & (rim > 0)
+    chips = (_noise(x.shape, cv.U * 0.35, rng) > 1.25) & (rim > 0)
     outer_edge = (rim > 0) & (ndimage.binary_erosion(cv.mask(OUTER) > 0.5, iterations=int(cv.U * 0.35)) == 0)
-    rim_a = rim * ~(chips & outer_edge)
+    broken = (np.hypot(x - 13.6, y - 4.2) < 2.1) | (np.hypot(x - 2.6, y - 21.5) < 1.5)    # 0.45.0: pieces broken off
+    rim_a = rim * ~(chips & outer_edge) * ~broken
     col = _wood(cv, (x + y) * 0.7, y, rng, 1.08, 1.2, seed=9)
     cv.paint(rim_a, col)
     # light from the upper left: lit top-left edges of the rim, darker lower right
@@ -240,11 +249,13 @@ def coffin(state, sc):
         cv.paint(m, col)
         walls = np.maximum(walls, m)
     back = cv.mask(INNER, DI, -DI) * opening
-    bc = _wood(cv, x - DI, y, rng, 0.42, 2.0, seed=13)
+    bc = _wood(cv, x - DI, y, rng, 0.24, 2.0, seed=13)
     bc *= (0.55 + 0.45 * np.clip((y - 2) / 22, 0, 1))[..., None]        # dark under the top
+    glow = np.exp(-(((x - 8.5 - DI) / 4.0) ** 2 + ((y - 13.0 + DI) / 8.0) ** 2))
+    bc = bc + np.array((18, 34, 26), np.float32) * glow[..., None]     # cold light behind him
     cv.paint(back, bc)
     # a broken plank: a dark hole with splinters
-    hole = cv.lines([[(10.2, 15.0), (10.8, 17.2), (10.1, 19.4), (10.9, 21.6)]], 0.45)
+    hole = cv.lines([[(10.2, 15.0), (10.8, 17.2), (10.1, 19.4), (10.9, 21.6)], [(6.4, 18.0), (6.9, 21.0), (6.5, 24.0)]], 0.45)
     cv.paint(hole * back, (12, 8, 6), alpha=False)
     # torn red lining at the top and leather straps with buckles across the back
     cloth = (y < 8.5 + 0.9 * np.sin(x * 2.3)) & (_noise(x.shape, (cv.U * 0.8, cv.U * 0.15), rng) > -0.6)
@@ -269,17 +280,25 @@ def coffin(state, sc):
         cv.paint(tm, BRASS * 1.1); cv.paint(th, (252, 230, 170))
 
     # cobwebs in the upper corner of the opening and dust on the sill
-    web = cv.lines([[(5.3, 6.0), (7.4, 3.6)], [(5.3, 4.6), (6.2, 3.6)], [(5.3, 7.4), (6.4, 5.6), (8.6, 3.6)]], 0.1)
+    web = cv.lines([[(5.3, 6.0), (7.4, 3.6)], [(5.3, 4.6), (6.2, 3.6)], [(5.3, 7.4), (6.4, 5.6), (8.6, 3.6)],
+                    [(11.8, 6.2), (10.6, 3.6)], [(11.0, 7.6), (12.6, 5.0)], [(0.5, 9.0), (2.0, 7.0), (2.5, 3.5)]], 0.1)
     cv.paint(web * 0.6, (200, 200, 210), alpha=False)
 
     # front layer: bottom sill and the rim on the side of the lid
     front = rim_a * ((y > 25.6) | ((x < 8.5) if exit_side > 0 else (x > 8.5)))
+
+    # 0.45.0: grim grade (darker, less saturated) to fit the horror rooms
+    lum = cv.rgb.mean(axis=2, keepdims=True)
+    cv.rgb = (cv.rgb * 0.6 + lum * 0.4) * 0.72
 
     def out(mask_a):
         o = np.zeros(cv.rgb.shape[:2] + (4,), np.float32)
         o[..., :3] = cv.rgb
         o[..., 3] = np.clip(mask_a, 0, 1) * 255
         img = Image.fromarray(np.dstack([o[..., :3] * o[..., 3:] / 255, o[..., 3:]]).clip(0, 255).astype(np.uint8), 'RGBA')
+        # crooked: the whole coffin leans on its bottom corner, top away from the exit
+        pivot = ((8.5 + OX) * cv.U, (28.0 + OY) * cv.U)
+        img = img.rotate(TILT * exit_side, resample=Image.BICUBIC, center=pivot)
         img = img.resize((W * sc, H * sc), Image.LANCZOS)
         r = np.asarray(img, np.float32).copy()
         a = np.maximum(r[..., 3:4] / 255, 1e-3)

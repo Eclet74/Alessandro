@@ -279,6 +279,14 @@ def sprites():
         i0 = np.minimum(t.astype(int), 2)
         g[..., :3] = ramp[i0[..., 0]] + (ramp[i0[..., 0] + 1] - ramp[i0[..., 0]]) * (t - i0)
         out['ingranaggio3'] = g
+    if 'finestra' in out:
+        # 0.45.0: the window must read as a hole in the wall, not a picture: the night behind
+        # the panes is darker than anything in the room, with a deep shadowed reveal along the
+        # top and left of the glass; the frame stone a little lighter for contrast. The lit
+        # original stays for the storm flash frames (window_frames).
+        w = out['finestra']
+        out['finestra_lit'] = w.copy()
+        out['finestra'] = darken_window(w)
     _SPR.update(out)
     return out
 
@@ -949,6 +957,44 @@ def mirror_frames(s, face, n=18):
     return out
 
 
+def _window_glass(s):
+    a = s[..., 3] > 128
+    rgb = s[..., :3]
+    W = a.shape[1]
+    inner = ndimage.binary_erosion(ndimage.binary_fill_holes(a), iterations=max(2, int(W * 0.07)))
+    glass = inner & (rgb[..., 2] > rgb[..., 0] + 35)
+    return ndimage.binary_closing(glass, iterations=2) & inner
+
+
+def darken_window(s):
+    s = s.astype(np.float32).copy()
+    a = s[..., 3] > 128
+    H, W = a.shape
+    rgb = s[..., :3]
+    inner = ndimage.binary_erosion(ndimage.binary_fill_holes(a), iterations=max(2, int(W * 0.07)))
+    # the stone tracery (and the white moon) are unsaturated: everything else inside is the night
+    sat = rgb.max(axis=-1) - rgb.min(axis=-1)
+    stone = (sat < 28) & (rgb.mean(axis=-1) > 70)
+    stone = ndimage.binary_opening(stone, iterations=1)
+    g = inner & ~stone
+    if not g.any():
+        return s
+    night = rgb * np.array((0.20, 0.22, 0.30), np.float32)       # same scene, deep in the dark
+    # reveal: the glass sits deep in the wall, the stone throws a shadow from the top and left
+    k = max(2, int(W * 0.09))
+    gi = ndimage.binary_fill_holes(inner)
+    lit = np.zeros_like(gi)
+    lit[k:, k:] = gi[:-k, :-k]
+    reveal = ndimage.gaussian_filter((gi & ~lit).astype(np.float32), k * 0.35)
+    night *= (1 - 0.8 * np.clip(reveal * 1.6, 0, 1))[..., None]
+    gm = ndimage.gaussian_filter(g.astype(np.float32), 0.8)[..., None]
+    out = rgb * 1.06 * (1 - gm) + night * gm
+    # the tracery inside the reveal is in its shadow too, the moon a little dimmer
+    out *= (1 - 0.45 * np.clip(reveal * 1.6, 0, 1) * inner)[..., None]
+    s[..., :3] = np.clip(out, 0, 255)
+    return s
+
+
 def window_frames(s, n=7, seed=3):
     """Frames (sprite size) of lightning seen through a gothic window: the glass flashes
     pale blue twice and a bolt forks down the sky behind the panes."""
@@ -1086,8 +1132,13 @@ def effects_for(name, ox, oy, sw, sh, s, out_dir, base):
         if fr: L.append(f'evento {base} {len(fr)} 7 10 25 {ox:.2f} {oy:.2f} {sw:.2f} {sh:.2f}')
     if name == 'finestra':
         # cold moonlight through the panes, and now and then a storm flash
-        L.append(f'luce {ox + sw * 0.5:.2f} {oy + sh * 0.45:.2f} {sh * 1.3:.1f} 150 180 255 0.16 0.06')
-        fr = window_frames(s)
+        # (0.45.0: weaker and on the sill, so the opening itself stays dark)
+        L.append(f'luce {ox + sw * 0.5:.2f} {oy + sh * 0.92:.2f} {sh * 1.1:.1f} 150 180 255 0.10 0.06')
+        lit = _SPR.get('finestra_lit')
+        if lit is not None:
+            lit = np.asarray(Image.fromarray(np.clip(lit, 0, 255).astype(np.uint8), 'RGBA')
+                             .resize((s.shape[1], s.shape[0]), Image.LANCZOS), np.float32)
+        fr = window_frames(lit if lit is not None else s)
         for i, f in enumerate(fr, 1): save(f, os.path.join(out_dir, f'{base}_f{i}.png'))
         if fr: L.append(f'evento {base} {len(fr)} 16 6 15 {ox:.2f} {oy:.2f} {sw:.2f} {sh:.2f}')
     if name in ('angelo', 'colonna', 'sarcofago'):

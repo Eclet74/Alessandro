@@ -178,11 +178,17 @@ rooms 0/4/8 and others).
 21. **Switched-off force field emitter over the player** (user, 12/12/2026): when the player
     walks in front of the emitter of a switched-off force field the drawing order is wrong
     (a case of 5c).
+    0.45.0: done (the field sprites 53/61/65 are drawn before the figures).
 22. **Plasma tube elbow joint** (user, 12/12/2026): where the green plasma tube bends into the
     wall (0.37.0 elbow), the joint lies on top of the tube instead of looking connected to it.
+    0.45.0: the elbow is gone: a short copper neck rises straight into a bolted iron flange
+    under the walkway above, so the tube hangs from it.
 23. **Frankenstein's coffin** (user, 12/12/2026): still not convincing: too bright and too
     straight. It should be crooked, dark, falling to pieces (it now spoils the horror film
     mood), and with the monster still inside it is hard to read.
+    0.45.0: darker rotten wood and rusty iron, the coffin leans 5 degrees and the lid slumps,
+    broken corners and missing planks, a dark interior with a faint cold backlight behind the
+    monster; waiting for the user's check.
 24. **Stronger horror film mood in the rooms still to do** (user, 12/12/2026): the rooms look
     too neat, almost cosy. In the themes still to make, push the horror film mood: decay and
     neglect (cracks, damp, broken and crooked pieces, cobwebs, dust), darker corners and
@@ -191,13 +197,19 @@ rooms 0/4/8 and others).
 25. **Mummy elements older and more ruined** (user, 12/12/2026): the tomb (tomb.py) and the
     ankh button should look more ancient and crumbling: worn and chipped stone, cracks, missing
     pieces, dust and sand, faded paint on the hieroglyphs. See also 14 (bandage colour).
+    0.45.0: done for the tomb (weathered stone, cracks, grime, sand, chips, broken corner, worn
+    glyphs, faded lid) and the ankh plaque (tarnished gold, verdigris, cracks, sand).
 26. **Title scene: fall through the trapdoor** (user, 12/12/2026): the mummy and Frankenstein
     now drop into the trapdoor at the right height, but they vanish at once instead of falling
     a little further below the walkway before disappearing.
+    0.45.0: hidden only while it passes the front of the walkway, then seen falling below it,
+    fading out over about two figure heights (not caught on a screenshot: to check by eye).
 27. **Trapdoor on tiled walkways** (user, 12/12/2026): on walkways divided into slabs/tiles
     (materials with joints, e.g. piastrelle, marmo, metal plates) the oblique projection of the
     trapdoor does not match the joints of the walkway exactly: align the trapdoor edges with
     the slab grid (or hide the joints under it).
+    0.45.0: the opening is now two slabs wide with its edges on the joint lines (x + y = 0
+    mod 8 on the top, x = 2 mod 8 on the front face); wooden walkways have staggered joints.
 28. **Lightning machine switch** (user, 12/12/2026): the current switch (two thin levers on a
     black plate, riferimenti/interruttore-fulmini-attuale.png) is not good. It should look more
     like riferimenti/interruttore-fulmini.webp: a classic knife switch on a dark plate, a wide
@@ -230,6 +242,8 @@ rooms 0/4/8 and others).
     picture hung on the wall. It needs stronger contrast and a darker inside than anything
     else in the room (deep embrasure, dark night sky, shadowed reveal), so it looks like an
     opening in the masonry.
+    0.45.0: the night behind the panes is darkened below anything in the room, with a shadowed
+    reveal along the top and left of the glass; the moonlight falls on the sill only.
 
 ### Other platforms (to evaluate at the end of the implementation)
 

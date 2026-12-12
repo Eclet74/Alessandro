@@ -20,10 +20,12 @@ FX0, FX1, FY0, FY1 = 2.0, 42.0, 8.0, 31.6      # front face
 D = 6.0                                         # depth (up and right)
 NX0, NX1, NY0, NY1 = 10.0, 34.0, 15.4, 23.4     # niche opening in the front
 
-STONE = np.array((214, 172, 100), np.float32)
-STONE_LIGHT = np.array((246, 214, 150), np.float32)
-STONE_DARK = np.array((112, 80, 44), np.float32)
-JOINT = np.array((70, 48, 26), np.float32)
+# 0.45.0: older, weathered limestone (greyer and darker), sand and dust
+STONE = np.array((176, 150, 108), np.float32)
+STONE_LIGHT = np.array((214, 192, 150), np.float32)
+STONE_DARK = np.array((88, 70, 48), np.float32)
+JOINT = np.array((52, 40, 28), np.float32)
+SAND = np.array((196, 164, 112), np.float32)
 
 
 def _noise(shape, sigma, rng):
@@ -154,8 +156,9 @@ def tomb(state, sc):
                             (6.5, 27.6), (17.0, 27.8), (28.0, 27.6), (38.0, 27.8)], [0, 1, 2, 3, 2, 0, 1, 3, 0, 2]):
         _glyph(d, U, gx, gy, k, 255)
     g = np.asarray(gl, np.float32) / 255
+    g *= np.clip(0.75 + 0.6 * _noise(g.shape, U * 0.9, np.random.default_rng(41)), 0, 1)   # worn away in places
     g_hi = np.roll(np.roll(g, U // 3, 0), U // 3, 1)            # lit lower-right lip of the cut
-    rgb = rgb * (1 - 0.45 * g[..., None]) + STONE_LIGHT * (0.25 * np.clip(g_hi - g, 0, 1))[..., None] * front[..., None]
+    rgb = rgb * (1 - 0.32 * g[..., None]) + STONE_LIGHT * (0.25 * np.clip(g_hi - g, 0, 1))[..., None] * front[..., None]
     rgb = np.where(front[..., None], rgb, rgb)
 
     # the niche: a lintel shadow, then the recess
@@ -194,6 +197,46 @@ def tomb(state, sc):
     # plinth: a darker band at the bottom of the front (on the walkway)
     pl = front & (y > FY1 - 1.2)
     rgb[pl] *= 0.75
+
+    # 0.45.0: ruin. Cracks across the blocks, grime running down, sand drifted against the
+    # base and on the top, chipped edges and a corner broken off
+    wr = np.random.default_rng(23)
+    cr = Image.new('L', (WW, HH), 0)
+    dc = ImageDraw.Draw(cr)
+    P = lambda pts: [(a2 * U, b2 * U) for a2, b2 in pts]
+    for pts in ([(13.0, 8.0), (13.8, 10.5), (12.9, 12.4), (14.1, 15.0)],
+                [(30.5, 23.5), (31.4, 26.0), (30.6, 28.0), (31.8, 31.6)],
+                [(39.5, 8.0), (38.4, 10.0), (39.2, 12.5)],
+                [(4.0, 22.0), (6.0, 23.4), (7.2, 25.8)],
+                [(22.0, 23.4), (21.2, 25.5), (22.4, 27.4)]):
+        dc.line(P(pts), fill=255, width=max(1, U // 5))
+    c = np.asarray(cr, np.float32)[..., None] / 255 * a[..., None]
+    rgb = rgb * (1 - 0.55 * c)
+    # grime streaks from the top edge down the front and the side
+    streak = np.clip(_noise((HH, WW), (U * 3.0, U * 0.25), wr), 0, None)
+    streak *= np.clip(1 - (y - FY0) / 18, 0, 1)
+    rgb *= (1 - 0.22 * np.clip(streak, 0, 1) * (front | side))[..., None]
+    # sand: piled at the base (higher at the corners), dusting the top
+    pile = FY1 - (1.6 + 1.6 * np.exp(-((x - FX0 - 2) / 5) ** 2) + 1.2 * np.exp(-((x - FX1 + 6) / 6) ** 2)
+                  + 0.5 * _noise((HH, WW), U * 0.8, wr))
+    sand = ((front | side) & (y > pile)).astype(np.float32)
+    sand += top * np.clip(0.35 + 0.5 * _noise((HH, WW), U * 1.2, wr), 0, 1)
+    sand = np.clip(sand, 0, 1)
+    grain = 1 + 0.12 * _noise((HH, WW), U * 0.12, wr)
+    rgb = rgb * (1 - 0.8 * sand[..., None]) + (SAND * grain[..., None] * (0.95 if True else 1)) * (0.8 * sand[..., None])
+    # chipped silhouette: bites out of the outer edges, a broken top-right corner
+    edge = (a > 0) & ~ndimage.binary_erosion(a > 0, iterations=int(U * 0.9))
+    bites = edge & (_noise((HH, WW), U * 0.45, wr) > 1.1)
+    corner = np.hypot(x - (FX1 + D - 0.5), y - (FY0 - D + 0.5)) < 3.2
+    corner2 = np.hypot(x - (FX0 + 0.2), y - (FY0 + 0.2)) < 1.4
+    gone = bites | corner | corner2
+    # the broken faces show a darker, rough stone just inside the break
+    rim = ndimage.binary_dilation(gone, iterations=int(U * 0.35)) & ~gone & (a > 0)
+    rgb[rim] *= 0.62
+    a = a * ~gone
+    # overall: a little darker and duller, as old stone in a dark room
+    lum = rgb.mean(axis=2, keepdims=True)
+    rgb = (rgb * 0.8 + lum * 0.2) * 0.9
     # contact shadow on the wall behind the right side and above the top
     shadow = np.zeros((HH, WW), np.float32)
     sm = ((x > FX1 + 0.5) & (x < FX1 + D + 1.5) & (y > FY0 - D + 1.0) & (y < FY1 - 0.5)).astype(np.float32)
@@ -227,6 +270,10 @@ def _lid(x, y, rng, U):
     # crossed arms (crook and flail)
     arms = (np.abs(x - (NX0 + 9.5)) < 0.6) | (np.abs(x - (NX0 + 10.8)) < 0.5)
     col[arms & (np.abs(y - hy) < 2.8)] = col[arms & (np.abs(y - hy) < 2.8)] * 0.5 + np.array((150, 40, 30)) * 0.5
-    # wear
+    # wear (0.45.0: faded paint, gold rubbed down to the grey gesso in patches)
     col *= (0.92 + 0.12 * rng.random(len(x)))[:, None]
-    return np.clip(col, 0, 255)
+    lum = col.mean(axis=1, keepdims=True)
+    col = col * 0.6 + lum * 0.4
+    rub = (np.sin(x * 2.1 + y * 0.7) + np.sin(x * 0.9 - y * 1.9) + np.cos(x * 3.3)) > 1.6
+    col[rub] = col[rub] * 0.3 + np.array((150, 138, 118)) * 0.7
+    return np.clip(col * 0.85, 0, 255)

@@ -89,11 +89,13 @@ def trapdoor(state, sc, states=7):
     0 = closed (two riveted plates flush with the stone, in a riveted steel frame),
     1..states-1 the hatch swinging down on its back hinge, states = open (hatch hanging under
     the walkway, dark pit). Box: 32x32 engine pixels, placed 4 left and 4 above the original
-    position; the opening is the parallelogram back (12..24, 4) - front (8..20, 10), the
-    walkway front face is y 10..12."""
+    position; the opening is the parallelogram back (12..28, 4) - front (6..22, 10), the
+    walkway front face is y 10..12. 0.45.0: the edges follow the slab joints of the walkways
+    (x + y = 0 mod 8 on the walking surface, x = 6 mod 8 on the front face, in box
+    coordinates), so on tiled walkways the hatch covers exactly two slabs."""
     c = Canvas(32, 32, sc)
-    B0, B1 = (12.0, 4.0), (24.0, 4.0)            # hinge (back edge)
-    F0, F1 = (8.0, 10.0), (20.0, 10.0)           # front edge when closed
+    B0, B1 = (12.0, 4.0), (28.0, 4.0)            # hinge (back edge)
+    F0, F1 = (6.0, 10.0), (22.0, 10.0)           # front edge when closed
     hole = [B0, B1, F1, F0]
     theta = (math.pi / 2) * min(state, states) / states
     v = (F0[0] - B0[0], F0[1] - B0[1])
@@ -734,4 +736,41 @@ def ankh_plaque(ankh, sc, w=16, h=23):
     a = ak[..., 3:4] / 255.0
     reg[..., :3] = reg[..., :3] * (1 - a) + ak[..., :3] * a
     reg[..., 3] = np.maximum(reg[..., 3], ak[..., 3])
+    # 0.45.0: old and ruined. The gold is tarnished and rubbed, the stone cracked and chipped
+    # along its edges, the cornice broken at one end, sand gathered on the sill
+    from scipy import ndimage
+    H, W = out.shape[:2]
+    yy, xx = np.mgrid[0:H, 0:W].astype(np.float32) / sc
+    wr = np.random.default_rng(681)
+    def nz(sig):
+        n = ndimage.gaussian_filter(wr.random((H, W)).astype(np.float32), sig)
+        return (n - n.mean()) / (n.std() + 1e-6)
+    ank = np.zeros((H, W), bool)
+    ank[oy:oy + nh, ox:ox + nw] = ak[..., 3] > 60
+    lum = out[..., :3].mean(axis=2, keepdims=True)
+    tarn = np.clip(0.45 + 0.4 * nz(sc * 0.6), 0, 1)[..., None] * ank[..., None]
+    out[..., :3] = out[..., :3] * (1 - tarn) + (lum * np.array([0.78, 0.72, 0.6])) * tarn
+    green = ank & (nz(sc * 0.35) > 1.3)                                         # verdigris in the hollows
+    out[green, :3] = out[green, :3] * 0.5 + np.array((70, 96, 74)) * 0.5
+    # cracks in the panel
+    cr = np.zeros((H, W), np.float32)
+    for pts in (((1.2, 9.0), (2.6, 11.5), (1.9, 14.0), (3.0, 16.5)), ((10.6, 2.4), (9.8, 4.2), (10.9, 6.2))):
+        for (pa, pb) in zip(pts[:-1], pts[1:]):
+            vx, vy = pb[0] - pa[0], pb[1] - pa[1]
+            t = np.clip(((xx - pa[0]) * vx + (yy - pa[1]) * vy) / (vx * vx + vy * vy), 0, 1)
+            d = np.hypot(xx - pa[0] - t * vx, yy - pa[1] - t * vy)
+            cr = np.maximum(cr, np.clip(1 - d / 0.14, 0, 1))
+    cr *= ~ank
+    out[..., :3] *= (1 - 0.6 * cr)[..., None]
+    # sand on the sill and dust in the bottom of the niche
+    sill = (yy > ny1 - 0.9 + 0.35 * nz(sc * 0.5)) & (yy < ny1 + 0.4) & (xx > nx0) & (xx < nx1)
+    out[sill, :3] = out[sill, :3] * 0.3 + np.array((176, 148, 104)) * 0.7
+    # chipped edges and a broken cornice end
+    solid = out[..., 3] > 200
+    edge = solid & ~ndimage.binary_erosion(solid, iterations=max(1, int(sc * 0.5)))
+    gone = (edge & (nz(sc * 0.4) > 1.0)) | (np.hypot(xx - (x1 + 0.2), yy - y0) < 1.5)
+    dark = ndimage.binary_dilation(gone, iterations=max(1, int(sc * 0.2))) & ~gone & solid
+    out[dark, :3] *= 0.6
+    out[gone] = 0
+    out[..., :3] *= 0.88                                                        # duller overall
     return out

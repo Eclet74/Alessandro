@@ -107,7 +107,7 @@ private:
     void        introSceneStart(uint32_t pNow);
     void        introSceneDraw(int S);
     void        sceneSprite(const std::string &pName, float pX, float pY, int pW, int pH,
-                            float pScale, float pAlpha, int pClipY, int pTint = -1);
+                            float pScale, float pAlpha, int pClipY, int pTint = -1, int pClipEnd = -1);
     std::vector<sStamp>       mStamps;
     std::vector<sStamp>       mHoles;
     std::vector<uint8_t>      mHoleMap;    // 320x200 bitmap bits cleared by a known hole

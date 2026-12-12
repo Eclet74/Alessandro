@@ -879,6 +879,8 @@ void cHDRenderer::introSceneStart(uint32_t pNow) {
     mScene = sScene();
     mScene.t0 = mScene.last = pNow;
     mScene.trap = (int)(sceneRand() % 3);                 // 0 nothing, 1 conveyor belt, 2 trapdoor
+    static const char *sTrap = getenv("DRCREEP_SCENE_TRAP");   // test aid: force the element
+    if (sTrap) mScene.trap = atoi(sTrap) % 3;
     mScene.chaser = (int)(sceneRand() % 2);               // 0 mummy, 1 Frankenstein
     mScene.walkCol = walk[sceneRand() % 4];
     mScene.doorCol[0] = lamp[sceneRand() % 7];
@@ -892,7 +894,7 @@ void cHDRenderer::introSceneStart(uint32_t pNow) {
 // HD sprite image (pW x pH C64 pixels), its point (pAx, pAy) at (pX, pY), scaled around it,
 // faded, hidden below row pClipY (C64 pixels, < 0 = no clip)
 void cHDRenderer::sceneSprite(const std::string &pName, float pX, float pY, int pW, int pH,
-                              float pScale, float pAlpha, int pClipY, int pTint) {
+                              float pScale, float pAlpha, int pClipY, int pTint, int pClipEnd) {
     const int S = mScale;
     sTexture *t = textureGet(pName, pW * S, pH * S, pTint);
     if (!t || pAlpha <= 0.0f || pScale <= 0.0f)
@@ -904,11 +906,14 @@ void cHDRenderer::sceneSprite(const std::string &pName, float pX, float pY, int 
     float ay = 20.0f;
     float ox = (BMP_X + pX - ax * pScale) * S, oy = (BMP_Y + pY - ay * pScale) * S;
     int w = (int)(t->w * pScale + 0.5f), h = (int)(t->h * pScale + 0.5f);
+    // rows from pClipY are hidden; with pClipEnd only up to pClipEnd (a band: the front of the
+    // walkway a figure falls through, seen again below it)
     int clip = pClipY >= 0 ? (BMP_Y + pClipY) * S : mFrameH;
+    int clipEnd = pClipEnd >= 0 ? (BMP_Y + pClipEnd) * S : mFrameH;
     uint32_t ka = (uint32_t)(std::min(1.0f, pAlpha) * 256);
     for (int y = 0; y < h; ++y) {
         int dy = (int)oy + y;
-        if (dy < 0 || dy >= mFrameH || dy >= clip) continue;
+        if (dy < 0 || dy >= mFrameH || (dy >= clip && dy < clipEnd)) continue;
         int sy = std::min(t->h - 1, (int)(y / pScale));
         for (int x = 0; x < w; ++x) {
             int dx = (int)ox + x;
@@ -1021,19 +1026,24 @@ void cHDRenderer::introSceneDraw(int S) {
             if (k >= 1) return;
             alpha = 1 - k; scale = 1 - 0.45f * k; y -= 3.0f * k;
         }
-        int clip = -1;
+        int clip = -1, clipEnd = -1;
         if (fall) {
+            // through the hole: hidden while it passes the walkway, then seen falling on below
+            // it into the dark, fading out over about two figure heights
             float ft = (now - sc.fallAt) / 1000.0f;
             y += 0.5f * 420.0f * ft * ft;
             clip = kSceneWalkY + 5;
-            if (y - 20 > kSceneWalkY + 5) return;
+            clipEnd = kSceneWalkY + 9;
+            float below = y - 20 - (kSceneWalkY + 9);           // head under the walkway
+            if (below > 0) alpha *= std::max(0.0f, 1.0f - below / 34.0f);
+            if (alpha <= 0.01f) return;
         }
         std::string img = n.str();
         if (player) {
             std::string p2 = playerImage(img, tint);
             if (p2 != img && textureGet(p2, 24 * mScale, 21 * mScale, tint)) img = p2;
         }
-        sceneSprite(img, x, y, 24, 21, scale, alpha, clip, tint);
+        sceneSprite(img, x, y, 24, 21, scale, alpha, clip, tint, clipEnd);
     };
     figure(false, sc.cx, sc.cEnter, cStart, sc.falling, -1);
     if (p2) figure(true, sc.px2, sc.pEnter2, pStart2, false, mPlayerCol[1]);
@@ -1696,7 +1706,18 @@ void cHDRenderer::compose(cScreenSurface *pSurface, cScreenSurface *pBitmap, con
     // Sprites (same order as cScreen::spriteDraw)
     sScreenPiece *pieces = pBitmap->screenPiecesGet();
     mBehindMask.assign((size_t)mFrameW * mFrameH, 0);
-    for (int i = 7; i >= 0; --i) {
+    // The force field sheet and its switched-off emitter (sprites 53 / 61 / 65) hang at the
+    // back of the walkway: draw them before the figures, so a player walking under a
+    // switched-off emitter stays in front of it (the game draws sprite 0 last)
+    int order[8], nOrder = 0;
+    auto isField = [&](int i) {
+        cSprite *sp = pSprites[i];
+        return sp && (sp->mImageID == 53 || sp->mImageID == 61 || sp->mImageID == 65);
+    };
+    for (int i = 7; i >= 0; --i) if (isField(i)) order[nOrder++] = i;
+    for (int i = 7; i >= 0; --i) if (!isField(i)) order[nOrder++] = i;
+    for (int oi = 0; oi < nOrder; ++oi) {
+        const int i = order[oi];
         cSprite *sp = pSprites[i];
         if (!sp || !sp->_rEnabled || !sp->_surface)
             continue;

@@ -203,45 +203,40 @@ def tube_band(sc):
     return _layer(TUBE_W, TUBE_H, sc, [_ring(x, y, 0.0, 2.2, BAND)])
 
 
-ELBOW_C = (TX + 1.6, 2.3)     # where the elbow goes into the wall (depth: up and to the right)
-ELBOW_R = TR + 0.1
 GLASS_TOP = 5.6           # top segment: the glass shows only below the band (y >= this)
 
 
+def _pipe(x, y, y0, y1, half, base, spec=0.55):
+    """Upright cylinder of half width `half` from y0 to y1, seen a little from above."""
+    u = np.clip((x - TX) / half, -1, 1)
+    s = np.sqrt(np.clip(1 - u * u, 0, 1))
+    N = np.dstack([u, np.zeros_like(u), s])
+    rgb = _metal(N, base, spec)
+    a = ((y >= y0 + 0.4 * s) & (y <= y1 + 0.55 * s)).astype(np.float32)
+    a *= np.clip((half - np.abs(x - TX)) * 8, 0, 1)
+    return rgb, a
+
+
 def tube_flange(sc):
-    """Top of the tube: the glass ends in a brass band, a copper elbow turns away from the viewer
-    into the wall, on a bolted iron collar."""
+    """Top of the tube (0.45.0): the glass ends in a brass band and a short copper neck rises
+    straight into a bolted iron mounting flange fixed under the walkway above, so the tube reads
+    as hanging from it (the 0.37.0 elbow into the wall looked laid on top of the tube)."""
     x, y = _field(TUBE_W, TUBE_H, sc)
     parts = []
-    # iron collar on the wall (flat, bevelled rim, four bolts)
-    cx, cy = ELBOW_C
-    R = ELBOW_R + 0.9
-    d = np.hypot(x - cx, y - cy)
-    rim = np.clip((d - (R - 0.5)) / 0.5, 0, 1)
-    N = np.dstack([(x - cx) / (d + 1e-6) * rim * 0.8, (y - cy) / (d + 1e-6) * rim * 0.8,
-                   np.sqrt(np.clip(1 - (rim * 0.8) ** 2, 0, 1))])
-    parts.append((_metal(N, (66, 62, 70), 0.3), np.clip((R - d) * 8, 0, 1)))
-    for k in range(4):
-        ang = math.pi / 4 + k * math.pi / 2
-        bx, by = cx + math.cos(ang) * (R - 0.6), cy + math.sin(ang) * (R - 0.6)
-        bd = np.hypot(x - bx, y - by)
-        nb = np.dstack([(x - bx) / 0.3, (y - by) / 0.3, np.sqrt(np.clip(1 - (bd / 0.3) ** 2, 0, 1))])
-        parts.append((_metal(nb, (90, 86, 92), 0.4), np.clip((0.3 - bd) * 8, 0, 1)))
-    # copper elbow: cross-sections swept from the tube top to the collar, far ones first; a
-    # section is a flat ellipse where the pipe is upright and a full circle where it points
-    # into the wall
-    p0, p1, p2 = np.array([TX, 5.6]), np.array([TX, 3.4]), np.array(ELBOW_C)
-    for t in np.linspace(1, 0, 40):
-        c = (1 - t) ** 2 * p0 + 2 * (1 - t) * t * p1 + t * t * p2
-        rx = ELBOW_R * (1 - 0.06 * t)
-        ry = rx * (0.18 + 0.82 * t ** 1.5)
-        ex, ey = (x - c[0]) / rx, (y - c[1]) / ry
-        q = np.hypot(ex, ey)
-        N = np.dstack([ex, ey * (0.25 + 0.75 * t), np.sqrt(np.clip(1 - q * q, 0, 1)) + 0.15])
-        N /= np.linalg.norm(N, axis=2, keepdims=True)
-        rgb = _metal(N, COPPER, 0.55)
-        parts.append((rgb, np.clip((1 - q) * min(rx, ry) * 8, 0, 1)))
-    # brass band where the glass meets the elbow
+    # dark socket under the flange (the neck goes up into it)
+    parts.append((np.zeros(x.shape + (3,)) + 18, np.clip((BAND + 0.9 - np.abs(x - TX)) * 6, 0, 1)
+                  * ((y >= 0) & (y < 0.5)).astype(np.float32) * 0.85))
+    # copper neck with two turned rings
+    parts.append(_pipe(x, y, 0.6, 5.0, TR - 0.6, COPPER, 0.6))
+    for yr in (2.0, 3.3):
+        parts.append(_pipe(x, y, yr, yr + 0.45, TR - 0.25, COPPER_DARK, 0.4))
+    # iron mounting flange: a wide ring with bolts, its top hidden under the walkway
+    parts.append(_ring(x, y, -0.55, 1.35, BAND + 0.7, e=0.45))
+    # cool the brass of the flange to dark iron
+    rgb, a = parts[-1]
+    lum = rgb.mean(axis=2, keepdims=True)
+    parts[-1] = (lum * np.array([0.62, 0.62, 0.70]) + 6, a)
+    # brass band where the glass meets the neck, and a soft shadow under the flange
     parts.append(_ring(x, y, 4.6, 1.9, BAND))
     return _layer(TUBE_W, TUBE_H, sc, parts)
 
