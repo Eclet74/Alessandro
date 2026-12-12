@@ -1588,6 +1588,23 @@ void cHDRenderer::compose(cScreenSurface *pSurface, cScreenSurface *pBitmap, con
             blit(d.second, (BMP_X + x0) * S, (BMP_Y + y0) * S);
         }
     }
+    // (0.49.3) The mummy tomb's HD box reaches 8 rows above the original image (its top face):
+    // where a walkway runs just above the tomb, the walkway pieces there are drawn again over it
+    for (const auto &o : mObjects) {
+        if (o.type != "tomba") continue;
+        const sObjectRule &r = mObjectRules[o.type];
+        int bx0 = o.cellX * 8 + r.dx, bx1 = bx0 + r.w;
+        int by0 = o.py + r.dy, by1 = o.py + r.dy + r.h;
+        for (auto &d : draws) {
+            int id = d.first->id;
+            if (d.first->hole || !(mSlabGfx.count(id) || id == 41 || id == 44)) continue;
+            int x0 = d.first->cellX * 8, x1 = x0 + d.first->w * 8;
+            int y0 = d.first->py, y1 = y0 + d.first->h;
+            if (x1 <= bx0 || x0 >= bx1 || y1 <= by0 || y0 >= by1) continue;
+            if (y1 > o.py + 2) continue;                 // only the walkways above the tomb
+            blit(d.second, (BMP_X + x0) * S, (BMP_Y + y0) * S);
+        }
+    }
     }
 
     // Text
