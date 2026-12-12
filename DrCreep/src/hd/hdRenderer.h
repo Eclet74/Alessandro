@@ -189,8 +189,8 @@ private:
                        uint32_t tStep = 0, stepMs = 120, tGone = 0, t0 = 0; int step = 0; };
     sDoorWalk                         mWalk[8];
     // (0.25.0) smooth walk of the mummy and Frankenstein: the drawn position glides between the
-    // game's 2-pixel steps and the pose (spr_BASE_cN, 8 per cycle) follows the distance walked
-    struct sGait { int base = -1; float fromX = 0, toX = 0, drawX = 0, dist = 0;
+    // game's 2-pixel steps and the pose (spr_BASE_cN, 8 per cycle) follows the drawn position
+    struct sGait { int base = -1; float fromX = 0, toX = 0, drawX = 0;
                    uint32_t t = 0, period = 40; };
     sGait                             mGait[8];
     uint32_t                          mGaitUntil = 0;

@@ -1820,7 +1820,6 @@ void cHDRenderer::compose(cScreenSurface *pSurface, cScreenSurface *pBitmap, con
             }
             float k = std::min(1.0f, (now - g.t) / (float)g.period);
             float d = g.fromX + (g.toX - g.fromX) * k;
-            g.dist += std::fabs(d - g.drawX);
             g.drawX = d;
             if (now - g.t < 200) mGaitUntil = now + 60;
             ox = (int)std::lround(d * S);
@@ -1829,7 +1828,10 @@ void cHDRenderer::compose(cScreenSurface *pSurface, cScreenSurface *pBitmap, con
             // to 3): 8 poses over those 6 px; standing still, the game's own image
             // (0.49.1) Frankenstein's longer strides: his cycle covers 12 px
             const float cycle = player ? 6.0f : (base == 132 || base == 135) ? 12.0f : 8.0f;
-            int pose = ((int)std::floor(g.dist * 8.0f / cycle)) % 8;
+            // (0.50.1) the pose follows the drawn position itself (not a distance summed frame by
+            // frame, which could stop growing and leave the figure sliding in one pose)
+            int pose = ((int)std::floor(d * 8.0f / cycle)) % 8;
+            if (pose < 0) pose += 8;
             if (!player || now - g.t < 150) {
                 std::ostringstream name; name << "spr_" << base << "_c" << pose;
                 texName = name.str();
