@@ -277,6 +277,9 @@ def sprites():
     # (0.48.0) the second Jacob's ladder looked like the first: a Tesla coil column instead
     import teslacoil
     out['tesla'] = teslacoil.column(420)
+    # (0.48.0) and the second electrical panel looked like the first: a board of glowing tubes
+    import labboard
+    out['provette'] = labboard.board(400)
     if 'ingranaggio2' in out:
         # a brass twin of the round iron gear (the big brass gear lost teeth to the light leak)
         g = out['ingranaggio2'].copy()
@@ -1153,6 +1156,16 @@ def effects_for(name, ox, oy, sw, sh, s, out_dir, base):
         for i, f in enumerate(fr, 1): save(f, os.path.join(out_dir, f'{base}_f{i}.png'))
         L.append(f'evento {base} {len(fr)} 14 1 4 {ox:.2f} {oy:.2f} {sw:.2f} {sh:.2f}')
         L.append(f'luce {ox + sw / 2:.2f} {oy + sh * 0.5:.2f} {sh * 0.8:.1f} 170 140 255 0.10 0.60')
+    if name == 'provette':
+        # bubbles rising in the three tubes, and their coloured glow on the wall
+        import labboard as LB
+        for i, tx in enumerate(LB.TUBES_X):
+            c = LB.FLUIDS[i]
+            bx = ox + (tx - LB.TUBE_HW * 0.7) * sw
+            by = oy + LB.FLUID_Y0[i] * sh
+            L.append(f'bolle {bx:.2f} {by:.2f} {LB.TUBE_HW * 1.4 * sw:.2f} {(LB.TUBE_Y1 - LB.FLUID_Y0[i]) * sh:.2f} '
+                     f'{int(c[0])} {int(c[1])} {int(c[2])} 2')
+        L.append(f'luce {ox + sw / 2:.2f} {oy + sh * 0.55:.2f} {sh * 1.2:.1f} 150 230 140 0.14 0.15')
     if name == 'tesla':
         # the bulb flares and small arcs crawl over it, now and then
         import teslacoil

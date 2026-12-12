@@ -9,7 +9,7 @@ muro_pezzo isolatori 158 103 12
 muro_pezzo coltello2 146 136 24
 muro_pezzo valvole 170 162 15
 muro_pezzo schema 224 138 30
-muro_pezzo voltmetro2 229 168 15
+muro_pezzo provette 229 168 15
 # rubber cables: switchboard -> knife switch (behind the lightning column), insulators -> ceiling,
 # insulators -> Jacob's ladder
 tubo cavo 0.7 104,113 128,113 128,124 150,124 inizio=libero fine=libero flange=

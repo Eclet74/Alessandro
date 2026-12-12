@@ -263,7 +263,7 @@ STAND = {
 HANG = {
     'biblioteca': [('ritratto', 13, 16), ('applique', 9, 10)],
     'laboratorio': [('quadro', 20, 27), ('quadro2', 20, 26), ('coltello', 16, 22), ('coltello2', 16, 22),
-                    ('voltmetro', 13, 18), ('voltmetro2', 13, 16), ('schema', 22, 30), ('isolatori', 8, 12),
+                    ('voltmetro', 13, 18), ('provette', 14, 18), ('schema', 22, 30), ('isolatori', 8, 12),
                     ('isolatori2', 7, 9)],
     'mausoleo': [('corona', 11, 14), ('ossario', 15, 19)],
     'gotica': [('finestra', 32, 42), ('specchio', 34, 42), ('specchio_ovale', 20, 24), ('stendardo', 22, 28),
@@ -328,6 +328,14 @@ MAX_SAME = {'valvole': 2, 'pendola': 1, 'scrittoio': 1, 'mappamondo': 2, 'scaffa
             'ventola': 2, 'scatola_fusibili': 1, 'carrucola': 1, 'manometri': 1, 'mantice': 1, 'grata_lava': 2, 'tesla': 1}
 
 
+def _family(name):
+    """(0.48.0) Variants of the same object (quadro/quadro2...) are one family: rooms have few
+    pieces, so two near-identical ones never go in the same room (user, 12/12/2026).
+    The turning gears are the exception: they are told apart by their mechanisms."""
+    if name in ('ingranaggio2', 'ingranaggio3'): return name
+    return name[:-1] if name[-1:].isdigit() else name
+
+
 def _stand(rows, wall, theme, spr, rng):
     items = STAND[theme]
     order = list(rng.permutation(len(items)))
@@ -341,6 +349,7 @@ def _stand(rows, wall, theme, spr, rng):
             for t in range(len(items)):
                 name, hmin, hmax = items[order[(k + t) % len(order)]]
                 if name == last or used.get(name, 0) >= MAX_SAME.get(name, 3): continue
+                if any(used.get(o, 0) for o in used if o != name and _family(o) == _family(name)): continue
                 a = _aspect(spr, name)
                 hh = hmin + rng.random() * (hmax - hmin)
                 room = wall.headroom(x, x + hh * a, y) - 3
@@ -371,6 +380,7 @@ def _hang(rows, wall, theme, spr, rng, n):
         name, hmin, hmax = items[order[i % len(order)]]
         i += 1
         if used.get(name, 0) >= MAX_SAME.get(name, 3): continue      # one window per room...
+        if any(used.get(o, 0) for o in used if o != name and _family(o) == _family(name)): continue
         used[name] = used.get(name, 0) + 1; placed += 1
         hh = hmin + rng.random() * (hmax - hmin)
         w = hh * _aspect(spr, name)
@@ -431,13 +441,13 @@ def _cables(rows, wall, rng, n):
     only (they never cross a game element)."""
     import cables
     placed = 0
-    for _ in range(300):
+    for _ in range(900):
         if placed >= n: break
-        span = 30 + rng.random() * 70
+        span = 22 + rng.random() * 50
         xa = 8 + rng.random() * (W - 16 - span)
         ya = 6 + rng.random() * (H - 60)
         xb, yb = xa + span, ya + (rng.random() - 0.5) * 16
-        sag = 5 + rng.random() * 14
+        sag = 4 + rng.random() * 10
         coil = rng.random() < 0.3
         pts = cables.catenary(xa, ya, xb, yb, sag, n=24)
         ok = wall.free(xa - 3, ya - 3, xa + 3, ya + 5) and wall.free(xb - 3, yb - 3, xb + 3, yb + 5)
