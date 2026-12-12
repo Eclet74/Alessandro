@@ -59,6 +59,12 @@ rooms 0/4/8 and others).
    stone with roots and slime, hooded monk statue, tombstones, tomb seen from the front, skull
    niche with candles, hanging roots, lanterns, bones, ivy cross). Still without a theme: the
    black (3) and light grey (8) rooms.
+   0.44.0 (user 12/12/2026: "complete the missing rooms"): industriale for the 8 light grey
+   rooms (machine hall: riveted iron plates and girders, wall fans with turning blades, crane
+   hook, caged lamp, steam vent with puffs, fuse box, pulley, gauge panel, oil drums, crates)
+   and forgia for the 3 black rooms (volcanic forge: basalt with glowing lava cracks, lava
+   grates, braziers with flames, crucible, anvil, bellows, meat hooks, tool rack, crates).
+   Every room colour now has a theme (217 rooms).
    Backdrop elements (user, 10/12/2026): mostly set in niches cut into the wall (wide alcoves
    for large pieces; torches, signs, windows directly on the wall). ROOM-THEMES.md lists 3-5
    candidates per room with placement and animation class; a room shows only those that fit in
@@ -263,6 +269,8 @@ rooms 0/4/8 and others).
 - 0.43.0 clinica / cripta checked in Callanwolde 1 and 8 and Parthenia 5 only; in the crypt
   the busy mossy wall still swallows the small props a little. The mirror ghost was checked
   on the frames, not caught in the game.
+- 0.44.0 industriale / forgia checked in Alternation 2 and 9 and Lovecraft 6 only; in the
+  forge the anvil and the hooks are dark against the basalt.
 
 ## Done
 
