@@ -108,7 +108,20 @@ of 10/12/2026.
 
 ### Audio
 
-- No open items.
+- **SoundDino effects** (user, 12/12/2026): sounddino.com (allowed host of the environment),
+  free sound effects, MP3 320 kb/s, 5 downloads a day through the site's download button (do
+  not take the preview MP3s, that would get round the limit). Licence from the site's FAQ:
+  commercial use allowed, "indie games shipped to Steam or app stores" included, "attribution
+  is not required", files may be cut and edited (their music is AI-made, the effects are not).
+  First five to download, trim to 1-2 s and play to the user before wiring them in:
+  "The iron gates open" (doors), "The sound of a loud creaking door slowly opening",
+  "The key opens the door lock" (locks), "Squeaky opening trunk lid" (Frankenstein's coffin),
+  "The sound of a big open door in a dungeon". Other candidates: "The castle gates open",
+  "Metal gate lattice open, close", "Creaking door hinges", "stone door", "The creak of an
+  unlubricated rusty part" (trapdoors, levers), "Monster growl", "Furious Monster Shout",
+  "creepy laugh", "Dark horror film ambient", "Underground prison, creaking metal, gates,
+  dripping water, groans" (dungeon ambience). Note: the doorbell and door-tunnel sounds were
+  removed at the user's request in 0.24.1; a creak on door opening must be checked with them.
 
 ### To test in the game
 
