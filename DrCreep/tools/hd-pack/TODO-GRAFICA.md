@@ -186,6 +186,20 @@ rooms 0/4/8 and others).
     contact clips above (where the blade goes when on) and below. On / off states: the blade up
     in the upper clips or down in the lower ones.
     0.40.1: redrawn this way (controls.knife_switch); waiting for the user's check.
+29. **Mausoleum sarcophagus perspective** (user, 13/12/2026, previews of 0.41.0): the
+    sarcophagus ('sarcofago', mausoleo_oggetti.jpg) is nice, but turned three quarters its
+    perspective does not work standing against the wall. Either put it in a niche (maybe not
+    enough) or redraw it seen from the front, lying horizontally along the wall.
+30. **Gothic hall: no vampire portrait, animated wall torches** (user, 13/12/2026): remove
+    'ritratto_vampiro' from the gotica theme (a similar portrait is already in the library);
+    add animated wall torches instead, for atmosphere.
+31. **Gothic hall: one window per room** (user, 13/12/2026): the windows cannot be placed in
+    an orderly way, so at most one 'finestra' per room (MAX_SAME, and the hang loop must
+    respect it).
+32. **Gothic window must read as a hole in the wall** (user, 13/12/2026): it now looks like a
+    picture hung on the wall. It needs stronger contrast and a darker inside than anything
+    else in the room (deep embrasure, dark night sky, shadowed reveal), so it looks like an
+    opening in the masonry.
 
 ### Other platforms (to evaluate at the end of the implementation)
 
