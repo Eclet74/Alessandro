@@ -354,13 +354,15 @@ void cHDRenderer::deathDraw(cSprite **pSprites, int S) {
     }
     std::ostringstream n; n << "morte_" << name << "_f" << frame;
     std::string p2 = playerImage(n.str(), mDeath.colour);
-    sTexture *tex = textureGet(p2, mDeathW * S, mDeathH * S, mDeath.colour);
+    // the bear hug has Frankenstein in it: no tint (it would colour his grey coat)
+    const int tint = mDeath.cause == "frankie" ? -1 : mDeath.colour;
+    sTexture *tex = textureGet(p2, mDeathW * S, mDeathH * S, tint);
     if (tex) { n.str(""); n << p2; }
-    else tex = textureGet(n.str(), mDeathW * S, mDeathH * S, mDeath.colour);
+    else tex = textureGet(n.str(), mDeathW * S, mDeathH * S, tint);
     if (!tex)
         return;
     if (mDeath.left) {
-        std::string key = n.str() + "#" + std::to_string(mDeath.colour) + "@" + std::to_string(S);
+        std::string key = n.str() + "#" + std::to_string(tint) + "@" + std::to_string(S);
         auto it = mFlipped.find(key);
         if (it == mFlipped.end()) {
             sTexture *f = new sTexture(*tex);
@@ -1742,6 +1744,20 @@ void cHDRenderer::compose(cScreenSurface *pSurface, cScreenSurface *pBitmap, con
             int id = sp->mImageID;
             mDeath.left = (id >= 0 && id <= 2) || id == 48 || id == 49;
             mDeath.floorY = mDeath.feetY;
+            // (0.50.0) Frankenstein's bear hug: the frames show him on the left of the player;
+            // his sprite (the nearest one walking, climbing or on a pole) is hidden meanwhile
+            if (mDeath.cause == "frankie") {
+                float best = 1e9f;
+                for (int j = 0; j < 8; ++j) {
+                    cSprite *f = pSprites[j];
+                    if (j == mDeath.sprite || !f || !f->_rEnabled || !f->_surface) continue;
+                    if (f->mImageID < 132 || f->mImageID > 142) continue;
+                    float d = std::fabs((float)f->mX - (float)sp->mX) + std::fabs((float)f->mY - (float)sp->mY);
+                    if (d < best) { best = d; mDeath.other = j; }
+                }
+                if (mDeath.other >= 0)
+                    mDeath.left = pSprites[mDeath.other]->mX > sp->mX;
+            }
             if (mDeath.cause == "caduta") {
                 int bx = (int)mDeath.x - BMP_X, by0 = (int)mDeath.feetY - BMP_Y + 10;
                 int by = by0;
@@ -1779,7 +1795,7 @@ void cHDRenderer::compose(cScreenSurface *pSurface, cScreenSurface *pBitmap, con
         cSprite *sp = pSprites[i];
         if (!sp || !sp->_rEnabled || !sp->_surface)
             continue;
-        if (mDeath.active && mDeath.placed && i == mDeath.sprite)
+        if (mDeath.active && mDeath.placed && (i == mDeath.sprite || i == mDeath.other))
             continue;                         // replaced by the death animation
         if (mWalk[i].active)
             continue;                         // replaced by the walk through the door

@@ -12,7 +12,10 @@ the floor). Frames are drawn for a player facing right; the renderer mirrors the
   caduta    (trapdoor) caduta_volo = falling pose; caduta = splat on the floor below, flattened,
             with a dust burst
   mummia    wrapped in bandages from the feet up, then topples over stiff as a board
-  frankie   knocked backwards, lies out cold with stars turning over the head
+  frankie   (0.50.0) Frankenstein grabs the player in a bear hug, lifts him off the ground and
+            squeezes until he hangs limp (sorgenti_ai/frankie_abbraccio_p1/p2_hd.png); the
+            renderer hides Frankenstein's sprite meanwhile and mirrors the frames when he is on
+            the right of the player. Older packs: knocked backwards, stars over the head
   generico  (Restore key) collapses backwards
 
 Poses: sorgenti_ai/death_a.jpg (electrocuted, skeleton, falling), death_b.jpg (lying, charred,
@@ -311,6 +314,42 @@ def knocked(sc, stand, ss, ko, sc_ko, stars=True):
     return frames
 
 
+def _main_part(fig):
+    """Only the biggest connected figure (a grid cell can catch a boot of its neighbour)."""
+    from scipy import ndimage
+    a = fig[..., 3] > 40
+    lab, n = ndimage.label(ndimage.binary_dilation(a, iterations=4))
+    if n <= 1:
+        return fig
+    sizes = ndimage.sum(a, lab, range(1, n + 1))
+    keep = lab == (int(np.argmax(sizes)) + 1)
+    out = fig.copy(); out[..., 3] *= keep
+    ys, xs = np.nonzero(out[..., 3] > 0)
+    return out[ys.min():ys.max() + 1, xs.min():xs.max() + 1]
+
+
+HUG_FH = 20.0               # Frankenstein hunched in the first pose: his walking height
+HUG_PLAYER = 0.69           # the player's centre in the first pose, fraction of its width
+
+
+def hugged(sc, poses):
+    """Frankenstein (on the left, facing right) grabs the player, lifts him and squeezes him.
+    poses: grab, lift, limp (each the two figures together). The back heel of Frankenstein
+    stays put; the player of the first pose stands where the player was."""
+    poses = [_main_part(p) for p in poses]
+    s = HUG_FH / poses[0].shape[0]
+    heel = CX - HUG_PLAYER * poses[0].shape[1] * s
+    def fr(k, dx=0.0, dy=0.0):
+        f = Frame(sc)
+        f.put(poses[k], s, cx=heel + poses[k].shape[1] * s / 2 + dx, bottom=FEET + dy)
+        return f.result()
+    frames = [fr(0), fr(0, 0.3), fr(0, -0.2), fr(0, 0.2)]               # grabbed, struggling
+    frames += [fr(1, 0, 0.6), fr(1), fr(1, 0, -0.3), fr(1), fr(1, 0, -0.3)]   # lifted, kicking
+    frames += [fr(2, 0.3), fr(2, -0.3), fr(2, 0.3), fr(2, -0.2), fr(2)]  # squeezed
+    frames += [fr(2)] * 4                                                # hangs limp
+    return frames
+
+
 def build(out_dir, sc, save, src, suffix=''):
     """src: dict with the figures (float RGBA cut from the sheets) and 'stand' (walk pose).
     Optional (0.34.0 player sheets): 'electro_h' (height of the electrocuted figure, engine px),
@@ -340,9 +379,12 @@ def build(out_dir, sc, save, src, suffix=''):
     n['caduta_volo'] = put('caduta_volo', falling(sc, src['fall'], sf))
     n['caduta'] = put('caduta', splat(sc, src['lying'], s_ly))
     n['mummia'] = put('mummia', mummified(sc, src['stand'], ss, src['mummy'], sb))
-    n['frankie'] = put('frankie', knocked(sc, src['stand'], ss, src['ko'], s_ko, True))
+    if 'hug' in src:
+        n['frankie'] = put('frankie', hugged(sc, src['hug']))
+    else:
+        n['frankie'] = put('frankie', knocked(sc, src['stand'], ss, src['ko'], s_ko, True))
     n['generico'] = put('generico', knocked(sc, src['stand'], ss, src['ko'], s_ko, False))
-    fps = {'fulmine': 12, 'laser': 10, 'caduta_volo': 8, 'caduta': 12, 'mummia': 10, 'frankie': 9, 'generico': 9}
+    fps = {'fulmine': 12, 'laser': 10, 'caduta_volo': 8, 'caduta': 12, 'mummia': 10, 'frankie': 8, 'generico': 9}
     lines = ['# morte CAUSA FOTOGRAMMI FPS : animazione della morte del giocatore (morte_CAUSA_fN.png)',
              f'morte_riquadro {BOX_W} {BOX_H} {CX} {FEET}']
     lines += [f'morte {k} {n[k]} {fps[k]}' for k in n]

@@ -173,8 +173,8 @@ private:
     int                               mDeathW = 65, mDeathH = 40;
     float                             mDeathCX = 32.5f, mDeathFeet = 37.0f;
     struct sDeath { bool active = false, placed = false, left = false; std::string cause;
-                    int sprite = -1, colour = -1; float x = 0, feetY = 0, floorY = 0, fallTime = 0; uint32_t t0 = 0; };
-    sDeath                            mDeath;
+                    int sprite = -1, colour = -1, other = -1; float x = 0, feetY = 0, floorY = 0, fallTime = 0; uint32_t t0 = 0; };
+    sDeath                            mDeath;            // other: Frankenstein's sprite in his bear hug (hidden meanwhile)
     std::map<std::string, sTexture*>  mFlipped;
     void        deathDraw(cSprite **pSprites, int S);
     // Walking through a door: the player seen from behind goes into the tunnel, or comes out of it

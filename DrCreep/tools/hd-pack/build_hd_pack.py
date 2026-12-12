@@ -798,7 +798,10 @@ def main():
         lines = deaths.build(args.out, SC, save, {
             'stand': players.trim(walk[1]), 'electro': pf['electro'], 'skeleton': ex[0],
             'fall': pf['fall'], 'lying': pf['ko'], 'charred': ex[1], 'mummy': ex[2],
-            'ko': pf['ko'], 'electro_h': pf['electro_h'], 'ko_len': pf['ko_len']}, suffix=suf)
+            'ko': pf['ko'], 'electro_h': pf['electro_h'], 'ko_len': pf['ko_len'],
+            # (0.50.0) Frankenstein's bear hug: grab, lift, limp (SpriteCook sheet per player)
+            'hug': players.grid_figures(os.path.join(SRC, f'frankie_abbraccio_{"p2" if suf else "p1"}_hd.png'), [3])[0]},
+            suffix=suf)
         death_lines = death_lines or lines
     teleport_lines += [''] + death_lines + door_lines
     # force field receiver: ring set into the walkway (behind the sprites), light where the beam

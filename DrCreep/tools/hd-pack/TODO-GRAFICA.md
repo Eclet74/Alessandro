@@ -128,6 +128,8 @@ of 10/12/2026.
   with legrig.narrow_stride). Climbing keeps its two poses (the few-frame feel of the original).
   Frankenstein's coffin redrawn as an AI picture in three-quarter view, ruined and crooked,
   with the monster asleep inside (eyes opening now and then) and empty once he has left.
+- Frankenstein death scene (user, 12/12/2026; 0.50.0): he grabs the player in a bear hug and
+  lifts him off the ground instead of knocking him out.
 - Overlaps (user, 12/12/2026; 0.48.0): lightning switch lever inside its image, ladders over
   conveyor ends. Oval mirror cut on the side; mirror and window animations in step. Gears all
   alike (now meshing trains, shafts into the wall, brackets, flanges, hub nuts). The two Jacob's
