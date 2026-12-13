@@ -89,5 +89,15 @@
     "asset_id": "6cf42e83-5f7d-4e0a-b412-a170d256cc9c",
     "sha12": "5b01a94f822b",
     "label": "player 2 4-pose walk cycle (0.60.0)"
+  },
+  "mummia_avvolge_p1.png": {
+    "asset_id": "0a6896bd-1144-4a19-8227-603d7398d074",
+    "sha12": "77d6fc58eec2",
+    "label": "mummy wraps player 1, 4 poses (0.63.0)"
+  },
+  "mummia_avvolge_p2.png": {
+    "asset_id": "9af09046-77aa-4ee5-987e-ac240719e023",
+    "sha12": "5bd0b2d7a0bd",
+    "label": "mummy wraps player 2, edit of the p1 sheet (0.63.0)"
   }
 }

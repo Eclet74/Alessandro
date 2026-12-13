@@ -198,6 +198,8 @@ private:
                    uint32_t t = 0, period = 40, last = 0;
                    float avg = 60.0f, step = 2.0f; };   // (0.53.2) mean ms per step, px per step
     sGait                             mGait[8];
+    int                               mPrevImage[8] = { -1, -1, -1, -1, -1, -1, -1, -1 };  // (0.63.0)
+    uint32_t                          mRiseT0[8] = {};   // (0.63.0) mummy getting up after the tomb
     uint32_t                          mGaitUntil = 0;
     std::map<std::string, float>      mFootX;          // texture -> x of the feet (texture px)
     static int  gaitBase(int pImage);

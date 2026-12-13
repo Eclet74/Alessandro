@@ -12,6 +12,8 @@ the floor). Frames are drawn for a player facing right; the renderer mirrors the
   caduta    (trapdoor) caduta_volo = falling pose; caduta = splat on the floor below, flattened,
             with a dust burst
   mummia    wrapped in bandages from the feet up, then topples over stiff as a board
+  mummia_avvolge  (0.63.0) the same with the mummy itself winding the bandage round the player
+            (sorgenti_ai/mummia_avvolge_p1/p2.png); used in place of 'mummia' when present
   frankie   (0.50.0) Frankenstein grabs the player in a bear hug, lifts him off the ground and
             squeezes until he hangs limp (sorgenti_ai/frankie_abbraccio_p1/p2_hd.png); the
             renderer hides Frankenstein's sprite meanwhile and mirrors the frames when he is on
@@ -350,6 +352,84 @@ def hugged(sc, poses):
     return frames
 
 
+WRAP_MH = 20.0              # (0.63.0) the mummy's height in the wrapping scene: its walking height
+
+
+def wrap_poses(path, n=4):
+    """(0.63.0) The mummy wrapping the player (sorgenti_ai/mummia_avvolge_p1/p2.png): one row of
+    `n` poses, each the two figures together (in the last one apart). Cut at the emptiest
+    columns near the even split, keeping everything in the cell (bandage ends included)."""
+    from scipy import ndimage
+    rgba = np.asarray(Image.open(path).convert('RGBA'), np.float32).copy()
+    a = rgba[..., 3] > 40
+    cs = a.sum(0)
+    xs = np.nonzero(cs)[0]
+    x0, x1 = xs.min(), xs.max() + 1
+    cuts = [x0]
+    for k in range(1, n):
+        c = int(x0 + (x1 - x0) * k / n); w = (x1 - x0) // (4 * n)
+        cuts.append(c - w + int(np.argmin(cs[c - w:c + w])))
+    cuts.append(x1)
+    out = []
+    for i in range(n):
+        sub = rgba[:, cuts[i]:cuts[i + 1]].copy()
+        lab, m = ndimage.label(ndimage.binary_dilation(sub[..., 3] > 40, iterations=3))
+        if m > 1:                                  # drop specks (not the bandage strips)
+            sizes = ndimage.sum(sub[..., 3] > 40, lab, range(1, m + 1))
+            for j, sz in enumerate(sizes):
+                if sz < 0.002 * sub.shape[0] * sub.shape[1]:
+                    sub[lab == j + 1] = 0
+        ys, xs_ = np.nonzero(sub[..., 3] > 8)
+        out.append(sub[ys.min():ys.max() + 1, xs_.min():xs_.max() + 1])
+    return out
+
+
+def _feet_x(fig):
+    """Centre of the rightmost cluster of feet (the player's boots) in the bottom rows."""
+    from scipy import ndimage
+    a = fig[..., 3] > 80
+    h = a.shape[0]
+    strip = a[int(h * 0.9):].any(0)
+    lab, n = ndimage.label(ndimage.binary_dilation(strip, iterations=max(2, fig.shape[1] // 60)))
+    xs = np.nonzero(lab == n)[0]
+    return xs.mean(), xs.max()
+
+
+def wrapped(sc, poses):
+    """(0.63.0) The mummy (on the left, facing right) throws a bandage round the player's legs,
+    winds it up to the waist, to the neck, and the player stands wrapped from head to toe; then
+    the wrapped player topples over backwards, stiff as a board, and lies at the mummy's feet.
+    The player's boots stay where the player was."""
+    last = poses[-1]
+    # the two figures of the last pose apart: at the emptiest column of its middle part
+    cs = (last[..., 3] > 40).sum(0)
+    w = last.shape[1]
+    cut = int(w * 0.35) + int(np.argmin(cs[int(w * 0.35):int(w * 0.75)]))
+    mummy, player = last.copy(), last.copy()
+    mummy[:, cut:, 3] = 0
+    player[:, :cut, 3] = 0
+    s = WRAP_MH / _height(mummy)
+    def place(fig):                                 # cx of the image so the boots are at CX
+        fx, _ = _feet_x(fig)
+        return CX + (fig.shape[1] / 2 - fx) * s
+    def fr(k, dx=0.0, dy=0.0):
+        f = Frame(sc); f.put(poses[k], s, cx=place(poses[k]) + dx, bottom=FEET + dy)
+        return f.result()
+    frames = [fr(0), fr(0, -0.3), fr(0, 0.2), fr(0, -0.2)]              # the bandage flies round the legs
+    frames += [fr(1), fr(1, 0.2, -0.3), fr(1, -0.2), fr(1, 0.2, -0.3)]   # wound up to the waist, waving
+    frames += [fr(2), fr(2, 0.15), fr(2, -0.15), fr(2)]                  # up to the neck, pulled tight
+    frames += [fr(3)] * 3                                               # wrapped from head to toe
+    cx3 = place(last)
+    _, fmax = _feet_x(last)
+    pivot = (cx3 + (fmax - last.shape[1] / 2) * s, FEET)                  # the player's back heel
+    for ang in (0, -4, 4, -12, -30, -52, -74, -90, -86, -90, -90, -90):  # wobbles, topples backwards
+        f = Frame(sc)
+        f.put(mummy, s, cx=cx3, bottom=FEET)
+        f.put(player, s, cx=cx3, bottom=FEET, angle=ang, pivot=pivot)
+        frames.append(f.result())
+    return frames
+
+
 def build(out_dir, sc, save, src, suffix=''):
     """src: dict with the figures (float RGBA cut from the sheets) and 'stand' (walk pose).
     Optional (0.34.0 player sheets): 'electro_h' (height of the electrocuted figure, engine px),
@@ -383,8 +463,10 @@ def build(out_dir, sc, save, src, suffix=''):
         n['frankie'] = put('frankie', hugged(sc, src['hug']))
     else:
         n['frankie'] = put('frankie', knocked(sc, src['stand'], ss, src['ko'], s_ko, True))
+    if 'wrap' in src:                                               # (0.63.0)
+        n['mummia_avvolge'] = put('mummia_avvolge', wrapped(sc, src['wrap']))
     n['generico'] = put('generico', knocked(sc, src['stand'], ss, src['ko'], s_ko, False))
-    fps = {'fulmine': 12, 'laser': 10, 'caduta_volo': 8, 'caduta': 12, 'mummia': 10, 'frankie': 8, 'generico': 9}
+    fps = {'fulmine': 12, 'laser': 10, 'caduta_volo': 8, 'caduta': 12, 'mummia': 10, 'frankie': 8, 'generico': 9, 'mummia_avvolge': 9}
     lines = ['# morte CAUSA FOTOGRAMMI FPS : animazione della morte del giocatore (morte_CAUSA_fN.png)',
              f'morte_riquadro {BOX_W} {BOX_H} {CX} {FEET}']
     lines += [f'morte {k} {n[k]} {fps[k]}' for k in n]

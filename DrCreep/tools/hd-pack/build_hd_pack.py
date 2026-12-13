@@ -819,7 +819,9 @@ def main():
             'fall': pf['fall'], 'lying': pf['ko'], 'charred': ex[1], 'mummy': ex[2],
             'ko': pf['ko'], 'electro_h': pf['electro_h'], 'ko_len': pf['ko_len'],
             # (0.50.0) Frankenstein's bear hug: grab, lift, limp (SpriteCook sheet per player)
-            'hug': players.grid_figures(os.path.join(SRC, f'frankie_abbraccio_{"p2" if suf else "p1"}_hd.png'), [3])[0]},
+            'hug': players.grid_figures(os.path.join(SRC, f'frankie_abbraccio_{"p2" if suf else "p1"}_hd.png'), [3])[0],
+            # (0.63.0) the mummy winding its bandage round the player (4 poses per player)
+            'wrap': deaths.wrap_poses(os.path.join(SRC, f'mummia_avvolge_{"p2" if suf else "p1"}.png'))},
             suffix=suf)
         death_lines = death_lines or lines
     teleport_lines += [''] + death_lines + door_lines
@@ -878,7 +880,7 @@ def main():
         x = int(round(HX - h)); c[HM - f.shape[0]:, x:x + f.shape[1]] = f
         cyc.append(c)
 
-    def put_walker(i, img, head_at, hx_img, height=20.0, suffix='', lift=0, wide=1.0):
+    def put_walker(i, img, head_at, hx_img, height=20.0, suffix='', lift=0, wide=1.0, feet=20):
         """Figure height `height` engine px, feet on row 20, head column at `head_at`, on the
         full 24-pixel sprite surface (the 16-pixel boxes of the left frames cut the arms).
         `lift`: extra rows on top, for figures taller than the sprite (renderer: spr_ID_alto).
@@ -887,7 +889,7 @@ def main():
         o = resize(img, img.shape[1] * s * wide, img.shape[0] * s)
         s *= wide
         canvas = np.zeros(((21 + lift) * SC, 24 * SC, 4), np.float32)
-        x = int(round(head_at * SC - hx_img * s)); y = (20 + lift) * SC - o.shape[0]
+        x = int(round(head_at * SC - hx_img * s)); y = (feet + lift) * SC - o.shape[0]
         x0, x1 = max(0, x), min(canvas.shape[1], x + o.shape[1])
         canvas[y:y + o.shape[0], x0:x1] = o[:, x0 - x:x1 - x]
         put_gfx(i, canvas, 'spr', suffix)
@@ -919,6 +921,41 @@ def main():
         canvas[..., 3] *= fade[None, :]
         canvas[..., :3] *= (0.35 + 0.65 * fade)[None, :, None]
         put_gfx(i, canvas, 'spr')
+
+    # (0.63.0) the mummy getting up (sorgenti_ai/mummia_alza.jpg, Magnific, from mummy_hd.png):
+    # 1) sitting up, legs stretched to the right, 2) crouching on one knee, 3) half risen, all
+    # facing right. Frames 73-74 of the slide out of the tomb become the mummy sitting up in
+    # the niche and crouching on its ledge (spr_73_alto / spr_74_alto, 9 rows more on
+    # top, as Frankenstein's tall images); when the walk starts the renderer plays the drop to the floor and the rise
+    # (spr_75_alzaK facing left, spr_78_alzaK facing right) before the walk cycle
+    rs = key_magenta(load_rgb('mummia_alza.jpg'))
+    (ax0, ay0, ax1, ay1), (bx0, by0, bx1, by1) = sorted(components(rs), key=lambda b: b[0])[:2]
+    cs_ = (rs[ay0:ay1, ax0:ax1, 3] > 40).sum(0)
+    w_ = ax1 - ax0
+    split = ax0 + int(w_ * 0.5) + int(np.argmin(cs_[int(w_ * 0.5):int(w_ * 0.75)]))
+    rise = [keep_main(crop(rs, (ax0, ay0, split, ay1))), keep_main(crop(rs, (split, ay0, ax1, ay1))),
+            keep_main(crop(rs, (bx0, by0, bx1, by1)))]
+    # the same bandage colours as the walking mummy (Magnific drew them warmer)
+    ref = cyc[0]; ra = ref[..., 3] > 128
+    for k, f in enumerate(rise):
+        fa = f[..., 3] > 128
+        g = f.copy()
+        for c in range(3):
+            m0, s0 = f[..., c][fa].mean(), f[..., c][fa].std() + 1e-3
+            m1, s1 = ref[..., c][ra].mean(), ref[..., c][ra].std()
+            g[..., c] = np.clip((f[..., c] - m0) * (s1 / s0) + m1, 0, 255)
+        rise[k] = g
+    # scale: the half-risen pose is about 3/4 of the standing height (20 px)
+    rk = (20.0 * 0.76) / rise[2].shape[0]
+    rh = [f.shape[0] * rk for f in rise]
+    rhx = [head_x(f) for f in rise]
+    # the niche's floor is on row 7 of these sprites (the lying mummy fills rows 0-6)
+    put_walker(73, rise[0], 4.0, rhx[0], height=rh[0], suffix='_alto', lift=9, feet=7)
+    put_walker(74, mirror(rise[1]), 6.0, rise[1].shape[1] - rhx[1], height=rh[1], suffix='_alto',
+               lift=9, feet=7)
+    for k in (1, 2):
+        put_walker(78, rise[k], 13.0, rhx[k], height=rh[k], suffix=f'_alza{k}')
+        put_walker(75, mirror(rise[k]), 11.0, rise[k].shape[1] - rhx[k], height=rh[k], suffix=f'_alza{k}')
 
     # Frankenstein (0.20.0): bulky green monster with a stiff, shuffling walk
     # (sorgenti_ai/frankie_*.jpg). The game moves him 2 pixels per frame with 3 frames per

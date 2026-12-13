@@ -217,7 +217,11 @@ static void tintTexture(cHDRenderer::sTexture *pTex, int pColor) {
 }
 
 static const float kBoothDrop = 3.0f; // (0.55.0) teleport.FIGURE_DROP: a figure in a booth drawn lower
-static const int SPR_LIFT = 9;    // extra rows on top of the tall sprites (spr_ID_alto)
+static const int SPR_LIFT = 9;
+// (0.63.0) the mummy getting up after leaving its tomb: whole time, the drop from the niche's
+// ledge (its floor is 12 px above the walking mummy's feet)
+static const uint32_t kRiseMs = 560, kRiseDropMs = 140;
+static const float kRiseDropPx = 12.0f;    // extra rows on top of the tall sprites (spr_ID_alto)
 
 cHDRenderer::sTexture *cHDRenderer::textureGet(const std::string &pName, int pW, int pH, int pTint) {
     std::ostringstream key;
@@ -312,6 +316,9 @@ void cHDRenderer::deathStart(const char *pCause, int pSprite, int pColour) {
     if (!mEnabled || mDeathAnims.empty())
         return;
     std::string cause = pCause;
+    // (0.63.0) the mummy winding its bandage round the player, when the pack has it
+    if (cause == "mummia" && mDeathAnims.count("mummia_avvolge"))
+        cause = "mummia_avvolge";
     if (!mDeathAnims.count(cause == "caduta" ? std::string("caduta") : cause))
         cause = "generico";
     if (!mDeathAnims.count(cause))
@@ -358,7 +365,8 @@ void cHDRenderer::deathDraw(cSprite **pSprites, int S) {
     std::ostringstream n; n << "morte_" << name << "_f" << frame;
     std::string p2 = playerImage(n.str(), mDeath.colour);
     // the bear hug has Frankenstein in it: no tint (it would colour his grey coat)
-    const int tint = mDeath.cause == "frankie" ? -1 : mDeath.colour;
+    // (0.63.0) the same for the mummy's bandages
+    const int tint = (mDeath.cause == "frankie" || mDeath.cause == "mummia_avvolge") ? -1 : mDeath.colour;
     sTexture *tex = textureGet(p2, mDeathW * S, mDeathH * S, tint);
     if (tex) { n.str(""); n << p2; }
     else tex = textureGet(n.str(), mDeathW * S, mDeathH * S, tint);
@@ -1822,12 +1830,14 @@ void cHDRenderer::compose(cScreenSurface *pSurface, cScreenSurface *pBitmap, con
             mDeath.floorY = mDeath.feetY;
             // (0.50.0) Frankenstein's bear hug: the frames show him on the left of the player;
             // his sprite (the nearest one walking, climbing or on a pole) is hidden meanwhile
-            if (mDeath.cause == "frankie") {
+            // (0.63.0) the same for the mummy winding its bandage (mummy sprites 69-80)
+            if (mDeath.cause == "frankie" || mDeath.cause == "mummia_avvolge") {
+                const bool mummy = mDeath.cause == "mummia_avvolge";
                 float best = 1e9f;
                 for (int j = 0; j < 8; ++j) {
                     cSprite *f = pSprites[j];
                     if (j == mDeath.sprite || !f || !f->_rEnabled || !f->_surface) continue;
-                    if (f->mImageID < 132 || f->mImageID > 142) continue;
+                    if (mummy ? (f->mImageID < 69 || f->mImageID > 80) : (f->mImageID < 132 || f->mImageID > 142)) continue;
                     float d = std::fabs((float)f->mX - (float)sp->mX) + std::fabs((float)f->mY - (float)sp->mY);
                     if (d < best) { best = d; mDeath.other = j; }
                 }
@@ -1899,10 +1909,34 @@ void cHDRenderer::compose(cScreenSurface *pSurface, cScreenSurface *pBitmap, con
         sTexture *tex = nullptr;
         std::string texName;
         int ox = (int)sp->mX * S;                 // where the texture goes (frame px)
+        // (0.63.0) the mummy out of its tomb: when its walk starts it drops from the niche's
+        // ledge to the floor crouching and gets up (spr_75/78_alzaK) before the walk cycle
+        int riseDrop = 0;
+        {
+            const int id = sp->mImageID, prev = mPrevImage[i];
+            const uint32_t now = SDL_GetTicks();
+            mPrevImage[i] = id;
+            if (id < 75 || id > 80) mRiseT0[i] = 0;
+            else if (prev >= 69 && prev <= 74) mRiseT0[i] = now ? now : 1;
+            if (mRiseT0[i]) {
+                const uint32_t t = now - mRiseT0[i];
+                if (t < kRiseMs) {
+                    std::ostringstream name;
+                    name << "spr_" << (id <= 77 ? 75 : 78) << "_alza" << (t < kRiseMs * 6 / 10 ? 1 : 2);
+                    if ((tex = textureGet(name.str(), sw * S, sh * S, -1))) {
+                        texName = name.str();
+                        if (t < kRiseDropMs)          // falling from the ledge, eased in
+                            riseDrop = -(int)std::lround(kRiseDropPx * S * (1.0f - (float)(t * t) / (kRiseDropMs * kRiseDropMs)));
+                        mGaitUntil = now + 60;
+                    }
+                } else
+                    mRiseT0[i] = 0;
+            }
+        }
         // smooth walk (mummy, Frankenstein): glide between the game's steps, pose by distance
         sGait &g = mGait[i];
         const int base = gaitBase(sp->mImageID);
-        if (base >= 0) {
+        if (base >= 0 && !tex) {
             uint32_t now = SDL_GetTicks();
             float x = (float)sp->mX;
             if (g.base != base || std::fabs(x - g.toX) > 6.0f) {
@@ -1961,7 +1995,7 @@ void cHDRenderer::compose(cScreenSurface *pSurface, cScreenSurface *pBitmap, con
                 if (!tex) tex = textureGet(texName, sw * S, sh * S, tint);
             }
             if (!tex) ox = (int)sp->mX * S;
-        } else
+        } else if (base < 0)
             g.base = -1;
         // force field (sprites 53 / 61): a flickering sheet of energy, frame and brightness by time
         uint32_t flick = 256;
@@ -1990,7 +2024,8 @@ void cHDRenderer::compose(cScreenSurface *pSurface, cScreenSurface *pBitmap, con
         // upright with his arms raised he is taller than the 21-row sprite; those images
         // (spr_ID_alto) have SPR_LIFT more rows on top, the feet staying on row 20
         int lift = 0;
-        if (!tex && sp->mImageID >= 138 && sp->mImageID <= 142) {
+        // (0.63.0) also the mummy sitting up and crouching in its tomb's niche (73, 74)
+        if (!tex && ((sp->mImageID >= 138 && sp->mImageID <= 142) || sp->mImageID == 73 || sp->mImageID == 74)) {
             std::ostringstream name; name << "spr_" << sp->mImageID << "_alto";
             if ((tex = textureGet(name.str(), sw * S, (sh + SPR_LIFT) * S, -1))) {
                 texName = name.str(); lift = SPR_LIFT;
@@ -2035,9 +2070,10 @@ void cHDRenderer::compose(cScreenSurface *pSurface, cScreenSurface *pBitmap, con
                 if (k > 0) drop = std::max(drop, (int)std::lround(kBoothDrop * S * std::min(1.0f, k)));
             }
         }
+        drop += riseDrop;
         // translucent shadow under the feet of the walking figures (player, mummy, Frankenstein)
         if (tex && (base >= 0 || (sp->mImageID >= 0 && sp->mImageID <= 5)))
-            footShadow(ox / (float)S + footX(texName, tex) / S, sp->mY + 20.0f + drop / (float)S, S);
+            footShadow(ox / (float)S + footX(texName, tex) / S, sp->mY + 20.0f + (drop - riseDrop) / (float)S, S);
         // Behind-the-background sprites: hide where the bitmap has a foreground pixel
         auto hidden = [&](int sx, int sy) {
             if (!sp->_rPriority) return false;
