@@ -38,7 +38,8 @@ BOOTH_W, BOOTH_H, BOOTH_DX, BOOTH_DY = 40, 48, -4, -16
 # the floor plate, so the roof, the deck and the beacon come down; the round lamp and its copper
 # dome became an Edison bulb on a short socket
 FRONT_Y0 = 24.8           # top of the front face
-BEACON = (15.5, 16.4)     # centre of the bulb's glass (its screw base sits on the deck)
+BOOTH_K = 0.85            # (0.55.1, user) the booth's bulb a little smaller, so the booth is lower
+BEACON = (15.5, 18.3)     # centre of the bulb's glass (its collar sits on the socket)
 # glass chamber (where the player stands); 0.32.0: wider and taller, the player fits inside it
 CH_X0, CH_X1, CH_Y0, CH_Y1 = 7.0, 24.0, 25.8, 46.6
 PLINTH = 46.7
@@ -91,7 +92,7 @@ def _blur(img, sc, r):
 # ---------------------------------------------------------------------------------------------
 GLASS_TOP, GLASS_NECK = -4.2, 2.6     # glass from the top of the dome to the neck (from the centre)
 GLASS_W, NECK_W = 3.6, 1.35           # half widths: widest part, neck
-BASE_H = 1.9                          # screw base under the neck
+BASE_H = 0.7                          # (0.55.1, user) a plain brass collar, no screw thread
 
 
 def _glass_halfwidth(t, k=1.0):
@@ -156,15 +157,11 @@ def bulb_cage(c, cx, cy, k=1.0):
         for tt in np.linspace(0, 1, 9):
             pts.append(P(x0 + 0.95 * tt, -1.7 - 1.3 * math.sin(math.pi * tt) + 1.15 * math.sin(math.pi * tt) ** 2))
     c.line(pts, (255, 246, 214, 255), 0.18)
-    # brass screw base (threads) and the black contact under it
-    x0, y0 = P(-NECK_W - 0.15, nb - 0.1)
-    x1, y1 = P(NECK_W + 0.15, nb + BASE_H)
-    _rrect(c, x0, y0, x1, y1, 0.3, BRASS, outline=BRASS_DARK, width=0.18)
-    for j in range(3):
-        yy = nb + 0.35 + j * 0.55
-        c.line([P(-NECK_W, yy), P(NECK_W, yy + 0.18)], BRASS_DARK, 0.16)
-        c.line([P(-NECK_W, yy - 0.16), P(NECK_W, yy + 0.02)], BRASS_LIGHT, 0.1)
-    c.circle(*P(0, nb + BASE_H + 0.2), 0.45 * k, (30, 26, 24, 255))
+    # (0.55.1) a plain brass collar under the neck (the screw thread was taken away: user)
+    x0, y0 = P(-NECK_W - 0.2, nb - 0.15)
+    x1, y1 = P(NECK_W + 0.2, nb + BASE_H)
+    _rrect(c, x0, y0, x1, y1, 0.25, BRASS, outline=BRASS_DARK, width=0.16)
+    c.line([P(-NECK_W, nb + 0.12), P(NECK_W, nb + 0.12)], BRASS_LIGHT, 0.12)
     # glints on the glass (white, not coloured)
     c.d.ellipse(c.P([P(-GLASS_W * 0.72, -3.6), P(-GLASS_W * 0.28, -2.4)]), fill=(255, 255, 255, 220))
     c.d.ellipse(c.P([P(GLASS_W * 0.35, -3.3), P(GLASS_W * 0.62, -2.7)]), fill=(255, 255, 255, 140))
@@ -270,7 +267,7 @@ def booth_body(sc):
     c.poly([(fx1 + 0.6, e0), (fx1 + dep + 0.6, e0 - dep), (fx1 + dep + 0.6, e1 - dep), (fx1 + 0.6, e1)], BRASS_DARK, outline=OUTLINE, width=0.25)
     # --- socket of the beacon: a short brass collar on the deck (it replaces the copper dome) -
     bx, by = BEACON
-    sb = by + GLASS_NECK + BASE_H                                        # bottom of the screw base
+    sb = by + (GLASS_NECK + BASE_H) * BOOTH_K                            # bottom of the collar
     c.d.ellipse(c.P([(bx - 3.4, sb - 0.2), (bx + 3.4, sb + 1.8)]), fill=COPPER_DARK, outline=OUTLINE, width=max(1, int(0.2 * c.U)))
     c.poly([(bx - 2.4, sb - 0.6), (bx + 2.4, sb - 0.6), (bx + 2.4, sb + 0.8), (bx - 2.4, sb + 0.8)], BRASS, outline=BRASS_DARK, width=0.2)
     c.d.ellipse(c.P([(bx - 2.4, sb - 1.2), (bx + 2.4, sb)]), fill=BRASS_LIGHT, outline=BRASS_DARK, width=max(1, int(0.18 * c.U)))
@@ -295,7 +292,7 @@ def booth_frame(sc):
     side = x > 27.0 + SIDE_DEPTH * DOOR_U0 + 0.15
     # (0.40.1) nor the beacon: the bulb and its cage are drawn behind the sprites, over the
     # dome; redrawing the dome in front of them cut the lower half of the bulb away
-    bulb = bulb_glass(BOOTH_W, BOOTH_H, sc, *BEACON)[..., 3] > 8
+    bulb = bulb_glass(BOOTH_W, BOOTH_H, sc, *BEACON, k=BOOTH_K)[..., 3] > 8
     cage = booth_bulb_cage(sc)[..., 3] > 8
     lamp = bulb | cage
     img[..., 3] = np.where(hole | lamp | side, 0, img[..., 3])
@@ -304,7 +301,7 @@ def booth_frame(sc):
 
 def booth_bulb_cage(sc):
     c = Canvas(BOOTH_W, BOOTH_H, sc)
-    bulb_cage(c, *BEACON)
+    bulb_cage(c, *BEACON, k=BOOTH_K)
     return _np(c)
 
 
@@ -547,11 +544,11 @@ def build(out_dir, sc, save):
     put('cabina_corpo', booth_body(sc))
     for k in range(FRAMES):
         put(f'cabina_energia_f{k}', booth_energy(k, sc))
-    put('cabina_lampada', bulb_glass(W, H, sc, *BEACON))
+    put('cabina_lampada', bulb_glass(W, H, sc, *BEACON, k=BOOTH_K))
     put('cabina_gabbia', booth_bulb_cage(sc))
     x, y = _field(W, H, sc)
     # the beacon also lights the copper dome and the deck below it
-    spill = np.exp(-(((x - BEACON[0]) / 7.0) ** 2 + ((y - (BEACON[1] + GLASS_NECK + BASE_H + 1.0)) / 2.0) ** 2)) * 0.25
+    spill = np.exp(-(((x - BEACON[0]) / 7.0) ** 2 + ((y - (BEACON[1] + (GLASS_NECK + BASE_H) * BOOTH_K + 1.0)) / 2.0) ** 2)) * 0.25
     for k in range(PULSE):
         put(f'cabina_alone_f{k}', bulb_halo(W, H, sc, *BEACON, k, PULSE, radius=11.0, strength=0.85, spill=spill))
     put('cabina_vetro', booth_glass(sc))
