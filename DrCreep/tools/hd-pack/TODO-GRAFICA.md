@@ -98,7 +98,11 @@ of 10/12/2026.
       "reflector" glass narrowing to the neck, brass screw base, looped glowing filament on a
       central stem): replace the round bulb on top of the booth with this shape, keeping the
       light effects as they are (colour tint, halo, pulses). The receivers use the same bulb
-      drawing (teleport.py, BULB_R): ask whether they change too.
+      drawing (teleport.py, BULB_R). User's answer: the receivers get the same Edison bulb too,
+      each mounted on a small receiving contraption in the mad-scientist style of the
+      references (brass and copper, coils, small dials, cables into the wall). Keep the light
+      effects as they are (colour tint, halo, the selected receiver's pulsing ring), adapting
+      only their shapes to the bulb; the narrower bulb should also help with the overlaps.
 
 ### C. New features
 
