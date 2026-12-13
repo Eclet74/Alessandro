@@ -5619,7 +5619,13 @@ void cCreep::obj_Door_Execute( byte pObjectNumber ) {
 	// 4017
 	mMemory[ 0x75B7 ] = 0x10 - mRoomObjects[pObjectNumber].Object_field_2;
 
-	sound_PlayEffect( SOUND_DOOR_OPEN );
+	// HD: the castle exit door keeps the old door sound, the other gates creak
+	if( mMemory[ (mRoomObjects[pObjectNumber].objNumber << 3) + mRoomDoorPtr + 7 ] == 1
+		&& cHDAudio::get().effectAvailable( SOUND_HD_EXIT_DOOR ) ) {
+		if( !mIntro && mDisableSoundEffects != 1 )
+			cHDAudio::get().effectPlay( SOUND_HD_EXIT_DOOR );
+	} else
+		sound_PlayEffect( SOUND_DOOR_OPEN );
 	byte A = mRoomObjects[pObjectNumber].Object_field_2;
 
 	if( A ) {

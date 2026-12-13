@@ -73,6 +73,9 @@ sfx "highDown.mp3"             morte_caduta.ogg   0.5
 ffmpeg -v error -y -i "$DL/music/victory_sting.ogg" -map 0:a -vn -map_metadata -1 \
        -af "atrim=0:10,afade=t=out:st=9.4:d=0.6,loudnorm=I=-16:TP=-1.5" -ar 44100 -ac 1 -c:a libvorbis -q:a 4 "$OUT/fuga.ogg"
 
+# (0.62.1) castle exit door: the door sound used for every door before 0.60.2
+sfx "world/door.wav"           porta_uscita.ogg   1.0
+
 # (0.60.2) effects from sounddino.com (free licence, commercial use and editing allowed, no
 # attribution required; credited anyway). The site limits downloads, so they are not fetched
 # here: put the MP3s downloaded from the site in $DL/sounddino/. Without them the effects

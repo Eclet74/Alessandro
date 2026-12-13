@@ -13,7 +13,7 @@ Effetti sonori (CC0 - pubblico dominio, da OpenGameArt.org)
   "Theremin Laser SFX" - Zane Little Music        cannone, teletrasporto, mappa
   "Sci-Fi Sounds" - Kenney (kenney.nl)            botola, fulmini, nastro
   "63 Digital sound effects" - Kenney             cambio destinazione
-  "RPG Sound Pack" - artisticdude                 porta, timer, chiave, mummia, Frankenstein
+  "RPG Sound Pack" - artisticdude                 portone d'uscita, timer, chiave, mummia, Frankenstein
   "Horror Hit Soundpack 1" - psychhead_           morte
   Effects added in 0.23.0 (events the original game has no sound for):
   "50 RPG sound effects" - Kenney                 trapdoor closing, ray gun moving
