@@ -63,6 +63,10 @@ public:
     bool        effectPlay(int pId);        // true if a modern effect was played
     bool        effectAvailable(int pId) const {
         return mEnabled && pId >= 0 && pId < (int)mEffects.size() && !mEffects[pId].data.empty(); }
+    bool        effectPlaying(int pId);     // (0.61.0) still playing
+    void        effectStop(int pId);
+    uint32_t    effectMs(int pId) const {  // (0.61.0) length in milliseconds
+        return effectAvailable(pId) ? (uint32_t)(mEffects[pId].data.size() * 1000ull / 44100) : 0; }
     void        musicSet(eMusic pMode);
     eMusic      musicGet() const { return (eMusic)mWanted; }
 

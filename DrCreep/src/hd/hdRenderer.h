@@ -269,6 +269,8 @@ public:
         mMenuOn = pOn; mMenuItems = pItems; mMenuSel = pSelected; mMenuLoaded = pLoaded; mMenuUnlimited = pUnlimited; }
     void        menuOff() { mMenuOn = false; }
     void        introHintsSet(bool pOn) { mIntroHints = pOn; }
+    void        pressKeySet(bool pOn) { mPressKey = pOn; }       // (0.61.0) start-up castle picture
+    bool        mPressKey = false;
     // the two text lines of the intro title (castle name, prompt): drawn even if their stamps are lost
     std::vector<std::string>          mIntroLines;
     void        introLinesSet(const std::vector<std::string> &pLines) { mIntroLines = pLines; }

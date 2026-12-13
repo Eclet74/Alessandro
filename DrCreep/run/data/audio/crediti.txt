@@ -26,4 +26,5 @@ Effetti sonori (CC0 - pubblico dominio, da OpenGameArt.org)
   Effects from SoundDino.com (free licence: commercial use and editing allowed,
   attribution not required), 0.60.2:
   "Creaks of the gate"                            door opening (gate rising)
+  "Film and television horror film" (0.61.0)      opening music of the castle picture
   Tagliati, sfumati e normalizzati.

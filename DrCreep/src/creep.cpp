@@ -153,6 +153,15 @@ cCreep::~cCreep() {
 	delete mDebug;
 }
 
+void cCreep::soundInit() {
+	if(!mSound) {
+		mSound = new cSound( this );
+		// Modern music and effects, if data/audio/audio.txt exists
+		if( cHDAudio::get().init( gDataPath ) && cHDAudio::get().external() )
+			mSound->playback( true );
+	}
+}
+
 void cCreep::titleDisplay() {
 	size_t size;
 	byte *buffer, *introImage = buffer = mCastleManager->introLoad( size );
@@ -168,7 +177,52 @@ void cCreep::titleDisplay() {
 	mScreen->bitmapLoad( buffer,  buffer + 0x1F40, buffer + 0x2328, 1 );
 	cHDRenderer::get().titleModeSet( true );
 	cHDRenderer::get().introHintsSet( true );
-	
+
+	// (0.61.0, user) with the modern audio package the castle picture has its own opening
+	// music: it stays until the music ends, or until a key or the fire button is pressed
+	// ("Press any key" flashes on it)
+	soundInit();						// (the audio is started here, before start())
+	cHDAudio &audio = cHDAudio::get();
+	if( mDisableSoundEffects != 1 && audio.effectAvailable( SOUND_HD_INTRO ) && audio.effectPlay( SOUND_HD_INTRO ) ) {
+		cHDRenderer::get().pressKeySet( true );
+		uint32_t start = SDL_GetTicks();
+		// fallback in case the audio device does not advance in real time
+		uint32_t limit = audio.effectMs( SOUND_HD_INTRO ) + 1500;
+		mInput->keyRawGet();
+		while( !mQuit ) {
+			interruptWait( 1 );
+			eventProcess( true );
+			mScreen->bitmapRedrawSet();		// recompose every tick, so "Press any key" can blink
+			mScreen->refresh();
+			uint32_t elapsed = SDL_GetTicks() - start;
+			if( elapsed > limit || (elapsed > 500 && !audio.effectPlaying( SOUND_HD_INTRO )) )
+				break;
+			bool key = mInput->keyRawGet() != 0;
+			KeyboardJoystickMonitor( 0 );
+			key = key || mJoyButtonState;
+			KeyboardJoystickMonitor( 1 );
+			key = key || mJoyButtonState;
+			if( key && SDL_GetTicks() - start > 300 ) {
+				audio.effectStop( SOUND_HD_INTRO );
+				// wait for the button to be released, so it does not also act on the title
+				for( int i = 0; i < 50 && !mQuit; ++i ) {
+					interruptWait( 1 );
+					eventProcess( true );
+					mScreen->refresh();
+					KeyboardJoystickMonitor( 0 );
+					bool held = mJoyButtonState;
+					KeyboardJoystickMonitor( 1 );
+					if( !held && !mJoyButtonState )
+						break;
+				}
+				mInput->keyRawGet();
+				break;
+			}
+		}
+		cHDRenderer::get().pressKeySet( false );
+		return;
+	}
+
 	for (int i = 0; i < 0x15; ++i) {
 		hw_IntSleep(1);
 		eventProcess(true);
@@ -293,12 +347,7 @@ void cCreep::start( int pStartLevel, bool pUnlimited ) {
 	if(pUnlimited)
 		mUnlimitedLives = 0xFF;
 
-	if(!mSound) {
-		mSound = new cSound( this );
-		// Modern music and effects, if data/audio/audio.txt exists
-		if( cHDAudio::get().init( gDataPath ) && cHDAudio::get().external() )
-			mSound->playback( true );
-	}
+	soundInit();
 
 	for( count = 0xC8; ;) {
 		

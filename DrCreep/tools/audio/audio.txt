@@ -18,6 +18,8 @@
 #  20 force field back on 21 death: lightning    22 death: ray gun  23 death: monster
 #  24 death: fall through a trapdoor
 #  25 victory tune of the castle escape screen (the music pauses while it plays)
+#  26 opening music of the castle picture at start-up (the picture stays until it ends or
+#     a key is pressed)
 
 volume_musica 0.6
 volume_effetti 0.9
@@ -49,3 +51,4 @@ effetto 22 morte_laser.ogg
 effetto 23 morte_mostro.ogg
 effetto 24 morte_caduta.ogg
 effetto 25 fuga.ogg
+effetto 26 intro.ogg

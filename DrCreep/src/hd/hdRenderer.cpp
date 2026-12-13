@@ -1301,7 +1301,13 @@ void cHDRenderer::compose(cScreenSurface *pSurface, cScreenSurface *pBitmap, con
     if (mTitleMode) {
         if (sTexture *t = textureGet("titolo_schermo", 366 * S, 272 * S, -1)) {
             blit(t, 8 * S, 15 * S);
-            if (mIntroHints)
+            if (mPressKey) {
+                // (0.61.0) flashing while the opening music plays (fade in and out, 1.6 s)
+                float ph = (SDL_GetTicks() % 1600) / 1600.0f;
+                float a = 0.5f - 0.5f * std::cos(ph * 6.2831853f);
+                label(mFontBody, 2, "Press any key", 0xEDE3CC, 183, 236, 10, 1, 0.15f + 0.85f * a);
+                mGaitUntil = SDL_GetTicks() + 60;                 // keep redrawing
+            } else if (mIntroHints)
                 hintBar(S, 0);
             return;
         }
@@ -2570,7 +2576,7 @@ void cHDRenderer::creditsDraw(int S) {
         { 2, "Sound effects" }, { 3, "Zane Little Music  -  Kenney  -  artisticdude  -  psychhead_" },
         { 3, "rubberduck  -  congusbongus (victory tune)" },
         { 4, "CC0, from OpenGameArt.org" },
-        { 3, "SoundDino.com" }, { 4, "gate creak" }, { 5, "" },
+        { 3, "SoundDino.com" }, { 4, "gate creak  -  opening music" }, { 5, "" },
         { 2, "Fonts" }, { 3, "Cinzel  -  Natanael Gama" }, { 3, "Josefin Sans  -  Santiago Orozco" },
         { 3, "Creepster  -  Font Diner" }, { 3, "UnifrakturMaguntia  -  j. 'mach' wust" },
         { 4, "Google Fonts, SIL Open Font License" }, { 5, "" },

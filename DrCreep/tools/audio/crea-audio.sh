@@ -85,6 +85,8 @@ sdfx() {  # file out start length fade_start
 }
 # gate rising when a door opens (the HD gate rises in 0.8 s): the first creak, faded out
 sdfx creaks-of-the-gate.mp3 porta.ogg 0 1.1 0.75
+# (0.61.0) opening music of the castle picture at start-up: the whole piece, faded out at the end
+sdfx film-and-television-horror-film.mp3 intro.ogg 0 29.0 27.0
 
 cp tools/audio/audio.txt tools/audio/crediti.txt "$OUT/"
 echo "Pacchetto audio creato in $OUT"

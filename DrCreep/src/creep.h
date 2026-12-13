@@ -162,7 +162,8 @@ enum {
 	SOUND_HD_DEATH_LASER		= 22,	// player hit by the ray gun
 	SOUND_HD_DEATH_MONSTER		= 23,	// player caught by the mummy or Frankenstein
 	SOUND_HD_DEATH_FALL			= 24,	// player fell through a trapdoor
-	SOUND_HD_ESCAPE				= 25	// victory tune of the castle escape screen (music paused)
+	SOUND_HD_ESCAPE				= 25,	// victory tune of the castle escape screen (music paused)
+	SOUND_HD_INTRO				= 26	// (0.61.0) opening music of the castle picture at start-up
 };
 
 class sCreepSprite {
@@ -472,6 +473,7 @@ public:
 		void	 StringPrint_StringInput();
 
 		void	 titleDisplay();						// Display 'PIC A TITLE'
+		void	 soundInit();							// (0.61.0) SID emulation and modern audio
 
 		void	 roomLoad();
 		void	 roomPrepare( word pAddress = 0);

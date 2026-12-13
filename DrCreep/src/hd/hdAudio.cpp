@@ -134,6 +134,22 @@ bool cHDAudio::effectPlay(int pId) {
     return true;
 }
 
+bool cHDAudio::effectPlaying(int pId) {
+    if (!mEnabled) return false;
+    SDL_LockMutex(mLock);
+    bool playing = std::any_of(mVoices.begin(), mVoices.end(), [&](const sVoice &v) { return v.effect == pId; });
+    SDL_UnlockMutex(mLock);
+    return playing;
+}
+
+void cHDAudio::effectStop(int pId) {
+    if (!mEnabled) return;
+    SDL_LockMutex(mLock);
+    mVoices.erase(std::remove_if(mVoices.begin(), mVoices.end(), [&](const sVoice &v) { return v.effect == pId; }),
+                  mVoices.end());
+    SDL_UnlockMutex(mLock);
+}
+
 void cHDAudio::musicSet(eMusic pMode) {
     if (!mEnabled)
         return;
