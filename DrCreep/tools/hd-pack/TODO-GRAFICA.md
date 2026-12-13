@@ -90,6 +90,10 @@ of 10/12/2026.
       8x8 square) crowd and cover their neighbours: in Teasdale 11 the blue lamp overlaps the
       red selected one and its halo, which covers the force field emitter next to it; the
       lamps also crowd the force field timers. Hard to read.
+    - Teleport booth (user idea): the player inside stands too high above the chamber floor.
+      Draw him lower while inside (renderer, o.inside: only the drawing moves, not the game
+      position) and make the booth shorter (teleport.py: box 40x48 over the original 32x32,
+      chamber CH_Y0..CH_Y1, beacon BEACON), which also keeps it off the walkway above.
 
 ### C. New features
 
