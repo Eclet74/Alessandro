@@ -45,7 +45,7 @@ sfx() {  # pattern out max_seconds [extra filters]
 sfx "Short/Space 1.wav"        cannone.ogg        1.3
 sfx "Audio/impactMetal_001.ogg" botola.ogg        1.0
 sfx "inventory/metal-small1.wav" timer.ogg        0.6
-sfx "world/door.wav"           porta.ogg          1.0
+# (0.60.2) porta.ogg: "Creaks of the gate" (SoundDino, see below)
 sfx "Long/Spirit 1.wav"        teletrasporto.ogg  2.1
 sfx "Digital_SFX_Set/twoTone1.mp3" destinazione.ogg 0.6
 sfx "Audio/forceField_000.ogg" fulmini.ogg        1.5
@@ -72,6 +72,19 @@ sfx "highDown.mp3"             morte_caduta.ogg   0.5
 [ -f "$DL/music/victory_sting.ogg" ] || curl -sSf -o "$DL/music/victory_sting.ogg" "$OGA/victory%20sting_0.ogg"
 ffmpeg -v error -y -i "$DL/music/victory_sting.ogg" -map 0:a -vn -map_metadata -1 \
        -af "atrim=0:10,afade=t=out:st=9.4:d=0.6,loudnorm=I=-16:TP=-1.5" -ar 44100 -ac 1 -c:a libvorbis -q:a 4 "$OUT/fuga.ogg"
+
+# (0.60.2) effects from sounddino.com (free licence, commercial use and editing allowed, no
+# attribution required; credited anyway). The site limits downloads, so they are not fetched
+# here: put the MP3s downloaded from the site in $DL/sounddino/. Without them the effects
+# already in $OUT are kept.
+SD="$DL/sounddino"
+sdfx() {  # file out start length fade_start
+  [ -f "$SD/$1" ] || { echo "$SD/$1 not found: $2 kept as it is" >&2; return 0; }
+  ffmpeg -v error -y -i "$SD/$1" -map 0:a -vn -map_metadata -1 -af "silenceremove=start_periods=1:start_threshold=-50dB,atrim=$3:$(python3 -c "print($3+$4)"),asetpts=PTS-STARTPTS,afade=t=out:st=$5:d=$(python3 -c "print($4-$5)"),loudnorm=I=-16:TP=-1.5" \
+         -ar 44100 -ac 1 -c:a libvorbis -q:a 4 "$OUT/$2"
+}
+# gate rising when a door opens (the HD gate rises in 0.8 s): the first creak, faded out
+sdfx creaks-of-the-gate.mp3 porta.ogg 0 1.1 0.75
 
 cp tools/audio/audio.txt tools/audio/crediti.txt "$OUT/"
 echo "Pacchetto audio creato in $OUT"

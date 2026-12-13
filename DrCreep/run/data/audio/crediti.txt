@@ -23,4 +23,7 @@ Effetti sonori (CC0 - pubblico dominio, da OpenGameArt.org)
   "RPG Sound Pack" - artisticdude                 sliding down a pole
   Victory tune of the castle escape screen (0.53.0):
   "Victory sting" - congusbongus (OpenGameArt.org, CC0)
+  Effects from SoundDino.com (free licence: commercial use and editing allowed,
+  attribution not required), 0.60.2:
+  "Creaks of the gate"                            door opening (gate rising)
   Tagliati, sfumati e normalizzati.
