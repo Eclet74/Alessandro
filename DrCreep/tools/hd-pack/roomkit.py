@@ -53,10 +53,12 @@ SHEETS = {
     },
     # (0.41.0) Hammer-film mausoleum (light blue rooms) and gothic hall (purple rooms)
     'mausoleo_oggetti.jpg': {
-        'angelo': (20, 30, 362, 668), 'urna': (427, 49, 611, 358), 'sarcofago': (670, 72, 1173, 323),
+        'angelo': (20, 30, 362, 668), 'urna': (427, 49, 611, 358),
         'candelabro': (1180, 15, 1362, 356), 'corona': (411, 379, 698, 665), 'colonna': (789, 335, 1074, 664),
         'ossario': (1118, 367, 1393, 657),
     },
+    # (0.57.0) the sarcophagus redrawn seen from the front, lying along the wall (TODO 29)
+    'mausoleo_oggetti2.jpg': {'sarcofago': (30, 80, 1355, 635)},
     'prigione_oggetti.jpg': {'torcia': (86, 16, 219, 415), 'catene': (329, 31, 548, 352), 'scheletro': (555, 31, 857, 426), 'grata': (892, 31, 1361, 321), 'botte': (78, 446, 269, 670), 'botti': (269, 446, 696, 670), 'vergine': (759, 305, 939, 670), 'cavalletto': (923, 383, 1158, 670), 'gabbia': (1197, 332, 1369, 670)},
     'ingranaggi_oggetti.jpg': {'ingranaggio': (110, 31, 410, 310), 'ingranaggio2': (451, 47, 707, 285), 'quadrante': (849, 34, 1130, 300), 'tubo_manometro': (1130, 16, 1385, 344), 'pendola_ingranaggi': (55, 300, 242, 676), 'automa': (352, 332, 540, 676), 'automa2': (626, 332, 798, 676), 'peso': (845, 321, 986, 649), 'banco': (1020, 410, 1392, 681)},
     'clinica_oggetti.jpg': {'vasca': (39, 0, 375, 654), 'vasi_scaffale': (383, 31, 688, 332), 'operatoria': (790, 149, 1236, 339), 'lampada_op': (1017, 8, 1322, 340), 'armadio': (426, 372, 723, 660), 'cervello': (760, 388, 876, 657), 'sedia': (853, 372, 1139, 670), 'tavola_anatomica': (1170, 372, 1380, 645)},

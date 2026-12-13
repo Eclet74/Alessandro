@@ -5,7 +5,7 @@ Style target: see riferimenti/OBIETTIVO-GRAFICO.md (images obiettivo-1/2, mood-1
 ## Open
 
 Kept to what is still to do; finished items are summarised under "Done" (cleaned up
-12/12/2026, updated with 0.49.0-0.51.0 and on 13/12/2026 with 0.53.0-0.56.4; original numbers
+12/12/2026, updated with 0.49.0-0.51.0 and on 13/12/2026 with 0.53.0-0.57.0; original numbers
 kept). Items marked "audit" come from the general visual check
 of 10/12/2026.
 
@@ -36,13 +36,12 @@ of 10/12/2026.
 - 0.56.0-0.56.4 in the Windows build: figure sliding down a pole through a walkway, walkway materials (marble, cobbles, basalt, moss,
   grating) and their continuous front faces, slab decorations never cut, pole going into
   the walkway slot, left margin of the tutorial texts.
+- 0.57.0 in the Windows build: mausoleum sarcophagus seen from the front (29), ankh in front
+  of the mummy tomb's side (4).
 
 ### A. Needs AI images
 
-29. **Mausoleum sarcophagus perspective** (user, 12/12/2026, previews of 0.41.0): the
-    sarcophagus ('sarcofago', mausoleo_oggetti.jpg) is nice, but turned three quarters its
-    perspective does not work standing against the wall. Either put it in a niche (maybe not
-    enough) or redraw it seen from the front, lying horizontally along the wall.
+(nothing open)
 
 ### B. Code-drawn fixes
 
@@ -54,10 +53,6 @@ of 10/12/2026.
 
 12. **Ladders cut at the top** (user, 10/12/2026): some ladders stop exactly where the walkway
     ends, so they look interrupted at the top.
-
-4. **Objects crossing walkways** (audit, residual): mummy tombs crossed by walkways or ladders
-   (Baskerville 17, Parthenia 10) follow the original layout; low priority. (The rest of this
-   item, objects spilling out of the room and stacked coffins, was fixed in 0.32.0-0.33.1.)
 
 ### C. New features
 
@@ -139,6 +134,12 @@ of 10/12/2026.
 
 ## Done
 
+- Mausoleum sarcophagus perspective (29; user, 12/12/2026; 0.57.0): new AI image seen from
+  the front, lying along the wall.
+- Objects crossing walkways (4; audit; 0.32.0-0.33.1, 0.49.3, 0.57.0): objects spilling out of
+  the room and stacked coffins (0.32.0-0.33.1), walkways above a tomb drawn over its top
+  (0.49.3), ankh drawn over the tomb's side face (0.57.0); Baskerville 17 and Parthenia 10
+  checked in the game.
 - Depth order between the figures and the room objects (5c; user, 10/12/2026; 0.54.0-0.56.4):
   force field sheet and receiver ring (0.54.0), teleport booth side doorway (0.55.0), figure
   sliding down a pole going into the walkway slot (0.56.4); trapdoor, conveyor, lightning

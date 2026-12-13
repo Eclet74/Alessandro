@@ -247,7 +247,7 @@ STAND = {
                    ('credenza2', 15, 19), ('mappamondo', 15, 20), ('scrittoio', 24, 30)],
     'laboratorio': [('jacob', 26, 38), ('tesla', 26, 36), ('valvole', 12, 15)],
     'alchimia': [('scaffale', 16, 22)],
-    'mausoleo': [('angelo', 24, 32), ('sarcofago', 14, 18), ('urna', 13, 17), ('candelabro', 20, 26),
+    'mausoleo': [('angelo', 24, 32), ('sarcofago', 12, 15), ('urna', 13, 17), ('candelabro', 20, 26),
                  ('colonna', 18, 24), ('ossario', 16, 20)],
     'gotica': [('armatura', 22, 26), ('trono', 20, 25), ('candelabro', 18, 23)],
     'prigione': [('vergine', 24, 29), ('botte', 12, 15), ('botti', 14, 17), ('cavalletto', 17, 21)],

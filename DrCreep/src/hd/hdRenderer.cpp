@@ -1620,11 +1620,13 @@ void cHDRenderer::compose(cScreenSurface *pSurface, cScreenSurface *pBitmap, con
         int by0 = o.py + r.dy, by1 = o.py + r.dy + r.h;
         for (auto &d : draws) {
             int id = d.first->id;
-            if (d.first->hole || !(mSlabGfx.count(id) || id == 41 || id == 44)) continue;
+            // (0.57.0) the ankh next to the tomb (68) too: the tomb's right side face covered
+            // half of it (Parthenia 10), and it is the switch the player has to reach
+            if (d.first->hole || !(mSlabGfx.count(id) || id == 41 || id == 44 || id == 68)) continue;
             int x0 = d.first->cellX * 8, x1 = x0 + d.first->w * 8;
             int y0 = d.first->py, y1 = y0 + d.first->h;
             if (x1 <= bx0 || x0 >= bx1 || y1 <= by0 || y0 >= by1) continue;
-            if (y1 > o.py + 2) continue;                 // only the walkways above the tomb
+            if (id != 68 && y1 > o.py + 2) continue;     // only the walkways above the tomb
             // (0.56.0) with the previous slab's tail, as in the first pass (a plain blit put the
             // head design over the whole piece and cut the slab decorations above the tomb)
             auto tl = tails.find(d.first);
