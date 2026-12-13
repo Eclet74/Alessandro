@@ -103,6 +103,10 @@ of 10/12/2026.
       references (brass and copper, coils, small dials, cables into the wall). Keep the light
       effects as they are (colour tint, halo, the selected receiver's pulsing ring), adapting
       only their shapes to the bulb; the narrower bulb should also help with the overlaps.
+    - Teleport booth entrance (user): a player walking in from the right vanishes behind the
+      booth's side face instead of passing through an opening. Needs an opening (door frame)
+      in the right side and the figure drawn through it: hidden only by the door jamb, then by
+      the glass front once in the chamber (renderer o.inside test and booth front layers).
 
 ### C. New features
 
