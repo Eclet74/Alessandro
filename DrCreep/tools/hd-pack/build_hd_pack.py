@@ -861,12 +861,14 @@ def main():
         x = int(round(HX - h)); c[HM - f.shape[0]:, x:x + f.shape[1]] = f
         cyc.append(c)
 
-    def put_walker(i, img, head_at, hx_img, height=20.0, suffix='', lift=0):
+    def put_walker(i, img, head_at, hx_img, height=20.0, suffix='', lift=0, wide=1.0):
         """Figure height `height` engine px, feet on row 20, head column at `head_at`, on the
         full 24-pixel sprite surface (the 16-pixel boxes of the left frames cut the arms).
-        `lift`: extra rows on top, for figures taller than the sprite (renderer: spr_ID_alto)."""
+        `lift`: extra rows on top, for figures taller than the sprite (renderer: spr_ID_alto).
+        `wide`: horizontal stretch around the head column (figures drawn too narrow)."""
         s = height * SC / img.shape[0]
-        o = resize(img, img.shape[1] * s, img.shape[0] * s)
+        o = resize(img, img.shape[1] * s * wide, img.shape[0] * s)
+        s *= wide
         canvas = np.zeros(((21 + lift) * SC, 24 * SC, 4), np.float32)
         x = int(round(head_at * SC - hx_img * s)); y = (20 + lift) * SC - o.shape[0]
         x0, x1 = max(0, x), min(canvas.shape[1], x + o.shape[1])
@@ -942,15 +944,24 @@ def main():
     put_walker(138, pole, 7.5, head_x(pole), FH)
     # 139-142: climbing a ladder, chosen by the height (two poses and their mirror images)
     ca, cb = frows[1][0], frows[1][1]
+    # (0.53.1) the ladder poses are drawn narrower than his walk (user: a little wider) and were
+    # placed by their top row, a raised hand, which cut the body at the sprite's left edge:
+    # stretched by FWIDE and centred on their whole width (about 16 px, column 8.5: inside the
+    # 24-pixel surface, as the original frames, columns 0-14)
+    FWIDE = 1.15
+    def body_x(img):
+        c = np.nonzero((img[..., 3] > 128).any(0))[0]
+        return (c[0] + c[-1] + 1) / 2.0
     for i, img in zip(range(139, 143), (ca, cb, mirror(ca), mirror(cb))):
-        put_walker(i, img, 8.0, head_x(img), 20.0)
+        put_walker(i, img, 8.5, body_x(img), 20.0, wide=FWIDE)
     # (0.49.2) the same at the scale of his walk (the sheet draws all the poses at one scale):
     # upright with his arms up he is about 29 px tall and shrank when fitted into 20; these
     # taller images (9 more rows on top) are used by the renderer instead
     k_walk = FH / frows[0][0].shape[0]
     put_walker(138, pole, 7.5, head_x(pole), min(29.0, pole.shape[0] * k_walk), suffix='_alto', lift=9)
     for i, img in zip(range(139, 143), (ca, cb, mirror(ca), mirror(cb))):
-        put_walker(i, img, 8.0, head_x(img), min(29.0, img.shape[0] * k_walk), suffix='_alto', lift=9)
+        put_walker(i, img, 8.5, body_x(img), min(29.0, img.shape[0] * k_walk), suffix='_alto', lift=9,
+                   wide=FWIDE)
     # 143: asleep, standing in his coffin (front view, eyes closed)
     # (0.49.0) drawn by the coffin itself (bara_*_pieno): the sprite is left empty
     put_gfx(143, np.zeros((21 * SC, 24 * SC, 4), np.float32), 'spr')

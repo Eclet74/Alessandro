@@ -162,6 +162,7 @@ of 10/12/2026.
 
 ## Done
 
+- Frankenstein climbing a ladder a little wider, same images (user, 13/12/2026; 0.53.1).
 - Castle escape screen redone (user, 13/12/2026; 0.53.0): night road at room scale, no
   crowns, cheer as a hop without flicker, the player walks off past the right edge, victory
   tune (to verify by ear: four CC0 candidates were offered to the user).
