@@ -45,9 +45,12 @@ of 10/12/2026.
 
 ### A. Needs AI images
 
-- **Monster laser deaths** (user, 13/12/2026): the mummy and Frankenstein have no death scene
-  when the ray gun kills them. Try generating them with Magnific or Nano Banana 3 (SpriteCook
-  edit), giving the player's laser death frames as the reference for style and motion
+- **Monster laser and lightning deaths** (user, 13/12/2026): the mummy and Frankenstein have no
+  death scene: when the ray gun or a lightning machine (the electric spheres) hits them, the
+  game just removes the sprite (obj_Mummy_Sprite_Collision / obj_Frankie_Sprite_Collision
+  return true; the mummy also dies on a force field, both vanish into an open trapdoor). Needed:
+  a laser death and a lightning death for each monster. Try generating them with Magnific or Nano Banana 3 (SpriteCook
+  edit), giving the player's laser and lightning death frames as the reference for style and motion
   (charred figure, sparks, collapse), then build them in deaths.py like the player's.
 
 ### B. Code-drawn fixes
