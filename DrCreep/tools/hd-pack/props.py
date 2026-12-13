@@ -838,3 +838,41 @@ def map_arrow(direction, sc):
     a = np.maximum(r[..., 3:] / 255, 1e-3)
     r[..., :3] = np.clip(r[..., :3] / a, 0, 255)
     return r
+
+
+def key_glow(img, rgb, sc):
+    """(0.57.1, TODO 9) A key picked out from the wall: a light rim in the key colour around the
+    silhouette (about half an original pixel) and a soft glow behind it."""
+    from scipy import ndimage
+    img = np.asarray(img, np.float32)
+    a = img[..., 3] / 255.0
+    c = np.asarray(rgb, np.float32) / 255.0
+    lum = 0.3 * c[0] + 0.59 * c[1] + 0.11 * c[2]
+    if lum < 0.40: c = c + (0.40 - lum)
+    light = np.clip(c * 0.8 + 0.3, 0, 1)
+    r = max(2, int(round(sc * 0.55)))
+    yy, xx = np.mgrid[-r:r + 1, -r:r + 1]
+    rim = ndimage.grey_dilation(a, footprint=(xx * xx + yy * yy) <= r * r)
+    rim = ndimage.gaussian_filter(rim, sc * 0.12)
+    glow = ndimage.gaussian_filter(rim, sc * 0.6) * 0.45
+    glow *= _edge_fade(glow.shape, sc)
+    out = np.zeros_like(img)
+    # back to front: glow, rim, key
+    ga = np.clip(glow, 0, 1)
+    col = np.broadcast_to(np.clip(c * 0.6 + 0.4, 0, 1), img.shape[:2] + (3,)) * 255
+    ra = np.clip(rim, 0, 1)
+    acc_a = ga + ra * (1 - ga)
+    acc = (col * ga[..., None] * (1 - ra[..., None]) + light * 255 * ra[..., None]) / np.maximum(acc_a, 1e-4)[..., None]
+    fa = a + acc_a * (1 - a)
+    rgbo = (img[..., :3] * a[..., None] + acc * (acc_a * (1 - a))[..., None]) / np.maximum(fa, 1e-4)[..., None]
+    out[..., :3] = np.clip(rgbo, 0, 255)
+    out[..., 3] = np.clip(fa * 255, 0, 255)
+    return out
+
+
+def _edge_fade(shape, sc):
+    """1 inside, 0 at the border of the texture (the glow must not show the box edge)."""
+    h, w = shape
+    y = np.minimum(np.arange(h), np.arange(h)[::-1])[:, None] / float(sc)
+    x = np.minimum(np.arange(w), np.arange(w)[::-1])[None, :] / float(sc)
+    return np.clip(np.minimum(x, y) / 1.2, 0, 1).astype(np.float32)

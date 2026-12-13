@@ -5,7 +5,7 @@ Style target: see riferimenti/OBIETTIVO-GRAFICO.md (images obiettivo-1/2, mood-1
 ## Open
 
 Kept to what is still to do; finished items are summarised under "Done" (cleaned up
-12/12/2026, updated with 0.49.0-0.51.0 and on 13/12/2026 with 0.53.0-0.57.0; original numbers
+12/12/2026, updated with 0.49.0-0.51.0 and on 13/12/2026 with 0.53.0-0.58.0; original numbers
 kept). Items marked "audit" come from the general visual check
 of 10/12/2026.
 
@@ -36,8 +36,9 @@ of 10/12/2026.
 - 0.56.0-0.56.4 in the Windows build: figure sliding down a pole through a walkway, walkway materials (marble, cobbles, basalt, moss,
   grating) and their continuous front faces, slab decorations never cut, pole going into
   the walkway slot, left margin of the tutorial texts.
-- 0.57.0 in the Windows build: mausoleum sarcophagus seen from the front (29), ankh in front
-  of the mummy tomb's side (4).
+- 0.57.0-0.58.0 in the Windows build: mausoleum sarcophagus seen from the front (29), ankh in
+  front of the mummy tomb's side (4), keys with a light rim and glow (9), hoop at the top of
+  the ladders (12).
 
 ### A. Needs AI images
 
@@ -45,14 +46,7 @@ of 10/12/2026.
 
 ### B. Code-drawn fixes
 
-9. **Keys** (audit; rechecked 12/12/2026): they are now solid shaded metal keys in the key
-   colour, each with its own bow (ring, heart, skull, gear...). Still to do: the brown and the
-   dark blue keys get lost on the dark walls (blue, purple and black rooms), and there is no
-   coloured tag. Proposal, by code: a thin light rim and a soft glow on every key, the two dark
-   tints lifted a little (still matching their locks).
-
-12. **Ladders cut at the top** (user, 10/12/2026): some ladders stop exactly where the walkway
-    ends, so they look interrupted at the top.
+(nothing open)
 
 ### C. New features
 
@@ -134,6 +128,9 @@ of 10/12/2026.
 
 ## Done
 
+- Keys lost on the dark walls (9; audit; 0.58.0): dark tints lifted, light rim and glow in
+  the key colour.
+- Ladders cut at the top (12; user, 10/12/2026; 0.58.0): the rails end in a copper hoop.
 - Mausoleum sarcophagus perspective (29; user, 12/12/2026; 0.57.0): new AI image seen from
   the front, lying along the wall.
 - Objects crossing walkways (4; audit; 0.32.0-0.33.1, 0.49.3, 0.57.0): objects spilling out of

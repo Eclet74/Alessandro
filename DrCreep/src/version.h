@@ -5,4 +5,4 @@
  */
 #pragma once
 
-#define DRCREEP_HD_VERSION "0.57.0"
+#define DRCREEP_HD_VERSION "0.58.0"

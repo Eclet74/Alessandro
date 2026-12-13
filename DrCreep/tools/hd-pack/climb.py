@@ -119,6 +119,38 @@ def ladder(idx, sc):
     return out
 
 
+def ladder_hoop(sc, xl=1.0, xr=7.0, h=4):
+    """(0.57.1, TODO 12) Top end of a ladder: the two rails bend into a copper hoop (a hand hold)
+    instead of stopping flat. Box 8 x h engine px, drawn just above the first piece of the
+    ladder; the hoop meets the rails at the bottom row with a vertical tangent."""
+    H, W = h * sc, 8 * sc
+    out = np.zeros((H, W, 4), np.float32)
+    yy, xx = np.mgrid[0:H, 0:W].astype(np.float32)
+    xe, ye = (xx + 0.5) / sc, (yy + 0.5) / sc
+    cx, cy, R, rr = (xl + xr) / 2, float(h), (xr - xl) / 2, 0.85
+    dx, dy = xe - cx, ye - cy
+    dist = np.sqrt(dx * dx + dy * dy)
+    nx, ny = dx / np.maximum(dist, 1e-3), dy / np.maximum(dist, 1e-3)
+    upper = ye <= cy
+    # soft shadow on the wall, to the right
+    ds = np.sqrt((dx - 0.9) ** 2 + dy ** 2)
+    sh = np.clip(1 - np.abs(ds - R) / 1.2, 0, 1) * upper
+    out[..., 3] = sh * 0.38 * 255
+    # the tube: lit on the side facing the upper left, like the rails
+    k = np.clip(-(nx + ny) / 1.2, -1, 1)
+    u = (dist - R) / rr
+    diff, spec, rim = _cyl(np.clip(-u * k, -1, 1))
+    col = _metal(diff, spec, rim, COPPER, COPPER_HI, COPPER_DK)
+    edge = np.clip((np.abs(u) - 0.8) / 0.4, 0, 1)
+    col = col * (1 - edge[..., None]) + OUTLINE * edge[..., None]
+    _blend(out, col, np.clip(1.25 - np.abs(u), 0, 1) * upper)
+    # a small boss on top, where the hoop is fixed to the wall
+    b = np.clip(1.2 - np.sqrt(dx ** 2 + (ye - (cy - R)) ** 2) / 0.75, 0, 1)
+    bd, bs, br = _cyl(np.clip(dx / 0.75, -1, 1))
+    _blend(out, _metal(bd, bs, br, COPPER, COPPER_HI, COPPER_DK), b)
+    return out
+
+
 def pole(w, h, x0, x1, sc):
     """Polished steel pole between engine columns x0..x1 (a little thicker than the original)."""
     H, W = h * sc, w * sc

@@ -251,12 +251,12 @@ class bob:
 def rotate90(img, k=1):
     return np.rot90(img, k).copy()
 
-def tint(img, c64):
+def tint(img, c64, min_lum=0.25):
     """Bake the same tint the engine applies at runtime (for objects with a fixed colour)."""
     out = img.copy()
     t = PAL[c64] / 255.0
     tl = 0.3 * t[0] + 0.59 * t[1] + 0.11 * t[2]
-    if tl < 0.25: t = t + (0.25 - tl)
+    if tl < min_lum: t = t + (min_lum - tl)
     rgb = out[..., :3] / 255.0
     mx, mn = rgb.max(-1), rgb.min(-1)
     sat = np.where(mx > 1e-3, (mx - mn) / np.maximum(mx, 1e-3), 0)
@@ -697,7 +697,12 @@ def main():
         k = keys[n % len(keys)]
         bw, bh = gd.box(i)
         if bw > bh: k = rotate90(k, 1)          # horizontal key slot
-        fit_id(i, tint(k, col), 'contain', 'c')
+        # (0.57.1, TODO 9) dark tints (brown, dark blue) lifted, a margin for the glow, then a
+        # light rim and a soft glow in the key colour so every key reads on the dark walls
+        m = int(max(k.shape[:2]) * 0.09)
+        k = np.pad(tint(k, col, 0.40), ((m, m), (m, m), (0, 0)))
+        fit_id(i, k, 'contain', 'c')
+        put_gfx(i, props.key_glow(made[('gfx', i)], PAL[col], SC))
     # (0.46.0) castle map arrow (sprites 18-21: up, right, down, left), drawn by code in place of the blocky C64 pixels
     for i, dr in zip((18, 19, 20, 21), ('up', 'right', 'down', 'left')):
         put_gfx(i, props.map_arrow(dr, SC), 'spr')
@@ -1011,6 +1016,8 @@ def main():
     # obj_SlidingPole_Prepare)
     save(climb.pole_foot(gd.decode(37), 10, 12, SC), os.path.join(args.out, 'piede_palo_0.png'))
     save(climb.pole_cap(24, 8, 10, 12, SC), os.path.join(args.out, 'cima_palo_0.png'))
+    # (0.57.1) top end of a ladder: the rails bend into a hoop (object set by obj_Ladder_Prepare)
+    save(climb.ladder_hoop(SC), os.path.join(args.out, 'cima_scala_0.png'))
     # the erase masks around a ladder crossing a walkway (42, 45): the walkway stays whole
     for i in (42, 45):
         bw, bh = gd.box(i)
@@ -1112,6 +1119,7 @@ def main():
                 'oggetto comando_nastro 24 12 0 0\n'
                 'oggetto piede_palo 24 5 0 -2\n'
                 'oggetto cima_palo 24 8 0 -3\n'
+                'oggetto cima_scala 8 4 0 -4\n'
                 'oggetto emettitore 20 16 -4 -3\n'
                 f'oggetto base_campo {props.FIELD_BASE_W} {props.FIELD_BASE_H} {props.FIELD_BASE_DX} {props.FIELD_BASE_DY}\n'
                 'oggetto tomba 48 32 -2 -8\n' + 'oggetto bara 56 40 -20 -6\n\n' + '\n'.join(material_lines) + '\n\n' + '\n'.join(teleport_lines) + '\n\n'

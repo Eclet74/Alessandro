@@ -5459,12 +5459,16 @@ void cCreep::obj_SlidingPole_Prepare() {
 
 void cCreep::obj_Ladder_Prepare() {
 	byte Height, gfxPosX, gfxPosY;
+	int hdLadder = 0;
 	
 	while( (Height = mMemory[ mObjectPtr ]) ) {
 
 		// 1800
 		gfxPosX = mMemory[ mObjectPtr + 1 ];
 		gfxPosY = mMemory[ mObjectPtr + 2 ];
+
+		// HD: the rails at the top of the ladder bend into a hoop instead of stopping flat
+		cHDRenderer::get().objectSet( "cima_scala", hdLadder++, gfxPosX, gfxPosY, 0 );
 
 		byte A = gfxPosX >> 2;
 		A -= 0x04;
