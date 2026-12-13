@@ -6169,6 +6169,9 @@ void cCreep::obj_Lightning_Pole_Execute( byte pObjectNumber ) {
 		for( int seg = 0; seg < mMemory[ word_40 + 3 ]; ++seg )
 			cHDRenderer::get().objectPing( "tubo_plasma", mRoomObjects[pObjectNumber].objNumber * 32 + seg );
 		cHDRenderer::get().objectPing( "sfera_plasma", mRoomObjects[pObjectNumber].objNumber );
+		// HD (0.62.2): the electric hum of the room, while any machine runs
+		if( !mIntro && mDisableSoundEffects != 1 )
+			cHDAudio::get().ambientKeep( SOUND_HD_LIGHTNING_HUM, 0.35f );
 	}
 
 	if( mRoomObjects[pObjectNumber].Object_field_1 != 1 ) {

@@ -23,6 +23,7 @@
 #  27 player's death cry, over the sound of what killed the player
 #  28 click of the door button
 #  29 castle exit door opening (without it, effect 3 as for the other doors)
+#  30 electric hum, looped while a lightning machine is on in the room
 
 volume_musica 0.6
 volume_effetti 0.9
@@ -58,3 +59,4 @@ effetto 26 intro.ogg
 effetto 27 urlo.ogg
 effetto 28 click_porta.ogg
 effetto 29 porta_uscita.ogg
+effetto 30 ronzio_fulmini.ogg

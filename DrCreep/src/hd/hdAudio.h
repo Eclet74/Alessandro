@@ -34,6 +34,12 @@ private:
     std::vector<std::string>     mPlaylist[3];
     std::vector<sSample>         mEffects;                   // index = game effect id
     std::vector<sVoice>          mVoices;
+    // (0.62.2) looping background sound (the lightning machines' hum): kept on by ambientKeep,
+    // faded out when nobody keeps it on any more
+    int                          mAmbient = -1;
+    size_t                       mAmbientPos = 0;
+    float                        mAmbientGain = 0.0f, mAmbientTarget = 0.0f;
+    uint32_t                     mAmbientUntil = 0;
 
     // music stream (touched only with the device locked)
     stb_vorbis                  *mStream = nullptr;
@@ -65,6 +71,7 @@ public:
         return mEnabled && pId >= 0 && pId < (int)mEffects.size() && !mEffects[pId].data.empty(); }
     bool        effectPlaying(int pId);     // (0.61.0) still playing
     void        effectStop(int pId);
+    void        ambientKeep(int pId, float pGain);  // (0.62.2) call while it should go on (fades after 0.2 s)
     uint32_t    effectMs(int pId) const {  // (0.61.0) length in milliseconds
         return effectAvailable(pId) ? (uint32_t)(mEffects[pId].data.size() * 1000ull / 44100) : 0; }
     void        musicSet(eMusic pMode);

@@ -17,7 +17,7 @@ Effetti sonori (CC0 - pubblico dominio, da OpenGameArt.org)
   "Horror Hit Soundpack 1" - psychhead_           morte
   Effects added in 0.23.0 (events the original game has no sound for):
   "50 RPG sound effects" - Kenney                 trapdoor closing, ray gun moving
-  "80 CC0 RPG SFX" - rubberduck                   lock, death by a monster
+  "80 CC0 RPG SFX" - rubberduck                   death by a monster
   "Sci-Fi Sounds" - Kenney                        trapdoor opening, force field back on
   "63 Digital sound effects" - Kenney             death by lightning, ray gun, fall
   "RPG Sound Pack" - artisticdude                 sliding down a pole
@@ -28,4 +28,6 @@ Effetti sonori (CC0 - pubblico dominio, da OpenGameArt.org)
   "Victory" (0.62.0)                              victory tune of the castle escape screen
   "The sound of a scream, a man's moan" (0.62.0)  player's death cry (the moan)
   "The sound of pressing a button, a switch" (0.62.0)  door button (first click)
+  "Opening a locked cabinet with a pick" (0.62.2)  key turned in a lock
+  "Electric shock by high voltage wire" (0.62.2)  hum of the lightning machines (loop)
   Tagliati, sfumati e normalizzati.

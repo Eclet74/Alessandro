@@ -142,6 +142,19 @@ bool cHDAudio::effectPlaying(int pId) {
     return playing;
 }
 
+void cHDAudio::ambientKeep(int pId, float pGain) {
+    if (!effectAvailable(pId)) return;
+    SDL_LockMutex(mLock);
+    if (mAmbient != pId) {
+        mAmbient = pId; mAmbientPos = 0; mAmbientGain = 0.0f;
+        static const bool log = getenv("DRCREEP_LOG") != nullptr;   // test aid
+        if (log) { printf("AMB %d\n", pId); fflush(stdout); }
+    }
+    mAmbientTarget = pGain;
+    mAmbientUntil = SDL_GetTicks() + 200;
+    SDL_UnlockMutex(mLock);
+}
+
 void cHDAudio::effectStop(int pId) {
     if (!mEnabled) return;
     SDL_LockMutex(mLock);
@@ -251,6 +264,22 @@ void cHDAudio::mix(int16_t *pOut, int pFrames) {
     }
     mVoices.erase(std::remove_if(mVoices.begin(), mVoices.end(), [&](const sVoice &v) {
         return v.pos >= mEffects[v.effect].data.size(); }), mVoices.end());
+
+    // (0.62.2) looping background sound, faded in and out over a quarter of a second
+    if (mAmbient >= 0) {
+        const std::vector<int16_t> &d = mEffects[mAmbient].data;
+        const float target = (SDL_GetTicks() < mAmbientUntil && mMute < 2) ? mAmbientTarget : 0.0f;
+        const float step = 1.0f / (0.25f * 44100.0f);
+        for (int i = 0; i < pFrames && !d.empty(); ++i) {
+            if (mAmbientGain < target) mAmbientGain = std::min(target, mAmbientGain + step);
+            else if (mAmbientGain > target) mAmbientGain = std::max(target, mAmbientGain - step);
+            float sv = d[mAmbientPos] * mAmbientGain * mEffectVolume / 32768.0f;
+            if (++mAmbientPos >= d.size()) mAmbientPos = 0;
+            acc[(size_t)i * 2] += sv;
+            acc[(size_t)i * 2 + 1] += sv;
+        }
+        if (target == 0.0f && mAmbientGain == 0.0f) mAmbient = -1;
+    }
 
     // Soft clip to 16 bit
     for (size_t i = 0; i < acc.size(); ++i) {

@@ -2612,7 +2612,7 @@ void cHDRenderer::creditsDraw(int S) {
         { 2, "Sound effects" }, { 3, "Zane Little Music  -  Kenney  -  artisticdude  -  psychhead_" },
         { 3, "rubberduck" },
         { 4, "CC0, from OpenGameArt.org" },
-        { 3, "SoundDino.com" }, { 4, "gate creak  -  opening music  -  victory tune" }, { 4, "death cry  -  door button" }, { 5, "" },
+        { 3, "SoundDino.com" }, { 4, "gate creak  -  opening music  -  victory tune" }, { 4, "death cry  -  door button  -  lock  -  electric hum" }, { 5, "" },
         { 2, "Fonts" }, { 3, "Cinzel  -  Natanael Gama" }, { 3, "Josefin Sans  -  Santiago Orozco" },
         { 3, "Creepster  -  Font Diner" }, { 3, "UnifrakturMaguntia  -  j. 'mach' wust" },
         { 4, "Google Fonts, SIL Open Font License" }, { 5, "" },

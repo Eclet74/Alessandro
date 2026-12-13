@@ -86,6 +86,22 @@ sdfx() {  # file out start length fade_start
   ffmpeg -v error -y -i "$SD/$1" -map 0:a -vn -map_metadata -1 -af "silenceremove=start_periods=1:start_threshold=-50dB,atrim=$3:$(python3 -c "print($3+$4)"),asetpts=PTS-STARTPTS,afade=t=out:st=$5:d=$(python3 -c "print($4-$5)"),loudnorm=I=-16:TP=-1.5" \
          -ar 44100 -ac 1 -c:a libvorbis -q:a 4 "$OUT/$2"
 }
+sdloop() {  # file out start end crossfade: a seamless loop (the tail is faded into the head)
+  [ -f "$SD/$1" ] || { echo "$SD/$1 not found: $2 kept as it is" >&2; return 0; }
+  local tmp; tmp=$(mktemp -d)
+  ffmpeg -v error -y -i "$SD/$1" -map 0:a -vn -af "atrim=$3:$4" -ar 44100 -ac 1 -c:a pcm_s16le "$tmp/in.wav"
+  python3 -I - "$tmp/in.wav" "$tmp/loop.wav" "$5" <<'PY'
+import sys, wave, numpy as np
+w = wave.open(sys.argv[1]); x = np.frombuffer(w.readframes(w.getnframes()), np.int16).astype(np.float32)
+n = int(float(sys.argv[3]) * 44100); r = np.linspace(0, 1, n, dtype=np.float32)
+head = x[:n] * r + x[-n:] * (1 - r)          # the tail fades into the head: the end runs on into it
+y = np.concatenate([head, x[n:-n]])
+o = wave.open(sys.argv[2], 'wb'); o.setnchannels(1); o.setsampwidth(2); o.setframerate(44100)
+o.writeframes(np.clip(y, -32768, 32767).astype(np.int16).tobytes())
+PY
+  ffmpeg -v error -y -i "$tmp/loop.wav" -af "loudnorm=I=-16:TP=-1.5" -ar 44100 -ac 1 -c:a libvorbis -q:a 4 "$OUT/$2"
+  rm -rf "$tmp"
+}
 # gate rising when a door opens (the HD gate rises in 0.8 s): the first creak, faded out
 sdfx creaks-of-the-gate.mp3 porta.ogg 0 1.1 0.75
 # (0.61.0) opening music of the castle picture at start-up: the whole piece, faded out at the end
@@ -96,6 +112,10 @@ sdfx victory.mp3 fuga.ogg 0 4.2 3.9
 sdfx the-sound-of-a-scream-a-mans-moan.mp3 urlo.ogg 2.85 1.8 1.4
 # (0.62.0) door button: the first of the clicks in the file
 sdfx the-sound-of-pressing-a-button-a-switch.mp3 click_porta.ogg 0 0.15 0.10
+# (0.62.2) key turned in a lock: picking clicks ending with the latch (replaces rubberduck's lock)
+sdfx picklock/opening-a-locked-cabinet-with-a-pick.mp3 serratura.ogg 0 0.85 0.7
+# (0.62.2) electric hum of the lightning machines, looped while one is on in the room
+sdloop electric-shock-by-high-voltage-wire.mp3 ronzio_fulmini.ogg 0.4 7.4 0.6
 
 cp tools/audio/audio.txt tools/audio/crediti.txt "$OUT/"
 echo "Pacchetto audio creato in $OUT"
