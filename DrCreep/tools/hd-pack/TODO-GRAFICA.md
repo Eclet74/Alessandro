@@ -94,6 +94,11 @@ of 10/12/2026.
       Draw him lower while inside (renderer, o.inside: only the drawing moves, not the game
       position) and make the booth shorter (teleport.py: box 40x48 over the original 32x32,
       chamber CH_Y0..CH_Y1, beacon BEACON), which also keeps it off the walkway above.
+    - Teleport booth beacon (user, reference photo sent in chat: vintage Edison bulb, flared
+      "reflector" glass narrowing to the neck, brass screw base, looped glowing filament on a
+      central stem): replace the round bulb on top of the booth with this shape, keeping the
+      light effects as they are (colour tint, halo, pulses). The receivers use the same bulb
+      drawing (teleport.py, BULB_R): ask whether they change too.
 
 ### C. New features
 
