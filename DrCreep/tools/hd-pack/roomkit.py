@@ -280,6 +280,10 @@ def sprites():
         # (0.48.0) the painting on the desk was the same old man as the big wall portrait:
         # a Victorian lady instead (AI image, Magnific), painted into the same canvas
         out['scrittoio'] = desk_portrait(out['scrittoio'])
+    if 'ritratto' in out:
+        # (0.59.1, user) the big library portrait shows Doctor Creep (riferimenti/mood-1.webp,
+        # sorgenti_ai/ritratto_creep.png) instead of the old bearded man
+        out['ritratto'] = creep_portrait(out['ritratto'])
     # (0.48.0) the second Jacob's ladder looked like the first: a Tesla coil column instead
     import teslacoil
     out['tesla'] = teslacoil.column(420)
@@ -999,6 +1003,38 @@ def desk_portrait(s):
     a *= vig[..., None]
     m = np.ones((H, W), np.float32)
     m[292 - y0:, 412 - x0:] = 0                        # the inkwell
+    m = ndimage.gaussian_filter(m, 1.2)
+    m[:2] = m[-2:] = 0; m[:, :2] = m[:, -2:] = 0
+    m = ndimage.gaussian_filter(m, 0.8)[..., None]
+    reg = s[y0:y1, x0:x1, :3]
+    s[y0:y1, x0:x1, :3] = reg * (1 - m) + a * m
+    return s
+
+
+def creep_portrait(s):
+    """Paint Doctor Creep (the canvas of sorgenti_ai/ritratto_creep.png, straightened) into the
+    canvas of the gilded wall portrait (box measured on the cut sprite; the inkwell in front of
+    its bottom right corner is kept)."""
+    p = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'sorgenti_ai', 'ritratto_creep.png')
+    if not os.path.exists(p) or s.shape[:2] != (343, 314):
+        return s
+    s = s.copy()
+    x0, y0, x1, y1 = 50, 52, 267, 322
+    W, H = x1 - x0, y1 - y0
+    src = Image.open(p).convert('RGB').rotate(4.5, resample=Image.BICUBIC, center=(512, 512))
+    src = src.crop((245, 180, 790, 850))
+    sw, sh = src.size
+    k = max(W / sw, H / sh)
+    src = src.resize((int(sw * k + 1), int(sh * k + 1)), Image.LANCZOS)
+    ox, oy = (src.size[0] - W) // 2, 0
+    a = np.asarray(src.crop((ox, oy, ox + W, oy + H)), np.float32)
+    # old varnished paint, a little warmer and darker like the frame, with a vignette
+    a = a * np.array((1.0, 0.96, 0.88), np.float32) * 0.95
+    yy, xx = np.mgrid[:H, :W]
+    vig = 1 - 0.40 * np.clip(np.hypot((xx - W * 0.5) / (W * 0.62), (yy - H * 0.42) / (H * 0.7)) - 0.4, 0, 1)
+    a *= vig[..., None]
+    m = np.ones((H, W), np.float32)
+    m[297 - y0:, 207 - x0:] = 0                        # the inkwell
     m = ndimage.gaussian_filter(m, 1.2)
     m[:2] = m[-2:] = 0; m[:, :2] = m[:, -2:] = 0
     m = ndimage.gaussian_filter(m, 0.8)[..., None]

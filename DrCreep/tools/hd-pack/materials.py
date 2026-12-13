@@ -213,24 +213,15 @@ def top_pattern(name, u, v, x, y, ds=0):
         col = col * (1 - rhi[..., None]) + np.array((210, 220, 240)) * rhi[..., None]
         return col, b * 0.4 - seam
     if name == 'rame':
-        seam = np.exp(-(_dist_lines(u, 8.0) / 0.14) ** 2)
-        n = _fbm(u, v, 13 + ds)
-        # verdigris all over (a green room), the copper showing where the plate edges are worn
-        wear = np.exp(-((_dist_lines(u, 8.0) - 0.35) / 0.45) ** 2)
-        amount = 0.9 - 0.3 * ((ds * 7) % 5) / 4.0
-        patina = np.clip(amount - wear * 0.85 + (n - 0.5) * 0.7, 0, 1)
-        copper = np.array((178, 104, 62), np.float32) * (0.85 + 0.3 * _fbm(u, v, 14 + ds, (0.3, 0.8)))[..., None]
-        verd = np.array((86, 164, 128), np.float32) * (0.9 + 0.2 * n)[..., None]
-        col = copper * (1 - patina[..., None]) + verd * patina[..., None]
-        col *= (1 - 0.45 * seam)[..., None]
-        riv = z.copy()
-        for pu in (0.5, 7.5):
-            for vv in (0.8, 3.0, 5.2):
-                for k in (-8, 0, 8):
-                    bd, hi = _rivet(x, y, pu + k - vv, vv, 0.22)
-                    riv = np.maximum(riv, bd)
-        col = col * (1 - riv[..., None]) + np.array((120, 70, 44)) * riv[..., None]
-        return col, -seam
+        # (0.59.1) riveted copper plates under verdigris from the AI texture
+        # (sorgenti_ai/materiali/rame.jpg): one whole plate per slab, its seams on the slab
+        # joints and on the front and back edges, a different plate for each design
+        tex = _ai_tex('rame', 31.875)                      # a plate = 64 px = 8 engine px
+        starts = (63.7, 127.5, 191.3)
+        ox, oy = starts[ds % 3], starts[(ds // 3) % 3]
+        col = _sample(tex, (u % 8.0) * 8 + ox, v * (64 / 6.0) + oy - 0.5) * 1.08
+        lum = col.mean(-1) / 255
+        return col, (lum - 0.3) * 0.4
     if name == 'piastrelle':
         du, dv = _dist_lines(u, 4.0), _dist_lines(v, 3.0)
         grout = np.exp(-(np.minimum(du, dv) / 0.16) ** 2)
@@ -243,14 +234,11 @@ def top_pattern(name, u, v, x, y, ds=0):
         col = col * (1 - grout[..., None]) + np.array((48, 58, 62)) * grout[..., None]
         return col, -grout
     if name == 'mattoni':
-        row = np.floor(v / 1.5)
-        off = (row % 2) * 2.0
-        du = _dist_lines(u, 4.0, off); dv = _dist_lines(v, 1.5)
-        mortar = np.exp(-(np.minimum(du, dv) / 0.15) ** 2)
-        bid = (np.floor((u - off) / 4.0) * 13 + row * 7) % 5
-        col = np.array((172, 82, 62), np.float32) * (0.84 + 0.06 * bid + 0.14 * _fbm(u, v, 19, (0.4, 1.0)))[..., None]
-        col = col * (1 - mortar[..., None]) + np.array((132, 118, 104)) * mortar[..., None]
-        return col, -mortar * 0.45 + (_fbm(u, v, 21, (0.3, 0.7)) - 0.5) * 0.3
+        # (0.59.1) soot-darkened red bricks from the AI texture (sorgenti_ai/materiali/
+        # mattoni.jpg), seamless every 8 px along the walkway (the code-drawn bricks read blurry)
+        col = _ai_periodic('mattoni', 46, u, v) * 1.12
+        lum = col.mean(-1) / 255
+        return col, (lum - 0.3) * 0.35
     if name == 'ciottoli':
         # (0.56.0) cobbles from the AI texture (sorgenti_ai/materiali/ciottoli.jpg), made
         # seamless every 8 px along the walkway: rounded stones of several sizes, earth between
@@ -343,8 +331,7 @@ def face_pattern(name, x, w, top_col, ds=0):
         col = col * (1 - riv[..., None] * 0.4) + np.array((230, 220, 200)) * (riv * 0.25)[..., None]
         return col * (1 - 0.55 * joint)[..., None]
     if name == 'mattoni':
-        mort = np.exp(-(np.minimum(_dist_lines(x + (np.floor(w) % 2) * 1.0, 2.0), _dist_lines(w, 1.0)) / 0.12) ** 2)
-        return np.array((140, 64, 50), np.float32) * (1 - mort * 0.5)[..., None]
+        return _ai_face('mattoni', 46, x, w, np.array((0.8, 0.75, 0.72), np.float32))
     if name == 'piastrelle':
         g = np.exp(-(np.minimum(_dist_lines(x, 2.0), _dist_lines(w, 2.0)) / 0.12) ** 2)
         return np.array((86, 150, 160), np.float32) * (1 - g * 0.6)[..., None]

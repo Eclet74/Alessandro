@@ -39,6 +39,9 @@ of 10/12/2026.
 - 0.57.0-0.58.0 in the Windows build: mausoleum sarcophagus seen from the front (29), ankh in
   front of the mummy tomb's side (4), keys with a light rim and glow (9), hoop at the top of
   the ladders (12).
+- 0.60.0 (not in a Windows build yet): player walk, keys outlined only where needed, green
+  and red brick walkways, raised force field emitter, Doctor Creep portrait, tutorial text
+  colour, flashing map arrows in the players' colours.
 
 ### A. Needs AI images
 
@@ -128,6 +131,12 @@ of 10/12/2026.
 
 ## Done
 
+- Build 0.59.0 feedback (user, 13/12/2026; 0.60.0): player walk with a real 4-pose cycle
+  over 12 px (it slid on one wide stance); keys without glow, light or dark rim only where
+  the key does not stand out from the wall; green (copper) and red brick walkways from AI
+  textures; switched-off force field emitter raised so the figures pass under it; Doctor
+  Creep in the library portrait; text colour per paragraph where it blends with the wall;
+  castle map arrow flashing, gold for player 1 and ice blue for player 2.
 - Keys lost on the dark walls (9; audit; 0.58.0): dark tints lifted, light rim and glow in
   the key colour.
 - Ladders cut at the top (12; user, 10/12/2026; 0.58.0): the rails end in a copper hoop.

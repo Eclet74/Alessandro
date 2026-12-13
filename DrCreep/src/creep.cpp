@@ -3349,6 +3349,7 @@ sEFC:;
 }
 
 void cCreep::mapArrowDraw( byte pPlayer ) {
+	const byte player = pPlayer;
 	sub_6009( mMemory[ 0x780B + pPlayer ] );
 			
 	mMemory[ 0x11D9 ] = mMemory[ word_40 + 2 ] & 3;
@@ -3384,6 +3385,9 @@ void cCreep::mapArrowDraw( byte pPlayer ) {
 	// Sprite Y
 	sprite->mY = A;
 	mRoomSprites[pPlayer].spriteImageID = mMemory[ 0x11E2 + mMemory[0x11D9] ];
+
+	// HD: the arrow is drawn in the colour of its player, and flashes with the sprite colour
+	cHDRenderer::get().mapArrowSet( pPlayer, player );
 	
 	// Enable the Arrow sprite
 	hw_SpritePrepare( pPlayer );

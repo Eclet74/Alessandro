@@ -75,5 +75,19 @@
     "asset_id": "acbd2ca5-6532-4e84-9656-c0301c34ccef",
     "sha12": "7336bf195e51",
     "label": "escape screen: night road below the castle"
+  },
+  "player_walk_hd.png": {
+    "asset_id": "22c45ccf-8969-47df-abb2-880ac7644f4e",
+    "sha12": "5cccb0223b9b",
+    "label": "player 1 4-pose walk cycle (0.60.0)"
+  },
+  "player2_hd.png (reference upload)": {
+    "asset_id": "0c6cbfb9-06a7-42cf-bb55-53a624e8d0c6",
+    "sha12": "f83b2c634a28"
+  },
+  "player2_walk_hd.png": {
+    "asset_id": "6cf42e83-5f7d-4e0a-b412-a170d256cc9c",
+    "sha12": "5b01a94f822b",
+    "label": "player 2 4-pose walk cycle (0.60.0)"
   }
 }

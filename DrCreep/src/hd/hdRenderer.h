@@ -82,8 +82,10 @@ private:
     bool                      mTitleMode = false;
     std::string               mToast; uint32_t mToastT0 = 0, mToastMs = 1800;
     void        toastDraw();
-    bool                      mPaused = false;      // (0.58.1) game paused with F1 in a room
+    bool                      mPaused = false;
+    std::map<int, int>        mArrowPlayer, mArrowColour;   // (0.59.1) castle map arrows: player, colour when lit      // (0.58.1) game paused with F1 in a room
     void        pauseDraw();
+    sTexture   *keyTexture(int pId, sTexture *pTex, int pX, int pY);
     bool                      mScoresMode = false;   // best times screen: initials in capitals, times on the rows
     bool                      mIntroTitle = false;   // intro screen with logo, doors and castle name
     // Intro title scene ("scenetta"): a walkway between two doors in front of the room backdrop;
@@ -258,7 +260,8 @@ public:
     // The player is at the object now (e.g. inside the teleport booth): layers "presenza"
     void        objectPing(const char *pType, int pIndex);
     void        roomModeSet(bool pOn) { mRoomMode = pOn; }
-    void        mapModeSet(bool pOn) { mMapMode = pOn; }
+    void        mapModeSet(bool pOn) { mMapMode = pOn; if (pOn) { mArrowPlayer.clear(); mArrowColour.clear(); } }
+    void        mapArrowSet(int pSprite, int pPlayer) { mArrowPlayer[pSprite] = pPlayer; mArrowColour.erase(pSprite); }
     void        escapeModeSet(bool pOn) { mEscapeMode = pOn; }
     struct sMenuEntry { std::string text; int action; };
     std::vector<sMenuEntry>           mMenuItems;

@@ -503,7 +503,7 @@ def forcefield(gd, i, seed, frame=None, part=None):
     the engine draws sprites on their full hardware surface."""
     W, H = 12 * SC, 28 * SC
     x_c, depth = 6.0, 6.0
-    y_top = 5.6
+    y_top = 3.1                                            # (0.59.1) under the raised emitter
     y_end = props.FIELD_BASE_DY + props.FIELD_LAND[1] - props.FIELD_LENS_H - 2
     # frame (0..7): the time-driven animation of the renderer (spr_campo_fN): the bands move down
     # by an eighth of their spacing per frame, streaks and sparks change
@@ -697,15 +697,19 @@ def main():
         k = keys[n % len(keys)]
         bw, bh = gd.box(i)
         if bw > bh: k = rotate90(k, 1)          # horizontal key slot
-        # (0.57.1, TODO 9) dark tints (brown, dark blue) lifted, a margin for the glow, then a
-        # light rim and a soft glow in the key colour so every key reads on the dark walls
-        m = int(max(k.shape[:2]) * 0.09)
+        # (0.57.1, TODO 9) dark tints (brown, dark blue) lifted and a small margin; (0.59.1,
+        # user) no glow: two versions with a light or a dark outline, which the renderer uses
+        # only where the key does not stand out from the wall behind it
+        m = int(max(k.shape[:2]) * 0.05)
         k = np.pad(tint(k, col, 0.40), ((m, m), (m, m), (0, 0)))
         fit_id(i, k, 'contain', 'c')
-        put_gfx(i, props.key_glow(made[('gfx', i)], PAL[col], SC))
+        put_gfx(i, props.key_rim(made[('gfx', i)], True, SC), suffix='_bordo_chiaro')
+        put_gfx(i, props.key_rim(made[('gfx', i)], False, SC), suffix='_bordo_scuro')
     # (0.46.0) castle map arrow (sprites 18-21: up, right, down, left), drawn by code in place of the blocky C64 pixels
     for i, dr in zip((18, 19, 20, 21), ('up', 'right', 'down', 'left')):
-        put_gfx(i, props.map_arrow(dr, SC), 'spr')
+        # (0.59.1, user) one colour per player: warm gold for player 1, ice blue for player 2
+        put_gfx(i, props.map_arrow(dr, SC, (255, 246, 190), (255, 180, 60)), 'spr')
+        put_gfx(i, props.map_arrow(dr, SC, (200, 246, 255), (60, 190, 255)), 'spr', '_p2')
     # (0.25.2) lock: a domed boss in the key colour with a brass keyhole (props.lock_boss);
     # the AI lock (sorgenti_ai/lock.jpg) looked like a safe opening the door next to it
     put_gfx(88, props.lock_boss(SC, *gd.box(88)))
@@ -766,28 +770,25 @@ def main():
         for n in range(3):                       # engine: 3-5 = walking right, 0-2 = walking left
             fit_id(n + 3, walk[n], kind='spr', rect=ur, suffix=suf)
             fit_id(n, mirror(walk[n]), kind='spr', rect=ul, suffix=suf)
-        # (0.49.0) 8-pose walk for the HD glide (spr_3_cN / spr_0_cN): stride, half-closed,
-        # passing, half-closed, other stride, ... The half poses close the stride with the leg
-        # rig and go back on the walk canvas, so the figure keeps its scale and torso position
-        def onto(f, ref):
-            out = np.zeros_like(ref)
-            def torso_x(a):
-                ys = np.nonzero(a[..., 3].max(1) > 128)[0]
-                band = a[ys[0]:ys[0] + (ys[-1] - ys[0]) * 45 // 100, :, 3] > 128
-                return np.nonzero(band.any(0))[0].mean(), ys[-1]
-            (rx, rb), (fx, fb) = torso_x(ref), torso_x(f)
-            dx, dy = int(round(rx - fx)), int(rb - fb)
-            h, w = f.shape[:2]
-            y0, x0 = max(0, dy), max(0, dx)
-            y1, x1 = min(out.shape[0], dy + h), min(out.shape[1], dx + w)
-            out[y0:y1, x0:x1] = f[y0 - dy:y1 - dy, x0 - dx:x1 - dx]
-            return out
-        def spread(f):
-            a = f[..., 3] > 128; ys = np.nonzero(a.any(1))[0]
-            xs = np.nonzero(a[ys[-1] - (ys[-1] - ys[0]) // 10:ys[-1] + 1].any(0))[0]
-            return xs.max() - xs.min()
-        half = [onto(legrig.narrow_stride(f, spread(f) * 0.55), f) for f in (walk[0], walk[2])]
-        cyc = [walk[0], half[0], walk[1], half[1], walk[2], half[1], walk[1], half[0]]
+        # (0.49.0) 8-pose walk for the HD glide (spr_3_cN / spr_0_cN), picked by position
+        # (0.59.1) a real 4-pose walk from SpriteCook (sorgenti_ai/player_walk_hd.png,
+        # player2_walk_hd.png: stride, passing, other stride, other passing), with half-closed
+        # in-betweens as for Frankenstein. The old cycle was made of the sheet's two strides,
+        # which are the same pose: six of the eight poses were one wide stance, the figure
+        # seemed to slide on one frame (user, 13/12/2026)
+        wsheet = players.load(os.path.join(SRC, 'player_walk_hd.png' if not suf else 'player2_walk_hd.png'))
+        c1, p2, c3, p4 = [players._cut(wsheet, b) for b in
+                          sorted(players._parts(wsheet), key=lambda b: b[0])[:4]]
+        def closed_p(f, px):
+            return legrig.narrow_stride(f, px * f.shape[0] / 20.0)
+        cyc = players._on_canvas([closed_p(c1, 7.0), closed_p(c1, 2.5), p2, closed_p(c3, 2.5),
+                                  closed_p(c3, 7.0), closed_p(c3, 2.5), p4, closed_p(c1, 2.5)])
+        # the same figure height as the game's walking frames (walk[0] on its canvas)
+        hk = (walk[0][..., 3] > 128).any(1).sum() / max((c[..., 3] > 128).any(1).sum() for c in cyc)
+        cyc = [resize(c, c.shape[1] * hk, c.shape[0] * hk) for c in cyc]
+        Hc = walk[0].shape[0]
+        cyc = [np.pad(c, ((Hc - c.shape[0], 0), (0, 0), (0, 0))) if c.shape[0] < Hc else c[-Hc:]
+               for c in cyc]
         for k, f in enumerate(cyc):
             fit_id(3, f, kind='spr', rect=ur, suffix=f'_c{k}{suf}')
             fit_id(0, mirror(f), kind='spr', rect=ul, suffix=f'_c{k}{suf}')

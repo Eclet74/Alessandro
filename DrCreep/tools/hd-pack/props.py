@@ -415,7 +415,8 @@ def conveyor_control(state, sc):
 # Force field emitter: a red bar crossing the walkway in depth, as the field sheet below it
 # (box coordinates; the box is the "emettitore" object, 20x16 placed 4 left and 3 above the
 # original image, i.e. 4 right and 5 below the field sprite's top left corner)
-EMIT_FRONT = (4.0, 10.0, 9.6, 13.6)     # front face x0, x1, y0, y1
+EMIT_FRONT = (4.0, 10.0, 7.1, 11.1)     # front face x0, x1, y0, y1 (0.59.1: 2.5 px higher,
+                                        # the figures pass under it instead of over it)
 EMIT_DEPTH = 6.0                        # the walkway depth (the field sheet is as deep)
 
 
@@ -792,7 +793,7 @@ def ankh_plaque(ankh, sc, w=16, h=23):
     return out
 
 
-def map_arrow(direction, sc):
+def map_arrow(direction, sc, body_rgb=(255, 244, 218), glow_rgb=(255, 196, 90)):
     """Castle map arrow (sprites 18-21, 0.46.0): the flashing arrow that marks the player's door,
     drawn instead of the blocky C64 pixels. A solid bevelled ivory arrow with a dark outline and
     a soft golden glow, like the door marks of the HD map (the sprite colour is not used: it is
@@ -816,7 +817,7 @@ def map_arrow(direction, sc):
     # soft glow, then the dark outline, then the body
     big = ndimage.binary_dilation(m > 0.5, iterations=int(U * 0.5)).astype(np.float32)
     glow = ndimage.gaussian_filter(big, U * 0.9)
-    out[..., :3] = np.array((255, 196, 90), np.float32)
+    out[..., :3] = np.array(glow_rgb, np.float32)
     out[..., 3] = glow * 150
     ol = ndimage.gaussian_filter(big, U * 0.12)
     out[..., :3] = out[..., :3] * (1 - ol[..., None]) + 16 * ol[..., None]
@@ -829,7 +830,7 @@ def map_arrow(direction, sc):
     sh[k:, k:] = inner[:-k, :-k]
     shade = np.where((m > 0.5) & ~sh, shade + 0.18, shade)          # lit rim (top/left)
     shade = np.where(inner & ~np.roll(np.roll(inner, -k, 0), -k, 1), shade - 0.2, shade)
-    body = np.clip(shade, 0.25, 1.0)[..., None] * np.array((255, 244, 218), np.float32)
+    body = np.clip(shade, 0.25, 1.0)[..., None] * np.array(body_rgb, np.float32)
     mb = ndimage.gaussian_filter(m, U * 0.08)[..., None]
     out[..., :3] = out[..., :3] * (1 - mb) + body * mb
     img = Image.fromarray(np.dstack([out[..., :3] * out[..., 3:] / 255, out[..., 3:]]).clip(0, 255).astype(np.uint8), 'RGBA')
@@ -840,39 +841,28 @@ def map_arrow(direction, sc):
     return r
 
 
-def key_glow(img, rgb, sc):
-    """(0.57.1, TODO 9) A key picked out from the wall: a light rim in the key colour around the
-    silhouette (about half an original pixel) and a soft glow behind it."""
-    from scipy import ndimage
-    img = np.asarray(img, np.float32)
-    a = img[..., 3] / 255.0
-    c = np.asarray(rgb, np.float32) / 255.0
-    lum = 0.3 * c[0] + 0.59 * c[1] + 0.11 * c[2]
-    if lum < 0.40: c = c + (0.40 - lum)
-    light = np.clip(c * 0.8 + 0.3, 0, 1)
-    r = max(2, int(round(sc * 0.55)))
-    yy, xx = np.mgrid[-r:r + 1, -r:r + 1]
-    rim = ndimage.grey_dilation(a, footprint=(xx * xx + yy * yy) <= r * r)
-    rim = ndimage.gaussian_filter(rim, sc * 0.12)
-    glow = ndimage.gaussian_filter(rim, sc * 0.6) * 0.45
-    glow *= _edge_fade(glow.shape, sc)
-    out = np.zeros_like(img)
-    # back to front: glow, rim, key
-    ga = np.clip(glow, 0, 1)
-    col = np.broadcast_to(np.clip(c * 0.6 + 0.4, 0, 1), img.shape[:2] + (3,)) * 255
-    ra = np.clip(rim, 0, 1)
-    acc_a = ga + ra * (1 - ga)
-    acc = (col * ga[..., None] * (1 - ra[..., None]) + light * 255 * ra[..., None]) / np.maximum(acc_a, 1e-4)[..., None]
-    fa = a + acc_a * (1 - a)
-    rgbo = (img[..., :3] * a[..., None] + acc * (acc_a * (1 - a))[..., None]) / np.maximum(fa, 1e-4)[..., None]
-    out[..., :3] = np.clip(rgbo, 0, 255)
-    out[..., 3] = np.clip(fa * 255, 0, 255)
-    return out
-
-
 def _edge_fade(shape, sc):
     """1 inside, 0 at the border of the texture (the glow must not show the box edge)."""
     h, w = shape
     y = np.minimum(np.arange(h), np.arange(h)[::-1])[:, None] / float(sc)
     x = np.minimum(np.arange(w), np.arange(w)[::-1])[None, :] / float(sc)
     return np.clip(np.minimum(x, y) / 1.2, 0, 1).astype(np.float32)
+
+
+def key_rim(img, light, sc):
+    """(0.59.1, user) A key with a thin outline, light or dark, for the walls it would get lost
+    on (the renderer picks gfx_ID_bordo_chiaro / _scuro only there; no glow)."""
+    from scipy import ndimage
+    img = np.asarray(img, np.float32)
+    a = img[..., 3] / 255.0
+    r = max(2, int(round(sc * 0.5)))
+    yy, xx = np.mgrid[-r:r + 1, -r:r + 1]
+    rim = ndimage.grey_dilation(a, footprint=(xx * xx + yy * yy) <= r * r)
+    rim = ndimage.gaussian_filter(rim, sc * 0.1) * _edge_fade(a.shape, sc * 0.4)
+    col = np.array((236, 230, 214) if light else (14, 12, 18), np.float32)
+    ra = np.clip(rim, 0, 1)
+    fa = a + ra * (1 - a)
+    out = np.zeros_like(img)
+    out[..., :3] = (img[..., :3] * a[..., None] + col * (ra * (1 - a))[..., None]) / np.maximum(fa, 1e-4)[..., None]
+    out[..., 3] = np.clip(fa * 255, 0, 255)
+    return out

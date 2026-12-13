@@ -19,6 +19,7 @@
 #include <fstream>
 #include <sstream>
 #include <set>
+#include <array>
 #include <algorithm>
 #include <cstring>
 #include <cmath>
@@ -1028,10 +1029,11 @@ void cHDRenderer::introSceneDraw(int S) {
         int base = player ? 3 : sc.chaser ? 132 : 78;
         int id = player ? pl[frame] : base + (frame == 3 ? 1 : frame);
         std::ostringstream n; n << "spr_" << id;
-        if (!player) {                                // the 8 poses of the smooth walk, by distance
+        {                                             // the 8 poses of the smooth walk, by distance
             // (0.53.2) the same cycle length as in the game (Frankenstein: 12 px; it was 8
             // here, which made his feet slide: user, better in the game than in the title)
-            const float cyc = base == 132 ? 12.0f : 8.0f;
+            // (0.59.1) the player too, with the new walk cycle (12 px as in the game)
+            const float cyc = (player || base == 132) ? 12.0f : 8.0f;
             int pose = ((int)std::floor(x * 8.0f / cyc)) % 8;
             if (pose < 0) pose += 8;
             std::ostringstream c; c << "spr_" << base << "_c" << pose;
@@ -1538,6 +1540,9 @@ void cHDRenderer::compose(cScreenSurface *pSurface, cScreenSurface *pBitmap, con
         auto tl = tails.find(d.first);
         if (tl != tails.end())
             blitSlab(d.second, tl->second, (BMP_X + d.first->cellX * 8) * S, (BMP_Y + d.first->py) * S, S);
+        else if (d.first->id >= 81 && d.first->id <= 87)
+            blit(keyTexture(d.first->id, d.second, (BMP_X + d.first->cellX * 8) * S, (BMP_Y + d.first->py) * S),
+                 (BMP_X + d.first->cellX * 8) * S, (BMP_Y + d.first->py) * S);
         else
             blit(d.second, (BMP_X + d.first->cellX * 8) * S, (BMP_Y + d.first->py) * S);
         // Live light overlay: colour read from the C64 colour memory now (the game recolours
@@ -1665,6 +1670,18 @@ void cHDRenderer::compose(cScreenSurface *pSurface, cScreenSurface *pBitmap, con
             auto it = groupCentred.find(root((int)i));
             groupCentred[root((int)i)] = (it == groupCentred.end() ? true : it->second) && c;
         }
+        // (0.59.1) mean colour of the wall behind each paragraph, to keep its text readable
+        std::map<int, std::array<float, 4>> groupWall;
+        for (size_t i = 0; i < runs.size(); ++i) {
+            const sTextRun &r = runs[i];
+            auto &g = groupWall[root((int)i)];
+            int y0 = (BMP_Y + r.y) * S, x0 = (BMP_X + r.x) * S;
+            for (int yy = y0; yy < y0 + r.h * S && yy < mFrameH; yy += 2)
+                for (int xx = x0; xx < x0 + r.w * S && xx < mFrameW; xx += 2) {
+                    uint32_t p = mFrame[yy * mFrameW + xx];
+                    g[0] += ((p >> 16) & 255) / 255.0f; g[1] += ((p >> 8) & 255) / 255.0f; g[2] += (p & 255) / 255.0f; g[3] += 1;
+                }
+        }
         bool capNext = true;
         for (size_t ri = 0; ri < runs.size(); ++ri) {
             const sTextRun &r = runs[ri];
@@ -1722,6 +1739,11 @@ void cHDRenderer::compose(cScreenSurface *pSurface, cScreenSurface *pBitmap, con
             int base = top + (int)((boxH + capH) / 2);
             int x = (BMP_X + r.x) * S + margin;
             if (centered) x = (BMP_X + r.x) * S + (boxW - w) / 2;
+            const auto &gw = groupWall[gr];
+            float wn = mRoomMode ? gw[3] : 0;        // (only on the room walls)
+            float wr = wn ? gw[0] / wn : 0, wg = wn ? gw[1] / wn : 0, wb = wn ? gw[2] / wn : 0;
+            auto dist = [&](float a, float b, float c) {
+                return std::sqrt((a - wr) * (a - wr) * 0.9f + (b - wg) * (b - wg) * 1.2f + (c - wb) * (c - wb) * 0.6f); };
             // dark C64 colours are hard to read on the dark walls: lighten them
             std::vector<uint32_t> cols;
             for (uint8_t ci : r.cols) {
@@ -1731,6 +1753,17 @@ void cHDRenderer::compose(cScreenSurface *pSurface, cScreenSurface *pBitmap, con
                 if (lum < 0.55f) {
                     float k = (0.55f - lum) / (1.0f - lum);
                     cr += (1 - cr) * k; cg += (1 - cg) * k; cb += (1 - cb) * k;
+                }
+                // (0.59.1) too close to the wall colour (e.g. light green text on the green tiles
+                // of the first tutorial room): the most distant of a few light, warm colours
+                if (wn > 0 && dist(cr, cg, cb) < 0.75f) {
+                    static const uint32_t alt[] = { 0xF4ECD8, 0xF2C870, 0xFFB0A0, 0xA8E0FF };
+                    float best = -1;
+                    for (uint32_t a : alt) {
+                        float ar = ((a >> 16) & 255) / 255.0f, ag = ((a >> 8) & 255) / 255.0f, ab = (a & 255) / 255.0f;
+                        float d = dist(ar, ag, ab);
+                        if (d > best) { best = d; cr = ar; cg = ag; cb = ab; }
+                    }
                 }
                 cols.push_back(0xFF000000u | ((uint32_t)(cr * 255) << 16) | ((uint32_t)(cg * 255) << 8) | (uint32_t)(cb * 255));
             }
@@ -1903,7 +1936,10 @@ void cHDRenderer::compose(cScreenSurface *pSurface, cScreenSurface *pBitmap, con
             // (0.49.0) the player covers a whole gait in 3 steps of 2 px (frames 3, 4, 5 and back
             // to 3): 8 poses over those 6 px; standing still, the game's own image
             // (0.49.1) Frankenstein's longer strides: his cycle covers 12 px
-            const float cycle = player ? 6.0f : (base == 132 || base == 135) ? 12.0f : 8.0f;
+            // (0.59.1) the player's new SpriteCook walk (4 real poses, strides of about 7 px)
+            // covers 12 px per cycle as Frankenstein: over 6 px the legs cycled too fast and
+            // most poses were the same wide stride, so the figure seemed to slide in one frame
+            const float cycle = (player || base == 132 || base == 135) ? 12.0f : 8.0f;
             // (0.50.1) the pose follows the drawn position itself (not a distance summed frame by
             // frame, which could stop growing and leave the figure sliding in one pose)
             int pose = ((int)std::floor(d * 8.0f / cycle)) % 8;
@@ -1953,6 +1989,19 @@ void cHDRenderer::compose(cScreenSurface *pSurface, cScreenSurface *pBitmap, con
             if ((tex = textureGet(name.str(), sw * S, (sh + SPR_LIFT) * S, -1))) {
                 texName = name.str(); lift = SPR_LIFT;
             }
+        }
+        // (0.59.1, user) castle map arrow: it flashes (the game toggles its colour, which the HD
+        // arrow did not show) and player 2 has an arrow of its own colour
+        if (!tex && mMapMode && sp->mImageID >= 18 && sp->mImageID <= 21) {
+            auto bc = mArrowColour.find(i);
+            if (bc == mArrowColour.end()) bc = mArrowColour.emplace(i, sp->_color & 15).first;
+            if ((sp->_color & 15) != bc->second)
+                continue;                       // the dark half of the flash
+            std::ostringstream name; name << "spr_" << sp->mImageID;
+            texName = name.str();
+            auto ap = mArrowPlayer.find(i);
+            if (ap != mArrowPlayer.end() && ap->second == 1 && (tex = textureGet(texName + "_p2", sw * S, sh * S, -1)))
+                texName += "_p2";
         }
         if (!tex && sp->mImageID >= 0) {
             int tint = mTintSpr.count(sp->mImageID) ? (sp->_color & 15) : -1;
@@ -2206,6 +2255,32 @@ void cHDRenderer::pauseDraw() {
     label(mFontBody, 2, "To save the game, go through a door:", COL_PALE_P, 183, y0 + 55, 7, 1);
     label(mFontBody, 2, "on the castle map press F1, type a name", COL_PALE_P, 183, y0 + 66, 7, 1);
     label(mFontBody, 2, "and Return. F2 on the map loads a game.", COL_PALE_P, 183, y0 + 77, 7, 1);
+}
+
+// (0.59.1, user) A key is drawn as it is where it stands out from the wall behind it; where
+// it does not, the version with a light (dark wall) or dark (light wall) outline
+cHDRenderer::sTexture *cHDRenderer::keyTexture(int pId, sTexture *pTex, int pX, int pY) {
+    if (!pTex) return pTex;
+    float kr = 0, kg = 0, kb = 0, wr = 0, wg = 0, wb = 0; int n = 0;
+    for (int y = 0; y < pTex->h; y += 2)
+        for (int x = 0; x < pTex->w; x += 2) {
+            uint32_t p = pTex->px[y * pTex->w + x];
+            uint32_t a = p >> 24;
+            int fx = pX + x, fy = pY + y;
+            if (a < 200 || fx < 0 || fy < 0 || fx >= mFrameW || fy >= mFrameH) continue;
+            kr += ((p >> 16) & 255) * 255.0f / a; kg += ((p >> 8) & 255) * 255.0f / a; kb += (p & 255) * 255.0f / a;
+            uint32_t w = mFrame[fy * mFrameW + fx];
+            wr += (w >> 16) & 255; wg += (w >> 8) & 255; wb += w & 255; ++n;
+        }
+    if (!n) return pTex;
+    kr /= n * 255.0f; kg /= n * 255.0f; kb /= n * 255.0f; wr /= n * 255.0f; wg /= n * 255.0f; wb /= n * 255.0f;
+    float lk = 0.3f * kr + 0.59f * kg + 0.11f * kb, lw = 0.3f * wr + 0.59f * wg + 0.11f * wb;
+    float d = std::sqrt((kr - wr) * (kr - wr) + (kg - wg) * (kg - wg) + (kb - wb) * (kb - wb));
+    if (std::fabs(lk - lw) > 0.22f && d > 0.30f)
+        return pTex;                                // it stands out: no outline
+    std::ostringstream n2; n2 << "gfx_" << pId << (lw < 0.45f ? "_bordo_chiaro" : "_bordo_scuro");
+    sTexture *t = textureGet(n2.str(), pTex->w, pTex->h, -1);
+    return t ? t : pTex;
 }
 
 // ---------------------------------------------------------------------------
