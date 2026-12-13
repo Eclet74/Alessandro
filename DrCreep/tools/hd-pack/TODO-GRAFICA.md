@@ -5,7 +5,7 @@ Style target: see riferimenti/OBIETTIVO-GRAFICO.md (images obiettivo-1/2, mood-1
 ## Open
 
 Kept to what is still to do; finished items are summarised under "Done" (cleaned up
-12/12/2026, updated with 0.49.0-0.51.0 and on 13/12/2026 with 0.53.0-0.56.3; original numbers
+12/12/2026, updated with 0.49.0-0.51.0 and on 13/12/2026 with 0.53.0-0.56.4; original numbers
 kept). Items marked "audit" come from the general visual check
 of 10/12/2026.
 
@@ -33,7 +33,7 @@ of 10/12/2026.
 - 0.53.0-0.55.2 (13/12/2026 session), to look at in the Windows build: escape screen, smooth
   walk, force field depth, teleport booth (Edison bulb, shorter booth, side doorway, figure
   drawn lower inside) and receivers (black box with round plate and wires, no more overlaps).
-- 0.56.0-0.56.3 in the Windows build: walkway materials (marble, cobbles, basalt, moss,
+- 0.56.0-0.56.4 in the Windows build: figure sliding down a pole through a walkway, walkway materials (marble, cobbles, basalt, moss,
   grating) and their continuous front faces, slab decorations never cut, pole going into
   the walkway slot, left margin of the tutorial texts.
 
@@ -45,20 +45,6 @@ of 10/12/2026.
     enough) or redraw it seen from the front, lying horizontally along the wall.
 
 ### B. Code-drawn fixes
-
-5c. **Depth order between the player and the room objects** (user, 10/12/2026): when the player
-   walks through an object that stands across the walkway depth (e.g. the force field: the
-   player passes in front of the sheet and of the receiver, which should be partly in front of
-   and partly behind him), the sense of depth is lost. It happens with several game objects.
-   Kept as it is for now; to check: list every object the sprites overlap (force field and
-   receiver, emitter, ladders, poles, doors, teleport booth, trapdoors, conveyor, lightning
-   machine, ray gun, coffins) and decide for each what is drawn in front of the sprites and
-   what behind (e.g. split the object into a back and a front layer, as base_campo already
-   does with its "dietro"/"davanti" layers). See also 20 (teleport) and 21 (emitter).
-   Done in 0.54.0: force field sheet (front half over the figures) and receiver ring (front
-   rim over the feet); the mummy tomb needs nothing (it stands at the back of the walkway).
-   Teleport booth done in 0.55.0 (side doorway, front jamb over the figure).
-   Next: trapdoors, conveyor, Frankenstein's coffin, lightning machine.
 
 9. **Keys** (audit; rechecked 12/12/2026): they are now solid shaded metal keys in the key
    colour, each with its own bow (ring, heart, skull, gear...). Still to do: the brown and the
@@ -153,6 +139,10 @@ of 10/12/2026.
 
 ## Done
 
+- Depth order between the figures and the room objects (5c; user, 10/12/2026; 0.54.0-0.56.4):
+  force field sheet and receiver ring (0.54.0), teleport booth side doorway (0.55.0), figure
+  sliding down a pole going into the walkway slot (0.56.4); trapdoor, conveyor, lightning
+  machine, Frankenstein's coffin and mummy tomb checked in the game, nothing to change.
 - Room texts too close to the left edge (5b; user, 10/12/2026; 0.56.3): left margin for
   the paragraphs printed from column 0.
 - Pole through a walkway drawn over the collar's near rim (user, 13/12/2026; 0.56.2).

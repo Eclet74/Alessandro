@@ -801,6 +801,9 @@ void cHDRenderer::blit(const sTexture *pTex, int pX, int pY, const uint8_t *pMas
 
 // Walkway piece (8 x 8 engine px): pTail left of the slab joint (x + y < 8 on the walking
 // surface, rows 0-5; x < 2 on the front face, rows 6-7), pTex right of it
+// rows of walkway in front of a pole slot (below buco_37 to the bottom of the front face)
+static const int kPoleFrontRows = 5;
+
 // left margin (engine px) of the texts printed from the room's left edge
 static const int kTextMargin = 7;
 
@@ -1825,6 +1828,23 @@ void cHDRenderer::compose(cScreenSurface *pSurface, cScreenSurface *pBitmap, con
     };
     for (int i = 7; i >= 0; --i) if (isField(i)) order[nOrder++] = i;
     for (int i = 7; i >= 0; --i) if (!isField(i)) order[nOrder++] = i;
+    // (0.56.4) A figure sliding down a pole goes through the walkways the pole crosses: the part
+    // of the walkway in front of the pole (below the slot, buco_37, and the front face) is kept
+    // from before the sprites and put back over a figure in a pole pose (player 38,
+    // Frankenstein 138), so the legs go into the hole instead of over the slab
+    struct sPoleFront { int x, y, w, h; std::vector<uint32_t> px; };
+    std::vector<sPoleFront> poleFronts;
+    for (const auto &h : mHoles) {
+        if (h.id != 37) continue;
+        sPoleFront f;
+        f.x = (BMP_X + h.cellX * 8) * S; f.w = h.w * 8 * S;
+        f.y = (BMP_Y + h.py + h.h) * S;  f.h = kPoleFrontRows * S;
+        if (f.x < 0 || f.y < 0 || f.x + f.w > mFrameW || f.y + f.h > mFrameH) continue;
+        f.px.resize((size_t)f.w * f.h);
+        for (int y = 0; y < f.h; ++y)
+            memcpy(&f.px[(size_t)y * f.w], &mFrame[(size_t)(f.y + y) * mFrameW + f.x], f.w * sizeof(uint32_t));
+        poleFronts.push_back(std::move(f));
+    }
     for (int oi = 0; oi < nOrder; ++oi) {
         const int i = order[oi];
         cSprite *sp = pSprites[i];
@@ -2010,6 +2030,21 @@ void cHDRenderer::compose(cScreenSurface *pSurface, cScreenSurface *pBitmap, con
                                 mBehindMask[(size_t)yy * mFrameW + xx] = 1;
                 }
         }
+    }
+
+    for (const auto &f : poleFronts) {
+        bool onPole = false;
+        for (int i = 0; i < 8 && !onPole; ++i) {
+            cSprite *sp = pSprites[i];
+            if (!sp || !sp->_rEnabled || !sp->_surface) continue;
+            if (sp->mImageID != 38 && sp->mImageID != 138) continue;
+            int sx0 = (int)sp->mX * S, sx1 = sx0 + (int)sp->_surface->GetWidth() * S;
+            int sy0 = (int)sp->mY * S, sy1 = sy0 + (int)sp->_surface->GetHeight() * S + 9 * S;
+            if (sx1 > f.x && sx0 < f.x + f.w && sy1 > f.y && sy0 - 9 * S < f.y + f.h) onPole = true;
+        }
+        if (!onPole) continue;
+        for (int y = 0; y < f.h; ++y)
+            memcpy(&mFrame[(size_t)(f.y + y) * mFrameW + f.x], &f.px[(size_t)y * f.w], f.w * sizeof(uint32_t));
     }
 
     for (const auto &w : mWalk)
