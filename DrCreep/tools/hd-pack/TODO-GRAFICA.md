@@ -33,6 +33,7 @@ of 10/12/2026.
 - 0.53.0-0.55.2 (13/12/2026 session), to look at in the Windows build: escape screen, smooth
   walk, force field depth, teleport booth (Edison bulb, shorter booth, side doorway, figure
   drawn lower inside) and receivers (black box with round plate and wires, no more overlaps).
+- 0.56.0 walkway materials (marble, cobbles, basalt, moss, grating) in the Windows build.
 
 ### A. Needs AI images
 
@@ -65,9 +66,6 @@ of 10/12/2026.
 
 12. **Ladders cut at the top** (user, 10/12/2026): some ladders stop exactly where the walkway
     ends, so they look interrupted at the top.
-
-15. **Pale walkway materials** (audit): light blue marble and light grey materials read almost
-    white, so the room colour is hard to recognise; darken / saturate their tint.
 
 5b. **Room texts too close to the left edge** (user, 10/12/2026): the tutorial paragraphs
    printed at column 0 (e.g. "To get on a sliding pole...") touch the left border of the room;
@@ -157,6 +155,9 @@ of 10/12/2026.
 
 ## Done
 
+- Pale walkway materials (15; user, 13/12/2026; 0.56.0): light blue marble, cobbles, basalt
+  and mossy stone from AI textures, lighter iron grating, slab decorations no longer cut
+  (next to walkway ends, ladders, pole holes and over mummy tombs).
 - Removed from the open list as superseded (user, 13/12/2026): 14 mummy bandages too green
   (mummy redrawn with SpriteCook in 0.49.0); 3 switches alike and lamps detached (each control
   redrawn with its own shape in 0.16.0/0.40.1, the caged lamps sit on their own sockets);

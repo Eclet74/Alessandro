@@ -76,6 +76,73 @@ def _rivet(x, y, px, py, r):
     return body, hi
 
 
+
+# --- AI textures (0.56.0) -------------------------------------------------------------------
+# Painted top-down textures (Magnific, sorgenti_ai/materiali/*.jpg) for the materials that the
+# code-drawn patterns could not make recognisable (light blue marble, grey cobbles). They are
+# sampled in floor coordinates (u along the walkway, v across it), so they follow the oblique
+# projection of the slabs, at SC = 8 texture px per engine px.
+import os
+from PIL import Image
+_AI_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'sorgenti_ai', 'materiali')
+_AI_CACHE = {}
+
+
+def _ai_tex(name, px_per_unit):
+    """Texture resized so one engine px = px_per_unit / 8 ... in canvas px: returns float RGB
+    array scaled to 8 canvas px per engine px."""
+    key = (name, px_per_unit)
+    if key not in _AI_CACHE:
+        im = Image.open(os.path.join(_AI_DIR, name + '.jpg')).convert('RGB')
+        s = 8.0 / px_per_unit
+        im = im.resize((max(8, round(im.width * s)), max(8, round(im.height * s))), Image.LANCZOS)
+        _AI_CACHE[key] = np.asarray(im, np.float32)
+    return _AI_CACHE[key]
+
+
+def _periodic_strip(tex, period, ov):
+    """A strip `period` px wide, seamless when repeated along u: the overlap between its right
+    end and its left start is joined along the vertical cut of least difference (quilting)."""
+    S = tex[:, :period + ov]
+    err = ((S[:, period:period + ov] - S[:, :ov]) ** 2).sum(-1)
+    H = err.shape[0]
+    cost = err.copy(); back = np.zeros_like(err, int)
+    for r in range(1, H):
+        for j in range(ov):
+            lo, hi = max(0, j - 1), min(ov, j + 2)
+            k = lo + int(np.argmin(cost[r - 1, lo:hi]))
+            back[r, j] = k; cost[r, j] += cost[r - 1, k]
+    cut = np.zeros(H, int); cut[-1] = int(np.argmin(cost[-1]))
+    for r in range(H - 1, 0, -1):
+        cut[r - 1] = back[r, cut[r]]
+    out = S[:, :period].copy()
+    for r in range(H):
+        out[r, :cut[r]] = S[r, period:period + cut[r]]
+    return out
+
+
+def _sample(tex, cx, cy):
+    """Bilinear sample with wrap-around (cx, cy in texture px)."""
+    H, W = tex.shape[:2]
+    x0 = np.floor(cx).astype(int); y0 = np.floor(cy).astype(int)
+    fx = (cx - x0)[..., None]; fy = (cy - y0)[..., None]
+    x0 %= W; y0 %= H; x1 = (x0 + 1) % W; y1 = (y0 + 1) % H
+    a = tex[y0, x0] * (1 - fx) + tex[y0, x1] * fx
+    b = tex[y1, x0] * (1 - fx) + tex[y1, x1] * fx
+    return a * (1 - fy) + b * fy
+
+
+_STRIPS = {}
+
+
+def _ai_periodic(name, px_per_unit, u, v, period=8.0, ov_units=1.5):
+    key = (name, px_per_unit)
+    if key not in _STRIPS:
+        tex = _ai_tex(name, px_per_unit)
+        _STRIPS[key] = _periodic_strip(tex, int(period * 8), int(ov_units * 8))
+    st = _STRIPS[key]
+    return _sample(st, (u % period) * 8 - 0.5, v * 8 + 4 - 0.5)
+
 # --- surface patterns: (u along the walkway, v across it 0..6) -> rgb, relief (-1..1) --------
 def top_pattern(name, u, v, x, y, ds=0):
     """ds: design seed (0.31.0). Materials with a joint on every slab edge (JOINT) change their
@@ -185,73 +252,59 @@ def top_pattern(name, u, v, x, y, ds=0):
         col = col * (1 - mortar[..., None]) + np.array((132, 118, 104)) * mortar[..., None]
         return col, -mortar * 0.45 + (_fbm(u, v, 21, (0.3, 0.7)) - 0.5) * 0.3
     if name == 'ciottoli':
-        # cobbles: cells of a jittered grid, periodic in u
-        rng = np.random.default_rng(23)
-        pts = []
-        for j in range(4):
-            for i in range(4):
-                pts.append((i * 2.0 + j * 0.9 + 0.2 + rng.random() * 1.0, j * 1.5 + 0.2 + rng.random() * 0.9))
-        d1 = np.full(u.shape, 99.0); d2 = np.full(u.shape, 99.0); cid = np.zeros(u.shape, int)
-        for k, (pu, pv) in enumerate(pts):
-            for s in (-8, 0, 8):
-                d = np.hypot((u % 8.0) - pu - s, (v - pv) * 1.15)     # round on the floor
-                closer = d < d1
-                d2 = np.where(closer, d1, np.minimum(d2, d))
-                cid = np.where(closer, k, cid); d1 = np.where(closer, d, d1)
-        edge = np.clip(1 - (d2 - d1) / 0.22, 0, 1)
-        dome = np.clip(1 - d1 / 1.0, 0, 1) ** 1.5
-        tone = 0.82 + 0.25 * ((cid * 29) % 9) / 8.0
-        col = np.array((132, 128, 124), np.float32) * (tone * (0.82 + 0.22 * dome + 0.12 * _fbm(u, v, 24, (0.3, 0.7))))[..., None]
-        col = col * (1 - edge[..., None] * 0.8) + np.array((60, 54, 48)) * (edge * 0.8)[..., None]
-        return col, dome * 0.18 - edge * 0.7 + (_fbm(u, v, 25, (0.25, 0.6)) - 0.5) * 0.35
+        # (0.56.0) cobbles from the AI texture (sorgenti_ai/materiali/ciottoli.jpg), made
+        # seamless every 8 px along the walkway: rounded stones of several sizes, earth between
+        col = _ai_periodic('ciottoli', 44, u, v) * 1.15
+        lum = col.mean(-1) / 255
+        return col, (lum - 0.35) * 0.25
     if name == 'marmo':
-        n = _fbm(u, v, 29 + ds, (0.6, 1.5, 3.0))
-        rng = np.random.default_rng(900 + ds)
-        a, b, ph = 0.4 + rng.random() * 0.6, (rng.random() - 0.5) * 2.4, rng.random() * 6.3
-        vein = np.exp(-((np.sin((u * a + v * b + n * 5.0 + ph))) / 0.12) ** 2)
+        # (0.56.0) light blue polished marble from the AI texture: every slab its own window
+        # of the stone, a crisp joint and a soft gloss at the back (code-drawn it read as ice)
+        tex = _ai_tex('marmo', 20)
+        ox, oy = (ds * 37 + 11) % tex.shape[1], (ds * 53 + 7) % tex.shape[0]
+        col = _sample(tex, u * 8 + ox, v * 8 + oy)
+        col = col * np.array((0.9, 0.95, 1.0), np.float32)
         seam = np.exp(-(_dist_lines(u, 8.0) / 0.12) ** 2)
-        col = np.array((198, 206, 224), np.float32) * (0.92 + 0.1 * n)[..., None]
-        col = col * (1 - vein[..., None] * 0.55) + np.array((96, 108, 150)) * (vein * 0.55)[..., None]
-        col *= (1 - 0.5 * seam)[..., None]
-        gloss = np.clip(1 - np.abs(v - 1.4) / 0.9, 0, 1) * 0.18
+        col *= (1 - 0.55 * seam)[..., None]
+        gloss = np.clip(1 - np.abs(v - 1.2) / 1.2, 0, 1) * 0.08
         col = col + (255 - col) * gloss[..., None]
-        return col, -seam
+        return col, -seam * 0.45
     if name == 'grata':
-        bu = _dist_lines(u, 1.0) < 0.17
-        bv = _dist_lines(v, 1.5) < 0.2
+        # (0.56.0) light grey iron floor grating: a riveted frame, bevelled bars lit from the
+        # upper left, through the holes the dark pit with the bars of a lower grid and dust
+        du, dv = _dist_lines(u, 1.0), _dist_lines(v, 1.5)
+        bu, bv = du < 0.17, dv < 0.2
         frame = (v < 0.4) | (v > 5.6) | (_dist_lines(u, 8.0) < 0.25)
         metal = (bu | bv | frame).astype(np.float32)
-        col = np.array((150, 152, 158), np.float32) * (0.85 + 0.2 * _fbm(u, v, 31 + ds))[..., None]
-        hole = np.array((22, 22, 26), np.float32) * (0.8 + 0.4 * (v / 6.0))[..., None]
+        base = np.array((176, 178, 186), np.float32) * (0.86 + 0.2 * _fbm(u, v, 31 + ds))[..., None]
+        # bevel: the back / left side of each bar lit, the front / right side darker
+        pu = ((u % 1.0) - 0.5); pv = ((v % 1.5) - 0.75)
+        bev = np.where(bu & ~bv, np.where(pu < 0, 1.12, 0.82), np.where(bv, np.where(pv < 0, 1.15, 0.8), 1.0))
+        col = base * np.where(frame, 1.0, bev)[..., None]
+        rust = np.clip((_fbm(u, v, 35 + ds, (0.3, 0.8)) - 0.66) * 4, 0, 1)
+        col = col * (1 - rust[..., None] * 0.6) + np.array((126, 74, 40)) * (rust * 0.6)[..., None]
+        low = (_dist_lines(u + 0.5, 1.0) < 0.12) | (_dist_lines(v + 0.4, 1.5) < 0.12)
+        hole = np.array((20, 20, 24), np.float32) * (0.8 + 0.5 * (v / 6.0))[..., None]
+        hole = hole + np.array((34, 34, 38)) * low[..., None] * 0.9
         col = col * metal[..., None] + hole * (1 - metal[..., None])
-        return col, metal * 0.5 - (1 - metal) * 0.6
+        return col, metal * 0.6 - (1 - metal) * 0.7
     if name == 'basalto':
-        # hexagonal column tops (approximate with offset rows of cells)
-        row = np.floor(v / 1.5)
-        off = (row % 2) * 1.0
-        du = _dist_lines(u, 2.0, off); dv = _dist_lines(v, 1.5)
-        crack = np.exp(-(np.minimum(du, dv * 1.2) / 0.13) ** 2)
-        cid = (np.floor((u - off) / 2.0) * 7 + row * 3) % 5
-        col = np.array((58, 54, 64), np.float32) * (0.85 + 0.08 * cid + 0.12 * _fbm(u, v, 37))[..., None]
-        sheen = np.clip(1 - np.hypot((u - off) % 2.0 - 0.6, (v % 1.5) - 0.4) / 0.6, 0, 1) * 0.25
-        col = col + np.array((120, 100, 150)) * sheen[..., None]
-        col = col * (1 - crack[..., None]) + np.array((16, 14, 20)) * crack[..., None]
-        return col, -crack
+        # (0.56.0) hexagonal basalt column tops from the AI texture, embers glowing in a few
+        # cracks (the code-drawn rows of cells read as dark tiles)
+        col = _ai_periodic('basalto', 46, u, v) * np.array((1.12, 1.08, 1.16), np.float32)
+        lum = col.mean(-1) / 255
+        return col, (lum - 0.25) * 0.3
     if name == 'muschio':
-        n = _fbm(u, v, 41 + ds)
-        seam = np.exp(-(_dist_lines(u, 8.0) / 0.3) ** 2)
-        stone = np.array((128, 136, 120), np.float32) * (0.85 + 0.25 * n)[..., None]
-        moss = np.clip((_fbm(u, v, 43 + ds, (0.4, 1.0, 2.0)) - 0.42) * 4.0 + seam, 0, 1)
-        mcol = np.array((78, 128, 44), np.float32) * (0.85 + 0.3 * _fbm(u, v, 47 + ds, (0.25, 0.6)))[..., None]
-        col = stone * (1 - moss[..., None]) + mcol * moss[..., None]
-        col *= (1 - 0.4 * seam)[..., None]
-        return col, moss * 0.3 - seam * 0.5
+        # (0.56.0) weathered stone flags with moss in the joints, from the AI texture
+        col = _ai_periodic('muschio', 34, u, v) * np.array((0.95, 1.0, 0.92), np.float32)
+        lum = col.mean(-1) / 255
+        return col, (lum - 0.4) * 0.3
     raise ValueError(name)
 
 
 # materials whose slabs are separated by a joint every 8 px along the walkway (u = 0 mod 8 on
 # the top, x = 2 mod 8 on the front face, where the top joint reaches the front edge)
-JOINT = {'pietra', 'marmo', 'rame', 'ottone', 'acciaio', 'muschio', 'piastrelle', 'grata'}
+JOINT = {'pietra', 'marmo', 'rame', 'ottone', 'acciaio', 'piastrelle', 'grata'}
 
 
 def face_pattern(name, x, w, top_col, ds=0):
@@ -301,10 +354,9 @@ def face_pattern(name, x, w, top_col, ds=0):
         col = col * (1 - riv[..., None] * 0.3) + np.array((200, 200, 206)) * (riv * 0.3)[..., None]
         return col * (1 - 0.45 * joint)[..., None]
     if name == 'marmo':
-        n = _fbm(fx, w + 6, 81 + ds, (0.6, 1.5))
-        vein = np.exp(-(np.sin(fx * 0.8 + w * 1.7 + n * 4.0 + ds) / 0.14) ** 2)
-        col = np.array((150, 158, 178), np.float32) * (0.92 + 0.12 * n)[..., None]
-        col = col * (1 - vein[..., None] * 0.45) + np.array((80, 90, 128)) * (vein * 0.45)[..., None]
+        tex = _ai_tex('marmo', 20)
+        col = _sample(tex, fx * 8 + (ds * 41 + 300) % tex.shape[1], w * 8 + 500) * np.array((0.66, 0.72, 0.8), np.float32)
+        col = col * (1 + 0.2 * np.exp(-(w / 0.3) ** 2))[..., None]          # polished bevel
         return col * (1 - 0.5 * joint)[..., None]
     if name == 'muschio':
         n = _fbm(fx, w + 6, 85 + ds)

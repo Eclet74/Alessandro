@@ -18,6 +18,7 @@
 #include <cmath>
 #include <fstream>
 #include <sstream>
+#include <set>
 #include <algorithm>
 #include <cstring>
 #include <cmath>
@@ -800,6 +801,9 @@ void cHDRenderer::blit(const sTexture *pTex, int pX, int pY, const uint8_t *pMas
 
 // Walkway piece (8 x 8 engine px): pTail left of the slab joint (x + y < 8 on the walking
 // surface, rows 0-5; x < 2 on the front face, rows 6-7), pTex right of it
+// walkway slab designs 0..kSlabPlain-1 carry no decoration (slabs.py _schedule)
+static const int kSlabPlain = 7;
+
 void cHDRenderer::blitSlab(const sTexture *pTex, const sTexture *pTail, int pX, int pY, int pS) {
     if (pTail->w != pTex->w || pTail->h != pTex->h) { blit(pTex, pX, pY); return; }
     for (int y = 0; y < pTex->h; ++y) {
@@ -1345,6 +1349,22 @@ void cHDRenderer::compose(cScreenSurface *pSurface, cScreenSurface *pBitmap, con
             if (sTexture *tex = textureGet(name.str(), h.w * 8 * S, h.h * S, -1))
                 draws.push_back({ &h, tex });
         }
+        // (0.56.0) middle walkway pieces (gfx 28) still on screen, without an erase mask (pole
+        // holes): a slab design is split between two pieces (head in one, tail in the next), so
+        // only a slab whose two pieces are both whole middle pieces of the same walkway may get a
+        // decorated design; next to an end piece (two walkways often meet end to end), a ladder
+        // or a hole it stays plain, or its decoration would be cut along the joint
+        std::set<std::pair<int, int>> slabMid;
+        for (const auto &s : mStamps) {
+            if (s.ch >= 0 || s.id != 28 || s.w != 1 || !mSlabGfx.count(s.id)) continue;
+            if (!stampValid(s, pBitmapMemory)) continue;
+            bool holed = false;
+            for (int r = 0; r < s.h && !holed; ++r) {
+                int y = s.py + r;
+                if (y >= 0 && y < 200 && s.cellX >= 0 && s.cellX < 40 && mHoleMap[y * 40 + s.cellX]) holed = true;
+            }
+            if (!holed) slabMid.insert({ s.cellX, s.py });
+        }
         for (const auto &s : mStamps) {
             if (s.ch >= 0)
                 continue;                       // characters: see textRuns
@@ -1383,7 +1403,10 @@ void cHDRenderer::compose(cScreenSurface *pSurface, cScreenSurface *pBitmap, con
                 auto design = [&](int cx) {
                     uint32_t h = (uint32_t)(cx + 64) * 73856093u ^ (uint32_t)(s.py + 256) * 19349663u ^ 28u * 83492791u;
                     h ^= h >> 13; h *= 0x5bd1e995u; h ^= h >> 15;
-                    return (int)(h % (uint32_t)vr->second);
+                    int n = (int)vr->second;
+                    if (n > kSlabPlain && !(slabMid.count({ cx, s.py }) && slabMid.count({ cx + 1, s.py })))
+                        n = kSlabPlain;         // plain designs only (see slabMid)
+                    return (int)(h % (uint32_t)n);
                 };
                 auto variant = [&](int k) {
                     std::ostringstream vn; vn << name.str();
@@ -1596,7 +1619,13 @@ void cHDRenderer::compose(cScreenSurface *pSurface, cScreenSurface *pBitmap, con
             int y0 = d.first->py, y1 = y0 + d.first->h;
             if (x1 <= bx0 || x0 >= bx1 || y1 <= by0 || y0 >= by1) continue;
             if (y1 > o.py + 2) continue;                 // only the walkways above the tomb
-            blit(d.second, (BMP_X + x0) * S, (BMP_Y + y0) * S);
+            // (0.56.0) with the previous slab's tail, as in the first pass (a plain blit put the
+            // head design over the whole piece and cut the slab decorations above the tomb)
+            auto tl = tails.find(d.first);
+            if (tl != tails.end())
+                blitSlab(d.second, tl->second, (BMP_X + x0) * S, (BMP_Y + y0) * S, S);
+            else
+                blit(d.second, (BMP_X + x0) * S, (BMP_Y + y0) * S);
         }
     }
     }
