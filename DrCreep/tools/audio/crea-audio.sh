@@ -81,10 +81,16 @@ sfx "world/door.wav"           porta_uscita.ogg   1.0
 # here: put the MP3s downloaded from the site in $DL/sounddino/. Without them the effects
 # already in $OUT are kept.
 SD="$DL/sounddino"
-sdfx() {  # file out start length fade_start
+sdfx() {  # file out start length fade_start [loudness, default -16 LUFS]
   [ -f "$SD/$1" ] || { echo "$SD/$1 not found: $2 kept as it is" >&2; return 0; }
-  ffmpeg -v error -y -i "$SD/$1" -map 0:a -vn -map_metadata -1 -af "silenceremove=start_periods=1:start_threshold=-50dB,atrim=$3:$(python3 -c "print($3+$4)"),asetpts=PTS-STARTPTS,afade=t=out:st=$5:d=$(python3 -c "print($4-$5)"),loudnorm=I=-16:TP=-1.5" \
+  ffmpeg -v error -y -i "$SD/$1" -map 0:a -vn -map_metadata -1 -af "silenceremove=start_periods=1:start_threshold=-50dB,atrim=$3:$(python3 -c "print($3+$4)"),asetpts=PTS-STARTPTS,afade=t=out:st=$5:d=$(python3 -c "print($4-$5)"),loudnorm=I=${6:--16}:TP=-1.5" \
          -ar 44100 -ac 1 -c:a libvorbis -q:a 4 "$OUT/$2"
+}
+sdpiece() {  # file out start length loudness: a piece cut out of a recording, faded in and out
+  [ -f "$SD/$1" ] || { echo "$SD/$1 not found: $2 kept as it is" >&2; return 0; }
+  local fo; fo=$(python3 -c "print(max(0.1,$4-0.6))")
+  ffmpeg -v error -y -ss "$3" -t "$4" -i "$SD/$1" -map 0:a -vn -map_metadata -1 \
+         -af "afade=t=in:d=0.25,afade=t=out:st=$fo:d=0.6,loudnorm=I=$5:TP=-3" -ar 44100 -ac 1 -c:a libvorbis -q:a 4 "$OUT/$2"
 }
 sdloop() {  # file out start end crossfade: a seamless loop (the tail is faded into the head)
   [ -f "$SD/$1" ] || { echo "$SD/$1 not found: $2 kept as it is" >&2; return 0; }
@@ -116,6 +122,39 @@ sdfx the-sound-of-pressing-a-button-a-switch.mp3 click_porta.ogg 0 0.15 0.10
 sdfx picklock/opening-a-locked-cabinet-with-a-pick.mp3 serratura.ogg 0 0.85 0.7
 # (0.62.2) electric hum of the lightning machines, looped while one is on in the room
 sdloop electric-shock-by-high-voltage-wire.mp3 ronzio_fulmini.ogg 0.4 7.4 0.6
+# (0.63.0) room ambience pieces: cut from longer SoundDino recordings, played one at a time
+# at random by cCreep::hdRoomAmbient. Ids 40-49 gears, 50-59 drips, 60-69 ghostly moans
+G=ingranaggi; W=gocce; L=lamento
+sdpiece $G/the-sound-of-the-mechanism-turn-the-gears.mp3      ingranaggi_0.ogg 0 4.1 -27
+sdpiece $G/clockwork-sound.mp3                                ingranaggi_1.ogg 0 6.6 -27
+sdpiece $G/gears-with-leather-belts-sound-near-the-lathe.mp3  ingranaggi_2.ogg 0 7 -27
+sdpiece $G/gears-with-leather-belts-sound-near-the-lathe.mp3  ingranaggi_3.ogg 10 7 -27
+sdpiece $G/gears-with-leather-belts-sound-near-the-lathe.mp3  ingranaggi_4.ogg 20 7 -27
+sdpiece $G/clock-mechanism-the-clock-is-ticking.mp3           ingranaggi_5.ogg 0 6 -27
+sdpiece $G/clock-mechanism-the-clock-is-ticking.mp3           ingranaggi_6.ogg 9 6 -27
+sdpiece $G/the-wooden-mechanism-is-spinning.mp3               ingranaggi_7.ogg 0 7 -27
+sdpiece $G/the-wooden-mechanism-is-spinning.mp3               ingranaggi_8.ogg 20 7 -27
+sdpiece $G/the-wooden-mechanism-is-spinning.mp3               ingranaggi_9.ogg 40 7 -27
+sdpiece $W/water-drips-in-an-empty-dungeon.mp3                gocce_0.ogg 5 8 -26
+sdpiece $W/water-drips-in-an-empty-dungeon.mp3                gocce_1.ogg 25 8 -26
+sdpiece $W/water-drips-in-an-empty-dungeon.mp3                gocce_2.ogg 50 8 -26
+sdpiece $W/the-sound-of-a-damp-dungeon-where-water-drips-from-the-ceiling-room.mp3 gocce_3.ogg 5 8 -26
+sdpiece $W/the-sound-of-a-damp-dungeon-where-water-drips-from-the-ceiling-room.mp3 gocce_4.ogg 40 8 -26
+sdpiece $W/the-sound-of-a-damp-dungeon-where-water-drips-from-the-ceiling-room.mp3 gocce_5.ogg 80 8 -26
+sdpiece $W/sound-of-dripping-water-with-echo-effect.mp3       gocce_6.ogg 2 8 -26
+sdpiece $W/sound-of-dripping-water-with-echo-effect.mp3       gocce_7.ogg 18 8 -26
+sdpiece $W/water-dripping-in-a-cave.mp3                       gocce_8.ogg 2 8 -26
+sdpiece $W/water-dripping-in-a-cave.mp3                       gocce_9.ogg 18 8 -26
+sdpiece $L/ghost-scream.mp3                                   lamento_0.ogg 0 5.3 -25
+sdpiece $L/the-ghost-cries-in-the-mountains.mp3               lamento_1.ogg 0 6 -25
+sdpiece $L/the-ghost-cries-in-the-mountains.mp3               lamento_2.ogg 14 6 -25
+sdpiece $L/ghost-asks-for-help.mp3                            lamento_3.ogg 3.9 6.4 -25
+sdpiece $L/ghost-asks-for-help.mp3                            lamento_4.ogg 10.8 8.3 -25
+sdpiece $L/ghost-asks-for-help.mp3                            lamento_5.ogg 24.2 3.0 -25
+sdpiece $L/ghost-asks-for-help.mp3                            lamento_6.ogg 35.2 4.4 -25
+sdpiece $L/ghost-sound-ghost.mp3                              lamento_7.ogg 0.6 4.7 -25
+sdpiece $L/ghost-sound-ghost.mp3                              lamento_8.ogg 10.6 4.4 -25
+sdpiece $L/ghost-sound-ghost.mp3                              lamento_9.ogg 63.0 3.8 -25
 
 cp tools/audio/audio.txt tools/audio/crediti.txt "$OUT/"
 echo "Pacchetto audio creato in $OUT"

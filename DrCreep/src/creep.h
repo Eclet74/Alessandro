@@ -167,7 +167,11 @@ enum {
 	SOUND_HD_DEATH_CRY			= 27,	// (0.62.0) player's death cry, over the sound of the cause
 	SOUND_HD_DOOR_BUTTON		= 28,	// (0.62.0) click of the door button pressed by a player
 	SOUND_HD_EXIT_DOOR			= 29,	// (0.62.1) castle exit door opening (the door sound before 0.60.2)
-	SOUND_HD_LIGHTNING_HUM		= 30	// (0.62.2) looping hum while a lightning machine is on in the room
+	SOUND_HD_LIGHTNING_HUM		= 30,	// (0.62.2) looping hum while a lightning machine is on in the room
+	SOUND_HD_ROOM_GEARS			= 40,	// (0.63.0) 40-49: gear room pieces (backdrop "ingranaggi")
+	SOUND_HD_ROOM_DRIPS			= 50,	// (0.63.0) 50-59: dungeon water drips (backdrop "prigione")
+	SOUND_HD_ROOM_MOAN			= 60,	// (0.63.0) 60-69: ghostly moans in the gothic rooms with mirrors
+	SOUND_HD_ROOM_POOL			= 10	// pieces in each pool above
 };
 
 class sCreepSprite {
@@ -478,6 +482,10 @@ public:
 
 		void	 titleDisplay();						// Display 'PIC A TITLE'
 		void	 soundInit();							// (0.61.0) SID emulation and modern audio
+		void	 hdRoomAmbient();						// (0.62.2) background sounds of the room's theme
+		std::string	 mHdTheme;
+		uint32_t	 mHdMoanNext = 0;					// (0.63.0) when the next room ambience piece plays
+		int		 mHdLastPiece = -1;
 
 		void	 roomLoad();
 		void	 roomPrepare( word pAddress = 0);

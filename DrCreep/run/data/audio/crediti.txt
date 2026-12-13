@@ -30,4 +30,12 @@ Effetti sonori (CC0 - pubblico dominio, da OpenGameArt.org)
   "The sound of pressing a button, a switch" (0.62.0)  door button (first click)
   "Opening a locked cabinet with a pick" (0.62.2)  key turned in a lock
   "Electric shock by high voltage wire" (0.62.2)  hum of the lightning machines (loop)
+  (0.63.0) room ambience, cut into short pieces played at random:
+  gear rooms: "The sound of the mechanism: turn the gears", "Clockwork sound",
+    "Gears with leather belts: sound near the lathe", "Clock mechanism: the clock is ticking",
+    "The wooden mechanism is spinning"
+  dungeons: "Water drips in an empty dungeon", "The sound of a damp dungeon where water drips
+    from the ceiling", "Sound of dripping water with echo effect", "Water dripping in a cave"
+  gothic rooms: "Ghost scream", "The ghost cries in the mountains", "Ghost asks for help",
+    "Ghost sound"
   Tagliati, sfumati e normalizzati.

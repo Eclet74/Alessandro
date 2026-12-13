@@ -34,12 +34,10 @@ private:
     std::vector<std::string>     mPlaylist[3];
     std::vector<sSample>         mEffects;                   // index = game effect id
     std::vector<sVoice>          mVoices;
-    // (0.62.2) looping background sound (the lightning machines' hum): kept on by ambientKeep,
+    // (0.62.2) looping background sounds (the lightning machines' hum, the room's theme): kept on by ambientKeep,
     // faded out when nobody keeps it on any more
-    int                          mAmbient = -1;
-    size_t                       mAmbientPos = 0;
-    float                        mAmbientGain = 0.0f, mAmbientTarget = 0.0f;
-    uint32_t                     mAmbientUntil = 0;
+    struct sAmbient { int effect; size_t pos; float gain, target; uint32_t until; };
+    std::vector<sAmbient>        mAmbients;
 
     // music stream (touched only with the device locked)
     stb_vorbis                  *mStream = nullptr;

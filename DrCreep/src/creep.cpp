@@ -1764,7 +1764,49 @@ void cCreep::events_Execute() {
 	// Check for any other 'background' actions to execute
 	object_Execute();
 
+	hdRoomAmbient();
+
 	++mEngine_Ticks;
+}
+
+// HD (0.63.0): background sounds by the theme of the room's backdrop: gears turning in the
+// clockwork rooms, water dripping in the dungeons, a ghostly moan now and then in the gothic
+// rooms (the ones with the mirrors). Each is a pool of short pieces: a random one plays at a
+// random moment, never the same one twice running
+void cCreep::hdRoomAmbient() {
+	if( mIntro || mDisableSoundEffects == 1 || !cHDRenderer::get().enabled() ) {
+		mHdTheme.clear();
+		return;
+	}
+	const std::string theme = cHDRenderer::get().roomTheme();
+	const uint32_t now = SDL_GetTicks();
+	int pool = -1; uint32_t gapMin = 0, gapMax = 0, first = 0;
+	if( theme == "ingranaggi" )    { pool = SOUND_HD_ROOM_GEARS; gapMin = 0;     gapMax = 2500;  first = 300; }
+	else if( theme == "prigione" ) { pool = SOUND_HD_ROOM_DRIPS; gapMin = 1500;  gapMax = 6000;  first = 800; }
+	else if( theme == "gotica" )   { pool = SOUND_HD_ROOM_MOAN;  gapMin = 18000; gapMax = 40000; first = 5000; }
+
+	if( theme != mHdTheme ) {
+		static const bool log = getenv( "DRCREEP_LOG" ) != nullptr;	// test aid
+		if( log ) { printf( "THEME %s\n", theme.c_str() ); fflush( stdout ); }
+		mHdTheme = theme;
+		mHdMoanNext = now + first + (pool == SOUND_HD_ROOM_MOAN ? (uint32_t)(rand() % 8000) : 0);
+	}
+	if( pool < 0 || now < mHdMoanNext )
+		return;
+
+	cHDAudio &audio = cHDAudio::get();
+	int avail[SOUND_HD_ROOM_POOL], n = 0;
+	for( int i = 0; i < SOUND_HD_ROOM_POOL; ++i )
+		if( pool + i != mHdLastPiece && audio.effectAvailable( pool + i ) )
+			avail[n++] = pool + i;
+	if( !n ) { mHdMoanNext = now + 60000; return; }
+	const int id = avail[rand() % n];
+	hdEffect( id );
+	mHdLastPiece = id;
+	// gears and drips: the next piece starts as this one fades out, after a short random pause
+	const uint32_t len = pool == SOUND_HD_ROOM_MOAN ? 0 : audio.effectMs( id );
+	const uint32_t lap = len > 700 ? 700 : 0;
+	mHdMoanNext = now + len - lap + gapMin + (uint32_t)(rand() % (gapMax - gapMin + 1));
 }
 
 // 29AE: 

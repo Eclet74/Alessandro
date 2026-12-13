@@ -92,6 +92,13 @@ void cHDRenderer::roomKitSet(const std::string &pCastle, int pRoom, int pColour)
     mKitStart.clear();
 }
 
+std::string cHDRenderer::roomTheme() const {
+    if (!mEnabled || mKitKey.empty()) return std::string();
+    auto it = mKitRooms.find(mKitKey);
+    if (it == mKitRooms.end() || it->second.wall.compare(0, 5, "muro_") != 0) return std::string();
+    return it->second.wall.substr(5);
+}
+
 bool cHDRenderer::kitAnimated() const {
     if (!mRoomMode || mKitKey.empty()) return false;
     auto it = mKitRooms.find(mKitKey);

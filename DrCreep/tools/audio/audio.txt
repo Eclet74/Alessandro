@@ -24,6 +24,9 @@
 #  28 click of the door button
 #  29 castle exit door opening (without it, effect 3 as for the other doors)
 #  30 electric hum, looped while a lightning machine is on in the room
+#  40-49 gears turning: pieces played one after another at random in the gear rooms
+#  50-59 water dripping: pieces played at random in the dungeons
+#  60-69 ghostly moans: one now and then (every 18-40 s) in the gothic rooms
 
 volume_musica 0.6
 volume_effetti 0.9
@@ -60,3 +63,33 @@ effetto 27 urlo.ogg
 effetto 28 click_porta.ogg
 effetto 29 porta_uscita.ogg
 effetto 30 ronzio_fulmini.ogg
+effetto 40 ingranaggi_0.ogg
+effetto 41 ingranaggi_1.ogg
+effetto 42 ingranaggi_2.ogg
+effetto 43 ingranaggi_3.ogg
+effetto 44 ingranaggi_4.ogg
+effetto 45 ingranaggi_5.ogg
+effetto 46 ingranaggi_6.ogg
+effetto 47 ingranaggi_7.ogg
+effetto 48 ingranaggi_8.ogg
+effetto 49 ingranaggi_9.ogg
+effetto 50 gocce_0.ogg
+effetto 51 gocce_1.ogg
+effetto 52 gocce_2.ogg
+effetto 53 gocce_3.ogg
+effetto 54 gocce_4.ogg
+effetto 55 gocce_5.ogg
+effetto 56 gocce_6.ogg
+effetto 57 gocce_7.ogg
+effetto 58 gocce_8.ogg
+effetto 59 gocce_9.ogg
+effetto 60 lamento_0.ogg
+effetto 61 lamento_1.ogg
+effetto 62 lamento_2.ogg
+effetto 63 lamento_3.ogg
+effetto 64 lamento_4.ogg
+effetto 65 lamento_5.ogg
+effetto 66 lamento_6.ogg
+effetto 67 lamento_7.ogg
+effetto 68 lamento_8.ogg
+effetto 69 lamento_9.ogg

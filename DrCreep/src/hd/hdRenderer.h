@@ -282,6 +282,7 @@ public:
     bool        animating() const { return mCredits || mAnimObjects || mDeath.active || doorWalkPlaying() || kitAnimated() || SDL_GetTicks() < mGaitUntil || SDL_GetTicks() - mToastT0 < mToastMs + 100; }
     // Room being shown (castle name, room number, room colour): selects its backdrop kit, if any
     void        roomKitSet(const std::string &pCastle, int pRoom, int pColour);
+    std::string roomTheme() const;   // (0.62.2) theme of the room's backdrop (wall muro_THEME), or empty
     // true while a player is still walking into a door tunnel (the game waits before leaving the room)
     bool        doorWalkPlaying() const;
     // The player pSprite dies of pCause (fulmine, laser, caduta, mummia, frankie, generico): the HD
