@@ -61,6 +61,17 @@ of 10/12/2026.
 18. **Graphic castle selection menu** (user, 11/12/2026): evaluate a graphic menu for choosing
     the castle to play (e.g. castle pictures or previews instead of the text list).
 
+19. **Start-up order** (user, 13/12/2026): show the castle picture with its music first; any
+    key moves on to the controls screen (also left with any key, not only Action), and from
+    there to the title screen with its animation (the two first screens are swapped).
+
+20. **Player walk stride** (user, 13/12/2026): the player still takes quick short steps; the
+    user wants a proper long stride like Frankenstein's. Cause: the player moves much faster
+    than Frankenstein but its walk cycle covers the same 12 px (SpriteCook poses with a
+    stride of only about 7 px), so the legs cycle very fast. To do: new walk poses with a
+    wider stride (8 real poses if possible) and a longer cycle (about 20-24 px, matched to
+    the stride drawn in the poses so the feet do not slide).
+
 ### Other platforms (to evaluate at the end of the implementation)
 
 - **Browser version** (user, 12/12/2026): Emscripten build (C++/SDL2 to WebAssembly), one
@@ -78,6 +89,11 @@ of 10/12/2026.
   joystick and fire), screen fitting and the data (d64 + HD pack) in the APK.
 
 ### Audio
+
+- **Effects volume** (user, 13/12/2026): lower the sound effects a little against the music
+  (`volume_effetti` in audio.txt, or the effects' loudness in crea-audio.sh).
+- **Fan room sound** (user, 13/12/2026): find a sound of turning fans (SoundDino) for the
+  "industriale" rooms (industrial catwalks, with the big ventilation fan), played like the other room ambiences (pool of random pieces).
 
 - **SoundDino effects** (user, 12/12/2026): sounddino.com (allowed host of the environment),
   free sound effects, MP3 320 kb/s, 5 downloads a day through the site's download button (do
