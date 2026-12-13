@@ -28,8 +28,8 @@ of 10/12/2026.
   - Frankenstein keeping his size on ladders and poles (0.49.2).
   - Mummy tomb no longer drawn over the walkway above it (0.49.3).
   - Frankenstein bear-hug death scene (0.50.0).
-  - New title wall: room-scale bricks, skulls, hands from cracks, eyes in fissures; also
-    used by the attract-loop room previews and the menus (0.51.0).
+  - New title wall (0.51.0, redone in 0.52.0 as one painting with single details at room
+    scale, soft and hazy); also used by the attract-loop room previews and the menus.
 
 ### A. Needs AI images
 
@@ -136,9 +136,10 @@ of 10/12/2026.
   not identified, check it there.
 - Smoothness (0.49.1) measured on Linux only (about 34 fps walking, 50 fps in the tunnel);
   check on the user's Windows PC.
-- Title wall (0.51.0): it is also the fallback backdrop of a room without its own kit
+- Title wall (0.51.0/0.52.0): it is also the fallback backdrop of a room without its own kit
   backdrop; check that no game room still shows it (it should stay title-only).
-- Menus with the new wall (0.51.0): only the title and the attract loop were looked at.
+- Menus with the new wall (0.52.0): the title, the attract loop and the controls/credits
+  screens were looked at.
 
 - Frankenstein sliding down a pole, and chasing in the title scene.
 - Conveyor control (only its idle look was checked).
@@ -161,9 +162,10 @@ of 10/12/2026.
 
 ## Done
 
-- New title wall (user, 12/12/2026; 0.51.0): same brick scale as the rooms, no pipes, only
-  horror set into the masonry (skulls, hands from cracks, evil eyes in fissures), darkened,
-  static, separate from the room walls (sorgenti_ai/backdrop_horror.png).
+- New title wall (user, 12-13/12/2026; 0.51.0, redone in 0.52.0): one original painting with
+  the room brick scale and single details spread over the frame (gothic window, portrait,
+  chain, flasks, torch, skull niche), no pipes, static, soft and hazy like the old backdrop
+  (sorgenti_ai/backdrop_horror.png, screens.horror_wall).
 - Fixes of the 12/12/2026 session: player frozen while holding a direction and jerky door
   tunnel (0.49.1), Frankenstein's stiff walk (0.49.1), Frankenstein shrinking on ladders
   (0.49.2), mummy tomb over the walkway (0.49.3), walk pose stuck at random (0.50.1, to
@@ -221,7 +223,7 @@ of 10/12/2026.
 - Poles: continuous iron/steel cylinder (gfx 36), dedicated pose for sliding (sprite 38).
 - Teleport booth with layers (teleport.py, 0.6.0) and receivers; doorbells as a push button with
   a bell.
-- Backdrop: continuous castle wall (sorgenti_ai/backdrop.png); since 0.51.0 the title, attract-loop and menu wall is sorgenti_ai/backdrop_horror.png (room-scale bricks, skulls, hands from cracks, eyes in fissures).
+- Backdrop: continuous castle wall (sorgenti_ai/backdrop.png); since 0.51.0 the title, attract-loop and menu wall is sorgenti_ai/backdrop_horror.png (0.52.0: one painting with room-scale bricks and single details).
 - Title and instruction screens in modern style (screens.py), with the audio credits.
 - Walk cycles with a passing pose (legrig.py); stride closed for the mummy and Frankenstein
   (legrig.narrow_stride, 0.20.0).

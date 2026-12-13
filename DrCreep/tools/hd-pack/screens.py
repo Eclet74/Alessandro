@@ -8,7 +8,7 @@ Cinzel (licences in font/OFL-*.txt).
 """
 import os, sys
 import numpy as np
-from PIL import Image, ImageDraw, ImageFont, ImageFilter
+from PIL import Image, ImageDraw, ImageFont, ImageFilter, ImageEnhance
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 FONT = os.path.join(HERE, 'font')
@@ -46,11 +46,27 @@ def glow_text(img, xy, text, fnt, fill, glow=None, anchor='la', radius=10, shado
     img.alpha_composite(layer)
 
 
+def horror_wall(W, H):
+    """The title wall (sorgenti_ai/backdrop_horror.png, 16:9): one painting with room-scale bricks
+    and single details (gothic window, portrait, chain, shelf with flasks, torch, skull niche),
+    fitted to W x H with a slight horizontal squeeze (so the details at the edges are not cut)
+    and toned down to the soft, hazy violet look of the old backdrop (less colour and contrast,
+    a light blur, average brightness about 36)."""
+    im = Image.open(os.path.join(SRC, 'backdrop_horror.png')).convert('RGB')
+    w, h = im.size
+    m = int(w * 0.015)
+    im = im.crop((m, 0, w - m, h)).resize((W, H), Image.LANCZOS)
+    im = ImageEnhance.Color(im).enhance(0.6)
+    a = np.asarray(im.filter(ImageFilter.GaussianBlur(W / 1600)), np.float32)
+    a = a.mean() + (a - a.mean()) * 0.6
+    a *= np.array([1.0, 0.92, 1.15], np.float32)
+    a = a * 0.85 + np.array([40, 32, 52], np.float32) * 0.15
+    a *= 36.5 / a.mean()
+    return Image.fromarray(np.clip(a, 0, 255).astype(np.uint8))
+
+
 def wall_background(W, H, dim=0.38):
-    bg = Image.open(os.path.join(SRC, 'backdrop_horror.png')).convert('RGB')
-    bw, bh = bg.size
-    s = max(W / bw, H / bh)
-    bg = bg.resize((int(bw * s) + 1, int(bh * s) + 1), Image.LANCZOS).crop((0, 0, W, H))
+    bg = horror_wall(W, H)
     a = np.asarray(bg, np.float32) * dim
     yy, xx = np.mgrid[0:H, 0:W].astype(np.float32)
     v = 1 - 0.55 * (((xx - W / 2) / (W / 2)) ** 2 + ((yy - H / 2) / (H / 2)) ** 2) * 0.6
@@ -219,10 +235,7 @@ def title_intro(path, W, H):
     'THE CASTLES OF / DOCTOR CREEP' (rows 12-63) and the byline under the scene (row 120).
     The scene (walkway between two doors, rows 64-112: see cHDRenderer::introSceneDraw), the
     castle name (row 160) and 'PRESS ACTION OR MENU' (row 192) are drawn by the game on top."""
-    src = Image.open(os.path.join(SRC, 'backdrop_horror.png')).convert('RGB')
-    sw, sh = src.size
-    cw = int(sh * 1.6)
-    bg = src.crop(((sw - cw) // 2, 0, (sw - cw) // 2 + cw, sh)).resize((W, H), Image.LANCZOS)
+    bg = horror_wall(W, H)
     a = np.asarray(bg, np.float32) * 0.62
     yy = np.mgrid[0:H, 0:W][0].astype(np.float32) / H
     xx = np.mgrid[0:H, 0:W][1].astype(np.float32) / W

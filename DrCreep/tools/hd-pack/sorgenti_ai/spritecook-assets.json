@@ -48,7 +48,14 @@
     "sha12": "8475452b24b4"
   },
   "backdrop_horror.png": {
-    "asset_id": "2b80da56-8f5a-4a3d-8b61-3ac17e293e3b",
-    "sha12": "f493ddf51e6f"
+    "asset_id": "51059394-5bb8-43e4-b5df-588d6cbe04ac",
+    "sha12": "b7e31c2ac068",
+    "label": "title wall 0.52.0 (variant b; variant a 7fb224ea-31b2-4aee-9ab7-99f1d658de61 not used; 0.51.0 wall 2b80da56-8f5a-4a3d-8b61-3ac17e293e3b)"
+  },
+  "obiettivo-1.webp (style reference upload)": {
+    "asset_id": "250023ad-b57e-444e-a1a1-af8b7048bc8d"
+  },
+  "obiettivo-2.webp (style reference upload)": {
+    "asset_id": "5180f39d-5d38-4cbd-9146-3262917a0fdc"
   }
 }
