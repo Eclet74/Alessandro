@@ -243,8 +243,9 @@ def mirror(img):
     return img[:, ::-1].copy()
 
 class bob:
-    """Marks the 'passing' frame of a walk cycle: fit_id raises it by one original pixel."""
-    def __init__(self, img): self.img = img
+    """Marks the 'passing' frame of a walk cycle: fit_id raises it by one original pixel
+    (n pixels: the hop of the cheering player)."""
+    def __init__(self, img, n=1): self.img, self.n = img, n
     def __getitem__(self, k): return self.img[k]
 
 def rotate90(img, k=1):
@@ -610,8 +611,9 @@ def main():
         r = rect or gd.bbox(i)
         lift = isinstance(obj, bob)
         img = place(obj.img if lift else obj, box, r, mode, anchor)
-        if lift:                                 # one original pixel higher
-            img = np.concatenate([img[SC:], np.zeros((SC,) + img.shape[1:], img.dtype)], 0)
+        if lift:                                 # one original pixel higher (or obj.n)
+            d = SC * obj.n
+            img = np.concatenate([img[d:], np.zeros((d,) + img.shape[1:], img.dtype)], 0)
         put_gfx(i, img, kind, suffix)
 
     def union(ids):
@@ -637,8 +639,7 @@ def main():
     screens.title_intro(os.path.join(args.out, 'titolo_intro.png'), 320 * SC // 2, 200 * SC // 2)
     screens.title_full(os.path.join(args.out, 'titolo_schermo.png'), 366 * SC // 2, 272 * SC // 2)
     screens.map_background(os.path.join(args.out, 'mappa_sfondo.png'), 366 * SC // 2, 272 * SC // 2)
-    screens.escape_backdrop(os.path.join(args.out, 'fuga_sfondo.png'), os.path.join(args.out, 'fuga_corone.png'),
-                            366 * SC // 2, 272 * SC // 2)
+    screens.escape_backdrop(os.path.join(args.out, 'fuga_sfondo.png'), 366 * SC // 2, 272 * SC // 2)
     screens.menu_backgrounds(os.path.join(args.out, 'menu_sfondo.png'), os.path.join(args.out, 'crediti_sfondo.png'),
                              366 * SC // 2, 272 * SC // 2)
 
@@ -789,8 +790,12 @@ def main():
         cr = at_walk_scale(46, pclimb[0])
         for i, img in ((38, pclimb[0]), (46, pclimb[0]), (47, pclimb[1]), (48, mirror(pclimb[0])), (49, mirror(pclimb[1]))):
             fit_id(i, img, kind='spr', rect=cr, suffix=suf)    # 38: sliding down a pole, hands up
+        # cheering (escape screen, 151-154 in a loop): a little hop of joy, 0-1-2-1 pixels up
+        # (it used to swap the pose with its mirror image, which jumped sideways and flickered)
+        crect = at_walk_scale(151, cheer)
         for n, i in enumerate(range(151, 155)):
-            fit_id(i, cheer if n % 2 == 0 else mirror(cheer), kind='spr', rect=at_walk_scale(i, cheer), suffix=suf)
+            lift = (0, 1, 2, 1)[n]
+            fit_id(i, bob(cheer, lift) if lift else cheer, kind='spr', rect=crect, suffix=suf)
         for i in range(30, 36):                  # teleport / death shrink: the passing pose
             fit_id(i, walk[1], kind='spr', suffix=suf)
         # player deaths (deaths.py)

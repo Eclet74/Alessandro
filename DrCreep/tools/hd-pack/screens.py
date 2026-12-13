@@ -218,7 +218,7 @@ def joystick_screen(path):
     lines = [('Music', '"Graveyard Shift", "Halls of the Undead", "Phantom from Space",'),
              ('', '"Supernatural Radio A" - Kevin MacLeod (incompetech.com)'),
              ('', 'Licensed under Creative Commons: By Attribution 4.0 License'),
-             ('Sounds', 'CC0: Zane Little Music, Kenney, artisticdude, psychhead_ (OpenGameArt.org)'),
+             ('Sounds', 'CC0: Zane Little Music, Kenney, artisticdude, psychhead_, rubberduck, congusbongus (OpenGameArt.org)'),
              ('Fonts', 'Creepster, UnifrakturMaguntia, Cinzel, Josefin Sans (Google Fonts) - SIL OFL')]
     y = 740
     for k, v in lines:
@@ -299,41 +299,26 @@ def map_background(path, W, H):
     Image.fromarray(img.clip(0, 255).astype(np.uint8)).save(path)
 
 
-def escape_backdrop(bg_path, crowns_path, W, H, src=None):
-    """Castle escape screen (whole window, 366x272 engine pixels from (8,15)): the night
-    landscape painted for it (sorgenti_ai/escape_backdrop.png, 1512x1040), cropped so that
-    the top of the stone walkway is where the game makes the player walk (frame row ~205,
-    the C64 road band), and its three gold crowns cut out as a separate layer
-    (fuga_corone.png): the renderer puts them where the castle draws its crowns."""
+def escape_backdrop(bg_path, W, H, src=None):
+    """Castle escape screen (whole window, 366x272 engine pixels from (8,15)): a night landscape
+    outside the castle (0.53.0: sorgenti_ai/fuga_notte.png, SpriteCook, 2048x1152) drawn at the
+    scale of the player: the road is a thin band whose top edge (image row ~803) is where the
+    game makes the player walk (frame row 205), trees, fence and gravestones sized to a 21-pixel
+    figure. No crowns (user, 13/12/2026). The 16:9 painting is cropped to keep the castle on the
+    left and the moon on the right and squeezed a little to the window's 1.35 ratio."""
     import numpy as np
-    from PIL import ImageFilter
-    src = src or os.path.join(SRC, 'escape_backdrop.png')
+    src = src or os.path.join(SRC, 'fuga_notte.png')
     im = Image.open(src).convert('RGB')
-    a = np.asarray(im).astype(np.int32)
-    R, G, B = a[..., 0], a[..., 1], a[..., 2]
-    # crowns: gold core (the sky is violet: blue > red) plus their dark brown outline
-    core = ((R - B) > 70) & (R > 120)
-    core[300:] = False; core[:, :500] = False; core[:, 1000:] = False
-    near = np.asarray(Image.fromarray((core * 255).astype(np.uint8)).filter(ImageFilter.MaxFilter(13))) > 0
-    m = near & (R >= B - 4)
-    ys, xs = np.where(m)
-    x0, x1, y0, y1 = xs.min() - 4, xs.max() + 5, ys.min() - 4, ys.max() + 5
-    alpha = Image.fromarray((m * 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(0.8))
-    rgba = im.convert('RGBA'); rgba.putalpha(alpha)
-    rgba.crop((x0, y0, x1, y1)).save(crowns_path)
-    # crop: the walkway paving (image row ~828) on frame row 205, the window from row 15
-    feet_img, feet_frame, top_frame = 828, 205, 15
-    r0 = 285                                    # just under the crowns, the moon whole
-    s = (feet_frame - top_frame) / float(feet_img - r0)    # engine pixels per image pixel
-    ch, cw = 272 / s, 366 / s
-    ext = int(np.ceil(r0 + ch - im.height)) + 1  # rock wall rows missing at the bottom
-    if ext > 0:
-        full = Image.new('RGB', (im.width, im.height + ext))
+    feet_img, feet_frame, top_frame = 806, 205, 15
+    s = (feet_frame - top_frame) / float(feet_img)      # engine pixels per image pixel (row 0 at the top)
+    ch = 272 / s
+    if ch > im.height:                                  # a row or two missing at the bottom: repeat the last
+        full = Image.new('RGB', (im.width, int(np.ceil(ch))))
         full.paste(im, (0, 0))
-        full.paste(im.crop((0, im.height - ext, im.width, im.height)).transpose(Image.FLIP_TOP_BOTTOM), (0, im.height))
+        full.paste(im.crop((0, im.height - 1, im.width, im.height)).resize((im.width, full.height - im.height)), (0, im.height))
         im = full
-    cx0 = (im.width - cw) / 2
-    im.crop((int(round(cx0)), r0, int(round(cx0 + cw)), int(round(r0 + ch)))).resize((W, H), Image.LANCZOS).save(bg_path)
+    x0, x1 = 220, 1860                                  # castle on the left, moon on the right
+    im.crop((x0, 0, x1, int(round(ch)))).resize((W, H), Image.LANCZOS).save(bg_path)
 
 
 def menu_backgrounds(menu_path, credits_path, W, H, src=None):

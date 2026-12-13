@@ -21,4 +21,6 @@ Effetti sonori (CC0 - pubblico dominio, da OpenGameArt.org)
   "Sci-Fi Sounds" - Kenney                        trapdoor opening, force field back on
   "63 Digital sound effects" - Kenney             death by lightning, ray gun, fall
   "RPG Sound Pack" - artisticdude                 sliding down a pole
+  Victory tune of the castle escape screen (0.53.0):
+  "Victory sting" - congusbongus (OpenGameArt.org, CC0)
   Tagliati, sfumati e normalizzati.

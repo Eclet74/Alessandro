@@ -64,6 +64,7 @@ public:
     bool        effectAvailable(int pId) const {
         return mEnabled && pId >= 0 && pId < (int)mEffects.size() && !mEffects[pId].data.empty(); }
     void        musicSet(eMusic pMode);
+    eMusic      musicGet() const { return (eMusic)mWanted; }
 
     // F6: 0 = all on, 1 = music off, 2 = music and effects off (also the SID sound)
     int         muteCycle() { mMute = (mMute + 1) % 3; return mMute; }

@@ -4655,6 +4655,11 @@ void cCreep::gameEscapeCastle() {
 	}
 	cHDRenderer::get().escapeModeSet( true );
 
+	// HD: a victory tune instead of the game music (back afterwards)
+	const cHDAudio::eMusic escapeMusic = cHDAudio::get().musicGet();
+	if( cHDAudio::get().effectAvailable( SOUND_HD_ESCAPE ) && hdEffect( SOUND_HD_ESCAPE ) )
+		cHDAudio::get().musicSet( cHDAudio::eMusic_None );
+
 	byte A = mMemory[ 0x1AB2 ];
 	A += 0x31;
 
@@ -4697,13 +4702,20 @@ void cCreep::gameEscapeCastle() {
 		if( A == 0 )  {
 			byte Y = mMemory[ 0x1AE5 ];
 			A = mMemory[ 0x1AD1 + Y ];
-			if( A == 0 )
-				break;
-
-			// 19EF
-			mMemory[ 0x1AE4 ] = A;
-			mMemory[ 0x1AE3 ] = mMemory[ 0x1AD2 + Y ];
-			mMemory[ 0x1AE5 ] += 0x02;
+			if( A == 0 ) {
+				// HD: the script ends with the player at x 0xB5, hidden by the C64 border but
+				// still inside the wider HD window: walk on until past its right edge
+				if( cHDRenderer::get().enabled() && mRoomSprites[X].mX < 0xC4 ) {
+					mMemory[ 0x1AE4 ] = (byte) (0xC4 - mRoomSprites[X].mX);
+					mMemory[ 0x1AE3 ] = 0;		// (the end mark is read again afterwards: then it stops)
+				} else
+					break;
+			} else {
+				// 19EF
+				mMemory[ 0x1AE4 ] = A;
+				mMemory[ 0x1AE3 ] = mMemory[ 0x1AD2 + Y ];
+				mMemory[ 0x1AE5 ] += 0x02;
+			}
 		}
 		// 1A01
 		if( mMemory[ 0x1AE3 ] >= 1 ) {
@@ -4765,6 +4777,7 @@ void cCreep::gameEscapeCastle() {
 	// 1AA7
 	//hw_IntSleep(0xA);
 	background->clear();
+	cHDAudio::get().musicSet( escapeMusic );
 }
 
 // 1B9F

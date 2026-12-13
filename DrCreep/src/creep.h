@@ -161,7 +161,8 @@ enum {
 	SOUND_HD_DEATH_ZAP			= 21,	// player killed by the lightning machine
 	SOUND_HD_DEATH_LASER		= 22,	// player hit by the ray gun
 	SOUND_HD_DEATH_MONSTER		= 23,	// player caught by the mummy or Frankenstein
-	SOUND_HD_DEATH_FALL			= 24	// player fell through a trapdoor
+	SOUND_HD_DEATH_FALL			= 24,	// player fell through a trapdoor
+	SOUND_HD_ESCAPE				= 25	// victory tune of the castle escape screen (music paused)
 };
 
 class sCreepSprite {

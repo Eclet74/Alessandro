@@ -68,5 +68,10 @@ sfx "phaserDown1.mp3"          morte_laser.ogg    0.45
 sfx "creature_roar_01.ogg"     morte_mostro.ogg   0.7
 sfx "highDown.mp3"             morte_caduta.ogg   0.5
 
+# (0.53.0) victory tune of the castle escape screen: "Victory sting" by congusbongus (CC0, OpenGameArt)
+[ -f "$DL/music/victory_sting.ogg" ] || curl -sSf -o "$DL/music/victory_sting.ogg" "$OGA/victory%20sting_0.ogg"
+ffmpeg -v error -y -i "$DL/music/victory_sting.ogg" -map 0:a -vn -map_metadata -1 \
+       -af "atrim=0:10,afade=t=out:st=9.4:d=0.6,loudnorm=I=-16:TP=-1.5" -ar 44100 -ac 1 -c:a libvorbis -q:a 4 "$OUT/fuga.ogg"
+
 cp tools/audio/audio.txt tools/audio/crediti.txt "$OUT/"
 echo "Pacchetto audio creato in $OUT"

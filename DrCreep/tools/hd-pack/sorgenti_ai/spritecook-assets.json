@@ -70,5 +70,10 @@
   },
   "drcreep_ref.png (reference upload, crop of riferimenti/mood-1.webp)": {
     "asset_id": "f44becde-2cf4-447d-9e35-37b3cfffedaf"
+  },
+  "fuga_notte.png": {
+    "asset_id": "acbd2ca5-6532-4e84-9656-c0301c34ccef",
+    "sha12": "7336bf195e51",
+    "label": "escape screen: night road below the castle"
   }
 }

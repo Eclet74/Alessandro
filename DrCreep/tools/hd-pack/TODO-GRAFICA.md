@@ -162,6 +162,9 @@ of 10/12/2026.
 
 ## Done
 
+- Castle escape screen redone (user, 13/12/2026; 0.53.0): night road at room scale, no
+  crowns, cheer as a hop without flicker, the player walks off past the right edge, victory
+  tune (to verify by ear: four CC0 candidates were offered to the user).
 - New title wall (user, 12-13/12/2026; 0.51.0, redone in 0.52.0): one painted wall with the
   room brick scale and single props at the size they have in the rooms, spread over the frame
   (gothic window, Doctor Creep portrait, chain, flasks, torch, skull niche, banner, birdcage,
