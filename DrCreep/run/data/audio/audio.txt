@@ -20,6 +20,8 @@
 #  25 victory tune of the castle escape screen (the music pauses while it plays)
 #  26 opening music of the castle picture at start-up (the picture stays until it ends or
 #     a key is pressed)
+#  27 player's death cry, over the sound of what killed the player
+#  28 click of the door button
 
 volume_musica 0.6
 volume_effetti 0.9
@@ -52,3 +54,5 @@ effetto 23 morte_mostro.ogg
 effetto 24 morte_caduta.ogg
 effetto 25 fuga.ogg
 effetto 26 intro.ogg
+effetto 27 urlo.ogg
+effetto 28 click_porta.ogg

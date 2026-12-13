@@ -2140,6 +2140,7 @@ void cCreep::Sprite_Collision( byte pSpriteNumber, byte pSpriteNumber2 ) {
 					case SPRITE_TYPE_MUMMY:
 					case SPRITE_TYPE_FRANKIE:	hdEffect( SOUND_HD_DEATH_MONSTER ); break;
 				}
+				hdEffect( SOUND_HD_DEATH_CRY );
 				cHDRenderer::get().deathStart( cause, pSpriteNumber, mMemory[ 0x34D3 + mRoomSprites[pSpriteNumber].playerNumber ] );
 			}
 			break;
@@ -3635,6 +3636,7 @@ bool cCreep::obj_Player_Collision( byte pSpriteNumber, byte pObjectNumber ) {
 			g_Steam.SetAchievement(eAchievement_Death_TrapDoor);
 			// HD: falls through the trapdoor and hits the floor below
 			hdEffect( SOUND_HD_DEATH_FALL );
+			hdEffect( SOUND_HD_DEATH_CRY );
 			cHDRenderer::get().deathStart( "caduta", pSpriteNumber, mMemory[ 0x34D3 + mRoomSprites[pSpriteNumber].playerNumber ] );
 
 			return true;
@@ -7347,6 +7349,8 @@ void cCreep::obj_Door_Button_InFront( byte pSpriteNumber, byte pObjectNumber ) {
 	//4216
 	if( mRoomObjects[DoorID].Object_field_1 )
 		return;
+	// HD: click of the button (once: the door starts opening right after)
+	hdEffect( SOUND_HD_DOOR_BUTTON );
 
 	mRoomAnim[DoorID].mFlags |= ITM_EXECUTE;
 

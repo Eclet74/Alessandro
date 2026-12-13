@@ -21,10 +21,11 @@ Effetti sonori (CC0 - pubblico dominio, da OpenGameArt.org)
   "Sci-Fi Sounds" - Kenney                        trapdoor opening, force field back on
   "63 Digital sound effects" - Kenney             death by lightning, ray gun, fall
   "RPG Sound Pack" - artisticdude                 sliding down a pole
-  Victory tune of the castle escape screen (0.53.0):
-  "Victory sting" - congusbongus (OpenGameArt.org, CC0)
   Effects from SoundDino.com (free licence: commercial use and editing allowed,
   attribution not required), 0.60.2:
   "Creaks of the gate"                            door opening (gate rising)
   "Film and television horror film" (0.61.0)      opening music of the castle picture
+  "Victory" (0.62.0)                              victory tune of the castle escape screen
+  "The sound of a scream, a man's moan" (0.62.0)  player's death cry (the moan)
+  "The sound of pressing a button, a switch" (0.62.0)  door button (first click)
   Tagliati, sfumati e normalizzati.

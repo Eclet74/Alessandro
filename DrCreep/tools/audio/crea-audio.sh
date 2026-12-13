@@ -87,6 +87,12 @@ sdfx() {  # file out start length fade_start
 sdfx creaks-of-the-gate.mp3 porta.ogg 0 1.1 0.75
 # (0.61.0) opening music of the castle picture at start-up: the whole piece, faded out at the end
 sdfx film-and-television-horror-film.mp3 intro.ogg 0 29.0 27.0
+# (0.62.0) victory tune of the castle escape screen: replaces the OpenGameArt sting made above
+sdfx victory.mp3 fuga.ogg 0 4.2 3.9
+# (0.62.0) player's death cry: the second part of the file (the moan), over the death sound
+sdfx the-sound-of-a-scream-a-mans-moan.mp3 urlo.ogg 2.85 1.8 1.4
+# (0.62.0) door button: the first of the clicks in the file
+sdfx the-sound-of-pressing-a-button-a-switch.mp3 click_porta.ogg 0 0.15 0.10
 
 cp tools/audio/audio.txt tools/audio/crediti.txt "$OUT/"
 echo "Pacchetto audio creato in $OUT"

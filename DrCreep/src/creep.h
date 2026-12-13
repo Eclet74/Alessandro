@@ -163,7 +163,9 @@ enum {
 	SOUND_HD_DEATH_MONSTER		= 23,	// player caught by the mummy or Frankenstein
 	SOUND_HD_DEATH_FALL			= 24,	// player fell through a trapdoor
 	SOUND_HD_ESCAPE				= 25,	// victory tune of the castle escape screen (music paused)
-	SOUND_HD_INTRO				= 26	// (0.61.0) opening music of the castle picture at start-up
+	SOUND_HD_INTRO				= 26,	// (0.61.0) opening music of the castle picture at start-up
+	SOUND_HD_DEATH_CRY			= 27,	// (0.62.0) player's death cry, over the sound of the cause
+	SOUND_HD_DOOR_BUTTON		= 28	// (0.62.0) click of the door button pressed by a player
 };
 
 class sCreepSprite {
