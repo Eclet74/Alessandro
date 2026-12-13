@@ -22,6 +22,10 @@ Altre regole del progetto:
 - Tutti i testi nel gioco sono in inglese; i font vengono da Google Fonts (SIL OFL).
 - Non committare il D64 originale né il pacchetto grafico derivato (`data/hd`): si
   consegnano solo nello zip.
+- Builds (user instruction, 13/12/2026): given the size the game has reached, ask the user
+  before creating a new build (full HD pack rebuild, Windows build and the zip to deliver).
+  When a build is made, the zip is always the complete package: exe, `data/hd`, the `.d64`,
+  `mappe-castelli` and `LEGGIMI-HD.txt`.
 - L'utente comunica in italiano.
 - All notes written in repository files (TODO, version history, reference notes, code
   comments, docs) must be in English, not Italian (user instruction, 10/12/2026).
