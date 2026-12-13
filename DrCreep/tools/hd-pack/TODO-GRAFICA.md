@@ -45,7 +45,10 @@ of 10/12/2026.
 
 ### A. Needs AI images
 
-(nothing open)
+- **Monster laser deaths** (user, 13/12/2026): the mummy and Frankenstein have no death scene
+  when the ray gun kills them. Try generating them with Magnific or Nano Banana 3 (SpriteCook
+  edit), giving the player's laser death frames as the reference for style and motion
+  (charred figure, sparks, collapse), then build them in deaths.py like the player's.
 
 ### B. Code-drawn fixes
 
