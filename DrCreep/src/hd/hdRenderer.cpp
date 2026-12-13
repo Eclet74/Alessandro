@@ -1774,6 +1774,9 @@ void cHDRenderer::compose(cScreenSurface *pSurface, cScreenSurface *pBitmap, con
     // The force field sheet and its switched-off emitter (sprites 53 / 61 / 65) hang at the
     // back of the walkway: draw them before the figures, so a player walking under a
     // switched-off emitter stays in front of it (the game draws sprite 0 last)
+    // (0.54.0) parts of sprites drawn again over the figures (front half of the force field)
+    struct sFrontPart { sTexture *tex; int x, y; uint32_t flick; };
+    std::vector<sFrontPart> frontParts;
     int order[8], nOrder = 0;
     auto isField = [&](int i) {
         cSprite *sp = pSprites[i];
@@ -1862,12 +1865,20 @@ void cHDRenderer::compose(cScreenSurface *pSurface, cScreenSurface *pBitmap, con
             uint32_t step = now / 45 + (uint32_t)i * 5;
             std::ostringstream name; name << "spr_53_f" << (step % 8);
             texName = name.str();
-            tex = textureGet(texName, sw * S, sh * S, -1);
+            // (0.54.0) the sheet crosses the walkway in depth, the figures walk in its middle:
+            // its back half (_dietro) is drawn here, its front half (_davanti) over the figures
+            sTexture *front = nullptr;
+            if ((tex = textureGet(texName + "_dietro", sw * S, sh * S, -1)))
+                front = textureGet(texName + "_davanti", sw * S, sh * S, -1);
+            if (!tex)
+                tex = textureGet(texName, sw * S, sh * S, -1);
             if (tex) {
                 uint32_t h = (step * 2654435761u) >> 24;          // 0..255, changes every 45 ms
                 flick = 190 + (h * 66) / 255;                     // 74%..100%
                 if ((h & 31) == 0) flick = 120;                   // now and then a deeper dip
                 mGaitUntil = now + 60;                            // keep composing while it is on screen
+                if (front)
+                    frontParts.push_back({ front, (int)sp->mX * S, (int)sp->mY * S, flick });
             }
         }
         // (0.49.2) Frankenstein on a pole or a ladder (138-142): drawn at the scale of his walk,
@@ -1951,6 +1962,28 @@ void cHDRenderer::compose(cScreenSurface *pSurface, cScreenSurface *pBitmap, con
 
     if (mDeath.active && mDeath.placed)
         deathDraw(pSprites, S);
+
+    for (const auto &f : frontParts)
+        for (int y = 0; y < f.tex->h; ++y) {
+            int dy = f.y + y;
+            if (dy < 0 || dy >= mFrameH) continue;
+            for (int x = 0; x < f.tex->w; ++x) {
+                int dx = f.x + x;
+                if (dx < 0 || dx >= mFrameW) continue;
+                uint32_t s = f.tex->px[(size_t)y * f.tex->w + x];
+                if (f.flick < 256)
+                    s = ((((s >> 24) * f.flick) >> 8) << 24) | (((((s >> 16) & 255) * f.flick) >> 8) << 16) |
+                        (((((s >> 8) & 255) * f.flick) >> 8) << 8) | (((s & 255) * f.flick) >> 8);
+                uint32_t a = s >> 24;
+                if (!a) continue;
+                uint32_t &d = mFrame[(size_t)dy * mFrameW + dx];
+                uint32_t ia = 255 - a;
+                uint32_t r = ((s >> 16) & 255) + (((d >> 16) & 255) * ia) / 255;
+                uint32_t g = ((s >> 8) & 255) + (((d >> 8) & 255) * ia) / 255;
+                uint32_t b = (s & 255) + ((d & 255) * ia) / 255;
+                d = 0xFF000000u | (std::min(r, 255u) << 16) | (std::min(g, 255u) << 8) | std::min(b, 255u);
+            }
+        }
 
     // Images in front: drawn again over the sprites that are behind the background
     // (gfx_ID_davanti.png, if present, is the part in front; otherwise the whole image)

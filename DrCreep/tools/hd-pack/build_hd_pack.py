@@ -488,7 +488,7 @@ def bolt(rng, x0, y0, x1, y1, jag, steps):
     pts.append((x1, y1))
     return pts
 
-def forcefield(gd, i, seed, frame=None):
+def forcefield(gd, i, seed, frame=None, part=None):
     """Force field (sprites 53 and 61, alternating every game tick): a flickering sheet of
     energy in the vertical plane that crosses the walkway in depth. In the oblique projection
     of the rooms (depth up and to the right, 1:1) the sheet is a parallelogram: vertical front
@@ -563,6 +563,11 @@ def forcefield(gd, i, seed, frame=None):
     out[..., 3] = np.clip(np.maximum(inten, glow * 0.8), 0, 1) * 235
     fx = np.clip(np.minimum(xx, W - 1 - xx) / (SC * 0.8), 0, 1)
     out[..., 3] *= fx
+    if part:
+        # (0.54.0) the figures walk in the middle of the walkway depth: the front half of the
+        # sheet (u < 0.5, with its glow) is drawn in front of them, the back half behind
+        wf = np.clip((0.5 - u) * depth * SC / 1.0 + 0.5, 0, 1)
+        out[..., 3] *= wf if part == 'davanti' else 1 - wf
     return out
 
 def lightning(gd, i, seed):
@@ -813,6 +818,9 @@ def main():
     # lands (additive, in front, only while the field is on)
     teleport_lines += ['', 'strato base_campo dietro_0 normale 0 1 1 dietro 0',
                        'strato base_campo dietro_1 normale 0 1 1 dietro 1',
+                       # (0.54.0) the front half of the ring, over the feet of a figure on it
+                       'strato base_campo davanti_0 normale 0 1 1 davanti 0',
+                       'strato base_campo davanti_1 normale 0 1 1 davanti 1',
                        'strato base_campo luce additivo 0 4 14 davanti 1']
 
     # mummy (0.17.0): a real 3-pose walk cycle (stride, passing with the knee up, other
@@ -1021,6 +1029,8 @@ def main():
         put_gfx(i, forcefield(gd, i, seed=i * 3), 'spr')
     for k in range(8):                                        # flickering animation (renderer, by time)
         put_gfx(53, forcefield(gd, 53, 0, frame=k), 'spr', f'_f{k}')        # spr_53_fN (padded as the sprite)
+        for part in ('dietro', 'davanti'):                    # (0.54.0) halves around the figures
+            put_gfx(53, forcefield(gd, 53, 0, frame=k, part=part), 'spr', f'_f{k}_{part}')
     put_gfx(108, reskin(gd.decode(108), 'solid', seed=108, glow=(255, 80, 60), smooth=0.25), 'spr')
 
     # --- fonts for the texts of the game (Google Fonts, SIL OFL) --------------------------
@@ -1045,6 +1055,7 @@ def main():
         save(props.emitter(st, SC), os.path.join(args.out, f'emettitore_{st}.png'))
         # receiver where the beam lands on the walkway below (object "base_campo")
         save(props.field_base('dietro', st, SC), os.path.join(args.out, f'base_campo_dietro_{st}.png'))
+        save(props.field_base('davanti', st, SC), os.path.join(args.out, f'base_campo_davanti_{st}.png'))
     for k in range(4):
         save(props.field_base('luce', 1, SC, k), os.path.join(args.out, f'base_campo_luce_f{k}.png'))
     for st in (0, 1):                        # mummy tomb: closed, open

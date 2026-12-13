@@ -49,6 +49,9 @@ of 10/12/2026.
    machine, ray gun, coffins) and decide for each what is drawn in front of the sprites and
    what behind (e.g. split the object into a back and a front layer, as base_campo already
    does with its "dietro"/"davanti" layers). See also 20 (teleport) and 21 (emitter).
+   Done in 0.54.0: force field sheet (front half over the figures) and receiver ring (front
+   rim over the feet); the mummy tomb needs nothing (it stands at the back of the walkway).
+   Next: teleport booth, trapdoors, conveyor, Frankenstein's coffin, lightning machine.
 
 3. **Switches and control panels** (user + audit): make the kinds of switch easy to tell apart
    (trapdoor control, conveyor control, ray gun control, lightning switch, force field timer,

@@ -490,19 +490,35 @@ def _floor_ellipse(cx, cy, a, b, n=48, lift=0.0):
     return pts
 
 
-def field_base(part, state, sc, frame=0):
+def field_base(part, state, sc, frame=0, scorch=True):
     """Receiver under a force field. part 'dietro': the steel ring set into the walkway, drawn
     behind the sprites (the beam lands on its lens); part 'luce': additive light where the
     beam hits (state 1 only, four flickering frames), drawn in front."""
     W, H = FIELD_BASE_W, FIELD_BASE_H
     cx, cy = FIELD_LAND
     c = Canvas(W, H, sc)
+    if part == 'davanti':
+        # (0.54.0) the ring's front half (side band and the near half of its rim), drawn over a
+        # figure standing on the receiver, whose feet are in the middle of the ring
+        full = field_base('dietro', state, sc, scorch=False)
+        yy = (np.arange(full.shape[0], dtype=np.float32) + 0.5) / sc
+        k = np.clip((yy - (cy - FIELD_LENS_H)) * sc / 1.0 + 0.5, 0, 1)
+        # not the lens in the middle: the feet stand on it
+        out = full.copy()
+        out[..., 3] *= k[:, None]
+        q = Canvas(W, H, sc)
+        q.poly(_floor_ellipse(cx, cy, 2.6, 1.6, lift=FIELD_LENS_H), (255, 255, 255, 255))
+        lens = q.result()[..., 3] / 255.0
+        out[..., 3] *= 1 - lens
+        out[..., :3] *= (out[..., 3:] > 0)
+        return out
     if part == 'dietro':
         # soot / scorch on the slab around the receiver
-        q = c.layer()
-        q.poly(_floor_ellipse(cx, cy, 5.6, 2.9), (20, 22, 18, 90))
-        c.paste(q)
         A, B, L = 3.4, 2.2, FIELD_LENS_H
+        if scorch:
+            q = c.layer()
+            q.poly(_floor_ellipse(cx, cy, 5.6, 2.9), (20, 22, 18, 90))
+            c.paste(q)
         # side band of the short cylinder (front half), then the top ring
         top = _floor_ellipse(cx, cy, A, B, lift=L)
         bot = _floor_ellipse(cx, cy, A, B)
