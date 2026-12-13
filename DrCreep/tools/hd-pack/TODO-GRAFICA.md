@@ -71,6 +71,8 @@ of 10/12/2026.
     stride of only about 7 px), so the legs cycle very fast. To do: new walk poses with a
     wider stride (8 real poses if possible) and a longer cycle (about 20-24 px, matched to
     the stride drawn in the poses so the feet do not slide).
+    On hold (user, 13/12/2026): accepted as it is for now; to reconsider only if new walk
+    poses are generated.
 
 ### Other platforms (to evaluate at the end of the implementation)
 
