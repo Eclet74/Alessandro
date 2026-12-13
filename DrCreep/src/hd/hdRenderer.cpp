@@ -1018,7 +1018,12 @@ void cHDRenderer::introSceneDraw(int S) {
         int id = player ? pl[frame] : base + (frame == 3 ? 1 : frame);
         std::ostringstream n; n << "spr_" << id;
         if (!player) {                                // the 8 poses of the smooth walk, by distance
-            std::ostringstream c; c << "spr_" << base << "_c" << (((int)x) & 7);
+            // (0.53.2) the same cycle length as in the game (Frankenstein: 12 px; it was 8
+            // here, which made his feet slide: user, better in the game than in the title)
+            const float cyc = base == 132 ? 12.0f : 8.0f;
+            int pose = ((int)std::floor(x * 8.0f / cyc)) % 8;
+            if (pose < 0) pose += 8;
+            std::ostringstream c; c << "spr_" << base << "_c" << pose;
             if (textureGet(c.str(), 24, 21, -1)) { n.str(""); n << c.str(); }
         }
         float scale = 1.0f, alpha = 1.0f, y = kSceneFeet;
@@ -1796,18 +1801,37 @@ void cHDRenderer::compose(cScreenSurface *pSurface, cScreenSurface *pBitmap, con
             uint32_t now = SDL_GetTicks();
             float x = (float)sp->mX;
             if (g.base != base || std::fabs(x - g.toX) > 6.0f) {
-                g.base = base; g.fromX = g.toX = g.drawX = x; g.t = now;
+                g.base = base; g.fromX = g.toX = g.drawX = x; g.t = g.last = now;
             } else if (x != g.toX) {
-                g.period = std::min<uint32_t>(100, std::max<uint32_t>(20, now - g.t));
-                // (0.49.1) glide from the previous step, not from where the last frame drew it:
-                // a figure that steps on every game frame (the player) is composed right when it
-                // steps, and drawn from the last position it never got away from
+                // (0.53.2) the game's steps come at uneven times (the player: 2 px about every
+                // 60 ms, now and then after only 25): gliding each step over the last interval
+                // alone made the figure arrive early, stop and jump on (user: the walk in the
+                // game was jerky, smooth in the title scene). The drawn figure now follows the
+                // steps at their average speed
+                uint32_t dt = now - g.t;
+                if (dt >= 15 && dt <= 150)
+                    g.avg = g.avg * 0.8f + dt * 0.2f;
+                g.step = std::max(1.0f, std::fabs(x - g.toX));
                 g.fromX = g.toX; g.toX = x; g.t = now;
             }
-            float k = std::min(1.0f, (now - g.t) / (float)g.period);
-            float d = g.fromX + (g.toX - g.fromX) * k;
-            g.drawX = d;
-            if (now - g.t < 200) mGaitUntil = now + 60;
+            {
+                float fdt = (float)std::min<uint32_t>(50, now - g.last);
+                g.last = now;
+                float lag = g.toX - g.drawX, dist = std::fabs(lag);
+                if (dist > 0.0f) {
+                    // the average speed, kept about a step and a half behind the game: a little
+                    // faster when further behind, slower when closer, so the uneven steps do not
+                    // make it stop and start (only a figure the game stopped is caught up with)
+                    float v = g.step / std::max(20.0f, g.avg);
+                    float L = 1.5f * g.step;
+                    float f = std::min(2.0f, std::max(0.6f, 1.0f + 0.35f * (dist - L) / L));
+                    if (dist > 3.0f * g.step) f = 2.5f;
+                    float move = v * fdt * f;
+                    g.drawX = dist <= move ? g.toX : g.drawX + (lag > 0 ? move : -move);
+                }
+            }
+            float d = g.drawX;
+            if (now - g.t < 200 || g.drawX != g.toX) mGaitUntil = now + 60;
             ox = (int)std::lround(d * S);
             const bool player = base <= 3;
             // (0.49.0) the player covers a whole gait in 3 steps of 2 px (frames 3, 4, 5 and back
@@ -1818,7 +1842,7 @@ void cHDRenderer::compose(cScreenSurface *pSurface, cScreenSurface *pBitmap, con
             // frame, which could stop growing and leave the figure sliding in one pose)
             int pose = ((int)std::floor(d * 8.0f / cycle)) % 8;
             if (pose < 0) pose += 8;
-            if (!player || now - g.t < 150) {
+            if (!player || now - g.t < 150 || g.drawX != g.toX) {
                 std::ostringstream name; name << "spr_" << base << "_c" << pose;
                 texName = name.str();
                 int tint = player && mTintSpr.count(sp->mImageID) ? (sp->_color & 15) : -1;

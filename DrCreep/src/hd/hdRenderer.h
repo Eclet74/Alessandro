@@ -191,7 +191,8 @@ private:
     // (0.25.0) smooth walk of the mummy and Frankenstein: the drawn position glides between the
     // game's 2-pixel steps and the pose (spr_BASE_cN, 8 per cycle) follows the drawn position
     struct sGait { int base = -1; float fromX = 0, toX = 0, drawX = 0;
-                   uint32_t t = 0, period = 40; };
+                   uint32_t t = 0, period = 40, last = 0;
+                   float avg = 60.0f, step = 2.0f; };   // (0.53.2) mean ms per step, px per step
     sGait                             mGait[8];
     uint32_t                          mGaitUntil = 0;
     std::map<std::string, float>      mFootX;          // texture -> x of the feet (texture px)
