@@ -307,6 +307,15 @@ def top_pattern(name, u, v, x, y, ds=0):
 JOINT = {'pietra', 'marmo', 'rame', 'ottone', 'acciaio', 'piastrelle', 'grata'}
 
 
+
+def _ai_face(name, ppu, x, w, k, v0=3.2):
+    """(0.56.0) Front face of a walkway with an irregular AI texture: the same stone, darker,
+    continuous along the walkway (no regular joints that cut it into segments), lit just
+    under the front edge and darker downwards."""
+    col = _ai_periodic(name, ppu, x - 2.0, v0 + w * 0.8) * k
+    col = col * (1.18 - 0.22 * np.clip(w / 2.0, 0, 1) + 0.15 * np.exp(-(w / 0.25) ** 2))[..., None]
+    return col
+
 def face_pattern(name, x, w, top_col, ds=0):
     """Front (and side) faces, a vertical plane: x along the walkway, w = 0..2 down the face.
     Their own frontal pattern (never the top pattern continued), with the slab joints at
@@ -340,10 +349,7 @@ def face_pattern(name, x, w, top_col, ds=0):
         g = np.exp(-(np.minimum(_dist_lines(x, 2.0), _dist_lines(w, 2.0)) / 0.12) ** 2)
         return np.array((86, 150, 160), np.float32) * (1 - g * 0.6)[..., None]
     if name == 'ciottoli':
-        # a curb of cut stone blocks
-        j = np.exp(-(_dist_lines(x, 4.0, 1.0) / 0.12) ** 2)
-        col = np.array((110, 106, 102), np.float32) * (0.85 + 0.2 * _fbm(x, w + 9, 53, (0.4, 1.0)))[..., None]
-        return col * (1 - j * 0.55)[..., None]
+        return _ai_face('ciottoli', 44, x, w, np.array((0.62, 0.61, 0.6), np.float32))
     if name == 'grata':
         # angle iron with rivets
         col = np.array((110, 112, 118), np.float32) * (0.8 + 0.3 * (w < 0.5))[..., None]
@@ -359,16 +365,13 @@ def face_pattern(name, x, w, top_col, ds=0):
         col = col * (1 + 0.2 * np.exp(-(w / 0.3) ** 2))[..., None]          # polished bevel
         return col * (1 - 0.5 * joint)[..., None]
     if name == 'muschio':
-        n = _fbm(fx, w + 6, 85 + ds)
-        stone = np.array((88, 94, 84), np.float32) * (0.85 + 0.3 * n)[..., None]
+        # rough stone without joints (the texture's flag joints would come out as regular
+        # vertical lines on the thin face), the moss hanging over the front edge
+        n = _fbm(fx, w + 6, 85 + ds, (0.25, 0.6, 1.4))
+        stone = np.array((80, 90, 74), np.float32) * (0.78 + 0.4 * n - 0.1 * np.clip(w / 2.0, 0, 1))[..., None]
         # moss hanging over the front edge
-        hang = np.clip((0.5 + _fbm(fx, w + 4, 87 + ds, (0.3, 0.7)) * 1.2 - w) * 3.0, 0, 1)
-        col = stone * (1 - hang[..., None]) + np.array((64, 104, 38), np.float32) * hang[..., None]
-        return col * (1 - 0.5 * joint)[..., None]
+        hang = np.clip((_fbm(fx, w + 4, 87 + ds, (0.2, 0.5, 1.0)) * 2.2 - 0.4 - w) * 2.5, 0, 1)
+        return stone * (1 - hang[..., None] * 0.8) + np.array((64, 104, 38), np.float32) * (hang * 0.8)[..., None]
     if name == 'basalto':
-        # the sides of the columns: vertical facets
-        d = _dist_lines(x, 2.0, 1.0)
-        cid = (np.floor((x - 1.0) / 2.0) * 7) % 5
-        col = np.array((50, 46, 56), np.float32) * (0.8 + 0.08 * cid + 0.2 * (_dist_lines(x, 2.0, 0.0) / 1.0))[..., None]
-        return col * (1 - 0.7 * np.exp(-(d / 0.12) ** 2))[..., None]
+        return _ai_face('basalto', 46, x, w, np.array((0.72, 0.7, 0.78), np.float32))
     return top_col * 0.58
