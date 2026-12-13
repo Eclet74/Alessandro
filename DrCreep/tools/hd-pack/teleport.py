@@ -396,8 +396,16 @@ def booth_beam_core(k, sc):
 # ---------------------------------------------------------------------------------------------
 # Receiver
 # ---------------------------------------------------------------------------------------------
-REC_SOCKET = REC_C[1] + (GLASS_NECK + BASE_H) * REC_K     # bottom of the bulb's screw base
-REC_TIP = REC_SOCKET + 8.6                        # tip of the emitter cone (the beam starts here)
+REC_SOCKET = REC_C[1] + (GLASS_NECK + BASE_H) * REC_K     # bottom of the bulb's collar
+# (0.55.2, user) the base is a black box with a round plate on its front and wires sticking out
+BOX_W, BOX_H, BOX_D = 7.4, 6.4, 1.6               # front face size, oblique depth
+REC_TIP = REC_SOCKET + 0.8 + BOX_H + 0.6          # bottom of the box (the arrival beam starts here)
+
+
+def _box_front(cx, s0):
+    x0, x1 = cx - BOX_W / 2, cx + BOX_W / 2
+    y0, y1 = s0 + 0.8, s0 + 0.8 + BOX_H
+    return x0, x1, y0, y1
 
 
 def _receiver_shape(c, fill):
@@ -405,12 +413,12 @@ def _receiver_shape(c, fill):
     cx, cy = REC_C
     left, right = _glass_outline(cx, cy, k=REC_K)
     c.poly(left + list(reversed(right)), fill)
-    c.poly([(cx - 3.4, REC_SOCKET - 0.4), (cx + 5.6, REC_SOCKET - 0.4), (cx + 5.6, REC_SOCKET + 6.4),
-            (cx + 2.4, REC_TIP), (cx - 2.4, REC_TIP), (cx - 3.4, REC_SOCKET + 6.4)], fill)
+    x0, x1, y0, y1 = _box_front(cx, REC_SOCKET)
+    c.poly([(x0, y0), (x0 + BOX_D, y0 - BOX_D), (x1 + BOX_D, y0 - BOX_D), (x1 + BOX_D, y1 - BOX_D),
+            (x1, y1), (x0, y1)], fill)
 
 
 def receiver_shadow(sc):
-    c = Canvas(REC_W, REC_H, sc)
     q = Canvas(REC_W, REC_H, sc)
     _receiver_shape(q, (0, 0, 0, 150))
     img = _np(q)
@@ -420,42 +428,52 @@ def receiver_shadow(sc):
     return _blur(out, sc, 1.2)
 
 
+BOX = (26, 24, 28, 255)
+BOX_TOP = (58, 56, 62, 255)
+BOX_SIDE = (14, 13, 16, 255)
+
+
 def receiver_body(sc):
-    """(0.55.0, user) Receiving contraption in the mad-scientist style of the references: the
-    Edison bulb stands in a brass socket on a copper induction coil with a small dial, wired
-    into the wall, ending below in a short brass cone with an electrode that points at the
-    landing spot. Narrower than the old round wall lamp (about 9 px instead of 15)."""
+    """(0.55.2, user) Receiving apparatus: the Edison bulb stands in a brass collar on a black
+    box (bakelite and iron) with a round brass plate on its front and wires sticking out of it,
+    bent, with bare copper ends; one runs into the wall."""
     c = Canvas(REC_W, REC_H, sc)
     cx, cy = REC_C
     s0 = REC_SOCKET
-    # wall bracket: dark iron plate with rivets behind the coil
-    _rrect(c, cx - 3.0, s0 + 0.6, cx + 3.0, s0 + 6.4, 0.5, IRON, outline=OUTLINE, width=0.25)
-    for xx, yy in ((cx - 2.3, s0 + 1.3), (cx + 2.3, s0 + 1.3), (cx - 2.3, s0 + 5.7), (cx + 2.3, s0 + 5.7)):
-        c.circle(xx, yy, 0.3, IRON_LIGHT)
-    # socket collar under the screw base
-    c.poly([(cx - 2.2, s0 - 0.5), (cx + 2.2, s0 - 0.5), (cx + 2.0, s0 + 0.9), (cx - 2.0, s0 + 0.9)], BRASS, outline=BRASS_DARK, width=0.2)
-    c.line([(cx - 2.0, s0 - 0.25), (cx + 2.0, s0 - 0.25)], BRASS_LIGHT, 0.22)
-    # copper induction coil: a short cylinder wound with wire
-    c0, c1 = s0 + 0.9, s0 + 5.0
-    c.poly([(cx - 2.0, c0), (cx + 2.0, c0), (cx + 2.0, c1), (cx - 2.0, c1)], COPPER_DARK, outline=OUTLINE, width=0.2)
-    for yy in np.arange(c0 + 0.35, c1 - 0.1, 0.5):
-        c.line([(cx - 1.9, yy), (cx + 1.9, yy + 0.12)], COPPER, 0.26)
-        c.line([(cx - 1.7, yy - 0.1), (cx + 0.2, yy - 0.06)], COPPER_LIGHT, 0.1)
-    # brass bands top and bottom of the coil
-    for yy in (c0, c1):
-        c.poly([(cx - 2.3, yy - 0.35), (cx + 2.3, yy - 0.35), (cx + 2.3, yy + 0.35), (cx - 2.3, yy + 0.35)], BRASS, outline=BRASS_DARK, width=0.15)
-    # small dial on the right, on a short arm
-    c.line([(cx + 2.2, s0 + 3.0), (cx + 3.4, s0 + 3.0)], BRASS_DARK, 0.4)
-    c.circle(cx + 4.4, s0 + 3.0, 1.3, BRASS_DARK, outline=OUTLINE, width=0.15)
-    c.circle(cx + 4.4, s0 + 3.0, 1.0, (232, 226, 204, 255))
-    c.line([(cx + 4.4, s0 + 3.0), (cx + 4.9, s0 + 2.4)], (150, 30, 20, 255), 0.18)
-    # cable from the coil into the wall on the left (curving down)
-    c.line([(cx - 2.1, s0 + 2.0), (cx - 3.4, s0 + 2.6), (cx - 4.4, s0 + 4.2), (cx - 4.8, s0 + 6.4)], (24, 22, 26, 255), 0.45)
-    c.circle(cx - 4.8, s0 + 6.6, 0.45, IRON_LIGHT, outline=OUTLINE, width=0.12)
-    # emitter cone below the coil, pointing down at the landing spot, with a silver electrode
-    c.poly([(cx - 2.2, c1 + 0.35), (cx + 2.2, c1 + 0.35), (cx + 0.9, REC_TIP - 0.8), (cx - 0.9, REC_TIP - 0.8)], BRASS, outline=BRASS_DARK, width=0.2)
-    c.line([(cx - 1.5, c1 + 0.8), (cx - 0.6, REC_TIP - 1.2)], BRASS_LIGHT, 0.25)
-    c.circle(cx, REC_TIP - 0.4, 0.75, (176, 182, 192, 255), outline=(60, 60, 70, 255), width=0.15)
+    x0, x1, y0, y1 = _box_front(cx, s0)
+    d = BOX_D
+    # wires behind the box (drawn first): out of the back, into the wall
+    c.line([(x0 + 1.0, y0 - 0.2), (x0 - 0.6, y0 - 1.8), (x0 - 2.6, y0 - 1.2), (x0 - 3.6, y0 + 1.4)], (20, 18, 22, 255), 0.42)
+    c.circle(x0 - 3.7, y0 + 1.6, 0.42, IRON_LIGHT, outline=OUTLINE, width=0.12)
+    # the box: top, right side, front
+    c.poly([(x0, y0), (x0 + d, y0 - d), (x1 + d, y0 - d), (x1, y0)], BOX_TOP, outline=OUTLINE, width=0.22)
+    c.poly([(x1, y0), (x1 + d, y0 - d), (x1 + d, y1 - d), (x1, y1)], BOX_SIDE, outline=OUTLINE, width=0.22)
+    c.poly([(x0, y0), (x1, y0), (x1, y1), (x0, y1)], BOX, outline=OUTLINE, width=0.25)
+    c.line([(x0 + 0.3, y0 + 0.3), (x1 - 0.3, y0 + 0.3)], (80, 78, 86, 255), 0.18)          # lit top edge
+    for xx, yy in ((x0 + 0.6, y0 + 0.7), (x1 - 0.6, y0 + 0.7), (x0 + 0.6, y1 - 0.6), (x1 - 0.6, y1 - 0.6)):
+        c.circle(xx, yy, 0.22, (96, 92, 100, 255))
+    # round brass plate on the front, with a darker ring and a centre terminal
+    px, py, r = cx, (y0 + y1) / 2 + 0.1, 2.25
+    c.circle(px, py, r, BRASS_DARK, outline=OUTLINE, width=0.15)
+    c.circle(px, py, r - 0.35, BRASS)
+    c.d.arc(c.P([(px - r + 0.5, py - r + 0.5), (px + r - 0.5, py + r - 0.5)]), 200, 290, fill=BRASS_LIGHT, width=max(1, int(0.3 * c.U)))
+    c.circle(px, py, r - 1.1, BRASS_DARK)
+    c.circle(px, py, 0.55, (176, 182, 192, 255), outline=(60, 60, 70, 255), width=0.12)
+    for t in range(4):
+        a = t * math.pi / 2 + math.pi / 4
+        c.circle(px + math.cos(a) * (r - 0.55), py + math.sin(a) * (r - 0.55), 0.16, BRASS_DARK)
+    # wires sticking out: from the right side and the top, bent, bare copper ends
+    for pts in ([(x1 + 0.6, y0 + 1.6), (x1 + 2.2, y0 + 0.9), (x1 + 3.0, y0 - 0.8)],
+                [(x1 + 0.7, y1 - 1.6), (x1 + 2.4, y1 - 1.0), (x1 + 2.8, y1 + 0.9)],
+                [(x0 + 1.6, y0 - 0.4), (x0 + 0.9, y0 - 2.4), (x0 + 1.5, y0 - 3.4)]):
+        col = (170, 44, 32, 255) if pts[0][0] < cx else (120, 116, 128, 255)
+        c.line(pts, OUTLINE, 0.5)
+        c.line(pts, col, 0.34)
+        ex, ey = pts[-1]; px2, py2 = pts[-2]
+        c.line([(ex, ey), (ex + (ex - px2) * 0.45, ey + (ey - py2) * 0.45)], COPPER_LIGHT, 0.26)
+    # brass collar of the bulb on the box top
+    c.poly([(cx - 2.0, s0 - 0.4), (cx + 2.0, s0 - 0.4), (cx + 2.3, y0 - 0.2), (cx - 2.3, y0 - 0.2)], BRASS, outline=BRASS_DARK, width=0.18)
+    c.line([(cx - 1.8, s0 - 0.15), (cx + 1.8, s0 - 0.15)], BRASS_LIGHT, 0.18)
     return _np(c)
 
 
@@ -570,7 +588,7 @@ def build(out_dir, sc, save):
     x, y = _field(W, H, sc)
     # light on the brass rosette around the bulb
     # light on the socket and the coil below the bulb
-    spill = np.exp(-(((x - REC_C[0]) / 3.5) ** 2 + ((y - (REC_SOCKET + 2.0)) / 3.0) ** 2)) * 0.25
+    spill = np.exp(-(((x - REC_C[0]) / 4.0) ** 2 + ((y - (REC_SOCKET + 1.5)) / 2.5) ** 2)) * 0.22
     # (0.55.0) halos a little smaller than around the old round lamp (12 and 8): neighbouring
     # receivers and the objects next to them stay readable
     for k in range(PULSE):
