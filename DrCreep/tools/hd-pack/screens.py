@@ -339,3 +339,37 @@ def menu_backgrounds(menu_path, credits_path, W, H, src=None):
     lum = b.mean(axis=2, keepdims=True)
     c = (b * 0.05 + lum * 0.03) * vig[..., None] + np.array([4, 3, 8], np.float32)
     Image.fromarray(c.clip(0, 255).astype(np.uint8)).save(credits_path)
+
+
+def memorial_photo(src_path, out_path, W, H):
+    """(0.60.0) Photo of Ed Hobbs for the dedication in the credits (sorgenti_ai/ed_hobbs.png,
+    given by the user, already cut out on a transparent background): fitted into W x H, a
+    slightly warm black and white, the shirt fading out at the bottom and a faint glow behind
+    the head so the dark cap does not vanish into the dark background."""
+    from scipy import ndimage
+    im = Image.open(src_path).convert('RGBA')
+    k = min(W / im.width, H / im.height)
+    im = im.resize((int(im.width * k), int(im.height * k)), Image.LANCZOS)
+    a = np.asarray(im, np.float32)
+    canvas = np.zeros((H, W, 4), np.float32)
+    x0 = (W - a.shape[1]) // 2
+    canvas[H - a.shape[0]:, x0:x0 + a.shape[1]] = a
+    lum = canvas[..., :3].mean(-1)
+    tone = np.stack([lum * 1.04, lum * 0.98, lum * 0.88], -1)        # warm black and white
+    alpha = canvas[..., 3] / 255.0
+    yy = (np.arange(H, dtype=np.float32) + 0.5) / H
+    alpha *= np.clip((1.0 - yy) / 0.22, 0, 1)[:, None]               # fade out at the bottom
+    # soft oval vignette: the shoulders cut by the photo edges fade out instead of ending
+    # on a straight line
+    xx = (np.arange(W, dtype=np.float32) + 0.5) / W
+    r = np.hypot((xx[None, :] - 0.5) / 0.56, (yy[:, None] - 0.45) / 0.62)
+    oval = np.clip((1.0 - r) / 0.22, 0, 1)
+    alpha *= oval
+    # soft halo behind the figure (drawn under it), a pale warm light
+    halo = ndimage.gaussian_filter(alpha, W * 0.06) * 0.35 * oval
+    out = np.zeros((H, W, 4), np.float32)
+    hc = np.array((235, 215, 170), np.float32)
+    A = alpha + halo * (1 - alpha)
+    out[..., :3] = (tone * alpha[..., None] + hc * (halo * (1 - alpha))[..., None]) / np.maximum(A, 1e-4)[..., None]
+    out[..., 3] = A * 255
+    Image.fromarray(np.clip(out, 0, 255).astype(np.uint8), 'RGBA').save(out_path)

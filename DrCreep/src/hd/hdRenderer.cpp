@@ -2550,7 +2550,7 @@ void cHDRenderer::creditsDraw(int S) {
         { 0, "The Castles of" }, { 0, "Doctor Creep" }, { 1, "HD Edition  -  version " DRCREEP_HD_VERSION }, { 5, "" }, { 5, "" },
         // dedication to the author of the original game; the photo (data/hd/ed_hobbs.png) is
         // optional: without the file its line takes no space
-        { 5, "" }, { 6, "ed_hobbs" }, { 1, "In Loving Memory" }, { 7, "Ed Hobbs" },
+        { 5, "" }, { 6, "ed_hobbs" }, { 1, "In Loving Memory Of" }, { 7, "Ed Hobbs" },
         { 4, "creator of The Castles of Doctor Creep" },
         { 4, "This remake is dedicated to him." }, { 5, "" }, { 5, "" }, { 5, "" },
         { 2, "Original game" }, { 3, "Ed Hobbs" }, { 4, "Commodore 64, 1984  -  published by Broderbund Software" }, { 5, "" },
@@ -2587,10 +2587,11 @@ void cHDRenderer::creditsDraw(int S) {
     float t = (SDL_GetTicks() - mCreditsStart) / 1000.0f;
     float y = 258 - t * speed;
     for (const L &l : lines) {
-        const int photo = 72;                       // photo size (engine pixels)
-        sTexture *ph = l.kind == 6 ? textureGet(l.text, photo * S, photo * S, -1) : nullptr;
+        const int photoW = 60, photo = 80;          // photo size (engine pixels, portrait)
+        sTexture *ph = l.kind == 6 ? textureGet(l.text, photoW * S, photo * S, -1) : nullptr;
         if (l.kind == 6 && !ph) continue;
-        float h = l.kind == 6 ? photo + 8 : l.kind == 7 ? 20 : l.kind == 0 ? 26 : l.kind == 1 ? 15 : l.kind == 2 ? 14 : l.kind == 3 ? 13 : l.kind == 4 ? 10 : 9;
+        float h = l.kind == 6 ? photo - 8 :    // (0.60.1) its bottom fades out
+                  l.kind == 7 ? 20 : l.kind == 0 ? 26 : l.kind == 1 ? 15 : l.kind == 2 ? 14 : l.kind == 3 ? 13 : l.kind == 4 ? 10 : 9;
         if (l.kind == 2) y += 4;
         float base = y + h * 0.75f;
         y += h;
@@ -2601,7 +2602,7 @@ void cHDRenderer::creditsDraw(int S) {
             // photo, faded in and out with the text (multiplied towards the dark background)
             uint32_t v = (uint32_t)(a * 255);
             float top = y - h + 2;
-            blitBlend(ph, (int)((183 - photo / 2.0f) * S), (int)(top * S), BLEND_NORMAL, (v << 16) | (v << 8) | v);
+            blitBlend(ph, (int)((183 - photoW / 2.0f) * S), (int)(top * S), BLEND_NORMAL, (v << 16) | (v << 8) | v);
             continue;
         }
         switch (l.kind) {

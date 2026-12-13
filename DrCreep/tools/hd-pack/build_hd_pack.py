@@ -647,6 +647,9 @@ def main():
     screens.escape_backdrop(os.path.join(args.out, 'fuga_sfondo.png'), 366 * SC // 2, 272 * SC // 2)
     screens.menu_backgrounds(os.path.join(args.out, 'menu_sfondo.png'), os.path.join(args.out, 'crediti_sfondo.png'),
                              366 * SC // 2, 272 * SC // 2)
+    # (0.60.0) dedication in the credits: photo of Ed Hobbs (user), 60 x 80 engine px
+    screens.memorial_photo(os.path.join(SRC, 'ed_hobbs.png'), os.path.join(args.out, 'ed_hobbs.png'),
+                           60 * SC // 2, 80 * SC // 2)
 
     # --- doors ------------------------------------------------------------------
     rgba, objs = sheet('doorframe.jpg')
