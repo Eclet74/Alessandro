@@ -80,8 +80,10 @@ private:
     int                       mFrameW = 0, mFrameH = 0;
     bool                      mRoomMode = false;
     bool                      mTitleMode = false;
-    std::string               mToast; uint32_t mToastT0 = 0;
+    std::string               mToast; uint32_t mToastT0 = 0, mToastMs = 1800;
     void        toastDraw();
+    bool                      mPaused = false;      // (0.58.1) game paused with F1 in a room
+    void        pauseDraw();
     bool                      mScoresMode = false;   // best times screen: initials in capitals, times on the rows
     bool                      mIntroTitle = false;   // intro screen with logo, doors and castle name
     // Intro title scene ("scenetta"): a walkway between two doors in front of the room backdrop;
@@ -270,7 +272,7 @@ public:
     void        creditsStart() { mCredits = true; mCreditsDone = false; mCreditsStart = SDL_GetTicks(); }
     void        creditsStop() { mCredits = false; }
     bool        creditsDone() const { return mCreditsDone; }
-    bool        animating() const { return mCredits || mAnimObjects || mDeath.active || doorWalkPlaying() || kitAnimated() || SDL_GetTicks() < mGaitUntil || SDL_GetTicks() - mToastT0 < 1900; }
+    bool        animating() const { return mCredits || mAnimObjects || mDeath.active || doorWalkPlaying() || kitAnimated() || SDL_GetTicks() < mGaitUntil || SDL_GetTicks() - mToastT0 < mToastMs + 100; }
     // Room being shown (castle name, room number, room colour): selects its backdrop kit, if any
     void        roomKitSet(const std::string &pCastle, int pRoom, int pColour);
     // true while a player is still walking into a door tunnel (the game waits before leaving the room)
@@ -285,7 +287,8 @@ public:
     void        introTitleSet(bool pOn);
     void        scoresModeSet(bool pOn) { mScoresMode = pOn; }
     // A short notice in the top right corner (F6 sound), drawn over any screen by present()
-    void        toastShow(const std::string &pText) { mToast = pText; mToastT0 = SDL_GetTicks(); }
+    void        toastShow(const std::string &pText, uint32_t pMs = 1800) { mToast = pText; mToastT0 = SDL_GetTicks(); mToastMs = pMs; }
+    void        pauseSet(bool pOn) { mPaused = pOn; }
     void        titleModeSet(bool pOn) { mTitleMode = pOn; }
 
     // Build the HD frame from the original engine state

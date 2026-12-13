@@ -3704,6 +3704,9 @@ void cCreep::roomMain() {
 
 			time_t TimePause = timeNow.time;
 
+			// HD: a "Paused" panel, which also explains how to save
+			cHDRenderer::get().pauseSet( true );
+
 			//150E
 			do {
 				interruptWait( 3 );
@@ -3712,6 +3715,8 @@ void cCreep::roomMain() {
 				KeyboardJoystickMonitor( 0 );						
 
 			} while( !mRunStopPressed );
+
+			cHDRenderer::get().pauseSet( false );
 
 
 			ftime(&timeNow);
@@ -5368,6 +5373,10 @@ void cCreep::gamePositionSave( bool pCastleSave ) {
 		result = mCastleManager->castleSave( filename, saveSize, &mMemory[ 0x7800 ] );
 	else
 		result = mCastleManager->positionSave( filename, saveSize, &mMemory[ 0x7800 ] );
+
+	// HD: say that the game was saved, and how to load it again
+	if( result && !pCastleSave )
+		cHDRenderer::get().toastShow( "Game saved as " + filename + " - F2 on the map loads it", 4000 );
 
 	if( result == false) {
 

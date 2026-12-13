@@ -2157,11 +2157,14 @@ void cHDRenderer::present(SDL_Renderer *pRenderer, int pSrcX, int pSrcY, int pSr
     }
     // the notice is drawn on the frame for this upload only, then the pixels are put back
     // (text screens are not composed again every frame)
-    const bool toast = !mToast.empty() && SDL_GetTicks() - mToastT0 < 1800 && mFontBody.ok;
+    const bool toast = !mToast.empty() && SDL_GetTicks() - mToastT0 < mToastMs && mFontBody.ok;
+    const bool pause = mPaused && mFontBody.ok && mFontTitle.ok;
     std::vector<uint32_t> keep;
-    if (toast) { keep = mFrame; toastDraw(); }
+    if (toast || pause) keep = mFrame;
+    if (pause) pauseDraw();
+    if (toast) toastDraw();
     SDL_UpdateTexture(mTexture, nullptr, mFrame.data(), mFrameW * 4);
-    if (toast) mFrame.swap(keep);
+    if (toast || pause) mFrame.swap(keep);
     SDL_Rect src = { pSrcX * mScale, pSrcY * mScale, pSrcW * mScale, pSrcH * mScale };
     SDL_RenderCopy(pRenderer, mTexture, &src, nullptr);
 }
@@ -2170,7 +2173,8 @@ void cHDRenderer::present(SDL_Renderer *pRenderer, int pSrcX, int pSrcY, int pSr
 void cHDRenderer::toastDraw() {
     const int S = mScale;
     float t = (SDL_GetTicks() - mToastT0) / 1000.0f;
-    float a = t < 1.3f ? 1.0f : std::max(0.0f, 1.0f - (t - 1.3f) / 0.5f);     // fades out
+    float hold = mToastMs / 1000.0f - 0.5f;
+    float a = t < hold ? 1.0f : std::max(0.0f, 1.0f - (t - hold) / 0.5f);     // fades out
     int px = 9 * S;
     int w = textWidth(mFontBody, 2, mToast, px);
     // roundRect works in the units of the menu (engine px from the visible top left corner)
@@ -2183,6 +2187,25 @@ void cHDRenderer::toastDraw() {
         c = 0xFF000000u | (r << 16) | (g << 8) | b;
     }
     textDraw(mFontBody, 2, mToast, cols, (int)((8 + x0 + 5) * S), (int)((15 + y1 - 4) * S), px);
+}
+
+// (0.58.1) Game paused with F1 in a room: a panel that also says how to save, since the
+// game can only be saved on the castle map shown between the rooms
+static const uint32_t COL_GOLD_P = 0xE2B866, COL_PALE_P = 0xEDE3CC, COL_GREEN_P = 0x8CF08C;
+void cHDRenderer::pauseDraw() {
+    // darken the room
+    for (auto &px : mFrame) {
+        uint32_t r = (px >> 16) & 255, g = (px >> 8) & 255, b = px & 255;
+        px = 0xFF000000u | ((r * 2 / 5) << 16) | ((g * 2 / 5) << 8) | (b * 2 / 5);
+    }
+    float x0 = 93, x1 = 273, y0 = 92, y1 = 186;
+    roundRect(x0, y0, x1, y1, 6, 0x4E9A58, 0.55f);
+    roundRect(x0 + 0.8f, y0 + 0.8f, x1 - 0.8f, y1 - 0.8f, 5.4f, 0x0C1610, 0.92f);
+    label(mFontTitle, 1, "Paused", COL_GOLD_P, 183, y0 + 19, 13, 1);
+    label(mFontBody, 2, "F1  continue", COL_GREEN_P, 183, y0 + 36, 8, 1);
+    label(mFontBody, 2, "To save the game, go through a door:", COL_PALE_P, 183, y0 + 55, 7, 1);
+    label(mFontBody, 2, "on the castle map press F1, type a name", COL_PALE_P, 183, y0 + 66, 7, 1);
+    label(mFontBody, 2, "and Return. F2 on the map loads a game.", COL_PALE_P, 183, y0 + 77, 7, 1);
 }
 
 // ---------------------------------------------------------------------------

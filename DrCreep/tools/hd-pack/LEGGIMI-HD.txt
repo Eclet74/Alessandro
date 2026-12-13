@@ -11,8 +11,12 @@ COME SI GIOCA (in breve)
   Due giocatori   sulla schermata del titolo preme Azione il giocatore 2
                   (0 del tastierino numerico, o il secondo gamepad)
   Tutorial        F4 sulle schermate del titolo
-  Salvare         F1 sulla mappa del castello (compare passando da una stanza
-                  all'altra); si scrive un nome e Invio. F2 sulla mappa ricarica
+  Pausa           F1 durante il gioco (F1 di nuovo per continuare); il riquadro
+                  della pausa ricorda anche come si salva
+  Salvare         si puo' salvare solo sulla mappa del castello, che compare ogni
+                  volta che si passa da una porta: F1, si scrive un nome e Invio.
+                  Un avviso conferma "Game saved as NOME". I salvataggi stanno in
+                  data/save/ (SAVES_0.D64)
   Caricare        F2 sulla mappa, o "Load saved game" nel menu F1 del titolo
   Menu F1         Su/Giu' scorrono le voci, Sinistra/Destra passano fra le opzioni
                   (a sinistra) e l'elenco dei castelli (una colonna, a destra,
