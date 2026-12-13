@@ -85,7 +85,8 @@ of 10/12/2026.
    (Baskerville 17, Parthenia 10) follow the original layout; low priority. (The rest of this
    item, objects spilling out of the room and stacked coffins, was fixed in 0.32.0-0.33.1.)
 
-33. **Overlapping graphics** (user, 13/12/2026, list being collected; to review all together):
+33. **Overlapping graphics** (user, 13/12/2026). Teleport items below done in 0.55.0 (to check
+    in the Windows build):
     - Teleport destination lamps ("ricevitore", 32x40 HD box, much bigger than the original
       8x8 square) crowd and cover their neighbours: in Teasdale 11 the blue lamp overlaps the
       red selected one and its halo, which covers the force field emitter next to it; the

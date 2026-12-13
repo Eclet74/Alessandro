@@ -34,13 +34,23 @@ PULSE = 6               # halo frames
 # Booth: box 40x48 placed 4 left and 16 above the original image 111 (32x32): the original front
 # face (0..23 x 8..32) becomes 4..27 x 24..48, the side face recedes 6 pixels up-right.
 BOOTH_W, BOOTH_H, BOOTH_DX, BOOTH_DY = 40, 48, -4, -16
-BEACON = (15.5, 16.6)     # (0.32.0: lowered onto a flat dome, it overlapped the walkway above)
+# (0.55.0, user) shorter booth: the figure inside is drawn FIGURE_DROP lower (renderer), feet on
+# the floor plate, so the roof, the deck and the beacon come down; the round lamp and its copper
+# dome became an Edison bulb on a short socket
+FRONT_Y0 = 24.8           # top of the front face
+BEACON = (15.5, 16.4)     # centre of the bulb's glass (its screw base sits on the deck)
 # glass chamber (where the player stands); 0.32.0: wider and taller, the player fits inside it
-CH_X0, CH_X1, CH_Y0, CH_Y1 = 7.0, 24.0, 25.0, 45.8
-PLINTH = 46.0
+CH_X0, CH_X1, CH_Y0, CH_Y1 = 7.0, 24.0, 25.8, 46.6
+PLINTH = 46.7
+FIGURE_DROP = 3           # engine px the renderer lowers a figure standing in the chamber
+SIDE_DEPTH = 6.0
+DOOR_U0, DOOR_U1 = 0.22, 0.86   # side-face doorway (0.55.0, user): across this part of the depth
 # Receiver: box 32x40 placed 8 left and 8 above the original image 114 (orb centre at 7,8)
+# (0.55.0, user) an Edison bulb on a small receiving contraption, narrower than the old wall
+# lamp so neighbouring receivers no longer overlap
 REC_W, REC_H, REC_DX, REC_DY = 32, 40, -8, -8
-REC_C = (15.0, 16.0)
+REC_C = (15.0, 14.0)
+REC_K = 1.35              # receivers: the bulb a third bigger than on the booth, easy to read
 
 
 def _np(c):
@@ -76,51 +86,98 @@ def _blur(img, sc, r):
 
 
 # ---------------------------------------------------------------------------------------------
-# The bulb (shared): glass globe in a brass cage
+# The bulb (shared): an Edison bulb (0.55.0, user's reference photo): flared "reflector" glass
+# narrowing to the neck, brass screw base, looped filament on a central stem
 # ---------------------------------------------------------------------------------------------
-def bulb_glass(w, h, sc, cx, cy):
-    """Coloured layer: the glass globe, white in the middle (= exact lamp colour), a little
-    darker towards the rim for volume."""
+GLASS_TOP, GLASS_NECK = -4.2, 2.6     # glass from the top of the dome to the neck (from the centre)
+GLASS_W, NECK_W = 3.6, 1.35           # half widths: widest part, neck
+BASE_H = 1.9                          # screw base under the neck
+
+
+def _glass_halfwidth(t, k=1.0):
+    """Half width of the glass at height t (engine px from the bulb centre, down positive);
+    k scales the whole bulb."""
+    t = np.asarray(t, np.float32) / k
+    return k * _glass_hw1(t)
+
+
+def _glass_hw1(t):
+    shoulder = GLASS_TOP + 2.2
+    dome = GLASS_W * np.clip(1 - (np.clip(shoulder - t, 0, None) / (shoulder - GLASS_TOP)) ** 2.4, 0, 1) ** 0.5
+    k = np.clip((t - shoulder) / (GLASS_NECK - shoulder), 0, 1)
+    k = k * k * (3 - 2 * k)                    # S curve: rounded shoulder, flaring neck
+    taper = NECK_W + (GLASS_W - NECK_W) * (1 - k)
+    w = np.where(t < shoulder, dome, taper)
+    return np.where((t >= GLASS_TOP) & (t <= GLASS_NECK), w, 0.0)
+
+
+def bulb_glass(w, h, sc, cx, cy, k=1.0):
+    """Coloured layer: the glass, white in the middle (= exact lamp colour), a little darker
+    towards the rim and the neck for volume."""
     x, y = _field(w, h, sc)
-    d = np.hypot(x - cx, y - cy) / BULB_R
-    a = np.clip((1 - d) * BULB_R * sc * 0.5, 0, 1)
-    v = np.clip(1.0 - 0.38 * np.clip(d - 0.35, 0, 1) ** 1.4 - 0.18 * np.clip((y - cy) / BULB_R, 0, 1), 0, 1)
+    t = y - cy
+    hw = _glass_halfwidth(t, k)
+    dx = np.abs(x - cx)
+    a = np.clip((hw - dx) * sc * 0.5, 0, 1) * (hw > 0)
+    u = dx / np.maximum(hw, 0.3)
+    v = np.clip(1.0 - 0.40 * np.clip(u - 0.35, 0, 1) ** 1.4 - 0.20 * np.clip(t / (GLASS_NECK * k), 0, 1), 0, 1)
     out = np.zeros((h * sc, w * sc, 4), np.float32)
     out[..., :3] = (v * 255)[..., None]
     out[..., 3] = a * 255
     return out
 
 
-def bulb_cage(c, cx, cy):
-    """Normal layer over the glass: brass cap and collar, cage wires, specular highlights."""
-    r = BULB_R
-    # cage wires (meridians), drawn as thin brass arcs over the globe
-    for k in (-0.55, 0.0, 0.55):
-        pts = []
-        for t in np.linspace(-1, 1, 15):
-            yy = cy + t * r * 0.98
-            xx = cx + k * r * math.sqrt(max(0.0, 1 - t * t))
-            pts.append((xx, yy))
-        c.line(pts, (120, 84, 34, 230), 0.32)
-    c.line([(cx - r * 0.95, cy + 0.4), (cx + r * 0.95, cy + 0.4)], (120, 84, 34, 220), 0.3)
-    # top cap and bottom collar
-    c.poly([(cx - 1.6, cy - r - 0.9), (cx + 1.6, cy - r - 0.9), (cx + 2.2, cy - r + 0.6), (cx - 2.2, cy - r + 0.6)],
-           BRASS, outline=BRASS_DARK, width=0.25)
-    c.circle(cx, cy - r - 1.2, 0.6, BRASS_LIGHT, outline=BRASS_DARK, width=0.2)
-    _rrect(c, cx - 3.4, cy + r - 1.0, cx + 3.4, cy + r + 1.2, 0.6, BRASS, outline=BRASS_DARK, width=0.25)
-    c.line([(cx - 3.0, cy + r - 0.5), (cx + 3.0, cy + r - 0.5)], BRASS_LIGHT, 0.3)
+def _glass_outline(cx, cy, n=24, k=1.0):
+    ts = np.linspace(GLASS_TOP, GLASS_NECK, n) * k
+    ws = _glass_halfwidth(ts, k)
+    return [(cx - float(wv), cy + float(tv)) for tv, wv in zip(ts, ws)], \
+           [(cx + float(wv), cy + float(tv)) for tv, wv in zip(ts, ws)]
+
+
+def bulb_cage(c, cx, cy, k=1.0):
+    """Normal layer over the glass: thin rim, stem and glowing filament loops, brass screw base,
+    glints (the name is kept from the old caged lamp). k scales the whole bulb."""
+    def P(dx, dy):
+        return (cx + dx * k, cy + dy * k)
+    left, right = _glass_outline(cx, cy, k=k)
+    c.line(left, (40, 26, 14, 200), 0.22)
+    c.line(right, (40, 26, 14, 200), 0.22)
+    c.line([left[0], right[0]], (40, 26, 14, 200), 0.22)
+    # glass stem and the two lead wires
+    nb = GLASS_NECK
+    c.line([P(0, nb - 0.2), P(0, -1.6)], (150, 110, 70, 220), 0.32)
+    c.line([P(-0.5, nb - 0.2), P(-1.5, -0.6)], (90, 70, 50, 220), 0.12)
+    c.line([P(0.5, nb - 0.2), P(1.5, -0.6)], (90, 70, 50, 220), 0.12)
+    c.line([P(-1.9, -1.7), P(1.9, -1.7)], (150, 110, 70, 220), 0.2)
+    # filament: four loops, hot white-yellow
+    pts = []
+    for j in range(4):
+        x0 = -1.9 + j * 0.95
+        for tt in np.linspace(0, 1, 9):
+            pts.append(P(x0 + 0.95 * tt, -1.7 - 1.3 * math.sin(math.pi * tt) + 1.15 * math.sin(math.pi * tt) ** 2))
+    c.line(pts, (255, 246, 214, 255), 0.18)
+    # brass screw base (threads) and the black contact under it
+    x0, y0 = P(-NECK_W - 0.15, nb - 0.1)
+    x1, y1 = P(NECK_W + 0.15, nb + BASE_H)
+    _rrect(c, x0, y0, x1, y1, 0.3, BRASS, outline=BRASS_DARK, width=0.18)
+    for j in range(3):
+        yy = nb + 0.35 + j * 0.55
+        c.line([P(-NECK_W, yy), P(NECK_W, yy + 0.18)], BRASS_DARK, 0.16)
+        c.line([P(-NECK_W, yy - 0.16), P(NECK_W, yy + 0.02)], BRASS_LIGHT, 0.1)
+    c.circle(*P(0, nb + BASE_H + 0.2), 0.45 * k, (30, 26, 24, 255))
     # glints on the glass (white, not coloured)
-    c.d.ellipse(c.P([(cx - r * 0.62, cy - r * 0.70), (cx - r * 0.18, cy - r * 0.22)]), fill=(255, 255, 255, 235))
-    c.circle(cx + r * 0.42, cy + r * 0.38, 0.32, (255, 255, 255, 150))
+    c.d.ellipse(c.P([P(-GLASS_W * 0.72, -3.6), P(-GLASS_W * 0.28, -2.4)]), fill=(255, 255, 255, 220))
+    c.d.ellipse(c.P([P(GLASS_W * 0.35, -3.3), P(GLASS_W * 0.62, -2.7)]), fill=(255, 255, 255, 140))
 
 
 def bulb_halo(w, h, sc, cx, cy, k, frames, radius=10.0, strength=0.75, spill=None):
     """Coloured additive layer: soft light around the bulb, pulsing (frame k of frames)."""
     x, y = _field(w, h, sc)
     p = 0.82 + 0.18 * math.sin(2 * math.pi * k / frames)
-    d = np.hypot(x - cx, y - cy)
+    gy = cy - 1.0                                                          # middle of the glass
+    d = np.hypot(x - cx, (y - gy) * 0.85)                                  # a little taller than wide
     a = np.exp(-(d / (radius * p)) ** 2 * 2.0) * strength * p
-    a += np.exp(-(d / (BULB_R * 1.25)) ** 2 * 3.0) * 0.25                  # hot core over the glass
+    a += np.exp(-(d / (BULB_R * 1.15)) ** 2 * 3.0) * 0.25                  # hot core over the glass
     if spill is not None:
         a += spill * p
     return _light(w, h, sc, a)
@@ -134,96 +191,114 @@ def booth_shadow(sc):
     contact darkness on the floor."""
     W, H = BOOTH_W, BOOTH_H
     c = Canvas(W, H, sc)
-    c.poly([(9, 22), (35, 18), (39, 22), (39, 46), (31, 48), (9, 48)], (0, 0, 0, 150))
+    c.poly([(9, 23), (35, 19), (39, 23), (39, 46), (31, 48), (9, 48)], (0, 0, 0, 150))
     out = _blur(_np(c), sc, 2.2)
     x, y = _field(W, H, sc)
     out[..., 3] *= np.clip((x - 6) / 6, 0, 1)
     return out
 
 
+def _side(fx1, u, y):
+    """Point on the right side face at depth u (0 front .. 1 back), height y at the front."""
+    return (fx1 + SIDE_DEPTH * u, y - SIDE_DEPTH * u)
+
+
 def booth_body(sc):
     W, H = BOOTH_W, BOOTH_H
     c = Canvas(W, H, sc)
-    fx0, fx1, fy0, fy1 = 4.0, 27.0, 24.0, 48.0           # front face
-    dep = 6.0
-    # --- side face (iron with copper pipes) and top -------------------------------------------
+    fx0, fx1, fy0, fy1 = 4.0, 27.0, FRONT_Y0, 48.0       # front face
+    dep = SIDE_DEPTH
+    # --- side face (iron) with a doorway: (0.55.0, user) a figure walking in from the right
+    # goes through it instead of vanishing behind a solid side -----------------------------
     c.poly([(fx1, fy0), (fx1 + dep, fy0 - dep), (fx1 + dep, fy1 - dep), (fx1, fy1)], IRON, outline=OUTLINE, width=0.35)
-    for k, xx in enumerate((28.6, 30.6)):
-        top = fy0 - (xx - fx1) + 1.0
-        c.line([(xx, top), (xx, fy1 - (xx - fx1) - 1.0)], COPPER_DARK, 0.9)
-        c.line([(xx - 0.2, top), (xx - 0.2, fy1 - (xx - fx1) - 1.0)], COPPER, 0.4)
-    # gauge on the side
-    c.circle(31.0, 30.0, 1.5, BRASS_DARK)
-    c.circle(31.0, 30.0, 1.1, (230, 224, 200, 255), outline=BRASS, width=0.25)
-    c.line([(31.0, 30.0), (31.7, 29.3)], (150, 30, 20, 255), 0.2)
+    d0, d1 = DOOR_U0, DOOR_U1
+    top, bot = CH_Y0 - 0.2, PLINTH
+    door = [_side(fx1, d0, top), _side(fx1, d1, top), _side(fx1, d1, bot), _side(fx1, d0, bot)]
+    c.poly(door, (14, 13, 20, 255))
+    # light from the chamber on the doorway's floor and its far jamb
+    c.poly([_side(fx1, d0, bot - 1.2), _side(fx1, d1, bot - 1.2), _side(fx1, d1, bot), _side(fx1, d0, bot)], (40, 36, 44, 255))
+    # brass door frame: jambs and lintel
+    for u in (d0, d1):
+        c.line([_side(fx1, u, top), _side(fx1, u, bot)], BRASS_DARK, 0.55)
+        c.line([_side(fx1, u - 0.03, top + 0.3), _side(fx1, u - 0.03, bot)], BRASS_LIGHT, 0.2)
+    c.line([_side(fx1, d0, top), _side(fx1, d1, top)], BRASS, 0.6)
+    # copper pipe on the near jamb, a rivet row along the top
+    c.line([_side(fx1, 0.1, fy0 + 1.0), _side(fx1, 0.1, fy1 - 1.0)], COPPER_DARK, 0.7)
+    c.line([_side(fx1, 0.07, fy0 + 1.0), _side(fx1, 0.07, fy1 - 1.0)], COPPER, 0.3)
+    for u in (0.3, 0.55, 0.8):
+        c.circle(*_side(fx1, u, fy0 + 0.6), 0.3, (90, 86, 92, 255))
     # top face: brass deck
     c.poly([(fx0, fy0), (fx0 + dep, fy0 - dep), (fx1 + dep, fy0 - dep), (fx1, fy0)], BRASS, outline=OUTLINE, width=0.35)
     # --- front: iron frame with brass pilasters -----------------------------------------------
     c.poly([(fx0, fy0), (fx1, fy0), (fx1, fy1), (fx0, fy1)], IRON, outline=OUTLINE, width=0.4)
     # plinth
     c.poly([(fx0, PLINTH), (fx1, PLINTH), (fx1, fy1), (fx0, fy1)], IRON_DARK)
-    c.line([(fx0 + 0.3, PLINTH + 0.2), (fx1 - 0.3, PLINTH + 0.2)], BRASS_LIGHT, 0.35)
-    c.poly([(fx1, PLINTH), (fx1 + dep, PLINTH - dep), (fx1 + dep, 42.0), (fx1, fy1)], (14, 12, 16, 255))
+    c.line([(fx0 + 0.3, PLINTH + 0.2), (fx1 - 0.3, PLINTH + 0.2)], BRASS_LIGHT, 0.3)
     for xx in (6.0, 10.5, 15.5, 20.5, 25.0):
-        c.circle(xx, 47.0, 0.35, (90, 86, 92, 255))
+        c.circle(xx, (PLINTH + fy1) / 2 + 0.1, 0.3, (90, 86, 92, 255))
     # pilasters
     for x0, x1 in ((fx0 + 0.4, CH_X0), (CH_X1, fx1 - 0.4)):
         c.poly([(x0, fy0 + 0.4), (x1, fy0 + 0.4), (x1, PLINTH), (x0, PLINTH)], BRASS, outline=BRASS_DARK, width=0.25)
         c.line([(x0 + 0.6, fy0 + 1.0), (x0 + 0.6, PLINTH - 0.6)], BRASS_LIGHT, 0.4)
         c.line([(x1 - 0.4, fy0 + 1.0), (x1 - 0.4, PLINTH - 0.6)], BRASS_DARK, 0.4)
-        for yy in (26.5, 44.5):
+        for yy in (CH_Y0 + 1.2, PLINTH - 1.6):
             c.circle((x0 + x1) / 2, yy, 0.38, BRASS_DARK)
         # copper coil bands
-        for yy in np.arange(29.0, 42.5, 1.15):
+        for yy in np.arange(CH_Y0 + 4.0, PLINTH - 3.4, 1.15):
             c.line([(x0 + 0.3, yy), (x1 - 0.3, yy)], COPPER_DARK, 0.75)
             c.line([(x0 + 0.3, yy - 0.18), (x1 - 0.3, yy - 0.18)], COPPER_LIGHT, 0.3)
     # --- chamber interior: dark, with copper rings on the back wall ---------------------------
     c.poly([(CH_X0, CH_Y0), (CH_X1, CH_Y0), (CH_X1, CH_Y1), (CH_X0, CH_Y1)], (12, 12, 18, 255))
     cx = (CH_X0 + CH_X1) / 2
-    for yy in (29.5, 35.5, 41.5):
+    span = CH_Y1 - CH_Y0
+    for f in (0.22, 0.5, 0.78):
+        yy = CH_Y0 + span * f
         c.d.ellipse(c.P([(cx - 5.2, yy - 0.9), (cx + 5.2, yy + 0.9)]), outline=COPPER_DARK, width=max(1, int(0.55 * c.U)))
         c.d.arc(c.P([(cx - 5.2, yy - 0.9), (cx + 5.2, yy + 0.9)]), 180, 360, fill=COPPER, width=max(1, int(0.3 * c.U)))
     # floor disc (emitter plate) and ceiling electrode
     c.d.ellipse(c.P([(cx - 5.6, CH_Y1 - 1.6), (cx + 5.6, CH_Y1 + 0.6)]), fill=(60, 64, 70, 255), outline=BRASS_DARK, width=max(1, int(0.3 * c.U)))
     c.d.ellipse(c.P([(cx - 4.0, CH_Y1 - 1.2), (cx + 4.0, CH_Y1 + 0.2)]), fill=(110, 116, 124, 255))
-    c.poly([(cx - 3.0, CH_Y0), (cx + 3.0, CH_Y0), (cx + 1.6, CH_Y0 + 1.6), (cx - 1.6, CH_Y0 + 1.6)], BRASS_DARK)
-    c.circle(cx, CH_Y0 + 1.9, 0.7, (170, 176, 186, 255))
-    # --- entablature with a name plate --------------------------------------------------------
-    c.poly([(fx0 - 0.6, 21.6), (fx1 + 0.6, 21.6), (fx1 + 0.6, 25.0), (fx0 - 0.6, 25.0)], BRASS, outline=BRASS_DARK, width=0.3)
-    c.line([(fx0 - 0.4, 22.1), (fx1 + 0.4, 22.1)], BRASS_LIGHT, 0.4)
-    _rrect(c, 11.0, 22.4, 20.0, 24.4, 0.5, (40, 32, 22, 255))
+    c.poly([(cx - 3.0, CH_Y0), (cx + 3.0, CH_Y0), (cx + 1.6, CH_Y0 + 1.4), (cx - 1.6, CH_Y0 + 1.4)], BRASS_DARK)
+    c.circle(cx, CH_Y0 + 1.7, 0.6, (170, 176, 186, 255))
+    # --- entablature with a name plate (thinner than before 0.55.0) ---------------------------
+    e0, e1 = fy0 - 1.4, CH_Y0
+    c.poly([(fx0 - 0.6, e0), (fx1 + 0.6, e0), (fx1 + 0.6, e1), (fx0 - 0.6, e1)], BRASS, outline=BRASS_DARK, width=0.3)
+    c.line([(fx0 - 0.4, e0 + 0.4), (fx1 + 0.4, e0 + 0.4)], BRASS_LIGHT, 0.35)
+    _rrect(c, 11.0, e0 + 0.7, 20.0, e1 - 0.5, 0.4, (40, 32, 22, 255))
     for xx in (12.4, 14.4, 16.4, 18.4):                                 # little indicator dots
-        c.circle(xx, 23.4, 0.35, (230, 190, 90, 255))
-    c.poly([(fx1 + 0.6, 21.6), (fx1 + dep + 0.6, 15.6), (fx1 + dep + 0.6, 19.0), (fx1 + 0.6, 25.0)], BRASS_DARK, outline=OUTLINE, width=0.25)
-    # --- copper dome and beacon post ----------------------------------------------------------
+        c.circle(xx, (e0 + e1) / 2 + 0.1, 0.3, (230, 190, 90, 255))
+    c.poly([(fx1 + 0.6, e0), (fx1 + dep + 0.6, e0 - dep), (fx1 + dep + 0.6, e1 - dep), (fx1 + 0.6, e1)], BRASS_DARK, outline=OUTLINE, width=0.25)
+    # --- socket of the beacon: a short brass collar on the deck (it replaces the copper dome) -
     bx, by = BEACON
-    c.d.chord(c.P([(bx - 8.5, 20.2), (bx + 8.5, 27.2)]), 180, 360, fill=COPPER, outline=COPPER_DARK, width=max(1, int(0.35 * c.U)))
-    c.d.arc(c.P([(bx - 7.4, 21.0), (bx + 7.4, 26.4)]), 200, 260, fill=COPPER_LIGHT, width=max(1, int(0.5 * c.U)))
-    for t in (-0.6, 0.0, 0.6):                                          # dome ribs
-        c.line([(bx + t * 8.0, 23.6), (bx + t * 3.0, 20.6)], COPPER_DARK, 0.3)
-    c.poly([(bx - 1.6, 19.6), (bx + 1.6, 19.6), (bx + 1.3, 21.0), (bx - 1.3, 21.0)], BRASS_DARK)
+    sb = by + GLASS_NECK + BASE_H                                        # bottom of the screw base
+    c.d.ellipse(c.P([(bx - 3.4, sb - 0.2), (bx + 3.4, sb + 1.8)]), fill=COPPER_DARK, outline=OUTLINE, width=max(1, int(0.2 * c.U)))
+    c.poly([(bx - 2.4, sb - 0.6), (bx + 2.4, sb - 0.6), (bx + 2.4, sb + 0.8), (bx - 2.4, sb + 0.8)], BRASS, outline=BRASS_DARK, width=0.2)
+    c.d.ellipse(c.P([(bx - 2.4, sb - 1.2), (bx + 2.4, sb)]), fill=BRASS_LIGHT, outline=BRASS_DARK, width=max(1, int(0.18 * c.U)))
     # two small insulators with spark gaps on the roof corners (Tesla flavour)
-    for xx, yy in ((6.0, 21.6), (25.0, 21.6)):
-        c.poly([(xx - 0.8, yy), (xx + 0.8, yy), (xx + 0.5, yy - 2.6), (xx - 0.5, yy - 2.6)], (210, 206, 196, 255), outline=(90, 86, 80, 255), width=0.2)
+    for xx, yy in ((6.0, e0), (25.0, e0)):
+        c.poly([(xx - 0.8, yy), (xx + 0.8, yy), (xx + 0.5, yy - 2.4), (xx - 0.5, yy - 2.4)], (210, 206, 196, 255), outline=(90, 86, 80, 255), width=0.2)
         for k in range(3):
-            c.line([(xx - 0.7, yy - 0.7 - k * 0.7), (xx + 0.7, yy - 0.7 - k * 0.7)], (120, 116, 110, 255), 0.18)
-        c.circle(xx, yy - 3.0, 0.6, (180, 186, 196, 255), outline=(70, 70, 80, 255), width=0.15)
+            c.line([(xx - 0.7, yy - 0.7 - k * 0.65), (xx + 0.7, yy - 0.7 - k * 0.65)], (120, 116, 110, 255), 0.18)
+        c.circle(xx, yy - 2.8, 0.55, (180, 186, 196, 255), outline=(70, 70, 80, 255), width=0.15)
     return _np(c)
 
 
 def booth_frame(sc):
     """Normal layer in FRONT of the sprites while the player is in the booth (or being
     teleported): the whole booth except the glass chamber, so the player is seen only through
-    the opening, inside it, instead of over the pilasters and the entablature."""
+    the opening, inside it, instead of over the pilasters and the entablature.
+    (0.55.0) Of the side face only the near jamb stays in front: a figure coming from the
+    right passes through the doorway, and the side face beyond it is behind him."""
     img = booth_body(sc)
     x, y = _field(BOOTH_W, BOOTH_H, sc)
     hole = (x > CH_X0) & (x < CH_X1) & (y > CH_Y0) & (y < CH_Y1)
+    side = x > 27.0 + SIDE_DEPTH * DOOR_U0 + 0.15
     # (0.40.1) nor the beacon: the bulb and its cage are drawn behind the sprites, over the
     # dome; redrawing the dome in front of them cut the lower half of the bulb away
     bulb = bulb_glass(BOOTH_W, BOOTH_H, sc, *BEACON)[..., 3] > 8
     cage = booth_bulb_cage(sc)[..., 3] > 8
     lamp = bulb | cage
-    img[..., 3] = np.where(hole | lamp, 0, img[..., 3])
+    img[..., 3] = np.where(hole | lamp | side, 0, img[..., 3])
     return img
 
 
@@ -324,34 +399,72 @@ def booth_beam_core(k, sc):
 # ---------------------------------------------------------------------------------------------
 # Receiver
 # ---------------------------------------------------------------------------------------------
+REC_SOCKET = REC_C[1] + (GLASS_NECK + BASE_H) * REC_K     # bottom of the bulb's screw base
+REC_TIP = REC_SOCKET + 8.6                        # tip of the emitter cone (the beam starts here)
+
+
+def _receiver_shape(c, fill):
+    """Silhouette of the contraption (for the shadow)."""
+    cx, cy = REC_C
+    left, right = _glass_outline(cx, cy, k=REC_K)
+    c.poly(left + list(reversed(right)), fill)
+    c.poly([(cx - 3.4, REC_SOCKET - 0.4), (cx + 5.6, REC_SOCKET - 0.4), (cx + 5.6, REC_SOCKET + 6.4),
+            (cx + 2.4, REC_TIP), (cx - 2.4, REC_TIP), (cx - 3.4, REC_SOCKET + 6.4)], fill)
+
+
 def receiver_shadow(sc):
     c = Canvas(REC_W, REC_H, sc)
-    cx, cy = REC_C
-    c.circle(cx + 1.6, cy + 1.8, 7.4, (0, 0, 0, 150))
-    return _blur(_np(c), sc, 1.6)
+    q = Canvas(REC_W, REC_H, sc)
+    _receiver_shape(q, (0, 0, 0, 150))
+    img = _np(q)
+    out = np.zeros_like(img)
+    dx, dy = int(1.4 * sc), int(1.6 * sc)
+    out[dy:, dx:] = img[:-dy, :-dx]
+    return _blur(out, sc, 1.2)
 
 
 def receiver_body(sc):
-    """Wall lamp: riveted brass rosette with a copper ring, a bracket under the bulb."""
+    """(0.55.0, user) Receiving contraption in the mad-scientist style of the references: the
+    Edison bulb stands in a brass socket on a copper induction coil with a small dial, wired
+    into the wall, ending below in a short brass cone with an electrode that points at the
+    landing spot. Narrower than the old round wall lamp (about 9 px instead of 15)."""
     c = Canvas(REC_W, REC_H, sc)
     cx, cy = REC_C
-    c.circle(cx, cy, 7.4, BRASS_DARK, outline=OUTLINE, width=0.35)
-    c.circle(cx, cy, 6.8, BRASS, outline=BRASS_DARK, width=0.25)
-    c.d.arc(c.P([(cx - 6.6, cy - 6.6), (cx + 6.6, cy + 6.6)]), 190, 280, fill=BRASS_LIGHT, width=max(1, int(0.5 * c.U)))
-    c.circle(cx, cy, 5.3, COPPER_DARK)
-    c.circle(cx, cy, 4.9, (30, 22, 20, 255))
-    for k in range(8):
-        t = k * math.pi / 4 + math.pi / 8
-        c.circle(cx + math.cos(t) * 6.1, cy + math.sin(t) * 6.1, 0.4, BRASS_DARK)
-    # arrival pad under the lamp: a short brass funnel pointing down
-    c.poly([(cx - 2.6, cy + 6.6), (cx + 2.6, cy + 6.6), (cx + 1.4, cy + 9.0), (cx - 1.4, cy + 9.0)], BRASS, outline=BRASS_DARK, width=0.25)
-    c.circle(cx, cy + 9.2, 0.9, (170, 176, 186, 255), outline=(60, 60, 70, 255), width=0.15)
+    s0 = REC_SOCKET
+    # wall bracket: dark iron plate with rivets behind the coil
+    _rrect(c, cx - 3.0, s0 + 0.6, cx + 3.0, s0 + 6.4, 0.5, IRON, outline=OUTLINE, width=0.25)
+    for xx, yy in ((cx - 2.3, s0 + 1.3), (cx + 2.3, s0 + 1.3), (cx - 2.3, s0 + 5.7), (cx + 2.3, s0 + 5.7)):
+        c.circle(xx, yy, 0.3, IRON_LIGHT)
+    # socket collar under the screw base
+    c.poly([(cx - 2.2, s0 - 0.5), (cx + 2.2, s0 - 0.5), (cx + 2.0, s0 + 0.9), (cx - 2.0, s0 + 0.9)], BRASS, outline=BRASS_DARK, width=0.2)
+    c.line([(cx - 2.0, s0 - 0.25), (cx + 2.0, s0 - 0.25)], BRASS_LIGHT, 0.22)
+    # copper induction coil: a short cylinder wound with wire
+    c0, c1 = s0 + 0.9, s0 + 5.0
+    c.poly([(cx - 2.0, c0), (cx + 2.0, c0), (cx + 2.0, c1), (cx - 2.0, c1)], COPPER_DARK, outline=OUTLINE, width=0.2)
+    for yy in np.arange(c0 + 0.35, c1 - 0.1, 0.5):
+        c.line([(cx - 1.9, yy), (cx + 1.9, yy + 0.12)], COPPER, 0.26)
+        c.line([(cx - 1.7, yy - 0.1), (cx + 0.2, yy - 0.06)], COPPER_LIGHT, 0.1)
+    # brass bands top and bottom of the coil
+    for yy in (c0, c1):
+        c.poly([(cx - 2.3, yy - 0.35), (cx + 2.3, yy - 0.35), (cx + 2.3, yy + 0.35), (cx - 2.3, yy + 0.35)], BRASS, outline=BRASS_DARK, width=0.15)
+    # small dial on the right, on a short arm
+    c.line([(cx + 2.2, s0 + 3.0), (cx + 3.4, s0 + 3.0)], BRASS_DARK, 0.4)
+    c.circle(cx + 4.4, s0 + 3.0, 1.3, BRASS_DARK, outline=OUTLINE, width=0.15)
+    c.circle(cx + 4.4, s0 + 3.0, 1.0, (232, 226, 204, 255))
+    c.line([(cx + 4.4, s0 + 3.0), (cx + 4.9, s0 + 2.4)], (150, 30, 20, 255), 0.18)
+    # cable from the coil into the wall on the left (curving down)
+    c.line([(cx - 2.1, s0 + 2.0), (cx - 3.4, s0 + 2.6), (cx - 4.4, s0 + 4.2), (cx - 4.8, s0 + 6.4)], (24, 22, 26, 255), 0.45)
+    c.circle(cx - 4.8, s0 + 6.6, 0.45, IRON_LIGHT, outline=OUTLINE, width=0.12)
+    # emitter cone below the coil, pointing down at the landing spot, with a silver electrode
+    c.poly([(cx - 2.2, c1 + 0.35), (cx + 2.2, c1 + 0.35), (cx + 0.9, REC_TIP - 0.8), (cx - 0.9, REC_TIP - 0.8)], BRASS, outline=BRASS_DARK, width=0.2)
+    c.line([(cx - 1.5, c1 + 0.8), (cx - 0.6, REC_TIP - 1.2)], BRASS_LIGHT, 0.25)
+    c.circle(cx, REC_TIP - 0.4, 0.75, (176, 182, 192, 255), outline=(60, 60, 70, 255), width=0.15)
     return _np(c)
 
 
 def receiver_bulb_cage(sc):
     c = Canvas(REC_W, REC_H, sc)
-    bulb_cage(c, *REC_C)
+    bulb_cage(c, *REC_C, k=REC_K)
     return _np(c)
 
 
@@ -366,7 +479,7 @@ def receiver_burst(k, sc, strong):
     rays = (0.5 + 0.5 * np.cos(ang * 6 + k * 0.7)) ** 6
     a = np.exp(-(d / (9.0 if strong else 6.5)) ** 2) * (0.9 if strong else 0.5)
     a += rays * np.exp(-(d / 10.0) ** 2) * (0.6 if strong else 0.25)
-    beam = np.exp(-((x - cx) / (3.2 if strong else 2.2)) ** 2) * np.clip((y - cy) / 3, 0, 1) * np.clip((H - 1 - y) / 4, 0, 1)
+    beam = np.exp(-((x - cx) / (3.2 if strong else 2.2)) ** 2) * np.clip((y - REC_TIP + 2) / 3, 0, 1) * np.clip((H - 1 - y) / 4, 0, 1)
     a += beam * (0.75 if strong else 0.4)
     return _light(W, H, sc, a)
 
@@ -408,12 +521,16 @@ def receiver_selected(k, sc):
     W, H = REC_W, REC_H
     x, y = _field(W, H, sc)
     cx, cy = REC_C
-    d = np.hypot(x - cx, y - cy)
-    ang = np.arctan2(y - cy, x - cx) - 2 * math.pi * k / FRAMES / 4
+    # (0.55.0) an upright ellipse around the bulb (narrower than the old circle of radius 9.2)
+    gy = cy - 1.0
+    rx, ry = 7.2, 8.6
+    e = np.hypot((x - cx) / rx, (y - gy) / ry)
+    d = (e - 1.0) * (rx + ry) / 2
+    ang = np.arctan2((y - gy) / ry, (x - cx) / rx) - 2 * math.pi * k / FRAMES / 4
     dashes = np.clip(np.cos(ang * 8) * 2.0 - 0.6, 0, 1)
-    a = np.exp(-((d - 9.2) / 0.55) ** 2) * dashes * 0.85
-    a += np.exp(-((d - 9.2) / 1.6) ** 2) * 0.12
-    beam = np.exp(-((x - cx) / 2.0) ** 2) * np.clip((y - cy - 9) / 3, 0, 1) * np.clip((H - 1 - y) / 4, 0, 1)
+    a = np.exp(-(d / 0.55) ** 2) * dashes * 0.85
+    a += np.exp(-(d / 1.6) ** 2) * 0.12
+    beam = np.exp(-((x - cx) / 2.0) ** 2) * np.clip((y - REC_TIP) / 3, 0, 1) * np.clip((H - 1 - y) / 4, 0, 1)
     a += beam * (0.22 + 0.08 * math.sin(2 * math.pi * k / FRAMES))
     return _light(W, H, sc, a)
 
@@ -434,7 +551,7 @@ def build(out_dir, sc, save):
     put('cabina_gabbia', booth_bulb_cage(sc))
     x, y = _field(W, H, sc)
     # the beacon also lights the copper dome and the deck below it
-    spill = np.exp(-(((x - BEACON[0]) / 8.0) ** 2 + ((y - 22.0) / 2.5) ** 2)) * 0.25
+    spill = np.exp(-(((x - BEACON[0]) / 7.0) ** 2 + ((y - (BEACON[1] + GLASS_NECK + BASE_H + 1.0)) / 2.0) ** 2)) * 0.25
     for k in range(PULSE):
         put(f'cabina_alone_f{k}', bulb_halo(W, H, sc, *BEACON, k, PULSE, radius=11.0, strength=0.85, spill=spill))
     put('cabina_vetro', booth_glass(sc))
@@ -451,18 +568,21 @@ def build(out_dir, sc, save):
     W, H = REC_W, REC_H
     put('ricevitore_ombra', receiver_shadow(sc))
     put('ricevitore_corpo', receiver_body(sc))
-    put('ricevitore_lampada', bulb_glass(W, H, sc, *REC_C))
+    put('ricevitore_lampada', bulb_glass(W, H, sc, *REC_C, k=REC_K))
     put('ricevitore_gabbia', receiver_bulb_cage(sc))
     x, y = _field(W, H, sc)
     # light on the brass rosette around the bulb
-    spill = np.exp(-(np.hypot(x - REC_C[0], y - REC_C[1]) / 6.5) ** 2) * 0.25
+    # light on the socket and the coil below the bulb
+    spill = np.exp(-(((x - REC_C[0]) / 3.5) ** 2 + ((y - (REC_SOCKET + 2.0)) / 3.0) ** 2)) * 0.25
+    # (0.55.0) halos a little smaller than around the old round lamp (12 and 8): neighbouring
+    # receivers and the objects next to them stay readable
     for k in range(PULSE):
-        put(f'ricevitore_alone_f{k}', bulb_halo(W, H, sc, *REC_C, k, PULSE, radius=12.0, strength=0.85, spill=spill))
-        put(f'ricevitore_alone0_f{k}', bulb_halo(W, H, sc, *REC_C, k, PULSE, radius=8.0, strength=0.35, spill=spill * 0.5))
+        put(f'ricevitore_alone_f{k}', bulb_halo(W, H, sc, *REC_C, k, PULSE, radius=9.5, strength=0.85, spill=spill))
+        put(f'ricevitore_alone0_f{k}', bulb_halo(W, H, sc, *REC_C, k, PULSE, radius=6.5, strength=0.35, spill=spill * 0.5))
     for k in range(FRAMES):
         put(f'ricevitore_selezione_f{k}', receiver_selected(k, sc))
     for k in range(6):
-        put(f'ricevitore_cambio_f{k}', change_burst(W, H, sc, *REC_C, k, 6, 4.0, 14.0))
+        put(f'ricevitore_cambio_f{k}', change_burst(W, H, sc, *REC_C, k, 6, 4.0, 11.0))
     for k in range(4):
         put(f'ricevitore_lampo_f{k}', receiver_burst(k, sc, True))
         put(f'ricevitore_lampo2_f{k}', receiver_burst(k, sc, False))

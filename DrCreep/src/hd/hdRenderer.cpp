@@ -214,6 +214,7 @@ static void tintTexture(cHDRenderer::sTexture *pTex, int pColor) {
     }
 }
 
+static const float kBoothDrop = 3.0f; // (0.55.0) teleport.FIGURE_DROP: a figure in a booth drawn lower
 static const int SPR_LIFT = 9;    // extra rows on top of the tall sprites (spr_ID_alto)
 
 cHDRenderer::sTexture *cHDRenderer::textureGet(const std::string &pName, int pW, int pH, int pTint) {
@@ -1902,9 +1903,24 @@ void cHDRenderer::compose(cScreenSurface *pSurface, cScreenSurface *pBitmap, con
             }
             if (!tex) tex = textureGet(texName, sw * S, sh * S, tint);
         }
+        // (0.55.0, user) a figure standing in a teleport booth is drawn lower, its feet on the
+        // chamber's floor plate (the game keeps it on the walkway's middle line, which looked
+        // like floating in the booth): eased in over the first pixels through the doorways
+        int drop = 0;
+        if (tex && (base >= 0 || (sp->mImageID >= 0 && sp->mImageID <= 5))) {
+            float fx = ox / (float)S + footX(texName, tex) / S, fy = sp->mY + 20.0f;
+            for (const auto &o : mObjects) {
+                if (o.type != "cabina" || !mObjectRules.count(o.type)) continue;
+                const sObjectRule &r = mObjectRules[o.type];
+                float bx = (float)(BMP_X + o.cellX * 8 + r.dx), by = (float)(BMP_Y + o.py + r.dy);
+                if (fy < by + 38 || fy > by + 48) continue;
+                float k = std::min(fx - (bx + 4.0f), (bx + 31.0f) - fx) / 5.0f;
+                if (k > 0) drop = std::max(drop, (int)std::lround(kBoothDrop * S * std::min(1.0f, k)));
+            }
+        }
         // translucent shadow under the feet of the walking figures (player, mummy, Frankenstein)
         if (tex && (base >= 0 || (sp->mImageID >= 0 && sp->mImageID <= 5)))
-            footShadow(ox / (float)S + footX(texName, tex) / S, sp->mY + 20.0f, S);
+            footShadow(ox / (float)S + footX(texName, tex) / S, sp->mY + 20.0f + drop / (float)S, S);
         // Behind-the-background sprites: hide where the bitmap has a foreground pixel
         auto hidden = [&](int sx, int sy) {
             if (!sp->_rPriority) return false;
@@ -1917,7 +1933,7 @@ void cHDRenderer::compose(cScreenSurface *pSurface, cScreenSurface *pBitmap, con
         const bool behind = sp->_rPriority;
         if (tex) {
             for (int y = 0; y < tex->h; ++y) {
-                int dy = ((int)sp->mY - lift) * S + y;
+                int dy = ((int)sp->mY - lift) * S + y + drop;
                 if (dy < 0 || dy >= mFrameH) continue;
                 for (int x = 0; x < tex->w; ++x) {
                     int dx = ox + x;
