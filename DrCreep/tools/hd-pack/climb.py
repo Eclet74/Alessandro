@@ -179,6 +179,17 @@ def pole_slot(mask_idx, pole_x0, pole_x1, sc, pit=True):
     # the pole, going down into the slot
     p = pole(w, h, pole_x0, pole_x1, sc)
     pa = p[..., 3] / 255 * np.clip(m * 1.5, 0, 1)
+    # (0.56.2) the pole goes down into the opening: the near rim of the collar plate, below the
+    # opening, is in front of it (it was drawn down over the whole plate, as if in front of it)
+    rows = np.nonzero((inner > 0.5).any(axis=1))[0]
+    if len(rows):
+        front = np.zeros(W)
+        for x in range(W):
+            ys = np.nonzero(inner[:, x] > 0.5)[0]
+            front[x] = ys.max() + 1 if len(ys) else rows.max() + 1
+        front = ndimage.maximum_filter1d(front, size=int(sc * 2))
+        vis = np.clip((front[None, :] - yy) / (sc * 0.15), 0, 1)
+        pa = pa * vis
     _blend(out, p[..., :3], pa * (p[..., :3].sum(-1) > 0))
     return np.clip(out, 0, 255)
 
