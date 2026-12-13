@@ -30,6 +30,9 @@ of 10/12/2026.
   - Frankenstein bear-hug death scene (0.50.0).
   - New title wall (0.51.0, redone in 0.52.0 as one painting with single details at room
     scale, soft and hazy); also used by the attract-loop room previews and the menus.
+- 0.53.0-0.55.2 (13/12/2026 session), to look at in the Windows build: escape screen, smooth
+  walk, force field depth, teleport booth (Edison bulb, shorter booth, side doorway, figure
+  drawn lower inside) and receivers (black box with round plate and wires, no more overlaps).
 
 ### A. Needs AI images
 
@@ -51,14 +54,8 @@ of 10/12/2026.
    does with its "dietro"/"davanti" layers). See also 20 (teleport) and 21 (emitter).
    Done in 0.54.0: force field sheet (front half over the figures) and receiver ring (front
    rim over the feet); the mummy tomb needs nothing (it stands at the back of the walkway).
-   Next: teleport booth, trapdoors, conveyor, Frankenstein's coffin, lightning machine.
-
-3. **Switches and control panels** (user + audit): make the kinds of switch easy to tell apart
-   (trapdoor control, conveyor control, ray gun control, lightning switch, force field timer,
-   doorbell): today several look alike. Audit: the red/green lamps of the trapdoor, conveyor and
-   ray gun controls and of the lightning switch float detached above or below their panel box;
-   they should be set into the panel.
-   To recheck: the switches were redrawn since (0.3.0, 0.40.1 knife switch).
+   Teleport booth done in 0.55.0 (side doorway, front jamb over the figure).
+   Next: trapdoors, conveyor, Frankenstein's coffin, lightning machine.
 
 9. **Keys** (audit; rechecked 12/12/2026): they are now solid shaded metal keys in the key
    colour, each with its own bow (ring, heart, skull, gear...). Still to do: the brown and the
@@ -72,11 +69,6 @@ of 10/12/2026.
 15. **Pale walkway materials** (audit): light blue marble and light grey materials read almost
     white, so the room colour is hard to recognise; darken / saturate their tint.
 
-16. **Force field timer (gfx 63)**: the dial must leave the countdown digits readable (gfx 64
-    stays original because it changes during the game).
-
-14. **Mummy**: bandages more beige / aged linen; now they are too green (recolour).
-
 5b. **Room texts too close to the left edge** (user, 10/12/2026): the tutorial paragraphs
    printed at column 0 (e.g. "To get on a sliding pole...") touch the left border of the room;
    move them a little to the right (a left margin for text runs that start at x 0).
@@ -84,30 +76,6 @@ of 10/12/2026.
 4. **Objects crossing walkways** (audit, residual): mummy tombs crossed by walkways or ladders
    (Baskerville 17, Parthenia 10) follow the original layout; low priority. (The rest of this
    item, objects spilling out of the room and stacked coffins, was fixed in 0.32.0-0.33.1.)
-
-33. **Overlapping graphics** (user, 13/12/2026). Teleport items below done in 0.55.0 (to check
-    in the Windows build):
-    - Teleport destination lamps ("ricevitore", 32x40 HD box, much bigger than the original
-      8x8 square) crowd and cover their neighbours: in Teasdale 11 the blue lamp overlaps the
-      red selected one and its halo, which covers the force field emitter next to it; the
-      lamps also crowd the force field timers. Hard to read.
-    - Teleport booth (user idea): the player inside stands too high above the chamber floor.
-      Draw him lower while inside (renderer, o.inside: only the drawing moves, not the game
-      position) and make the booth shorter (teleport.py: box 40x48 over the original 32x32,
-      chamber CH_Y0..CH_Y1, beacon BEACON), which also keeps it off the walkway above.
-    - Teleport booth beacon (user, reference photo sent in chat: vintage Edison bulb, flared
-      "reflector" glass narrowing to the neck, brass screw base, looped glowing filament on a
-      central stem): replace the round bulb on top of the booth with this shape, keeping the
-      light effects as they are (colour tint, halo, pulses). The receivers use the same bulb
-      drawing (teleport.py, BULB_R). User's answer: the receivers get the same Edison bulb too,
-      each mounted on a small receiving contraption in the mad-scientist style of the
-      references (brass and copper, coils, small dials, cables into the wall). Keep the light
-      effects as they are (colour tint, halo, the selected receiver's pulsing ring), adapting
-      only their shapes to the bulb; the narrower bulb should also help with the overlaps.
-    - Teleport booth entrance (user): a player walking in from the right vanishes behind the
-      booth's side face instead of passing through an opening. Needs an opening (door frame)
-      in the right side and the figure drawn through it: hidden only by the door jamb, then by
-      the glass front once in the chamber (renderer o.inside test and booth front layers).
 
 ### C. New features
 
@@ -189,6 +157,11 @@ of 10/12/2026.
 
 ## Done
 
+- Removed from the open list as superseded (user, 13/12/2026): 14 mummy bandages too green
+  (mummy redrawn with SpriteCook in 0.49.0); 3 switches alike and lamps detached (each control
+  redrawn with its own shape in 0.16.0/0.40.1, the caged lamps sit on their own sockets);
+  16 force field timer digits (the brass dial of 0.16.0 shows the countdown with its lamps
+  and hand); 33 overlapping teleport graphics (0.55.0-0.55.2).
 - Smoother walk in the game, Frankenstein in the title scene with the game's stride (user, 13/12/2026; 0.53.2; to verify by the user on Windows).
 - Frankenstein climbing a ladder a little wider, same images (user, 13/12/2026; 0.53.1).
 - Castle escape screen redone (user, 13/12/2026; 0.53.0): night road at room scale, no
