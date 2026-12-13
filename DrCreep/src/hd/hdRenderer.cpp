@@ -801,6 +801,9 @@ void cHDRenderer::blit(const sTexture *pTex, int pX, int pY, const uint8_t *pMas
 
 // Walkway piece (8 x 8 engine px): pTail left of the slab joint (x + y < 8 on the walking
 // surface, rows 0-5; x < 2 on the front face, rows 6-7), pTex right of it
+// left margin (engine px) of the texts printed from the room's left edge
+static const int kTextMargin = 7;
+
 // walkway slab designs 0..kSlabPlain-1 carry no decoration (slabs.py _schedule)
 static const int kSlabPlain = 7;
 
@@ -1643,6 +1646,13 @@ void cHDRenderer::compose(cScreenSurface *pSurface, cScreenSurface *pBitmap, con
                 if ((b.y == a.y + a.h || a.y == b.y + b.h) && a.x < b.x + b.w + 24 && b.x < a.x + a.w + 24)
                     group[root((int)j)] = root((int)i);
             }
+        // (0.56.3) paragraphs printed from the left edge of the room (column 0, e.g. the
+        // tutorial texts) touch the room's left border: they get a left margin
+        std::map<int, int> groupMinX;
+        for (size_t i = 0; i < runs.size(); ++i) {
+            auto it = groupMinX.find(root((int)i));
+            groupMinX[root((int)i)] = it == groupMinX.end() ? runs[i].x : std::min(it->second, runs[i].x);
+        }
         std::map<int, bool> groupCentred;
         for (size_t i = 0; i < runs.size(); ++i) {
             const sTextRun &r = runs[i];
@@ -1695,7 +1705,8 @@ void cHDRenderer::compose(cScreenSurface *pSurface, cScreenSurface *pBitmap, con
             } else
                 capNext = true;
             stbtt_fontinfo *fi = (stbtt_fontinfo *)font.info.data();
-            int boxW = r.w * S, boxH = r.h * S;
+            int margin = (!centered && groupMinX[gr] < 4) ? kTextMargin * S : 0;
+            int boxW = r.w * S - margin, boxH = r.h * S;
             int px = (int)(boxH * (title ? (para ? 1.05f : 1.3f) : 1.15f));
             int ix0, iy0, ix1, iy1;
             stbtt_GetCodepointBox(fi, 'H', &ix0, &iy0, &ix1, &iy1);
@@ -1704,7 +1715,7 @@ void cHDRenderer::compose(cScreenSurface *pSurface, cScreenSurface *pBitmap, con
             float capH = iy1 * stbtt_ScaleForPixelHeight(fi, (float)px);
             int top = (BMP_Y + r.y) * S;
             int base = top + (int)((boxH + capH) / 2);
-            int x = (BMP_X + r.x) * S;
+            int x = (BMP_X + r.x) * S + margin;
             if (centered) x = (BMP_X + r.x) * S + (boxW - w) / 2;
             // dark C64 colours are hard to read on the dark walls: lighten them
             std::vector<uint32_t> cols;

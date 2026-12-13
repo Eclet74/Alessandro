@@ -5,7 +5,7 @@ Style target: see riferimenti/OBIETTIVO-GRAFICO.md (images obiettivo-1/2, mood-1
 ## Open
 
 Kept to what is still to do; finished items are summarised under "Done" (cleaned up
-12/12/2026, updated at the end of the 12/12/2026 session with 0.49.0-0.51.0; original numbers
+12/12/2026, updated with 0.49.0-0.51.0 and on 13/12/2026 with 0.53.0-0.56.3; original numbers
 kept). Items marked "audit" come from the general visual check
 of 10/12/2026.
 
@@ -33,7 +33,9 @@ of 10/12/2026.
 - 0.53.0-0.55.2 (13/12/2026 session), to look at in the Windows build: escape screen, smooth
   walk, force field depth, teleport booth (Edison bulb, shorter booth, side doorway, figure
   drawn lower inside) and receivers (black box with round plate and wires, no more overlaps).
-- 0.56.0 walkway materials (marble, cobbles, basalt, moss, grating) in the Windows build.
+- 0.56.0-0.56.3 in the Windows build: walkway materials (marble, cobbles, basalt, moss,
+  grating) and their continuous front faces, slab decorations never cut, pole going into
+  the walkway slot, left margin of the tutorial texts.
 
 ### A. Needs AI images
 
@@ -66,10 +68,6 @@ of 10/12/2026.
 
 12. **Ladders cut at the top** (user, 10/12/2026): some ladders stop exactly where the walkway
     ends, so they look interrupted at the top.
-
-5b. **Room texts too close to the left edge** (user, 10/12/2026): the tutorial paragraphs
-   printed at column 0 (e.g. "To get on a sliding pole...") touch the left border of the room;
-   move them a little to the right (a left margin for text runs that start at x 0).
 
 4. **Objects crossing walkways** (audit, residual): mummy tombs crossed by walkways or ladders
    (Baskerville 17, Parthenia 10) follow the original layout; low priority. (The rest of this
@@ -155,6 +153,11 @@ of 10/12/2026.
 
 ## Done
 
+- Room texts too close to the left edge (5b; user, 10/12/2026; 0.56.3): left margin for
+  the paragraphs printed from column 0.
+- Pole through a walkway drawn over the collar's near rim (user, 13/12/2026; 0.56.2).
+- Walkway front faces cut into regular segments under the irregular textures (user,
+  13/12/2026; 0.56.1).
 - Pale walkway materials (15; user, 13/12/2026; 0.56.0): light blue marble, cobbles, basalt
   and mossy stone from AI textures, lighter iron grating, slab decorations no longer cut
   (next to walkway ends, ladders, pole holes and over mummy tombs).
