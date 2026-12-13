@@ -47,12 +47,12 @@ def glow_text(img, xy, text, fnt, fill, glow=None, anchor='la', radius=10, shado
 
 
 def horror_wall(W, H):
-    """The title wall (sorgenti_ai/backdrop_horror.png, 16:9): one painting with room-scale bricks
-    and single details (gothic window, portrait, chain, shelf with flasks, torch, skull niche),
-    fitted to W x H with a slight horizontal squeeze (so the details at the edges are not cut)
-    and toned down to the soft, hazy violet look of the old backdrop (less colour and contrast,
-    a light blur, average brightness about 36)."""
-    im = Image.open(os.path.join(SRC, 'backdrop_horror.png')).convert('RGB')
+    """The title wall (titlewall.compose(): one painted wall, 16:9, with single props at room
+    scale), fitted to W x H with a slight horizontal squeeze (so the props at the edges are not
+    cut) and toned down to the soft, hazy violet look of the old backdrop (less colour and
+    contrast, a light blur, average brightness about 36)."""
+    import titlewall
+    im = titlewall.compose()
     w, h = im.size
     m = int(w * 0.015)
     im = im.crop((m, 0, w - m, h)).resize((W, H), Image.LANCZOS)

@@ -47,15 +47,28 @@
     "asset_id": "e99e14c9-7f19-4af2-99dc-b7580397598d",
     "sha12": "8475452b24b4"
   },
-  "backdrop_horror.png": {
-    "asset_id": "51059394-5bb8-43e4-b5df-588d6cbe04ac",
-    "sha12": "b7e31c2ac068",
-    "label": "title wall 0.52.0 (variant b; variant a 7fb224ea-31b2-4aee-9ab7-99f1d658de61 not used; 0.51.0 wall 2b80da56-8f5a-4a3d-8b61-3ac17e293e3b)"
-  },
   "obiettivo-1.webp (style reference upload)": {
     "asset_id": "250023ad-b57e-444e-a1a1-af8b7048bc8d"
   },
   "obiettivo-2.webp (style reference upload)": {
     "asset_id": "5180f39d-5d38-4cbd-9146-3262917a0fdc"
+  },
+  "titolo_muro.png": {
+    "asset_id": "51059394-5bb8-43e4-b5df-588d6cbe04ac",
+    "sha12": "e65d9c1292a8",
+    "label": "title wall painting, its painted props removed locally (brick cloning); unused variant 7fb224ea-31b2-4aee-9ab7-99f1d658de61; 0.51.0 wall 2b80da56-8f5a-4a3d-8b61-3ac17e293e3b"
+  },
+  "titolo_oggetti.png": {
+    "asset_id": "55ef7cf9-268f-4f39-b6d5-17e47173b61e",
+    "sha12": "b3101e18ce50",
+    "label": "title wall props sheet"
+  },
+  "ritratto_creep.png": {
+    "asset_id": "86e66d53-23e1-4c75-98c5-fcb271af59b7",
+    "sha12": "7c63aaaef61f",
+    "label": "portrait of Doctor Creep"
+  },
+  "drcreep_ref.png (reference upload, crop of riferimenti/mood-1.webp)": {
+    "asset_id": "f44becde-2cf4-447d-9e35-37b3cfffedaf"
   }
 }

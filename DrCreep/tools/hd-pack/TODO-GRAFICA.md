@@ -162,10 +162,12 @@ of 10/12/2026.
 
 ## Done
 
-- New title wall (user, 12-13/12/2026; 0.51.0, redone in 0.52.0): one original painting with
-  the room brick scale and single details spread over the frame (gothic window, portrait,
-  chain, flasks, torch, skull niche), no pipes, static, soft and hazy like the old backdrop
-  (sorgenti_ai/backdrop_horror.png, screens.horror_wall).
+- New title wall (user, 12-13/12/2026; 0.51.0, redone in 0.52.0): one painted wall with the
+  room brick scale and single props at the size they have in the rooms, spread over the frame
+  (gothic window, Doctor Creep portrait, chain, flasks, torch, skull niche, banner, birdcage,
+  gear, gauge, jars, anatomy chart), no pipes, static, soft and hazy like the old backdrop
+  (titlewall.py: painted wall sorgenti_ai/titolo_muro.png with props at room scale, among them
+  a portrait of Doctor Creep; screens.horror_wall tones it down).
 - Fixes of the 12/12/2026 session: player frozen while holding a direction and jerky door
   tunnel (0.49.1), Frankenstein's stiff walk (0.49.1), Frankenstein shrinking on ladders
   (0.49.2), mummy tomb over the walkway (0.49.3), walk pose stuck at random (0.50.1, to
@@ -223,7 +225,7 @@ of 10/12/2026.
 - Poles: continuous iron/steel cylinder (gfx 36), dedicated pose for sliding (sprite 38).
 - Teleport booth with layers (teleport.py, 0.6.0) and receivers; doorbells as a push button with
   a bell.
-- Backdrop: continuous castle wall (sorgenti_ai/backdrop.png); since 0.51.0 the title, attract-loop and menu wall is sorgenti_ai/backdrop_horror.png (0.52.0: one painting with room-scale bricks and single details).
+- Backdrop: continuous castle wall (sorgenti_ai/backdrop.png); since 0.51.0 the title, attract-loop and menu wall is composed by titlewall.py (0.52.0).
 - Title and instruction screens in modern style (screens.py), with the audio credits.
 - Walk cycles with a passing pose (legrig.py); stride closed for the mummy and Frankenstein
   (legrig.narrow_stride, 0.20.0).
