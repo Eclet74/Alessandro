@@ -108,8 +108,10 @@ PY
   ffmpeg -v error -y -i "$tmp/loop.wav" -af "loudnorm=I=-16:TP=-1.5" -ar 44100 -ac 1 -c:a libvorbis -q:a 4 "$OUT/$2"
   rm -rf "$tmp"
 }
-# gate rising when a door opens (the HD gate rises in 0.8 s): the first creak, faded out
-sdfx creaks-of-the-gate.mp3 porta.ogg 0 1.1 0.75
+# gate rising when a door opens: (0.66.1, user) the recording from 1.5 s to its end (the
+# metallic middle and the settling), 30 ms fade in so the cut does not click, faded out at the end
+[ -f "$SD/creaks-of-the-gate.mp3" ] && ffmpeg -v error -y -ss 1.5 -i "$SD/creaks-of-the-gate.mp3" -map 0:a -vn -map_metadata -1 \
+  -af "afade=t=in:d=0.03,afade=t=out:st=1.5:d=0.38,loudnorm=I=-16:TP=-1.5" -ar 44100 -ac 1 -c:a libvorbis -q:a 4 "$OUT/porta.ogg"
 # (0.61.0) opening music of the castle picture at start-up: the whole piece, faded out at the end
 sdfx film-and-television-horror-film.mp3 intro.ogg 0 29.0 27.0
 # (0.62.0) victory tune of the castle escape screen: replaces the OpenGameArt sting made above
