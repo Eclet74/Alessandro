@@ -230,8 +230,10 @@ Lo script (Python 3 con numpy, scipy, Pillow) usa:
   * belt.py: tapis roulant disegnato come un cingolo (frecce, ruote dentate);
   * gears.py: cremagliera del cannone, carrello con le ruote dentate che
     ingranano sulla cremagliera e girano di 22,5 gradi per pixel di corsa;
-  * screens.py: schermate dei comandi (run/keyboard.bmp, run/joystick.bmp,
+  * screens.py: schermate dei comandi (run/keyboard.png, run/joystick.png,
     con i crediti audio) e sfondo del titolo; font liberi (SIL OFL) in font/.
+  * shrink.py: run at the end of the build; stores identical room pieces once
+    and turns the PNGs into 256-colour palette PNGs (needs: pip install imagequant).
 
 AGGIUNGERE O RIFARE UN ASSET CON MAGNIFIC / CHATGPT
 ---------------------------------------------------

@@ -428,7 +428,7 @@ void cCreep::DisplayControls() {
 		Started = true;
 	}
 
-	cScreenSurface Keyboard("keyboard.bmp");
+	cScreenSurface Keyboard("keyboard.png");
 	mInput->keyRawGet();
 	// (0.64.0, user) any key leaves the controls too, not only the fire button
 	auto pressed = [this]() {
@@ -467,7 +467,7 @@ void cCreep::DisplayControls() {
 		}
 	}
 
-	cScreenSurface Joystick("joystick.bmp");	
+	cScreenSurface Joystick("joystick.png");	
 
 	for (int i = 0; i < Count; ++i) {
 		g_Window.RenderShrunk(&Joystick);

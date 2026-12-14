@@ -1177,6 +1177,9 @@ def main():
     with open(os.path.join(args.out, 'stanze.txt'), 'w') as f:
         f.write('\n'.join(roomkit.build(args.out, args.d64)) + '\n')
 
+    import shrink                        # duplicate room pieces stored once, palette PNGs
+    shrink.shrink(args.out)
+
     print(f'{len(made)} immagini HD create in {args.out}')
 
     if args.preview:

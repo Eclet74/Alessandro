@@ -1,6 +1,6 @@
 """Modern screens for The Castles of Dr. Creep: controls (keyboard / joypad) and title background.
 
-    python3 screens.py run/            -> run/keyboard.bmp, run/joystick.bmp  (controls, 1400x1050)
+    python3 screens.py run/            -> run/keyboard.png, run/joystick.png  (controls, 1400x1050)
 
 title_intro() is called by build_hd_pack.py (data/hd/titolo_intro.png).
 Fonts (SIL Open Font License) in font/: Creepster, UnifrakturMaguntia, Pirata One, IM Fell English,
@@ -256,8 +256,8 @@ def title_intro(path, W, H):
 
 if __name__ == '__main__':
     out = sys.argv[1] if len(sys.argv) > 1 else os.path.join(ROOT, 'run')
-    keyboard_screen(os.path.join(out, 'keyboard.bmp'))
-    joystick_screen(os.path.join(out, 'joystick.bmp'))
+    keyboard_screen(os.path.join(out, 'keyboard.png'))
+    joystick_screen(os.path.join(out, 'joystick.png'))
     print('Control screens written to', out)
 
 

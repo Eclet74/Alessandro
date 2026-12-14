@@ -24,6 +24,7 @@
  */
 
 #include "../stdafx.h"
+#include "../hd/stb_image.h"
 
 const int g_MaxColors = 16;
 
@@ -72,7 +73,20 @@ cScreenSurface::cScreenSurface( int pWidth, int pHeight ) {
 
 cScreenSurface::cScreenSurface(const std::string& pFile) {
 
-	mSDLSurface = SDL_LoadBMP(pFile.c_str());
+	// HD 0.66.0: the control screens ship as PNG (stb_image); BMP still loads as before
+	mSDLSurface = 0;
+	if (pFile.size() > 4 && pFile.compare(pFile.size() - 4, 4, ".png") == 0) {
+		int w, h, n;
+		unsigned char *data = stbi_load(pFile.c_str(), &w, &h, &n, 4);
+		if (data) {
+			mSDLSurface = SDL_CreateRGBSurfaceWithFormat(0, w, h, 32, SDL_PIXELFORMAT_RGBA32);
+			for (int y = 0; y < h; ++y)
+				memcpy((unsigned char *)mSDLSurface->pixels + y * mSDLSurface->pitch, data + y * w * 4, w * 4);
+			stbi_image_free(data);
+		}
+	}
+	if (!mSDLSurface)
+		mSDLSurface = SDL_LoadBMP(pFile.c_str());
 	mTexture = SDL_CreateTextureFromSurface(g_Window.GetRenderer(), mSDLSurface);
 
 	mWidth = mSDLSurface->w;
