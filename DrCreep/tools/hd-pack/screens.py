@@ -46,22 +46,23 @@ def glow_text(img, xy, text, fnt, fill, glow=None, anchor='la', radius=10, shado
     img.alpha_composite(layer)
 
 
-def horror_wall(W, H):
+def horror_wall(W, H, mean=36.5, colour=0.6):
     """The title wall (titlewall.compose(): one painted wall, 16:9, with single props at room
     scale), fitted to W x H with a slight horizontal squeeze (so the props at the edges are not
     cut) and toned down to the soft, hazy violet look of the old backdrop (less colour and
-    contrast, a light blur, average brightness about 36)."""
+    contrast, a light blur, average brightness about 36; the intro title asks for a brighter,
+    more colourful version so the painting's details read)."""
     import titlewall
     im = titlewall.compose()
     w, h = im.size
     m = int(w * 0.015)
     im = im.crop((m, 0, w - m, h)).resize((W, H), Image.LANCZOS)
-    im = ImageEnhance.Color(im).enhance(0.6)
+    im = ImageEnhance.Color(im).enhance(colour)
     a = np.asarray(im.filter(ImageFilter.GaussianBlur(W / 1600)), np.float32)
     a = a.mean() + (a - a.mean()) * 0.6
     a *= np.array([1.0, 0.92, 1.15], np.float32)
     a = a * 0.85 + np.array([40, 32, 52], np.float32) * 0.15
-    a *= 36.5 / a.mean()
+    a *= mean / a.mean()
     return Image.fromarray(np.clip(a, 0, 255).astype(np.uint8))
 
 
@@ -235,8 +236,8 @@ def title_intro(path, W, H):
     'THE CASTLES OF / DOCTOR CREEP' (rows 12-63) and the byline under the scene (row 120).
     The scene (walkway between two doors, rows 64-112: see cHDRenderer::introSceneDraw), the
     castle name (row 160) and 'PRESS ACTION OR MENU' (row 192) are drawn by the game on top."""
-    bg = horror_wall(W, H)
-    a = np.asarray(bg, np.float32) * 0.62
+    bg = horror_wall(W, H, mean=62, colour=0.85)
+    a = np.asarray(bg, np.float32) * 0.8
     yy = np.mgrid[0:H, 0:W][0].astype(np.float32) / H
     xx = np.mgrid[0:H, 0:W][1].astype(np.float32) / W
     a *= (1 - 0.45 * np.clip((0.33 - yy) / 0.33, 0, 1))[..., None]      # darker behind the logo

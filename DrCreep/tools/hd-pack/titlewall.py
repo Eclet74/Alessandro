@@ -7,6 +7,9 @@ at the size they have in the rooms (autoroom.HANG heights, engine px): AI props
 sorgenti_ai/ritratto_creep.png: portrait of Doctor Creep from riferimenti/mood-1.webp) and a few
 pieces of the room kit (roomkit.sprites()), each used once: a compendium of the castle rooms.
 Nothing on it moves.
+
+0.65.0: the user's richer painting (sorgenti_ai/titolo_muro_ricco.webp: pipes, gears, broken
+bricks with machinery, alchemy niches) replaces the composed wall when present.
 """
 import os
 import numpy as np
@@ -38,6 +41,10 @@ _CACHE = []
 def compose():
     """The wall with its props, at the painting's size (2048x1152, 16:9)."""
     if _CACHE:
+        return _CACHE[0].copy()
+    rich = os.path.join(SRC, 'titolo_muro_ricco.webp')
+    if os.path.exists(rich):
+        _CACHE.append(Image.open(rich).convert('RGB').resize((2048, 1152), Image.LANCZOS))
         return _CACHE[0].copy()
     wall = Image.open(os.path.join(SRC, 'titolo_muro.png')).convert('RGBA')
     sheet = Image.open(os.path.join(SRC, 'titolo_oggetti.png')).convert('RGBA')
