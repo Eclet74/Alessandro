@@ -63,6 +63,8 @@ of 10/12/2026.
 
 17. **Credits page (F5)** (user, 11/12/2026): review the end credits in
     `cHDRenderer::creditsDraw` (contents, layout, the newer assets and tools).
+    Also (user, 14/12/2026): remove the photo from the credits (the ed_hobbs.png portrait in
+    the dedication, line kind 6), it feels excessive; keep the dedication text.
 
 18. **Graphic castle selection menu** (user, 11/12/2026): evaluate a graphic menu for choosing
     the castle to play (e.g. castle pictures or previews instead of the text list).
