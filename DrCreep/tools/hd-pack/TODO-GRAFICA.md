@@ -86,6 +86,8 @@ of 10/12/2026.
   last only for the session unless the user decides otherwise. Work starts after the weekly
   usage reset (Thursday 17/12/2026), with a minimal test first: title screen opened with a
   double click in Chrome, Edge and Firefox; stop if that does not work.
+  Branch (user, 14/12/2026): develop the browser version in a separate git branch of its own,
+  started from the current Dr. Creep branch, so the Windows version is not touched.
 - **Mac native** (alternative): same SDL2 code, built on a GitHub Actions macOS runner; not
   signed without an Apple developer account (first start: right click -> Open).
 - **Android**: SDL2 + NDK build (GitHub Actions), needs on-screen touch controls (virtual
