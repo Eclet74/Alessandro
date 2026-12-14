@@ -81,6 +81,11 @@ of 10/12/2026.
   ~60 MB of data, saving from file:// (localStorage / IndexedDB differ by browser), audio
   starting only after a click, full screen, F keys not taken by the browser, and the speed of
   the software HD renderer in WebAssembly.
+  Saving (user, 14/12/2026): the browser version has NO save function at all (save / load game
+  removed from that build), so storage on file:// is not an issue. Best times and high scores
+  last only for the session unless the user decides otherwise. Work starts after the weekly
+  usage reset (Thursday 17/12/2026), with a minimal test first: title screen opened with a
+  double click in Chrome, Edge and Firefox; stop if that does not work.
 - **Mac native** (alternative): same SDL2 code, built on a GitHub Actions macOS runner; not
   signed without an Apple developer account (first start: right click -> Open).
 - **Android**: SDL2 + NDK build (GitHub Actions), needs on-screen touch controls (virtual
