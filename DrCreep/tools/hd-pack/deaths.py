@@ -24,7 +24,8 @@ the floor). Frames are drawn for a player facing right; the renderer mirrors the
 or a ray gun (the game just removes their sprite): mostro_mummia_fulmine / _laser and
 mostro_frankie_fulmine / _laser, the same animations as the player's on the monster's figures
 (sorgenti_ai/morte_mummia_mostro.png, morte_frankie_mostro.png: electrocuted, x-ray skeleton,
-charred; Magnific, with the player's death figures as reference). Never tinted.
+charred; Magnific, made from the monsters' own sheets only: with the player's figures as
+references the generator copied the explorer's hat and clothes). Never tinted.
 
 Poses: sorgenti_ai/death_a.jpg (electrocuted, skeleton, falling), death_b.jpg (lying, charred,
 mummy), death_c.jpg (knocked out), same character and style as player.jpg (Magnific).
