@@ -220,8 +220,8 @@ static const float kBoothDrop = 3.0f; // (0.55.0) teleport.FIGURE_DROP: a figure
 static const int SPR_LIFT = 9;
 // (0.63.0) the mummy getting up after leaving its tomb: whole time, the drop from the niche's
 // ledge (its floor is 12 px above the walking mummy's feet)
-static const uint32_t kRiseMs = 560, kRiseDropMs = 140;
-static const float kRiseDropPx = 12.0f;    // extra rows on top of the tall sprites (spr_ID_alto)
+static const uint32_t kRiseFallMs = 180, kRiseSitMs = 260;   // (0.66.2) mummy out of its tomb
+static const float kRiseDropPx = 12.0f;    // from the niche's floor to the walkway, engine px
 
 cHDRenderer::sTexture *cHDRenderer::textureGet(const std::string &pName, int pW, int pH, int pTint) {
     std::ostringstream key;
@@ -1945,28 +1945,59 @@ void cHDRenderer::compose(cScreenSurface *pSurface, cScreenSurface *pBitmap, con
         sTexture *tex = nullptr;
         std::string texName;
         int ox = (int)sp->mX * S;                 // where the texture goes (frame px)
-        // (0.63.0) the mummy out of its tomb: when its walk starts it drops from the niche's
-        // ledge to the floor crouching and gets up (spr_75/78_alzaK) before the walk cycle
-        int riseDrop = 0;
+        // (0.63.0, redone in 0.66.2) the mummy out of its tomb. The game slides the lying
+        // figure out of the niche (69-71), then moves the sprite down 2 px a step (72-74) and
+        // jumps to the floor when the walk starts: drawn as it is, the figure hung in the air in
+        // front of the stone. Now, from the first frame of 72, the renderer plays its own
+        // sequence on a clock, placed against the niche's height (y0 = sprite y while lying):
+        // the lying mummy drops to the walkway, sits up (spr_73_alto), kneels (spr_74_alto),
+        // half rises (spr_75/78_alza2) and then walks
+        int riseDrop = 0, riseLift = 0;
+        float riseShadowY = -1.0f;
         {
             const int id = sp->mImageID, prev = mPrevImage[i];
             const uint32_t now = SDL_GetTicks();
             mPrevImage[i] = id;
-            if (id < 75 || id > 80) mRiseT0[i] = 0;
-            else if (prev >= 69 && prev <= 74) mRiseT0[i] = now ? now : 1;
-            if (mRiseT0[i]) {
+            if (id >= 69 && id <= 71) {
+                if (prev < 69 || prev > 74) mRiseY0[i] = (int)sp->mY;
+                mRiseT0[i] = 0;
+            } else if (id == 72 && (prev < 72 || prev > 74)) {
+                if (mRiseY0[i] < 0) mRiseY0[i] = (int)sp->mY;
+                mRiseT0[i] = now ? now : 1;
+            } else if (id < 72 || id > 80) {
+                mRiseT0[i] = 0;
+            }
+            if (mRiseT0[i] && mRiseY0[i] >= 0) {
                 const uint32_t t = now - mRiseT0[i];
-                if (t < kRiseMs) {
-                    std::ostringstream name;
-                    name << "spr_" << (id <= 77 ? 75 : 78) << "_alza" << (t < kRiseMs * 6 / 10 ? 1 : 2);
-                    if ((tex = textureGet(name.str(), sw * S, sh * S, -1))) {
-                        texName = name.str();
-                        if (t < kRiseDropMs)          // falling from the ledge, eased in
-                            riseDrop = -(int)std::lround(kRiseDropPx * S * (1.0f - (float)(t * t) / (kRiseDropMs * kRiseDropMs)));
+                const int y0 = mRiseY0[i], my = (int)sp->mY;
+                const bool right = id >= 78;
+                std::string name;
+                int dropPx = 0;                      // engine px, added to the sprite's y
+                int lift = 0;
+                if (t < kRiseFallMs) {               // the lying figure falls from the niche
+                    const float k = (float)t / kRiseFallMs;
+                    name = "spr_74";
+                    dropPx = 0;
+                    riseDrop = (int)std::lround(((y0 - my) + kRiseDropPx * k * k) * S);
+                } else if (t < kRiseFallMs + kRiseSitMs) {
+                    name = "spr_73_alto"; lift = SPR_LIFT; dropPx = y0 + 12 - my;
+                } else if (t < kRiseFallMs + 2 * kRiseSitMs) {
+                    name = "spr_74_alto"; lift = SPR_LIFT; dropPx = y0 + 12 - my;
+                } else if (t < kRiseFallMs + 3 * kRiseSitMs) {
+                    name = right ? "spr_78_alza2" : "spr_75_alza2"; dropPx = y0 - 1 - my;
+                } else {
+                    mRiseT0[i] = 0;
+                    mRiseY0[i] = -1;
+                }
+                if (!name.empty()) {
+                    if ((tex = textureGet(name, sw * S, (sh + lift) * S, -1))) {
+                        texName = name;
+                        riseLift = lift;
+                        if (t >= kRiseFallMs) riseDrop = dropPx * S;
+                        riseShadowY = (float)(y0 + 19);
                         mGaitUntil = now + 60;
                     }
-                } else
-                    mRiseT0[i] = 0;
+                }
             }
         }
         // smooth walk (mummy, Frankenstein): glide between the game's steps, pose by distance
@@ -2059,7 +2090,7 @@ void cHDRenderer::compose(cScreenSurface *pSurface, cScreenSurface *pBitmap, con
         // (0.49.2) Frankenstein on a pole or a ladder (138-142): drawn at the scale of his walk,
         // upright with his arms raised he is taller than the 21-row sprite; those images
         // (spr_ID_alto) have SPR_LIFT more rows on top, the feet staying on row 20
-        int lift = 0;
+        int lift = riseLift;
         // (0.63.0) also the mummy sitting up and crouching in its tomb's niche (73, 74)
         if (!tex && ((sp->mImageID >= 138 && sp->mImageID <= 142) || sp->mImageID == 73 || sp->mImageID == 74)) {
             std::ostringstream name; name << "spr_" << sp->mImageID << "_alto";
@@ -2108,7 +2139,9 @@ void cHDRenderer::compose(cScreenSurface *pSurface, cScreenSurface *pBitmap, con
         }
         drop += riseDrop;
         // translucent shadow under the feet of the walking figures (player, mummy, Frankenstein)
-        if (tex && (base >= 0 || (sp->mImageID >= 0 && sp->mImageID <= 5)))
+        if (tex && riseShadowY >= 0)            // the mummy out of its tomb: on the walkway
+            footShadow(ox / (float)S + footX(texName, tex) / S, riseShadowY, S);
+        else if (tex && (base >= 0 || (sp->mImageID >= 0 && sp->mImageID <= 5)))
             footShadow(ox / (float)S + footX(texName, tex) / S, sp->mY + 20.0f + (drop - riseDrop) / (float)S, S);
         // Behind-the-background sprites: hide where the bitmap has a foreground pixel
         auto hidden = [&](int sx, int sy) {

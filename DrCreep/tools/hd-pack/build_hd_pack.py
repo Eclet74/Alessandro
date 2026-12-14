@@ -930,8 +930,10 @@ def main():
     # 1) sitting up, legs stretched to the right, 2) crouching on one knee, 3) half risen, all
     # facing right. Frames 73-74 of the slide out of the tomb become the mummy sitting up in
     # the niche and crouching on its ledge (spr_73_alto / spr_74_alto, 9 rows more on
-    # top, as Frankenstein's tall images); when the walk starts the renderer plays the drop to the floor and the rise
-    # (spr_75_alzaK facing left, spr_78_alzaK facing right) before the walk cycle
+    # top, as Frankenstein's tall images). (0.66.2) The renderer no longer follows the game's
+    # steps for 72-74 (the figure hung in the air in front of the stone): from the first frame
+    # of 72 it plays its own clocked sequence on the walkway, the lying mummy dropping from the
+    # niche, then spr_73_alto (sitting), spr_74_alto (kneeling), spr_75/78_alza2, then the walk
     rs = key_magenta(load_rgb('mummia_alza.jpg'))
     (ax0, ay0, ax1, ay1), (bx0, by0, bx1, by1) = sorted(components(rs), key=lambda b: b[0])[:2]
     cs_ = (rs[ay0:ay1, ax0:ax1, 3] > 40).sum(0)

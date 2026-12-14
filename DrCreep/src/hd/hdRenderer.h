@@ -204,6 +204,7 @@ private:
     sGait                             mGait[8];
     int                               mPrevImage[8] = { -1, -1, -1, -1, -1, -1, -1, -1 };  // (0.63.0)
     uint32_t                          mRiseT0[8] = {};   // (0.63.0) mummy getting up after the tomb
+    int                               mRiseY0[8] = { -1, -1, -1, -1, -1, -1, -1, -1 };  // (0.66.2) its y lying in the niche
     uint32_t                          mGaitUntil = 0;
     std::map<std::string, float>      mFootX;          // texture -> x of the feet (texture px)
     static int  gaitBase(int pImage);

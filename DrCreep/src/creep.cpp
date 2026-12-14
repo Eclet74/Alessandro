@@ -1774,6 +1774,23 @@ void cCreep::KeyboardJoystickMonitor( byte pA ) {
 
 void cCreep::events_Execute() {
 	// 2E1D
+	// DRCREEP_MUMMY_TEST=N lets testers watch a mummy leave its tomb: N seconds after the game
+	// starts, the first tomb of the room opens as if player 1 stood in front of it
+	if( const char *mt = getenv( "DRCREEP_MUMMY_TEST" ) ) {
+		static bool done = false;
+		if( !done && SDL_GetTicks() > (Uint32)atoi( mt ) * 1000 && mRoomSprites[0].mSpriteType == SPRITE_TYPE_PLAYER ) {
+			done = true;
+			for( byte i = 0; i < mObjectCount; ++i ) {
+				if( mRoomAnim[i].mObjectType != OBJECT_TYPE_MUMMY )
+					continue;
+				const auto keepX = mRoomSprites[0].mX;     // only for the check: the player stays put
+				mRoomSprites[0].mX = (byte)( mRoomAnim[i].mX - mRoomSprites[0].mWidth + 2 );
+				obj_Mummy_Infront( 0, i );
+				mRoomSprites[0].mX = keepX;
+				break;
+			}
+		}
+	}
 	interruptWait( 2 );
 
 	// Get collisions from the hardware, and set them in the objects
