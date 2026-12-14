@@ -261,6 +261,7 @@ void cHDRenderer::stampsClear() {
     mObjects.clear();
     mAnimObjects = false;
     mDeath.active = false;
+    mMonsterDeaths.clear();
     for (auto &w : mWalk) w.active = false;
     mMapRooms.clear();
     mMapDoors.clear();
@@ -329,6 +330,41 @@ void cHDRenderer::deathStart(const char *pCause, int pSprite, int pColour) {
     mDeath.sprite = pSprite;
     mDeath.colour = pColour & 15;
     mDeath.t0 = SDL_GetTicks();
+}
+
+void cHDRenderer::monsterDeathStart(const char *pMonster, const char *pCause, int pSpriteX, int pSpriteY) {
+    if (!mEnabled)
+        return;
+    std::string anim = std::string("mostro_") + pMonster + "_" + pCause;
+    if (!mDeathAnims.count(anim))
+        return;
+    sMonsterDeath d;
+    d.anim = anim;
+    d.x = pSpriteX + 9.0f;                           // the monsters' figures are centred on column 9
+    d.feetY = pSpriteY + 20.0f;
+    d.t0 = SDL_GetTicks();
+    for (const auto &o : mMonsterDeaths)             // the game may report one hit more than once
+        if (o.anim == anim && std::fabs(o.x - d.x) < 4 && std::fabs(o.feetY - d.feetY) < 4 && d.t0 - o.t0 < 1000)
+            return;
+    mMonsterDeaths.push_back(d);
+}
+
+void cHDRenderer::monsterDeathsDraw(int S) {
+    const uint32_t now = SDL_GetTicks();
+    for (size_t i = 0; i < mMonsterDeaths.size();) {
+        const sMonsterDeath &d = mMonsterDeaths[i];
+        const sDeathAnim &a = mDeathAnims[d.anim];
+        float t = (now - d.t0) / 1000.0f;
+        int frame = (int)(t * a.fps);
+        if (frame >= a.frames + 3) {                 // the last frame lingers a moment, then goes
+            mMonsterDeaths.erase(mMonsterDeaths.begin() + i);
+            continue;
+        }
+        std::ostringstream n; n << "morte_" << d.anim << "_f" << std::min(frame, a.frames - 1);
+        if (sTexture *tex = textureGet(n.str(), mDeathW * S, mDeathH * S, -1))
+            blit(tex, (int)((d.x - mDeathCX) * S), (int)((d.feetY - mDeathFeet) * S));
+        ++i;
+    }
 }
 
 float cHDRenderer::deathLength() const {
@@ -2146,6 +2182,8 @@ void cHDRenderer::compose(cScreenSurface *pSurface, cScreenSurface *pBitmap, con
 
     if (mDeath.active && mDeath.placed)
         deathDraw(pSprites, S);
+    if (!mMonsterDeaths.empty())
+        monsterDeathsDraw(S);
 
     for (const auto &f : frontParts)
         for (int y = 0; y < f.tex->h; ++y) {
@@ -2590,9 +2628,8 @@ void cHDRenderer::creditsDraw(int S) {
     struct L { int kind; const char *text; };
     static const L lines[] = {
         { 0, "The Castles of" }, { 0, "Doctor Creep" }, { 1, "HD Edition  -  version " DRCREEP_HD_VERSION }, { 5, "" }, { 5, "" },
-        // dedication to the author of the original game; the photo (data/hd/ed_hobbs.png) is
-        // optional: without the file its line takes no space
-        { 5, "" }, { 6, "ed_hobbs" }, { 1, "In Loving Memory Of" }, { 7, "Ed Hobbs" },
+        // dedication to the author of the original game (0.64.0: no photo, user)
+        { 5, "" }, { 1, "In Loving Memory Of" }, { 7, "Ed Hobbs" },
         { 4, "creator of The Castles of Doctor Creep" },
         { 4, "This remake is dedicated to him." }, { 5, "" }, { 5, "" }, { 5, "" },
         { 2, "Original game" }, { 3, "Ed Hobbs" }, { 4, "Commodore 64, 1984  -  published by Broderbund Software" }, { 5, "" },
@@ -2612,7 +2649,7 @@ void cHDRenderer::creditsDraw(int S) {
         { 2, "Sound effects" }, { 3, "Zane Little Music  -  Kenney  -  artisticdude  -  psychhead_" },
         { 3, "rubberduck" },
         { 4, "CC0, from OpenGameArt.org" },
-        { 3, "SoundDino.com" }, { 4, "gate creak  -  opening music  -  victory tune" }, { 4, "death cry  -  door button  -  lock  -  electric hum" }, { 4, "gears  -  dripping water  -  ghostly moan" }, { 5, "" },
+        { 3, "SoundDino.com" }, { 4, "gate creak  -  opening music  -  victory tune" }, { 4, "death cry  -  door button  -  lock  -  electric hum" }, { 4, "gears  -  dripping water  -  ghostly moan  -  fans" }, { 5, "" },
         { 2, "Fonts" }, { 3, "Cinzel  -  Natanael Gama" }, { 3, "Josefin Sans  -  Santiago Orozco" },
         { 3, "Creepster  -  Font Diner" }, { 3, "UnifrakturMaguntia  -  j. 'mach' wust" },
         { 4, "Google Fonts, SIL Open Font License" }, { 5, "" },

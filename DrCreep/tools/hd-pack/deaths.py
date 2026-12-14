@@ -20,6 +20,12 @@ the floor). Frames are drawn for a player facing right; the renderer mirrors the
             the right of the player. Older packs: knocked backwards, stars over the head
   generico  (Restore key) collapses backwards
 
+(0.64.0) Monster deaths, played where a mummy or Frankenstein is killed by a lightning machine
+or a ray gun (the game just removes their sprite): mostro_mummia_fulmine / _laser and
+mostro_frankie_fulmine / _laser, the same animations as the player's on the monster's figures
+(sorgenti_ai/morte_mummia_mostro.png, morte_frankie_mostro.png: electrocuted, x-ray skeleton,
+charred; Magnific, with the player's death figures as reference). Never tinted.
+
 Poses: sorgenti_ai/death_a.jpg (electrocuted, skeleton, falling), death_b.jpg (lying, charred,
 mummy), death_c.jpg (knocked out), same character and style as player.jpg (Magnific).
 """
@@ -428,6 +434,28 @@ def wrapped(sc, poses):
         f.put(player, s, cx=cx3, bottom=FEET, angle=ang, pivot=pivot)
         frames.append(f.result())
     return frames
+
+
+def build_monster(out_dir, sc, save, name, figs, stand, height=STAND_H):
+    """(0.64.0) Lightning and laser deaths of a monster. figs: [electrocuted, skeleton, charred]
+    (float RGBA), stand: its walking or standing figure; height: its standing height in engine
+    pixels. Returns the hd.txt lines (morte mostro_NAME_fulmine / _laser)."""
+    import os
+    electro, skeleton, charred = figs
+    k = height / STAND_H
+    se = (STAND_H + 1.5) * k / _height(electro)
+    sa = se * _height(electro) / max(_height(electro), _height(skeleton)) \
+        if abs(_height(skeleton) - _height(electro)) < 0.15 * _height(electro) else (STAND_H + 1.5) * k / _height(skeleton)
+    ss = height / _height(stand)
+    sb = (height + 0.5) / _height(charred)
+    lines = []
+    for cause, frames, fps in (('fulmine', electrocuted(sc, electro, skeleton, sa, se), 12),
+                               ('laser', burnt(sc, stand, ss, charred, sb), 10)):
+        key = f'mostro_{name}_{cause}'
+        for i, f in enumerate(frames):
+            save(f, os.path.join(out_dir, f'morte_{key}_f{i}.png'))
+        lines.append(f'morte {key} {len(frames)} {fps}')
+    return lines
 
 
 def build(out_dir, sc, save, src, suffix=''):

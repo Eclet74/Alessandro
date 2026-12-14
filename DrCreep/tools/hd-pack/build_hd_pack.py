@@ -647,9 +647,8 @@ def main():
     screens.escape_backdrop(os.path.join(args.out, 'fuga_sfondo.png'), 366 * SC // 2, 272 * SC // 2)
     screens.menu_backgrounds(os.path.join(args.out, 'menu_sfondo.png'), os.path.join(args.out, 'crediti_sfondo.png'),
                              366 * SC // 2, 272 * SC // 2)
-    # (0.60.0) dedication in the credits: photo of Ed Hobbs (user), 60 x 80 engine px
-    screens.memorial_photo(os.path.join(SRC, 'ed_hobbs.png'), os.path.join(args.out, 'ed_hobbs.png'),
-                           60 * SC // 2, 80 * SC // 2)
+    # (0.60.0) the photo of Ed Hobbs in the credits' dedication was removed in 0.64.0 (user):
+    # screens.memorial_photo is kept but no longer called
 
     # --- doors ------------------------------------------------------------------
     rgba, objs = sheet('doorframe.jpg')
@@ -824,6 +823,11 @@ def main():
             'wrap': deaths.wrap_poses(os.path.join(SRC, f'mummia_avvolge_{"p2" if suf else "p1"}.png'))},
             suffix=suf)
         death_lines = death_lines or lines
+    # (0.64.0) monster deaths by lightning and laser (deaths.build_monster)
+    for mname, sheet, stand in (('mummia', 'morte_mummia_mostro.png', players.sheet_figures(os.path.join(SRC, 'mummy_hd.png'))[0][3]),
+                                ('frankie', 'morte_frankie_mostro.png', players.sheet_figures(os.path.join(SRC, 'frankie_hd.png'))[1][-1])):
+        mf = players.sheet_figures(os.path.join(SRC, sheet))[0]
+        death_lines += deaths.build_monster(args.out, SC, save, mname, mf, stand)
     teleport_lines += [''] + death_lines + door_lines
     # force field receiver: ring set into the walkway (behind the sprites), light where the beam
     # lands (additive, in front, only while the field is on)

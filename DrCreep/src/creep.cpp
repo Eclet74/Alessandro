@@ -284,8 +284,10 @@ void cCreep::run( int pArgCount, char *pArgs[] ) {
 
 	// Display the title screen
 #ifndef _DEBUG
-	DisplayControls();
+	// (0.64.0, user) the castle picture with its music comes first, then the controls, then
+	// the title scene
 	titleDisplay();
+	DisplayControls();
 #endif
 
 	mStartCastle = playLevel;
@@ -427,6 +429,28 @@ void cCreep::DisplayControls() {
 	}
 
 	cScreenSurface Keyboard("keyboard.bmp");
+	mInput->keyRawGet();
+	// (0.64.0, user) any key leaves the controls too, not only the fire button
+	auto pressed = [this]() {
+		bool key = mInput->keyRawGet() != 0;
+		KeyboardJoystickMonitor( 0 );
+		key = key || mJoyButtonState;
+		KeyboardJoystickMonitor( 1 );
+		return key || mJoyButtonState;
+	};
+	// wait for the fire button to be released, so it does not also act on the title scene
+	auto released = [this]() {
+		for( int i = 0; i < 50 && !mQuit; ++i ) {
+			hw_IntSleep( 1 );
+			eventProcess( true );
+			KeyboardJoystickMonitor( 0 );
+			bool held = mJoyButtonState;
+			KeyboardJoystickMonitor( 1 );
+			if( !held && !mJoyButtonState )
+				break;
+		}
+		mInput->keyRawGet();
+	};
 
 	for (int i = 0; i < Count; ++i) {
 		g_Window.RenderShrunk(&Keyboard);
@@ -435,13 +459,12 @@ void cCreep::DisplayControls() {
 		hw_IntSleep(1);
 		eventProcess(true);
 
-		KeyboardJoystickMonitor(0);
-		if (mJoyButtonState)
+		if( mQuit )
 			return;
-
-		KeyboardJoystickMonitor(1);
-		if (mJoyButtonState)
+		if( pressed() ) {
+			released();
 			return;
+		}
 	}
 
 	cScreenSurface Joystick("joystick.bmp");	
@@ -452,13 +475,12 @@ void cCreep::DisplayControls() {
 		hw_IntSleep(1);
 		eventProcess(true);
 
-		KeyboardJoystickMonitor(0);
-		if (mJoyButtonState)
+		if( mQuit )
+			return;
+		if( pressed() ) {
+			released();
 			break;
-
-		KeyboardJoystickMonitor(1);
-		if (mJoyButtonState)
-			break;
+		}
 	}
 }
 
@@ -1771,7 +1793,7 @@ void cCreep::events_Execute() {
 
 // HD (0.63.0): background sounds by the theme of the room's backdrop: gears turning in the
 // clockwork rooms, water dripping in the dungeons, a ghostly moan now and then in the gothic
-// rooms (the ones with the mirrors). Each is a pool of short pieces: a random one plays at a
+// rooms (the ones with the mirrors), fans in the industrial rooms (0.64.0). Each is a pool of short pieces: a random one plays at a
 // random moment, never the same one twice running
 void cCreep::hdRoomAmbient() {
 	if( mIntro || mDisableSoundEffects == 1 || !cHDRenderer::get().enabled() ) {
@@ -1791,6 +1813,8 @@ void cCreep::hdRoomAmbient() {
 		mHdTheme = theme;
 		mHdMoanNext = now + first + (pool == SOUND_HD_ROOM_MOAN ? (uint32_t)(rand() % 8000) : 0);
 	}
+	if( theme == "industriale" )		// (0.64.0) a steady hum, looped while in the room
+		cHDAudio::get().ambientKeep( SOUND_HD_ROOM_FANS, 0.45f );
 	if( pool < 0 || now < mHdMoanNext )
 		return;
 
@@ -2954,6 +2978,9 @@ bool cCreep::obj_Frankie_Sprite_Collision( byte pSpriteNumber, byte pSpriteNumbe
 			// 3DF3
 			// If Frankie hits Lightning, or a laser.. he dies
 			if( A != SPRITE_TYPE_FRANKIE ) {
+				// HD (0.64.0): his death scene where he stands
+				cSprite *fs = mScreen->spriteGet( pSpriteNumber );
+				cHDRenderer::get().monsterDeathStart( "frankie", A == SPRITE_TYPE_LASER ? "laser" : "fulmine", (int)fs->mX, (int)fs->mY );
 			
 				word_40 = mFrankiePtr + mRoomSprites[pSpriteNumber].Sprite_field_1F;
 				mMemory[ word_40 ] = ((FRANKIE_AWAKE ^ 0xFF) & mMemory[ word_40 ]) | FRANKIE_DEATH;
@@ -3837,6 +3864,14 @@ void cCreep::roomMain() {
 					mRoomSprites[Y].state |= SPR_ACTION_FLASH;
 					// DRCREEP_DEATH_TEST=cause lets testers preview any death animation with the suicide key
 					const char *testCause = getenv( "DRCREEP_DEATH_TEST" );
+					// (0.64.0) "mostro_mummia_laser" and the like preview a monster death where the player is
+					if( testCause && !strncmp( testCause, "mostro_", 7 ) ) {
+						std::string t = testCause + 7;
+						size_t us = t.find( '_' );
+						cSprite *ps = mScreen->spriteGet( Y );
+						if( us != std::string::npos )
+							cHDRenderer::get().monsterDeathStart( t.substr( 0, us ).c_str(), t.substr( us + 1 ).c_str(), (int)ps->mX - 2, (int)ps->mY );
+					}
 					cHDRenderer::get().deathStart( testCause ? testCause : "generico", Y, mMemory[ 0x34D3 + X ] );
 				}
 			}
@@ -7085,6 +7120,10 @@ bool cCreep::obj_Mummy_Sprite_Collision( byte pSpriteNumber, byte pSpriteNumber2
 	 || mRoomSprites[pSpriteNumber2].mSpriteType == SPRITE_TYPE_FRANKIE ) {
 		return false;
 	}
+
+	// HD (0.64.0): the mummy's death scene where it stands (laser, or lightning / force field)
+	cSprite *ms = mScreen->spriteGet( pSpriteNumber );
+	cHDRenderer::get().monsterDeathStart( "mummia", mRoomSprites[pSpriteNumber2].mSpriteType == SPRITE_TYPE_LASER ? "laser" : "fulmine", (int)ms->mX, (int)ms->mY );
 
 	word_40 = mRoomMummyPtr + mRoomSprites[pSpriteNumber].mButtonState;
 

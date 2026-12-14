@@ -161,7 +161,7 @@ def keyboard_screen(path):
         d.text((80, y), k, font=gf, fill=GOLD + (255,))
         d.text((300, y + 2), v, font=hf, fill=PALE + (255,))
         y += 50
-    footer(img, 'press action to continue')
+    footer(img, 'press any key to continue')
     img.convert('RGB').save(path)
 
 
@@ -225,7 +225,7 @@ def joystick_screen(path):
         d.text((80, y), k, font=gf, fill=GOLD + (255,))
         d.text((250, y + 2), v, font=cf, fill=PALE + (255,))
         y += 46
-    footer(img, 'press action to continue')
+    footer(img, 'press any key to continue')
     img.convert('RGB').save(path)
 
 

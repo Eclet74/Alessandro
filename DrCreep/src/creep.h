@@ -168,6 +168,7 @@ enum {
 	SOUND_HD_DOOR_BUTTON		= 28,	// (0.62.0) click of the door button pressed by a player
 	SOUND_HD_EXIT_DOOR			= 29,	// (0.62.1) castle exit door opening (the door sound before 0.60.2)
 	SOUND_HD_LIGHTNING_HUM		= 30,	// (0.62.2) looping hum while a lightning machine is on in the room
+	SOUND_HD_ROOM_FANS			= 34,	// (0.64.0) turning fans, looped in the industrial rooms (backdrop "industriale")
 	SOUND_HD_ROOM_GEARS			= 40,	// (0.63.0) 40-49: gear room pieces (backdrop "ingranaggi")
 	SOUND_HD_ROOM_DRIPS			= 50,	// (0.63.0) 50-59: dungeon water drips (backdrop "prigione")
 	SOUND_HD_ROOM_MOAN			= 60,	// (0.63.0) 60-69: ghostly moans in the gothic rooms with mirrors

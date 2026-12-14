@@ -36,6 +36,7 @@ Effetti sonori (CC0 - pubblico dominio, da OpenGameArt.org)
     "The wooden mechanism is spinning"
   dungeons: "Water drips in an empty dungeon", "The sound of a damp dungeon where water drips
     from the ceiling", "Sound of dripping water with echo effect", "Water dripping in a cave"
+  (0.64.0) industrial rooms: "Server room fans humming" (looped)
   gothic rooms: "Ghost scream", "The ghost cries in the mountains", "Ghost asks for help",
     "Ghost sound"
   Tagliati, sfumati e normalizzati.

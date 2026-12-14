@@ -122,6 +122,8 @@ sdfx the-sound-of-pressing-a-button-a-switch.mp3 click_porta.ogg 0 0.15 0.10
 sdfx picklock/opening-a-locked-cabinet-with-a-pick.mp3 serratura.ogg 0 0.85 0.7
 # (0.62.2) electric hum of the lightning machines, looped while one is on in the room
 sdloop electric-shock-by-high-voltage-wire.mp3 ronzio_fulmini.ogg 0.4 7.4 0.6
+# (0.64.0) turning fans in the industrial rooms (backdrop "industriale"), looped
+sdloop ventole/server-room-fans-humming.mp3 ventole.ogg 20 40 1.0
 # (0.63.0) room ambience pieces: cut from longer SoundDino recordings, played one at a time
 # at random by cCreep::hdRoomAmbient. Ids 40-49 gears, 50-59 drips, 60-69 ghostly moans
 G=ingranaggi; W=gocce; L=lamento
