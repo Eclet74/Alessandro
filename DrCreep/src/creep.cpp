@@ -2974,6 +2974,11 @@ bool cCreep::obj_Frankie_Collision( byte pSpriteNumber, byte pObjectNumber ) {
 		if( !(mMemory[ word_40 ] & TRAPDOOR_OPEN) )
 			return false;
 		
+		// HD (0.67.1): he falls into the hole instead of vanishing
+		{
+			cSprite *fs = mScreen->spriteGet( pSpriteNumber );
+			cHDRenderer::get().monsterFallStart( fs->mImageID, (int)fs->mX, (int)fs->mY );
+		}
 		word_40 = mFrankiePtr + mRoomSprites[pSpriteNumber].Sprite_field_1F;
 
 		A = (FRANKIE_AWAKE ^ 0xFF) & mMemory[ word_40 ];
@@ -3887,7 +3892,9 @@ void cCreep::roomMain() {
 						std::string t = testCause + 7;
 						size_t us = t.find( '_' );
 						cSprite *ps = mScreen->spriteGet( Y );
-						if( us != std::string::npos && cHDRenderer::get().monsterDeathStart( t.substr( 0, us ).c_str(), t.substr( us + 1 ).c_str(), (int)ps->mX - 2, (int)ps->mY ) )
+						if( us != std::string::npos && t.substr( us + 1 ) == "botola" )      // (0.67.1) mostro_frankie_botola
+							cHDRenderer::get().monsterFallStart( t.substr( 0, us ) == "frankie" ? 132 : 75, (int)ps->mX - 2, (int)ps->mY );
+						else if( us != std::string::npos && cHDRenderer::get().monsterDeathStart( t.substr( 0, us ).c_str(), t.substr( us + 1 ).c_str(), (int)ps->mX - 2, (int)ps->mY ) )
 							hdEffect( t.substr( 0, us ) == "frankie" ? SOUND_HD_FRANKIE_CRY : SOUND_HD_MUMMY_CRY );
 					}
 					cHDRenderer::get().deathStart( testCause ? testCause : "generico", Y, mMemory[ 0x34D3 + X ] );
@@ -7111,6 +7118,9 @@ bool cCreep::obj_Mummy_Collision( byte pSpriteNumber, byte pObjectNumber ) {
 			// 38F7
 			if( mMemory[ word_40 ] & TRAPDOOR_OPEN ) {
 				// 3900
+				// HD (0.67.1): it falls into the hole instead of vanishing
+				cSprite *ms = mScreen->spriteGet( pSpriteNumber );
+				cHDRenderer::get().monsterFallStart( ms->mImageID, (int)ms->mX, (int)ms->mY );
 				word_40 = mRoomMummyPtr + mRoomSprites[pSpriteNumber].mButtonState;
 				mMemory[ word_40 ] = 3;
 				return true;

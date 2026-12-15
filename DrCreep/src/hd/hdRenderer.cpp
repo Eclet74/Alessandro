@@ -262,6 +262,7 @@ void cHDRenderer::stampsClear() {
     mAnimObjects = false;
     mDeath.active = false;
     mMonsterDeaths.clear();
+    mMonsterFalls.clear();
     for (auto &w : mWalk) w.active = false;
     mMapRooms.clear();
     mMapDoors.clear();
@@ -364,6 +365,57 @@ void cHDRenderer::monsterDeathsDraw(int S) {
         std::ostringstream n; n << "morte_" << d.anim << "_f" << std::min(frame, a.frames - 1);
         if (sTexture *tex = textureGet(n.str(), mDeathW * S, mDeathH * S, -1))
             blit(tex, (int)((d.x - mDeathCX) * S), (int)((d.feetY - mDeathFeet) * S));
+        ++i;
+    }
+}
+
+// (0.67.1) a monster that walks onto an open trapdoor: the game just removes its sprite. As in
+// the title scene, the figure (the frame it had) falls into the hole, hidden while it passes the
+// front of the walkway, then seen below it fading out over about two figure heights
+void cHDRenderer::monsterFallStart(int pImageID, int pSpriteX, int pSpriteY) {
+    if (!mEnabled)
+        return;
+    const uint32_t now = SDL_GetTicks();
+    for (const auto &f : mMonsterFalls)              // reported more than once
+        if (std::fabs(f.x - pSpriteX) < 4 && std::fabs(f.y - pSpriteY) < 4 && now - f.t0 < 1500)
+            return;
+    std::ostringstream n; n << "spr_" << pImageID;
+    mMonsterFalls.push_back({ n.str(), (float)pSpriteX, (float)pSpriteY, now });
+}
+
+void cHDRenderer::monsterFallsDraw(int S) {
+    const uint32_t now = SDL_GetTicks();
+    for (size_t i = 0; i < mMonsterFalls.size();) {
+        const sMonsterFall &f = mMonsterFalls[i];
+        const float t = (now - f.t0) / 1000.0f;
+        const float dy = 0.5f * 420.0f * t * t;                  // engine px, as the player's fall
+        const float feet0 = f.y + 20.0f;                         // the walkway it stood on
+        const float below = (f.y + dy) - (feet0 + 6.0f);         // head under the walkway's front
+        const float alpha = below > 0 ? 1.0f - below / 34.0f : 1.0f;
+        sTexture *tex = textureGet(f.tex, 24 * S, 21 * S, -1);
+        if (alpha <= 0.01f || !tex || t > 3.0f) {
+            mMonsterFalls.erase(mMonsterFalls.begin() + i);
+            continue;
+        }
+        const int ox = (int)(f.x * S), oy = (int)((f.y + dy) * S);
+        const int clip0 = (int)((feet0 + 2.0f) * S), clip1 = (int)((feet0 + 6.0f) * S);
+        const uint32_t ka = (uint32_t)(alpha * 256);
+        for (int y = 0; y < tex->h; ++y) {
+            const int sy = oy + y;
+            if (sy < 0 || sy >= mFrameH || (sy >= clip0 && sy < clip1)) continue;
+            for (int x = 0; x < tex->w; ++x) {
+                const int sx = ox + x;
+                if (sx < 0 || sx >= mFrameW) continue;
+                const uint32_t sp = tex->px[(size_t)y * tex->w + x];
+                const uint32_t a = ((sp >> 24) * ka) >> 8;
+                if (!a) continue;
+                uint32_t r = (((sp >> 16) & 255) * ka) >> 8, g = (((sp >> 8) & 255) * ka) >> 8, b = ((sp & 255) * ka) >> 8;
+                uint32_t &d = mFrame[(size_t)sy * mFrameW + sx];
+                const uint32_t ia = 255 - a;
+                r += (((d >> 16) & 255) * ia) / 255; g += (((d >> 8) & 255) * ia) / 255; b += ((d & 255) * ia) / 255;
+                d = 0xFF000000u | (std::min(r, 255u) << 16) | (std::min(g, 255u) << 8) | std::min(b, 255u);
+            }
+        }
         ++i;
     }
 }
@@ -2218,6 +2270,8 @@ void cHDRenderer::compose(cScreenSurface *pSurface, cScreenSurface *pBitmap, con
         deathDraw(pSprites, S);
     if (!mMonsterDeaths.empty())
         monsterDeathsDraw(S);
+    if (!mMonsterFalls.empty())
+        monsterFallsDraw(S);
 
     for (const auto &f : frontParts)
         for (int y = 0; y < f.tex->h; ++y) {

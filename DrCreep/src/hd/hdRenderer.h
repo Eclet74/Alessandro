@@ -182,6 +182,10 @@ private:
     // (0.64.0) a mummy or Frankenstein killed by a lightning machine or the ray gun
     struct sMonsterDeath { std::string anim; float x, feetY; uint32_t t0; };
     std::vector<sMonsterDeath>        mMonsterDeaths;
+    // (0.67.1) a monster falling through an open trapdoor, as in the title scene
+    struct sMonsterFall { std::string tex; float x, y; uint32_t t0; };
+    std::vector<sMonsterFall>         mMonsterFalls;
+    void        monsterFallsDraw(int S);
     std::map<std::string, sTexture*>  mFlipped;
     void        deathDraw(cSprite **pSprites, int S);
     void        monsterDeathsDraw(int S);
@@ -284,7 +288,7 @@ public:
     void        creditsStart() { mCredits = true; mCreditsDone = false; mCreditsStart = SDL_GetTicks(); }
     void        creditsStop() { mCredits = false; }
     bool        creditsDone() const { return mCreditsDone; }
-    bool        animating() const { return mCredits || mAnimObjects || mDeath.active || !mMonsterDeaths.empty() || doorWalkPlaying() || kitAnimated() || SDL_GetTicks() < mGaitUntil || SDL_GetTicks() - mToastT0 < mToastMs + 100; }
+    bool        animating() const { return mCredits || mAnimObjects || mDeath.active || !mMonsterDeaths.empty() || !mMonsterFalls.empty() || doorWalkPlaying() || kitAnimated() || SDL_GetTicks() < mGaitUntil || SDL_GetTicks() - mToastT0 < mToastMs + 100; }
     // Room being shown (castle name, room number, room colour): selects its backdrop kit, if any
     void        roomKitSet(const std::string &pCastle, int pRoom, int pColour);
     std::string roomTheme() const;   // (0.62.2) theme of the room's backdrop (wall muro_THEME), or empty
@@ -296,6 +300,7 @@ public:
     // (0.64.0) monster death (pMonster "mummia" or "frankie", pCause "fulmine" or "laser") where
     // its sprite is now (engine sprite coordinates, as cSprite::mX / mY)
     bool        monsterDeathStart(const char *pMonster, const char *pCause, int pSpriteX, int pSpriteY);  // true: a new scene
+    void        monsterFallStart(int pImageID, int pSpriteX, int pSpriteY);   // (0.67.1) through a trapdoor
     // true while the death animation is still playing (the game waits before leaving the room)
     bool        deathPlaying() const;
     void        mapRoom(int pPosX, int pPosY, int pCells, int pRows, int pColor);
