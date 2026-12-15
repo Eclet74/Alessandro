@@ -1662,6 +1662,15 @@ void cCreep::creditsShow() {
 	cHDRenderer &hd = cHDRenderer::get();
 	hd.introHintsSet( false );
 	hd.creditsStart();
+	// (0.67.4, user) the credits have the opening music of the castle picture, in place of
+	// the title music (back afterwards); it starts again if the credits outlast it
+	cHDAudio &audio = cHDAudio::get();
+	const cHDAudio::eMusic creditsMusic = audio.musicGet();
+	// (played directly: hdEffect is silent on the title screen; not with F6 music off)
+	const bool creditsTune = mDisableSoundEffects != 1 && audio.mute() == 0 &&
+		audio.effectAvailable( SOUND_HD_INTRO ) && audio.effectPlay( SOUND_HD_INTRO );
+	if( creditsTune )
+		audio.musicSet( cHDAudio::eMusic_None );
 
 	// wait for F5 to be released
 	while( mInput->f5Get() && !mQuit ) {
@@ -1674,6 +1683,8 @@ void cCreep::creditsShow() {
 		KeyboardJoystickMonitor( 0 );
 		if( mJoyButtonState || mRestorePressed || mInput->f5Get() || hd.creditsDone() || mQuit )
 			break;
+		if( creditsTune && audio.mute() == 0 && !audio.effectPlaying( SOUND_HD_INTRO ) )
+			audio.effectPlay( SOUND_HD_INTRO );
 	}
 	// wait until the key or button is released, so it does not act on the screen below
 	do {
@@ -1685,6 +1696,10 @@ void cCreep::creditsShow() {
 	mRestorePressed = false;
 	mJoyButtonState = 0;
 	hd.creditsStop();
+	if( creditsTune ) {
+		audio.effectStop( SOUND_HD_INTRO );
+		audio.musicSet( creditsMusic );
+	}
 	mScreen->bitmapRedrawSet();
 }
 
