@@ -157,25 +157,48 @@ AMBER = (255, 170, 40)
 # --- the controls ---------------------------------------------------------------------------
 
 def trapdoor_control(state, sc):
-    """Trapdoor wall control (box 12x26, original 8x23 at 2,2): small slate plate with a
-    bakelite lever in a copper slot; two caged lamps on top, red (trapdoor open) and green
-    (closed). 0 = closed: green lit, lever down; 1 = open: red lit, lever up."""
+    """Trapdoor wall control (box 12x26, original 8x23 at 2,2). (0.67.2, user) It works when a
+    figure walks past it, so no lever: an archaic photocell - a riveted iron plate with a
+    round glass eye in a brass bezel under a small hood, the reddish selenium grid seen through
+    the glass, a short grille below. Two caged lamps on top, red (trapdoor open) and green
+    (closed). 0 = closed: green lit, the eye dark; 1 = open: red lit, the eye glows amber."""
     c = Canvas(12, 26, sc)
-    plate(c, 2.4, 10.0, 9.6, 22.0)
-    # copper slot and guide
-    _rrect(c, 5.2, 12.2, 6.8, 19.8, 0.6, COPPER_DK)
-    _rrect(c, 5.6, 12.6, 6.4, 19.4, 0.4, (14, 10, 8, 255))
-    for y in (12.2, 19.8):
-        c.line([(4.6, y), (7.4, y)], COPPER, 0.35)
-    # small painted marks: "O" (open, up) and "|" (closed, down)
-    c.circle(8.2, 12.8, 0.45, None, outline=CREAM, width=0.14)
-    c.line([(8.2, 18.7), (8.2, 19.7)], CREAM, 0.16)
-    # lever: pivot in the middle, knob up or down
-    ky = 11.4 if state == 1 else 20.6
-    handle(c, 6.0, 16.0, 6.0, ky, 0.35, 0.55, 0.85)
-    c.circle(6.0, 16.0, 0.85, BRASS, outline=BRASS_DK, width=0.15)
-    c.circle(5.8, 15.8, 0.3, BRASS_HI)
+    IRON, IRON_HI, IRON_DK = (74, 72, 70, 255), (132, 128, 122, 255), (24, 22, 22, 255)
+    plate(c, 2.4, 10.0, 9.6, 22.0, r=0.5, col=IRON, hi=IRON_HI, dk=IRON_DK)
+    cx, cy, r = 6.0, 14.6, 2.15
+    # hood over the eye (a curved sheet-metal visor) and its shadow on the plate
+    c.poly([(cx - r - 0.6, cy - 0.6), (cx - r - 0.2, cy - r - 0.9), (cx + r + 0.2, cy - r - 0.9), (cx + r + 0.6, cy - 0.6),
+            (cx + r + 0.1, cy - 0.6), (cx + r - 0.2, cy - r - 0.35), (cx - r + 0.2, cy - r - 0.35), (cx - r - 0.1, cy - 0.6)],
+           (52, 50, 50, 255), outline=IRON_DK, width=0.14)
+    c.line([(cx - r - 0.1, cy - r - 0.8), (cx + r + 0.1, cy - r - 0.8)], IRON_HI, 0.14)
+    # brass bezel with four tiny screws
+    c.circle(cx + 0.2, cy + 0.3, r + 0.55, (0, 0, 0, 120))
+    c.circle(cx, cy, r + 0.5, BRASS, outline=BRASS_DK, width=0.16)
+    c.circle(cx - 0.15, cy - 0.15, r + 0.2, None, outline=BRASS_HI[:3] + (150,), width=0.12)
+    for k in range(4):
+        ang = math.pi / 4 + k * math.pi / 2
+        c.circle(cx + math.cos(ang) * (r + 0.22), cy + math.sin(ang) * (r + 0.22), 0.16, BRASS_DK)
+    # the glass: dark, with the selenium cell behind it (fine reddish grid of a comb electrode)
+    lit = state == 1
+    c.circle(cx, cy, r, (60, 34, 14, 255) if lit else (16, 12, 14, 255), outline=(8, 6, 6, 255), width=0.12)
+    cell = (230, 150, 60, 230) if lit else (92, 54, 44, 200)
+    for k in range(-3, 4):
+        yy = cy + k * 0.5
+        hw = math.sqrt(max(0.0, (r - 0.45) ** 2 - (yy - cy) ** 2))
+        if hw > 0.2:
+            c.line([(cx - hw, yy), (cx + hw, yy)], cell, 0.1)
+    c.line([(cx, cy - r + 0.45), (cx, cy + r - 0.45)], cell, 0.12)
+    # reflection on the glass, upper left
+    c.line([(cx - 1.2, cy - 0.9), (cx - 0.5, cy - 1.45)], (255, 255, 255, 150), 0.22)
+    c.circle(cx - 1.25, cy - 0.45, 0.16, (255, 255, 255, 120))
+    # short grille under the eye (vent of the cell's housing)
+    for k in range(3):
+        y = 18.6 + k * 0.85
+        c.line([(cx - 1.6, y), (cx + 1.6, y)], IRON_DK, 0.32)
+        c.line([(cx - 1.6, y + 0.22), (cx + 1.6, y + 0.22)], IRON_HI[:3] + (130,), 0.1)
     out = wear(c.result(), sc, 11 + state)
+    if lit:
+        out = _glow(out, sc, (cx, cy), AMBER, radius=1.8, strength=0.35)
     b = Canvas(12, 26, sc)
     caged_bulb(b, 4.1, 7.0, 1.4, RED, state == 1)
     caged_bulb(b, 7.9, 7.0, 1.4, GREEN, state == 0)
