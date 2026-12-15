@@ -184,3 +184,28 @@ def wall_flange(cx, cy, R, base=IRON):
         a = 2 * np.pi * (k + 0.5) / n
         _bolt(c, cx + np.cos(a) * fr * 0.965 * 0.99, cy + np.sin(a) * fr * 0.965 * 0.99, 0.7)
     return c.result()
+
+
+def repair_teeth(g):
+    """(0.67.5, user) The big brass gear of the clockwork sheet lost its top teeth (cut by the
+    sheet edge and by the pink light leak): the wheel is made square around its axle and the
+    missing outer ring is taken from the same wheel turned half round (its teeth are even)."""
+    from scipy import ndimage
+    a = g[..., 3]
+    ys, xs = np.nonzero(a > 128)
+    x0, x1, y1 = xs.min(), xs.max(), ys.max()
+    R = (x1 - x0 + 1) / 2
+    cx, cy = (x0 + x1) / 2, y1 - R + 0.5
+    n = int(np.ceil(2 * R)) + 4
+    out = np.zeros((n, n, 4), np.float32)
+    ox, oy = int(round(n / 2 - cx)), int(round(n / 2 - cy))
+    sy0, sx0 = max(0, -oy), max(0, -ox)
+    h, w = min(g.shape[0] - sy0, n - oy - sy0), min(g.shape[1] - sx0, n - ox - sx0)
+    out[oy + sy0:oy + sy0 + h, ox + sx0:ox + sx0 + w] = g[sy0:sy0 + h, sx0:sx0 + w]
+    rot = out[::-1, ::-1]
+    yy, xx = np.mgrid[:n, :n]
+    r = np.hypot(xx - (n - 1) / 2, yy - (n - 1) / 2)
+    take = (rot[..., 3] > out[..., 3] + 20) & (r > R * 0.7)
+    take = ndimage.binary_dilation(take, iterations=1) & (rot[..., 3] > 0)
+    out[take] = rot[take]
+    return out

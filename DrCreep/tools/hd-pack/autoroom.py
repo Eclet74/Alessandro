@@ -391,7 +391,7 @@ def _hang(rows, wall, theme, spr, rng, n):
             wall.mark(x, y, x + w + 6, y + hh + 6, pad=6)
 
 
-GEARS = ('ingranaggio2', 'ingranaggio3')     # the turning gears (roomkit.ROTATE)
+GEARS = ('ingranaggio', 'ingranaggio2', 'ingranaggio3')     # the turning gears (roomkit.ROTATE)
 
 
 def _gear_mechanism(wall, name, x, y, hh, rng):
@@ -400,6 +400,11 @@ def _gear_mechanism(wall, name, x, y, hh, rng):
     the gear (they are behind it); the space they take is marked on the wall."""
     R = hh / 2
     cx, cy = x + R, y + R
+    if name == 'ingranaggio':
+        # (0.67.5, user) the big brass gear drives a train of two smaller wheels, as in the
+        # title backdrop: iron one meshing with it, brass one meshing with the iron one
+        train = _gear_train(wall, cx, cy, R, hh, rng)
+        if train: return train
     kinds = ['treno', 'albero', 'staffa', 'flangia']
     rng.shuffle(kinds)
     for kind in kinds + ['nulla']:
@@ -433,6 +438,28 @@ def _gear_mechanism(wall, name, x, y, hh, rng):
             if wall.free(cx - f, cy - f, cx + f, cy + f):
                 wall.mark(cx - f, cy - f, cx + f, cy + f, pad=4)
                 return [['meccanismo', 'flangia', f'{cx:.1f}', f'{cy:.1f}', f'{R:.1f}']]
+    return []
+
+
+def _gear_train(wall, cx, cy, R, hh, rng):
+    """(0.67.5) Two wheels in a row meshing with the big gear (each turns the other way to the
+    one it meshes with; same tooth speed, so the smaller ones turn faster)."""
+    h2 = round(hh * (0.56 + 0.1 * rng.random())); R2 = h2 / 2
+    h3 = round(hh * (0.46 + 0.1 * rng.random())); R3 = h3 / 2
+    d2, d3 = (R + R2) * 0.86, (R2 + R3) * 0.86
+    for a2 in rng.permutation([20, 160, 200, 340, 0, 180, 40, 140]):
+        a2r = np.radians(a2)
+        x2, y2 = cx + np.cos(a2r) * d2, cy + np.sin(a2r) * d2
+        if not wall.free(x2 - R2 - 2, y2 - R2 - 2, x2 + R2 + 2, y2 + R2 + 2): continue
+        for da in rng.permutation([-50, -30, 0, 30, 50]):
+            a3r = a2r + np.radians(da)
+            x3, y3 = x2 + np.cos(a3r) * d3, y2 + np.sin(a3r) * d3
+            if np.hypot(x3 - cx, y3 - cy) < R + R3 + 1: continue     # it must not touch the big one
+            if not wall.free(x3 - R3 - 2, y3 - R3 - 2, x3 + R3 + 2, y3 + R3 + 2): continue
+            wall.mark(x2 - R2, y2 - R2, x2 + R2, y2 + R2, pad=5)
+            wall.mark(x3 - R3, y3 - R3, x3 + R3, y3 + R3, pad=5)
+            return [['muro_pezzo', 'ingranaggio3', f'{x3 - R3:.1f}', f'{y3 + R3:.1f}', f'{h3:.0f}', f'fps={6 * hh / h3:.2f}'],
+                    ['muro_pezzo', 'ingranaggio2', f'{x2 - R2:.1f}', f'{y2 + R2:.1f}', f'{h2:.0f}', f'fps={6 * hh / h2:.2f}']]
     return []
 
 

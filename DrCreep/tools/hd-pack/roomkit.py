@@ -290,6 +290,9 @@ def sprites():
     # (0.48.0) and the second electrical panel looked like the first: a board of glowing tubes
     import labboard
     out['provette'] = labboard.board(400)
+    if 'ingranaggio' in out:
+        import gearmount
+        out['ingranaggio'] = gearmount.repair_teeth(out['ingranaggio'])
     if 'ingranaggio2' in out:
         # a brass twin of the round iron gear (the big brass gear lost teeth to the light leak)
         g = out['ingranaggio2'].copy()
@@ -796,7 +799,7 @@ def build(out_dir, d64=None, log=print):
                     lines.append(f'evento {gn} 48 {fps:.2f} 0 0 {x:.2f} {y - hgt:.2f} {s.shape[1] / SC:.2f} {hgt:.2f}')
                     # (0.48.0) the nut on the axle: it does not turn (a one-frame endless event over the gear)
                     import gearmount
-                    nut = gearmount.hub_nut(hgt / 2, gearmount.BRASS if name == 'ingranaggio3' else gearmount.IRON)
+                    nut = gearmount.hub_nut(hgt / 2, gearmount.BRASS if name in ('ingranaggio', 'ingranaggio3') else gearmount.IRON)
                     nn = f'stz_{castle}_{room}_{k}_dado'
                     save(nut, os.path.join(out_dir, nn + '_f1.png'))
                     nw = nut.shape[1] / SC
@@ -952,7 +955,7 @@ def spark_frames(w, h, n=6, seed=0):
     return out
 
 
-ROTATE = {'ingranaggio2': -1, 'ingranaggio3': 1}   # gears turning for ever (direction); round ones only
+ROTATE = {'ingranaggio': 1, 'ingranaggio2': -1, 'ingranaggio3': 1}   # (0.67.5) the big brass one too   # gears turning for ever (direction); round ones only
 ROTATE_DISK = {'ventola': 0.405}   # only a disk of this radius (fraction of the width) turns: fan blades
 
 
