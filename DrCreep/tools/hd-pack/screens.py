@@ -160,7 +160,11 @@ def keyboard_screen(path):
     d = ImageDraw.Draw(img)
     for k, v in tips:
         d.text((80, y), k, font=gf, fill=GOLD + (255,))
-        d.text((300, y + 2), v, font=hf, fill=PALE + (255,))
+        # (0.67.6) a line too long for the panel (the F keys) gets a smaller font
+        f, sz = hf, 27
+        while d.textlength(v, font=f) > 1360 - 40 - 300 and sz > 16:
+            sz -= 1; f = font('JosefinSans-SemiBold.ttf', sz)
+        d.text((300, y + 2 + (27 - sz) // 2), v, font=f, fill=PALE + (255,))
         y += 50
     footer(img, 'press any key to continue')
     img.convert('RGB').save(path)

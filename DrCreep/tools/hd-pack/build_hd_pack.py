@@ -753,7 +753,7 @@ def main():
     rgba, objs = sheet('ankh_timer.jpg')
     ankh, timer, lever = [crop(rgba, b) for b in objs[:3]]
     fit_id(68, ankh, 'contain', 'bc')
-    put_gfx(68, props.ankh_plaque(made[('gfx', 68)], SC, *gd.box(68)))   # set into the wall (not floating)
+    put_gfx(68, props.ankh_inlay(made[('gfx', 68)], SC, *gd.box(68)))   # (0.67.6) inlaid in the wall stone, no plaque
     fit_id(63, timer, 'fill')
     fit_id(122, lever, 'contain', 'c')
 

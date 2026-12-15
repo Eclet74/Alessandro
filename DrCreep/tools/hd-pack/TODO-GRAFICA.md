@@ -49,9 +49,7 @@ of 10/12/2026.
 
 ### B. Code-drawn fixes
 
-- Mummy tomb ankh (user request, 13/12/2026): drop the framed panel; the ankh should be set
-  straight into the wall (carved or inlaid in the stone, lit from the upper left), with no
-  frame or plaque around it.
+(nothing open)
 
 ### C. New features
 

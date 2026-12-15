@@ -114,3 +114,4 @@ MINOR per nuove funzioni o step grafici, PATCH per correzioni.
 | 0.67.3 | Conveyor control (user): the lever is brass instead of black bakelite, with a dark outline, so it stands out on the black plate; the hub is dark brass (controls.handle gained col / hi / dk) |
 | 0.67.4 | Credits screen (F5) plays the castle-picture opening music instead of the title music (restarts if it ends; silent with F6 music off). |
 | 0.67.5 | Clockwork rooms: the big brass gear gets back its missing top teeth (rebuilt from the wheel turned half round), now turns and drives a train of two smaller meshing gears (iron, then brass). |
+| 0.67.6 | Mummy ankh inlaid straight into the wall stone (no panel, no pedestal: gold in a dark carved hollow with a lit lower-right lip). Controls screen: the F-key line shrinks to fit its panel (F10 no longer overflows). |

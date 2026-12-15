@@ -866,3 +866,85 @@ def key_rim(img, light, sc):
     out[..., :3] = (img[..., :3] * a[..., None] + col * (ra * (1 - a))[..., None]) / np.maximum(fa, 1e-4)[..., None]
     out[..., 3] = np.clip(fa * 255, 0, 255)
     return out
+
+
+def ankh_inlay(ankh, sc, w=16, h=23):
+    """(0.67.6, user) The ankh set straight into the wall, with no panel or plaque round it: the
+    gold ankh of the AI sheet (its stone pedestal dropped) is inlaid in a hollow cut in the
+    stone. Light from the upper left: the hollow is dark, its lower right lip catches the light,
+    the gold is lit from the upper left, old and tarnished with verdigris in the hollows."""
+    from scipy import ndimage
+    from PIL import Image
+    a = ankh.copy()
+    r, g, b = a[..., 0], a[..., 1], a[..., 2]
+    a[..., 3] = np.where((r - g > 30) & (b - g > 20), 0, a[..., 3])    # pink fringe of the keyed sheet
+    op = a[..., 3] > 100
+    stone = op & ~((r - b > 25) & (r > 60))          # the purple-grey pedestal, not gold
+    yy0 = np.nonzero(op.any(axis=1))[0]
+    cut = a.shape[0]
+    for y in range(int(yy0[0] + 0.55 * (yy0[-1] - yy0[0])), yy0[-1] + 1):
+        if stone[y].sum() > 0.4 * max(1, op[y].sum()) and op[y].sum() > 4:
+            cut = y; break
+    gold = op.copy(); gold[cut:] = False
+    lab, n = ndimage.label(gold)
+    if n:
+        sz = ndimage.sum(gold, lab, range(1, n + 1))
+        gold = lab == (1 + int(np.argmax(sz)))
+    a[..., 3] = np.where(gold, a[..., 3], 0)
+    ys, xs = np.nonzero(gold)
+    crop = a[ys.min():ys.max() + 1, xs.min():xs.max() + 1]
+    W, H = w * sc, h * sc
+    nh = int((h - 2.2) * sc); nw = int(crop.shape[1] * nh / crop.shape[0])
+    if nw > (w - 3) * sc:
+        nw = int((w - 3) * sc); nh = int(crop.shape[0] * nw / crop.shape[1])
+    ak = np.asarray(Image.fromarray(crop.astype(np.uint8), 'RGBA').resize((nw, nh), Image.LANCZOS), np.float32)
+    out = np.zeros((H, W, 4), np.float32)
+    ox, oy = (W - nw) // 2, H - nh - int(0.8 * sc)
+    A = np.zeros((H, W), np.float32)
+    A[oy:oy + nh, ox:ox + nw] = ak[..., 3] / 255
+    m = A > 0.5
+    # the hollow cut round the ankh, a little wider than it
+    hole = ndimage.binary_dilation(m, iterations=max(1, int(0.55 * sc)))
+    k = max(1, int(0.45 * sc))
+    lip_lit = hole & ~np.roll(np.roll(hole, -k, 0), -k, 1)          # lower right wall of the cut
+    lip_dark = hole & ~np.roll(np.roll(hole, k, 0), k, 1)           # upper left wall, in shadow
+    soft = lambda x, s: ndimage.gaussian_filter(x.astype(np.float32), s)
+    ha = np.clip(soft(hole, sc * 0.12) * 1.3, 0, 1)
+    out[..., :3] = np.array([22, 16, 12], np.float32)
+    out[..., 3] = ha * 225
+    lit = np.clip(soft(lip_lit & ~m, sc * 0.1) * 1.4, 0, 1)
+    out[..., :3] = out[..., :3] * (1 - lit[..., None]) + np.array([150, 128, 100]) * lit[..., None]
+    out[..., 3] = np.maximum(out[..., 3], lit * 170)
+    dk = np.clip(soft(lip_dark & ~m, sc * 0.1), 0, 1)
+    out[..., :3] *= (1 - 0.5 * dk[..., None])
+    # a few chips of the stone round the cut
+    rng = np.random.default_rng(686)
+    ring = ndimage.binary_dilation(hole, iterations=max(1, int(0.35 * sc))) & ~hole
+    pts = np.argwhere(ring)
+    for y, x in pts[rng.choice(len(pts), size=min(len(pts), 7), replace=False)]:
+        rr = (0.25 + 0.25 * rng.random()) * sc
+        yy, xx = np.ogrid[:H, :W]
+        c = ((yy - y) ** 2 + (xx - x) ** 2) < rr * rr
+        out[c, :3] = (30, 22, 16); out[c, 3] = np.maximum(out[c, 3], 170)
+    # the gold, sitting a little back in the hollow: its own shadow on the lower right is the
+    # dark hollow, a light rim on its upper left
+    reg = out[oy:oy + nh, ox:ox + nw]
+    al = ak[..., 3:4] / 255
+    gold_rgb = ak[..., :3].copy()
+    mm = ak[..., 3] > 128
+    edge_ul = mm & ~np.roll(np.roll(mm, int(0.3 * sc), 0), int(0.3 * sc), 1)
+    gold_rgb[edge_ul] = gold_rgb[edge_ul] * 0.6 + np.array([255, 236, 170]) * 0.4
+    edge_lr = mm & ~np.roll(np.roll(mm, -int(0.3 * sc), 0), -int(0.3 * sc), 1)
+    gold_rgb[edge_lr] *= 0.55
+    reg[..., :3] = reg[..., :3] * (1 - al) + gold_rgb * al
+    reg[..., 3] = np.maximum(reg[..., 3], ak[..., 3])
+    # tarnish and verdigris
+    def nz(sig):
+        q = ndimage.gaussian_filter(rng.random((H, W)).astype(np.float32), sig)
+        return (q - q.mean()) / (q.std() + 1e-6)
+    lum = out[..., :3].mean(axis=2, keepdims=True)
+    tarn = np.clip(0.35 + 0.4 * nz(sc * 0.6), 0, 1)[..., None] * m[..., None]
+    out[..., :3] = out[..., :3] * (1 - tarn) + (lum * np.array([0.8, 0.72, 0.58])) * tarn
+    green = m & (nz(sc * 0.35) > 1.4)
+    out[green, :3] = out[green, :3] * 0.5 + np.array((70, 96, 74)) * 0.5
+    return np.clip(out, 0, 255)
