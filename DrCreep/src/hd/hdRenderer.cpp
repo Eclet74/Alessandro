@@ -332,12 +332,12 @@ void cHDRenderer::deathStart(const char *pCause, int pSprite, int pColour) {
     mDeath.t0 = SDL_GetTicks();
 }
 
-void cHDRenderer::monsterDeathStart(const char *pMonster, const char *pCause, int pSpriteX, int pSpriteY) {
+bool cHDRenderer::monsterDeathStart(const char *pMonster, const char *pCause, int pSpriteX, int pSpriteY) {
     if (!mEnabled)
-        return;
+        return false;
     std::string anim = std::string("mostro_") + pMonster + "_" + pCause;
     if (!mDeathAnims.count(anim))
-        return;
+        return false;
     sMonsterDeath d;
     d.anim = anim;
     d.x = pSpriteX + 9.0f;                           // the monsters' figures are centred on column 9
@@ -345,8 +345,9 @@ void cHDRenderer::monsterDeathStart(const char *pMonster, const char *pCause, in
     d.t0 = SDL_GetTicks();
     for (const auto &o : mMonsterDeaths)             // the game may report one hit more than once
         if (o.anim == anim && std::fabs(o.x - d.x) < 4 && std::fabs(o.feetY - d.feetY) < 4 && d.t0 - o.t0 < 1000)
-            return;
+            return false;
     mMonsterDeaths.push_back(d);
+    return true;
 }
 
 void cHDRenderer::monsterDeathsDraw(int S) {
@@ -2682,7 +2683,7 @@ void cHDRenderer::creditsDraw(int S) {
         { 2, "Sound effects" }, { 3, "Zane Little Music  -  Kenney  -  artisticdude  -  psychhead_" },
         { 3, "rubberduck" },
         { 4, "CC0, from OpenGameArt.org" },
-        { 3, "SoundDino.com" }, { 4, "gate creak  -  opening music  -  victory tune" }, { 4, "death cry  -  door button  -  lock  -  electric hum" }, { 4, "gears  -  dripping water  -  ghostly moan  -  fans" }, { 5, "" },
+        { 3, "SoundDino.com" }, { 4, "gate creak  -  opening music  -  victory tune" }, { 4, "death cry  -  door button  -  lock  -  electric hum" }, { 4, "gears  -  dripping water  -  ghostly moan  -  fans" }, { 4, "monster cries" }, { 5, "" },
         { 2, "Fonts" }, { 3, "Cinzel  -  Natanael Gama" }, { 3, "Josefin Sans  -  Santiago Orozco" },
         { 3, "Creepster  -  Font Diner" }, { 3, "UnifrakturMaguntia  -  j. 'mach' wust" },
         { 4, "Google Fonts, SIL Open Font License" }, { 5, "" },

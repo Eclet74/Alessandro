@@ -295,7 +295,7 @@ public:
     void        deathStart(const char *pCause, int pSprite, int pColour);
     // (0.64.0) monster death (pMonster "mummia" or "frankie", pCause "fulmine" or "laser") where
     // its sprite is now (engine sprite coordinates, as cSprite::mX / mY)
-    void        monsterDeathStart(const char *pMonster, const char *pCause, int pSpriteX, int pSpriteY);
+    bool        monsterDeathStart(const char *pMonster, const char *pCause, int pSpriteX, int pSpriteY);  // true: a new scene
     // true while the death animation is still playing (the game waits before leaving the room)
     bool        deathPlaying() const;
     void        mapRoom(int pPosX, int pPosY, int pCells, int pRows, int pColor);

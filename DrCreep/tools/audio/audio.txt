@@ -24,6 +24,8 @@
 #  28 click of the door button
 #  29 castle exit door opening (without it, effect 3 as for the other doors)
 #  30 electric hum, looped while a lightning machine is on in the room
+#  31 Frankenstein's cry when lightning or the ray gun kills him
+#  32 the mummy's cry when lightning, a force field or the ray gun kills it
 #  34 turning fans, looped in the industrial rooms
 #  40-49 gears turning: pieces played one after another at random in the gear rooms
 #  50-59 water dripping: pieces played at random in the dungeons
@@ -64,6 +66,8 @@ effetto 27 urlo.ogg
 effetto 28 click_porta.ogg
 effetto 29 porta_uscita.ogg
 effetto 30 ronzio_fulmini.ogg
+effetto 31 frankie_verso.ogg
+effetto 32 mummia_verso.ogg
 effetto 34 ventole.ogg
 effetto 40 ingranaggi_0.ogg
 effetto 41 ingranaggi_1.ogg

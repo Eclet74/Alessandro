@@ -39,4 +39,6 @@ Effetti sonori (CC0 - pubblico dominio, da OpenGameArt.org)
   (0.64.0) industrial rooms: "Server room fans humming" (looped)
   gothic rooms: "Ghost scream", "The ghost cries in the mountains", "Ghost asks for help",
     "Ghost sound"
+  (0.67.0) monster cries: "The monster growls in pain" (Frankenstein), "Mummy growl sound"
+    (the mummy)
   Tagliati, sfumati e normalizzati.

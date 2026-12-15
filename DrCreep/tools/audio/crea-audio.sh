@@ -112,6 +112,11 @@ PY
 # metallic middle and the settling), 30 ms fade in so the cut does not click, faded out at the end
 [ -f "$SD/creaks-of-the-gate.mp3" ] && ffmpeg -v error -y -ss 1.5 -i "$SD/creaks-of-the-gate.mp3" -map 0:a -vn -map_metadata -1 \
   -af "afade=t=in:d=0.03,afade=t=out:st=1.5:d=0.38,loudnorm=I=-16:TP=-1.5" -ar 44100 -ac 1 -c:a libvorbis -q:a 4 "$OUT/porta.ogg"
+# (0.67.0) monster cries when lightning, a force field or the ray gun kills them (the death
+# scenes last 1.5-1.8 s): Frankenstein "The monster growls in pain" (5.0-7.2 s, the loudest
+# stretch), the mummy "Mummy growl sound" (the whole growl, 1.75 s)
+sdfx versi/the-monster-growls-in-pain.mp3 frankie_verso.ogg 4.9 2.2 1.6
+sdfx versi/mummy-growl-sound.mp3 mummia_verso.ogg 0 1.75 1.35
 # (0.61.0) opening music of the castle picture at start-up: the whole piece, faded out at the end
 sdfx film-and-television-horror-film.mp3 intro.ogg 0 29.0 27.0
 # (0.62.0) victory tune of the castle escape screen: replaces the OpenGameArt sting made above

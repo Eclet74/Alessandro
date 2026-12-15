@@ -2997,7 +2997,8 @@ bool cCreep::obj_Frankie_Sprite_Collision( byte pSpriteNumber, byte pSpriteNumbe
 			if( A != SPRITE_TYPE_FRANKIE ) {
 				// HD (0.64.0): his death scene where he stands
 				cSprite *fs = mScreen->spriteGet( pSpriteNumber );
-				cHDRenderer::get().monsterDeathStart( "frankie", A == SPRITE_TYPE_LASER ? "laser" : "fulmine", (int)fs->mX, (int)fs->mY );
+				if( cHDRenderer::get().monsterDeathStart( "frankie", A == SPRITE_TYPE_LASER ? "laser" : "fulmine", (int)fs->mX, (int)fs->mY ) )
+					hdEffect( SOUND_HD_FRANKIE_CRY );     // (0.67.0) his cry
 			
 				word_40 = mFrankiePtr + mRoomSprites[pSpriteNumber].Sprite_field_1F;
 				mMemory[ word_40 ] = ((FRANKIE_AWAKE ^ 0xFF) & mMemory[ word_40 ]) | FRANKIE_DEATH;
@@ -3886,8 +3887,8 @@ void cCreep::roomMain() {
 						std::string t = testCause + 7;
 						size_t us = t.find( '_' );
 						cSprite *ps = mScreen->spriteGet( Y );
-						if( us != std::string::npos )
-							cHDRenderer::get().monsterDeathStart( t.substr( 0, us ).c_str(), t.substr( us + 1 ).c_str(), (int)ps->mX - 2, (int)ps->mY );
+						if( us != std::string::npos && cHDRenderer::get().monsterDeathStart( t.substr( 0, us ).c_str(), t.substr( us + 1 ).c_str(), (int)ps->mX - 2, (int)ps->mY ) )
+							hdEffect( t.substr( 0, us ) == "frankie" ? SOUND_HD_FRANKIE_CRY : SOUND_HD_MUMMY_CRY );
 					}
 					cHDRenderer::get().deathStart( testCause ? testCause : "generico", Y, mMemory[ 0x34D3 + X ] );
 				}
@@ -7140,7 +7141,8 @@ bool cCreep::obj_Mummy_Sprite_Collision( byte pSpriteNumber, byte pSpriteNumber2
 
 	// HD (0.64.0): the mummy's death scene where it stands (laser, or lightning / force field)
 	cSprite *ms = mScreen->spriteGet( pSpriteNumber );
-	cHDRenderer::get().monsterDeathStart( "mummia", mRoomSprites[pSpriteNumber2].mSpriteType == SPRITE_TYPE_LASER ? "laser" : "fulmine", (int)ms->mX, (int)ms->mY );
+	if( cHDRenderer::get().monsterDeathStart( "mummia", mRoomSprites[pSpriteNumber2].mSpriteType == SPRITE_TYPE_LASER ? "laser" : "fulmine", (int)ms->mX, (int)ms->mY ) )
+		hdEffect( SOUND_HD_MUMMY_CRY );       // (0.67.0) its cry
 
 	word_40 = mRoomMummyPtr + mRoomSprites[pSpriteNumber].mButtonState;
 
