@@ -134,15 +134,17 @@ def caged_bulb(c, cx, cy, r, rgb, on, base='below'):
     c.circle(cx, cy - r * 1.12, r * 0.24, CAGE, outline=(16, 14, 14, 255), width=0.1)
 
 
-def handle(c, px, py, tx, ty, w0=0.55, w1=0.95, knob=1.0):
-    """Black bakelite handle from (px,py) to (tx,ty), widening towards a round knob."""
+def handle(c, px, py, tx, ty, w0=0.55, w1=0.95, knob=1.0, col=BAKELITE, hi=BAKELITE_HI, dk=None):
+    """Handle from (px,py) to (tx,ty), widening towards a round knob: black bakelite, or another
+    material (col / hi, with a dark outline dk so it stands out on the plate)."""
     dx, dy = tx - px, ty - py
     L = math.hypot(dx, dy) or 1
     nx, ny = -dy / L, dx / L
-    c.poly([(px + nx * w0, py + ny * w0), (tx + nx * w1, ty + ny * w1), (tx - nx * w1, ty - ny * w1), (px - nx * w0, py - ny * w0)], BAKELITE)
-    c.line([(px + nx * w0 * 0.4, py + ny * w0 * 0.4), (tx + nx * w1 * 0.4, ty + ny * w1 * 0.4)], BAKELITE_HI[:3] + (170,), 0.18)
-    c.circle(tx, ty, knob, BAKELITE)
-    c.circle(tx - knob * 0.35, ty - knob * 0.35, knob * 0.3, BAKELITE_HI)
+    c.poly([(px + nx * w0, py + ny * w0), (tx + nx * w1, ty + ny * w1), (tx - nx * w1, ty - ny * w1), (px - nx * w0, py - ny * w0)], col,
+           outline=dk, width=0.14)
+    c.line([(px + nx * w0 * 0.4, py + ny * w0 * 0.4), (tx + nx * w1 * 0.4, ty + ny * w1 * 0.4)], hi[:3] + (170,), 0.18)
+    c.circle(tx, ty, knob, col, outline=dk, width=0.14)
+    c.circle(tx - knob * 0.35, ty - knob * 0.35, knob * 0.3, hi)
 
 
 def _lamp_glow(out, sc, pos, rgb, on, radius=2.4, strength=0.6):
@@ -406,8 +408,8 @@ def raygun_control(state, sc):
 
 
 def conveyor_control(state, sc):
-    """Conveyor control (box 24x12, original 24x8 + 131 below): slate plate with a bakelite
-    lever on a brass hub and two caged green lamps, left and right, with painted arrows.
+    """Conveyor control (box 24x12, original 24x8 + 131 below): slate plate with a brass
+    lever (0.67.3; bakelite before) on a dark brass hub and two caged green lamps, left and right, with painted arrows.
     0 = belt stopped (lever upright), 1 = moving left, 2 = moving right."""
     c = Canvas(24, 12, sc)
     plate(c, 5.0, 4.4, 19.0, 11.4)
@@ -416,8 +418,10 @@ def conveyor_control(state, sc):
         c.poly([(x + d * s, 9.4), (x - d * s * 0.6, 9.4 - s), (x - d * s * 0.6, 9.4 + s)], CREAM)
     hx, hy = 12.0, 9.6
     ang = math.radians({0: -90, 1: -135, 2: -45}[state])
-    handle(c, hx, hy, hx + 4.4 * math.cos(ang), hy + 4.4 * math.sin(ang), 0.3, 0.45, 0.8)
-    c.circle(hx, hy, 1.0, BRASS, outline=BRASS_DK, width=0.15)
+    # (0.67.3, user) a brass lever, to stand out on the black plate (it was black bakelite)
+    handle(c, hx, hy, hx + 4.4 * math.cos(ang), hy + 4.4 * math.sin(ang), 0.3, 0.45, 0.8,
+           col=BRASS, hi=BRASS_HI, dk=BRASS_DK)
+    c.circle(hx, hy, 1.0, BRASS_DK, outline=(30, 20, 10, 255), width=0.15)
     c.circle(hx - 0.3, hy - 0.3, 0.3, BRASS_HI)
     out = wear(c.result(), sc, 91 + state)
     b = Canvas(24, 12, sc)
