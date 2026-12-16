@@ -89,8 +89,46 @@ void cHDRenderer::roomKitSet(const std::string &pCastle, int pRoom, int pColour)
     std::transform(c.begin(), c.end(), c.begin(), ::tolower);
     mKitKey = c.empty() ? std::string() : c + "_" + std::to_string(pRoom);
     mKitColour = pColour & 15;
+    kitPreload(pCastle, pRoom);         // (0.72.0) at once if the door passage did not
     mKitNext.clear();
     mKitStart.clear();
+}
+
+// (0.72.0) Reads (and scales) every picture of a room's kit ahead of time: the wall, the
+// pieces and every frame of its animated events, so nothing is read from disk while the
+// room is played (an event's frames were loaded the first time they showed, a stutter).
+// Queued for the next room while the player walks into the door tunnel, and on entry, then
+// read a few milliseconds a frame (kitPreloadStep), so the tunnel keeps moving.
+void cHDRenderer::kitPreload(const std::string &pCastle, int pRoom) {
+    if (!mEnabled || pCastle.empty()) return;
+    std::string c = pCastle;
+    std::transform(c.begin(), c.end(), c.begin(), ::tolower);
+    auto it = mKitRooms.find(c + "_" + std::to_string(pRoom));
+    if (it == mKitRooms.end()) return;
+    const sKitRoom &room = it->second;
+    const int S = mScale;
+    auto add = [&](const std::string &n, float w, float h) {
+        mPreload.push_back({ n, (int)std::lround(w * S), (int)std::lround(h * S) }); };
+    add(room.wall, room.wallW, room.wallH);
+    for (const auto &p : room.pieces)
+        add(p.name, p.w, p.h);
+    for (const auto &e : room.fx) {
+        if (e.name.empty() || e.frames <= 1) continue;
+        for (int f = 1; f <= e.frames; ++f) {
+            std::ostringstream n; n << e.name << "_f" << f;
+            add(n.str(), e.w, e.h);
+        }
+    }
+}
+
+void cHDRenderer::kitPreloadStep(uint32_t pBudgetMs) {
+    if (mPreload.empty()) return;
+    const uint32_t t0 = SDL_GetTicks();
+    while (!mPreload.empty() && SDL_GetTicks() - t0 < pBudgetMs) {
+        const sPreload p = mPreload.front();
+        mPreload.pop_front();
+        textureGet(p.name, p.w, p.h, -1);
+    }
 }
 
 std::string cHDRenderer::roomTheme() const {

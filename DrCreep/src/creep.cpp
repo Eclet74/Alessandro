@@ -4108,6 +4108,12 @@ s15B4:;
 	// 15C4
 	mMemory[ 0x15D7] = 0;
 
+	// HD (0.72.0): the next room's pictures are read while the player walks into the tunnel
+	if( mCastle )
+		for( byte X = 0; X < 2; ++X )
+			if( mPlayerStatus[X] == 1 )
+				cHDRenderer::get().kitPreload( mCastle->nameGet(), mMemory[ 0x7809 + X ] );
+
 	for( byte X = 0x1E; X; --X ) {
 		events_Execute();
 		hw_Update();

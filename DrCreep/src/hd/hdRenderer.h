@@ -21,6 +21,7 @@
 #include <SDL.h>
 #include <string>
 #include <vector>
+#include <deque>
 #include <map>
 #include <stdint.h>
 #include <cstring>
@@ -140,6 +141,10 @@ private:
     void        kitLoad();
     bool        kitDraw(int S);                // false: no kit for this room (plain backdrop)
     bool        kitAnimated() const;
+    struct sPreload { std::string name; int w, h; };
+    std::deque<sPreload>              mPreload;      // (0.72.0) pictures still to read
+    void        kitPreloadStep(uint32_t pBudgetMs);
+    public: void kitPreload(const std::string &pCastle, int pRoom); private:
     float       kitRand();
 
     // Depth: images that stay in front of sprites placed "behind the background"
@@ -292,7 +297,7 @@ public:
     void        creditsStart() { mCredits = true; mCreditsDone = false; mCreditsStart = SDL_GetTicks(); }
     void        creditsStop() { mCredits = false; }
     bool        creditsDone() const { return mCreditsDone; }
-    bool        animating() const { return mCredits || mAnimObjects || mDeath.active || !mMonsterDeaths.empty() || !mMonsterFalls.empty() || doorWalkPlaying() || kitAnimated() || SDL_GetTicks() < mGaitUntil || safeActive() || (mMapMode && !mMapHints.empty()) || SDL_GetTicks() - mToastT0 < mToastMs + 100; }
+    bool        animating() const { return mCredits || mAnimObjects || mDeath.active || !mMonsterDeaths.empty() || !mMonsterFalls.empty() || doorWalkPlaying() || kitAnimated() || SDL_GetTicks() < mGaitUntil || safeActive() || (mMapMode && !mMapHints.empty()) || !mPreload.empty() || SDL_GetTicks() - mToastT0 < mToastMs + 100; }
     // Room being shown (castle name, room number, room colour): selects its backdrop kit, if any
     void        roomKitSet(const std::string &pCastle, int pRoom, int pColour);
     std::string roomTheme() const;   // (0.62.2) theme of the room's backdrop (wall muro_THEME), or empty

@@ -1395,6 +1395,7 @@ void cHDRenderer::compose(cScreenSurface *pSurface, cScreenSurface *pBitmap, con
                           cSprite **pSprites, const std::vector<sBackgroundColor> &pBackground, bool pTextScreen) {
     static const bool perfEnv = getenv("DRCREEP_PERF") != nullptr;
     if (perfEnv && !mPerfT0) { mPerfOn = true; mPerfT0 = SDL_GetTicks(); }
+    kitPreloadStep(4);                  // (0.72.0) the next room's pictures, a few ms a frame
     if (!mPerfOn) {
         composeFrame(pSurface, pBitmap, pBitmapMemory, pColorData, pColorRam, pSprites, pBackground, pTextScreen);
         return;
