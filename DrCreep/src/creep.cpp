@@ -36,6 +36,7 @@
 
 #include "debug.h"
 #include "hd/hdRenderer.h"
+#include "hd/hdSettings.h"
 #include "hd/hdAudio.h"
 
 extern const char *gDataPath;
@@ -1472,9 +1473,23 @@ s2238:
 			if( !mJoyButtonState ) {
 
 				// HD: Left / Right jump between the options (left) and the castles (right column)
+				if( optionsSettingsNav() ) {
+					optionsMenuHD();
+					mScreen->drawStandardText( &mMemory[ 0x400 ], 0x1000, &mMemory[ 0xD800 ]);
+					continue;
+				}
 				if( mJoystickInput == 2 || mJoystickInput == 6 ) {
 					byte cur = mOptionsMenuCurrentItem, to = cur;
+					if( mJoystickInput == 6 && cur >= 0x10 && mOptionsLeftSetting >= 0 ) {
+						optionsPointer( cur, false );			// back to the settings row
+						mOptionsSetting = mOptionsLeftSetting;
+						mOptionsMenuCurrentItem = 0x0C;
+						optionsMenuHD();
+						mScreen->drawStandardText( &mMemory[ 0x400 ], 0x1000, &mMemory[ 0xD800 ]);
+						continue;
+					}
 					if( mJoystickInput == 2 && cur < 0x10 ) {
+						mOptionsLeftSetting = -1;
 						mOptionsMenuLeftItem = cur;
 						to = (mMemory[ 0x2399 ] != 0xFF && mMemory[ 0x2399 ] >= 0x10) ? mMemory[ 0x2399 ] : 0x10;
 					} else if( mJoystickInput == 6 && cur >= 0x10 )
@@ -1544,6 +1559,10 @@ s2238:
 
 				mMemory[ word_30 + Y ] = 0x3E;
 				
+			} else if( optionsSettingsNav() ) {
+				optionsMenuHD();
+				mScreen->drawStandardText( &mMemory[ 0x400 ], 0x1000, &mMemory[ 0xD800 ]);
+				continue;
 			} else {
 				// Button Press
 				// 22E5
@@ -1641,7 +1660,81 @@ void cCreep::optionsMenuHD() {
 		items.push_back( e );
 	}
 	int loaded = mMemory[ 0x2399 ] == 0xFF ? -1 : mMemory[ 0x2399 ] / 4;
-	cHDRenderer::get().menuSet( true, items, mOptionsMenuCurrentItem / 4, loaded, mUnlimitedLives != 0 );
+	cHDRenderer::get().menuSet( true, items, mOptionsMenuCurrentItem / 4, loaded, mUnlimitedLives != 0, mOptionsSetting );
+}
+
+// HD: show or hide the C64 '>' beside a menu item (the text screen under the HD menu)
+void cCreep::optionsPointer( byte pItem, bool pOn ) {
+	byte Y = mMemory[ 0xBA01 + pItem ];
+	word w = mMemory[ 0x5CE6 + Y ];
+	w += (mMemory[ 0x5D06 + Y ] + 4) << 8;
+	mMemory[ w + mMemory[ 0xBA00 + pItem ] - 2 ] = pOn ? 0x3E : 0x20;
+}
+
+// HD (0.72.0): the settings rows sit between the last game option (0x0C, close menu) and the
+// first castle (0x10); they are not C64 menu items (0x10 is the first castle everywhere), so
+// they are moved through here. Returns true when the input was used.
+bool cCreep::optionsSettingsNav() {
+	sHDSettings &cfg = sHDSettings::get();
+	const bool hasCastles = mMemory[ 0x239A ] >= 0x10;
+	if( mOptionsSetting < 0 ) {
+		if( mJoyButtonState || ( mJoystickInput != 0 && mJoystickInput != 4 ) )
+			return false;
+		const byte cur = mOptionsMenuCurrentItem;
+		if( mJoystickInput == 4 && cur == 0x0C )
+			mOptionsSetting = 0;
+		else if( mJoystickInput == 0 && cur == 0x10 ) {
+			mOptionsSetting = 3;
+			mOptionsMenuCurrentItem = 0x0C;
+		} else
+			return false;
+		optionsPointer( cur, false );
+		return true;
+	}
+	if( mJoyButtonState ) {
+		switch( mOptionsSetting ) {
+		case 0: if( cfg.gpuAvailable ) cfg.gpu = !cfg.gpu; break;		// no card: inert
+		case 1: cfg.safeEntry = !cfg.safeEntry; break;
+		case 2: cfg.easy = !cfg.easy; break;
+		case 3: cfg.mapHints = !cfg.mapHints; break;
+		}
+		cfg.save();
+		optionsMenuHD();
+		mScreen->drawStandardText( &mMemory[ 0x400 ], 0x1000, &mMemory[ 0xD800 ]);
+		while( mJoyButtonState ) {				// one toggle per press
+			interruptWait( 1 );
+			hw_Update();
+			KeyboardJoystickMonitor( 0 );
+		}
+		return true;
+	}
+	if( mJoystickInput == 2 ) {				// Right: to the castles
+		if( !hasCastles ) return true;
+		mOptionsLeftSetting = mOptionsSetting;
+		mOptionsSetting = -1;
+		mOptionsMenuCurrentItem = (mMemory[ 0x2399 ] != 0xFF && mMemory[ 0x2399 ] >= 0x10) ? mMemory[ 0x2399 ] : 0x10;
+		optionsPointer( mOptionsMenuCurrentItem, true );
+		return true;
+	}
+	if( mJoystickInput == 4 ) {
+		if( mOptionsSetting < 3 ) ++mOptionsSetting;
+		else {
+			mOptionsSetting = -1;
+			mOptionsMenuCurrentItem = hasCastles ? 0x10 : 0;
+			optionsPointer( mOptionsMenuCurrentItem, true );
+		}
+		return true;
+	}
+	if( mJoystickInput == 0 ) {
+		if( mOptionsSetting > 0 ) --mOptionsSetting;
+		else {
+			mOptionsSetting = -1;
+			mOptionsMenuCurrentItem = 0x0C;
+			optionsPointer( 0x0C, true );
+		}
+		return true;
+	}
+	return false;								// idle, or Left (nothing on the left of it)
 }
 
 int cCreep::tutorialCastle() {

@@ -330,6 +330,10 @@ protected:
 
 	byte		 mOptionsMenuCurrentItem;
 	byte		 mOptionsMenuLeftItem = 0;	// HD: last item of the left column (Left goes back to it)
+	int			 mOptionsSetting = -1;		// HD (0.72.0): the settings row selected (-1: a C64 item)
+	int			 mOptionsLeftSetting = -1;	// HD: the settings row Left goes back to
+	void		 optionsPointer( byte pItem, bool pOn );	// HD: the C64 '>' beside a menu item
+	bool		 optionsSettingsNav();			// HD: Up/Down/Action on the settings rows
 	
 	bool		 mIntro;
 	byte		 mMenuMusicScore, mMenuScreenCount, mMenuScreenTimer;

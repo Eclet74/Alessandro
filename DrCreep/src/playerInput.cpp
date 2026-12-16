@@ -226,6 +226,10 @@ void cPlayerInput::KeyboardCheck() {
 				break;
 			}
 
+			case SDL_SCANCODE_F9:			// (0.72.0) HD: frame timing on / off
+				cHDRenderer::get().perfToggle();
+				break;
+
 			case SDL_SCANCODE_F10:
 				g_Creep.screenGet()->fullscreenToggle();
 				break;

@@ -159,7 +159,7 @@ private:
 
     // HD screens drawn entirely by the renderer: options menu, function key bar, credits
     bool                              mMenuOn = false, mMenuUnlimited = false, mIntroHints = false;
-    int                               mMenuSel = -1, mMenuLoaded = -1;
+    int                               mMenuSel = -1, mMenuLoaded = -1, mMenuSetting = -1;
     bool                              mCredits = false, mCreditsDone = false;
     uint32_t                          mCreditsStart = 0;
     void        menuDraw(int S);
@@ -276,8 +276,9 @@ public:
     void        escapeModeSet(bool pOn) { mEscapeMode = pOn; }
     struct sMenuEntry { std::string text; int action; };
     std::vector<sMenuEntry>           mMenuItems;
-    void        menuSet(bool pOn, const std::vector<sMenuEntry> &pItems, int pSelected, int pLoaded, bool pUnlimited) {
-        mMenuOn = pOn; mMenuItems = pItems; mMenuSel = pSelected; mMenuLoaded = pLoaded; mMenuUnlimited = pUnlimited; }
+    void        menuSet(bool pOn, const std::vector<sMenuEntry> &pItems, int pSelected, int pLoaded, bool pUnlimited, int pSetting = -1) {
+        mMenuOn = pOn; mMenuItems = pItems; mMenuSel = pSetting >= 0 ? -1 : pSelected; mMenuLoaded = pLoaded;
+        mMenuUnlimited = pUnlimited; mMenuSetting = pSetting; }
     void        menuOff() { mMenuOn = false; }
     void        introHintsSet(bool pOn) { mIntroHints = pOn; }
     void        pressKeySet(bool pOn) { mPressKey = pOn; }       // (0.61.0) start-up castle picture
@@ -317,6 +318,33 @@ public:
                         const uint8_t *pColorData, const uint8_t *pColorRam,
                         cSprite **pSprites, const std::vector<sBackgroundColor> &pBackground, bool pTextScreen);
     void        present(SDL_Renderer *pRenderer, int pSrcX, int pSrcY, int pSrcW, int pSrcH);
+
+    // (0.72.0) Frame timing (F9, or DRCREEP_PERF=1 at start): ms spent composing the HD frame
+    // (of which the room backdrop and the sprites with what follows them) and showing it,
+    // averaged over 2 s, in a corner of the screen and on stdout
+    void        perfToggle() { mPerfOn = !mPerfOn; mPerfN = 0; mPerfText.clear(); }
+private:
+    void        composeFrame(cScreenSurface *pSurface, cScreenSurface *pBitmap, const uint8_t *pBitmapMemory,
+                             const uint8_t *pColorData, const uint8_t *pColorRam,
+                             cSprite **pSprites, const std::vector<sBackgroundColor> &pBackground, bool pTextScreen);
+    void        perfDraw();
+    // (0.72.0) gpu mode (sHDSettings::gpuOn): the room backdrop (mKitTex) is a texture of the
+    // graphics card drawn under the frame, which is transparent over it (premultiplied blend)
+    bool                              mGpuFrame = false;   // this frame is composed for it
+    bool                              mGpuBgShown = false; // the backdrop was left to the card
+    SDL_Texture                      *mGpuBgTex = nullptr;
+    std::string                       mGpuBgKey;
+    SDL_BlendMode                     mPremulBlend = SDL_BLENDMODE_INVALID;
+    uint32_t    seenAt(int pX, int pY) const;              // the colour shown there (frame over backdrop)
+public:
+    static bool gpuProbe(SDL_Renderer *pRenderer);        // hardware renderer with the blend mode
+private:
+    bool                              mPerfOn = false;
+    double                            mPerfAcc[4] = {};  // compose, backdrop, sprites on, present (ms)
+    uint64_t                          mPerfMark = 0;     // start of the sprites part of this frame
+    int                               mPerfN = 0, mPerfFrames = 0;
+    uint32_t                          mPerfT0 = 0;
+    std::string                       mPerfText;
 };
 
 #endif

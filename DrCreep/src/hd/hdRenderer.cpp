@@ -14,6 +14,7 @@
 #include "../vic-ii/screen.h"
 #include "hdRenderer.h"
 #include "../version.h"
+#include "hdSettings.h"
 
 #include <cmath>
 #include <fstream>
@@ -40,13 +41,67 @@ static inline uint32_t palColor(int c) {
 // Bitmap position on the engine surface (cScreen::bitmapRefresh blits at 24,50)
 static const int BMP_X = 24, BMP_Y = 50;
 
+// (0.72.0) Pixel arithmetic of the HD frame. The frame is premultiplied ARGB: opaque
+// everywhere in the normal mode (then these give exactly the results of the old code) and
+// transparent where the room backdrop shows through when the graphics card draws it (gpu
+// mode, see present()), so what is drawn over the backdrop keeps its coverage
+static inline uint32_t pxPack(uint32_t a, uint32_t r, uint32_t g, uint32_t b) {
+    return (std::min(a, 255u) << 24) | (std::min(r, 255u) << 16) | (std::min(g, 255u) << 8) | std::min(b, 255u);
+}
+// d covered by a premultiplied colour (r, g, b already scaled by the alpha a)
+static inline uint32_t pxOver(uint32_t d, uint32_t r, uint32_t g, uint32_t b, uint32_t a) {
+    const uint32_t ia = 255 - a;
+    return pxPack(a + ((d >> 24) * ia) / 255, r + (((d >> 16) & 255) * ia) / 255,
+                  g + (((d >> 8) & 255) * ia) / 255, b + ((d & 255) * ia) / 255);
+}
+// d covered by the plain colour rgb at opacity a (0..1)
+static inline uint32_t pxOverF(uint32_t d, uint32_t rgb, float a) {
+    const float ia = 1.0f - a;
+    return pxPack((uint32_t)(a * 255.0f + (d >> 24) * ia + 0.5f),
+                  (uint32_t)(((rgb >> 16) & 255) * a + ((d >> 16) & 255) * ia),
+                  (uint32_t)(((rgb >> 8) & 255) * a + ((d >> 8) & 255) * ia),
+                  (uint32_t)((rgb & 255) * a + (d & 255) * ia));
+}
+// d darkened by f / 256 (what shows through, the backdrop too, gets darker)
+static inline uint32_t pxDarken(uint32_t d, uint32_t f) {
+    return pxPack(255 - (((255 - (d >> 24)) * f) >> 8), (((d >> 16) & 255) * f) >> 8, (((d >> 8) & 255) * f) >> 8, ((d & 255) * f) >> 8);
+}
+
 cHDRenderer &cHDRenderer::get() {
     static cHDRenderer sInstance;
     return sInstance;
 }
 
+bool cHDRenderer::gpuProbe(SDL_Renderer *pRenderer) {
+    SDL_RendererInfo info;
+    if (!pRenderer || SDL_GetRendererInfo(pRenderer, &info) != 0)
+        return false;
+    static const char *force = getenv("DRCREEP_GPU");          // test aid: 0 none, 1 any renderer
+    if (force && *force == '0') return false;
+    if (!(info.flags & SDL_RENDERER_ACCELERATED) && !(force && *force == '1'))
+        return false;
+    // the frame is premultiplied: it needs a custom blend mode (src * 1 + dst * (1 - src alpha))
+    SDL_BlendMode m = SDL_ComposeCustomBlendMode(SDL_BLENDFACTOR_ONE, SDL_BLENDFACTOR_ONE_MINUS_SRC_ALPHA, SDL_BLENDOPERATION_ADD,
+                                                 SDL_BLENDFACTOR_ONE, SDL_BLENDFACTOR_ONE_MINUS_SRC_ALPHA, SDL_BLENDOPERATION_ADD);
+    SDL_Texture *t = SDL_CreateTexture(pRenderer, SDL_PIXELFORMAT_ARGB8888, SDL_TEXTUREACCESS_STREAMING, 4, 4);
+    bool ok = t && SDL_SetTextureBlendMode(t, m) == 0;
+    if (t) SDL_DestroyTexture(t);
+    return ok;
+}
+
 bool cHDRenderer::init(SDL_Renderer *pRenderer, const std::string &pDataPath) {
-    (void)pRenderer;
+    sHDSettings &st = sHDSettings::get();
+    st.load();
+    st.gpuAvailable = gpuProbe(pRenderer);
+    {
+        SDL_RendererInfo info;
+        if (pRenderer && SDL_GetRendererInfo(pRenderer, &info) == 0 && getenv("DRCREEP_LOG")) {
+            printf("RENDERER %s accelerated=%d gpu=%d\n", info.name, (info.flags & SDL_RENDERER_ACCELERATED) ? 1 : 0, st.gpuAvailable ? 1 : 0);
+            fflush(stdout);
+        }
+    }
+    mPremulBlend = SDL_ComposeCustomBlendMode(SDL_BLENDFACTOR_ONE, SDL_BLENDFACTOR_ONE_MINUS_SRC_ALPHA, SDL_BLENDOPERATION_ADD,
+                                              SDL_BLENDFACTOR_ONE, SDL_BLENDFACTOR_ONE_MINUS_SRC_ALPHA, SDL_BLENDOPERATION_ADD);
     mPath = pDataPath + "hd/";
     std::ifstream probe(mPath + "hd.txt");
     mEnabled = probe.good();
@@ -411,9 +466,7 @@ void cHDRenderer::monsterFallsDraw(int S) {
                 if (!a) continue;
                 uint32_t r = (((sp >> 16) & 255) * ka) >> 8, g = (((sp >> 8) & 255) * ka) >> 8, b = ((sp & 255) * ka) >> 8;
                 uint32_t &d = mFrame[(size_t)sy * mFrameW + sx];
-                const uint32_t ia = 255 - a;
-                r += (((d >> 16) & 255) * ia) / 255; g += (((d >> 8) & 255) * ia) / 255; b += ((d & 255) * ia) / 255;
-                d = 0xFF000000u | (std::min(r, 255u) << 16) | (std::min(g, 255u) << 8) | std::min(b, 255u);
+                d = pxOver(d, r, g, b, a);
             }
         }
         ++i;
@@ -525,8 +578,7 @@ void cHDRenderer::footShadow(float pCx, float pFeetY, int S) {
             if (r2 >= 1.0f) continue;
             float a = 0.40f * (1.0f - r2 * r2);       // (0.30.1: lighter, was 0.62)
             uint32_t &d = mFrame[(size_t)y * mFrameW + x];
-            uint32_t f = (uint32_t)((1.0f - a) * 256);
-            d = 0xFF000000u | ((((d >> 16) & 255) * f >> 8) << 16) | ((((d >> 8) & 255) * f >> 8) << 8) | ((d & 255) * f >> 8);
+            d = pxDarken(d, (uint32_t)((1.0f - a) * 256));
         }
 }
 
@@ -682,7 +734,7 @@ void cHDRenderer::doorWalkDraw(const sDoorWalk &pW, int S) {
             uint32_t R = (uint32_t)std::min(255.0f, sr + ((dp >> 16) & 255) * ia);
             uint32_t G = (uint32_t)std::min(255.0f, sg + ((dp >> 8) & 255) * ia);
             uint32_t B = (uint32_t)std::min(255.0f, sb + (dp & 255) * ia);
-            dp = 0xFF000000u | (R << 16) | (G << 8) | B;
+            dp = pxPack((uint32_t)(a + (dp >> 24) * ia + 0.5f), R, G, B);
         }
     }
 }
@@ -843,11 +895,7 @@ void cHDRenderer::smoothPixels(const std::vector<uint8_t> &pCol) {
     auto blend = [&](int ox, int oy, uint32_t rgb, float a) {
         if (a <= 0.0f || ox < 0 || oy < 0 || ox >= mFrameW || oy >= mFrameH) return;
         uint32_t &d = mFrame[(size_t)oy * mFrameW + ox];
-        float ia = 1.0f - a;
-        uint32_t r = (uint32_t)(((rgb >> 16) & 255) * a + ((d >> 16) & 255) * ia);
-        uint32_t g = (uint32_t)(((rgb >> 8) & 255) * a + ((d >> 8) & 255) * ia);
-        uint32_t b = (uint32_t)((rgb & 255) * a + (d & 255) * ia);
-        d = 0xFF000000u | (r << 16) | (g << 8) | b;
+        d = pxOverF(d, rgb, a);
     };
     const int sh = std::max(1, S / 2);
     for (int pass = 0; pass < 2; ++pass) {
@@ -888,11 +936,7 @@ void cHDRenderer::blit(const sTexture *pTex, int pX, int pY, const uint8_t *pMas
             uint32_t a = s >> 24;
             if (!a) continue;
             if (a == 255) { row[dx] = s; continue; }
-            uint32_t d = row[dx], ia = 255 - a;
-            uint32_t r = ((s >> 16) & 255) + (((d >> 16) & 255) * ia) / 255;
-            uint32_t g = ((s >> 8) & 255) + (((d >> 8) & 255) * ia) / 255;
-            uint32_t b = (s & 255) + ((d & 255) * ia) / 255;
-            row[dx] = 0xFF000000u | (std::min(r, 255u) << 16) | (std::min(g, 255u) << 8) | std::min(b, 255u);
+            row[dx] = pxOver(row[dx], (s >> 16) & 255, (s >> 8) & 255, s & 255, a);
         }
     }
 }
@@ -924,11 +968,7 @@ void cHDRenderer::blitSlab(const sTexture *pTex, const sTexture *pTail, int pX, 
             uint32_t a = s >> 24;
             if (!a) continue;
             if (a == 255) { row[dx] = s; continue; }
-            uint32_t d = row[dx], ia = 255 - a;
-            uint32_t r = ((s >> 16) & 255) + (((d >> 16) & 255) * ia) / 255;
-            uint32_t g = ((s >> 8) & 255) + (((d >> 8) & 255) * ia) / 255;
-            uint32_t b = (s & 255) + ((d & 255) * ia) / 255;
-            row[dx] = 0xFF000000u | (std::min(r, 255u) << 16) | (std::min(g, 255u) << 8) | std::min(b, 255u);
+            row[dx] = pxOver(row[dx], (s >> 16) & 255, (s >> 8) & 255, s & 255, a);
         }
     }
 }
@@ -948,16 +988,20 @@ void cHDRenderer::blitBlend(const sTexture *pTex, int pX, int pY, int pMode, uin
             if (!a) continue;
             uint32_t sr = ((s >> 16) & 255) * cr / 255, sg = ((s >> 8) & 255) * cg / 255, sb = (s & 255) * cb / 255;
             uint32_t d = row[dx], dr = (d >> 16) & 255, dg = (d >> 8) & 255, db = d & 255, r, g, b;
+            uint32_t da = d >> 24, oa = da;
             if (pMode == BLEND_ADD) {
                 r = dr + sr; g = dg + sg; b = db + sb;
             } else if (pMode == BLEND_MULTIPLY) {
-                // d * lerp(1, colour, alpha): shadows and coloured glass
+                // d * lerp(1, colour, alpha): shadows and coloured glass (over a transparent
+                // pixel the backdrop behind it is darkened by the mean of the three factors)
                 r = dr * (255 - a + sr) / 255; g = dg * (255 - a + sg) / 255; b = db * (255 - a + sb) / 255;
+                oa = 255 - (255 - da) * (3 * (255 - a) + sr + sg + sb) / 765;
             } else {
                 uint32_t ia = 255 - a;
                 r = sr + dr * ia / 255; g = sg + dg * ia / 255; b = sb + db * ia / 255;
+                oa = a + da * ia / 255;
             }
-            row[dx] = 0xFF000000u | (std::min(r, 255u) << 16) | (std::min(g, 255u) << 8) | std::min(b, 255u);
+            row[dx] = pxPack(oa, r, g, b);
         }
     }
 }
@@ -1039,9 +1083,7 @@ void cHDRenderer::sceneSprite(const std::string &pName, float pX, float pY, int 
             if (!a) continue;
             uint32_t r = (((sp >> 16) & 255) * ka) >> 8, g = (((sp >> 8) & 255) * ka) >> 8, b = ((sp & 255) * ka) >> 8;
             uint32_t &d = mFrame[(size_t)dy * mFrameW + dx];
-            uint32_t ia = 255 - a;
-            r += (((d >> 16) & 255) * ia) / 255; g += (((d >> 8) & 255) * ia) / 255; b += ((d & 255) * ia) / 255;
-            d = 0xFF000000u | (std::min(r, 255u) << 16) | (std::min(g, 255u) << 8) | std::min(b, 255u);
+            d = pxOver(d, r, g, b, a);
         }
     }
 }
@@ -1265,11 +1307,7 @@ void cHDRenderer::blendPixel(int pX, int pY, uint32_t pRgb, float pA) {
     if (pA <= 0.0f || pX < 0 || pY < 0 || pX >= mFrameW || pY >= mFrameH) return;
     if (pA > 1.0f) pA = 1.0f;
     uint32_t &d = mFrame[(size_t)pY * mFrameW + pX];
-    float ia = 1.0f - pA;
-    uint32_t r = (uint32_t)(((pRgb >> 16) & 255) * pA + ((d >> 16) & 255) * ia);
-    uint32_t g = (uint32_t)(((pRgb >> 8) & 255) * pA + ((d >> 8) & 255) * ia);
-    uint32_t b = (uint32_t)((pRgb & 255) * pA + (d & 255) * ia);
-    d = 0xFF000000u | (r << 16) | (g << 8) | b;
+    d = pxOverF(d, pRgb, pA);
 }
 
 void cHDRenderer::textDraw(sFont &pFont, int pFontNo, const std::string &pText, const std::vector<uint32_t> &pColors, int pX, int pBaseline, int pPx) {
@@ -1348,13 +1386,36 @@ void cHDRenderer::textRuns(const uint8_t *pBitmapMemory, std::vector<sTextRun> &
     }
 }
 
+static double perfMs(uint64_t pFrom) {
+    return (double)(SDL_GetPerformanceCounter() - pFrom) * 1000.0 / (double)SDL_GetPerformanceFrequency();
+}
+
 void cHDRenderer::compose(cScreenSurface *pSurface, cScreenSurface *pBitmap, const uint8_t *pBitmapMemory,
                           const uint8_t *pColorData, const uint8_t *pColorRam,
                           cSprite **pSprites, const std::vector<sBackgroundColor> &pBackground, bool pTextScreen) {
+    static const bool perfEnv = getenv("DRCREEP_PERF") != nullptr;
+    if (perfEnv && !mPerfT0) { mPerfOn = true; mPerfT0 = SDL_GetTicks(); }
+    if (!mPerfOn) {
+        composeFrame(pSurface, pBitmap, pBitmapMemory, pColorData, pColorRam, pSprites, pBackground, pTextScreen);
+        return;
+    }
+    const uint64_t t0 = SDL_GetPerformanceCounter();
+    mPerfMark = 0;
+    composeFrame(pSurface, pBitmap, pBitmapMemory, pColorData, pColorRam, pSprites, pBackground, pTextScreen);
+    mPerfAcc[0] += perfMs(t0);
+    if (mPerfMark) mPerfAcc[2] += perfMs(mPerfMark);
+    ++mPerfN;
+}
+
+void cHDRenderer::composeFrame(cScreenSurface *pSurface, cScreenSurface *pBitmap, const uint8_t *pBitmapMemory,
+                               const uint8_t *pColorData, const uint8_t *pColorRam,
+                               cSprite **pSprites, const std::vector<sBackgroundColor> &pBackground, bool pTextScreen) {
     const int S = mScale;
     mFrameW = (int)pSurface->GetWidth() * S;
     mFrameH = (int)pSurface->GetHeight() * S;
     mFrame.assign((size_t)mFrameW * mFrameH, 0xFF000000u);
+    mGpuFrame = sHDSettings::get().gpuOn();
+    mGpuBgShown = false;
 
     // Screens drawn entirely in HD
     if (mCredits) {
@@ -1420,7 +1481,10 @@ void cHDRenderer::compose(cScreenSurface *pSurface, cScreenSurface *pBitmap, con
             blit(t, 8 * S, 15 * S);
 
     // Room backdrop
-    if (mRoomMode && !escapeBg && !kitDraw(S)) {
+    const uint64_t kitT0 = mPerfOn ? SDL_GetPerformanceCounter() : 0;
+    const bool kitOk = mRoomMode && !escapeBg && kitDraw(S);
+    if (mPerfOn) mPerfAcc[1] += perfMs(kitT0);
+    if (mRoomMode && !escapeBg && !kitOk) {
         if (sTexture *t = textureGet("backdrop", 320 * S, 200 * S, -1)) {
             if (mBackdropDim < 0.999f) {
                 std::ostringstream k; k << "backdrop_dim";
@@ -1781,7 +1845,7 @@ void cHDRenderer::compose(cScreenSurface *pSurface, cScreenSurface *pBitmap, con
             int y0 = (BMP_Y + r.y) * S, x0 = (BMP_X + r.x) * S;
             for (int yy = y0; yy < y0 + r.h * S && yy < mFrameH; yy += 2)
                 for (int xx = x0; xx < x0 + r.w * S && xx < mFrameW; xx += 2) {
-                    uint32_t p = mFrame[yy * mFrameW + xx];
+                    uint32_t p = seenAt(xx, yy);
                     g[0] += ((p >> 16) & 255) / 255.0f; g[1] += ((p >> 8) & 255) / 255.0f; g[2] += (p & 255) / 255.0f; g[3] += 1;
                 }
         }
@@ -1952,6 +2016,7 @@ void cHDRenderer::compose(cScreenSurface *pSurface, cScreenSurface *pBitmap, con
 
     doorWalkUpdate(pSprites);
 
+    if (mPerfOn) mPerfMark = SDL_GetPerformanceCounter();
     // Sprites (same order as cScreen::spriteDraw)
     sScreenPiece *pieces = pBitmap->screenPiecesGet();
     mBehindMask.assign((size_t)mFrameW * mFrameH, 0);
@@ -2222,11 +2287,7 @@ void cHDRenderer::compose(cScreenSurface *pSurface, cScreenSurface *pBitmap, con
                     if (behind) mBehindMask[(size_t)dy * mFrameW + dx] = 1;
                     uint32_t &d = mFrame[(size_t)dy * mFrameW + dx];
                     if (a == 255) { d = s; continue; }
-                    uint32_t ia = 255 - a;
-                    uint32_t r = ((s >> 16) & 255) + (((d >> 16) & 255) * ia) / 255;
-                    uint32_t g = ((s >> 8) & 255) + (((d >> 8) & 255) * ia) / 255;
-                    uint32_t b = (s & 255) + ((d & 255) * ia) / 255;
-                    d = 0xFF000000u | (std::min(r, 255u) << 16) | (std::min(g, 255u) << 8) | std::min(b, 255u);
+                    d = pxOver(d, (s >> 16) & 255, (s >> 8) & 255, s & 255, a);
                 }
             }
         } else {
@@ -2287,11 +2348,7 @@ void cHDRenderer::compose(cScreenSurface *pSurface, cScreenSurface *pBitmap, con
                 uint32_t a = s >> 24;
                 if (!a) continue;
                 uint32_t &d = mFrame[(size_t)dy * mFrameW + dx];
-                uint32_t ia = 255 - a;
-                uint32_t r = ((s >> 16) & 255) + (((d >> 16) & 255) * ia) / 255;
-                uint32_t g = ((s >> 8) & 255) + (((d >> 8) & 255) * ia) / 255;
-                uint32_t b = (s & 255) + ((d & 255) * ia) / 255;
-                d = 0xFF000000u | (std::min(r, 255u) << 16) | (std::min(g, 255u) << 8) | std::min(b, 255u);
+                d = pxOver(d, (s >> 16) & 255, (s >> 8) & 255, s & 255, a);
             }
         }
 
@@ -2313,11 +2370,7 @@ void cHDRenderer::compose(cScreenSurface *pSurface, cScreenSurface *pBitmap, con
                 uint32_t s = ft->px[(size_t)y * ft->w + x], a = s >> 24;
                 if (!a) continue;
                 uint32_t &dp = mFrame[(size_t)dy * mFrameW + dx];
-                uint32_t ia = 255 - a;
-                uint32_t r = ((s >> 16) & 255) + (((dp >> 16) & 255) * ia) / 255;
-                uint32_t g = ((s >> 8) & 255) + (((dp >> 8) & 255) * ia) / 255;
-                uint32_t b = (s & 255) + ((dp & 255) * ia) / 255;
-                dp = 0xFF000000u | (std::min(r, 255u) << 16) | (std::min(g, 255u) << 8) | std::min(b, 255u);
+                dp = pxOver(dp, (s >> 16) & 255, (s >> 8) & 255, s & 255, a);
             }
         }
     }
@@ -2359,6 +2412,17 @@ void cHDRenderer::compose(cScreenSurface *pSurface, cScreenSurface *pBitmap, con
         hintBar(S, 2);
 }
 
+uint32_t cHDRenderer::seenAt(int pX, int pY) const {
+    uint32_t d = mFrame[(size_t)pY * mFrameW + pX];
+    const uint32_t a = d >> 24;
+    if (a == 255 || !mGpuBgShown || !mKitTex) return d;
+    const int bx = pX - 24 * mScale, by = pY - 50 * mScale;       // the backdrop's place (KIT_X, KIT_Y)
+    if (bx < 0 || by < 0 || bx >= mKitTex->w || by >= mKitTex->h) return d;
+    const uint32_t b = mKitTex->px[(size_t)by * mKitTex->w + bx], ia = 255 - a;
+    return pxPack(255, ((d >> 16) & 255) + ((b >> 16) & 255) * ia / 255, ((d >> 8) & 255) + ((b >> 8) & 255) * ia / 255,
+                  (d & 255) + (b & 255) * ia / 255);
+}
+
 void cHDRenderer::present(SDL_Renderer *pRenderer, int pSrcX, int pSrcY, int pSrcW, int pSrcH) {
     if (mFrame.empty())
         return;
@@ -2376,14 +2440,66 @@ void cHDRenderer::present(SDL_Renderer *pRenderer, int pSrcX, int pSrcY, int pSr
     // (text screens are not composed again every frame)
     const bool toast = !mToast.empty() && SDL_GetTicks() - mToastT0 < mToastMs && mFontBody.ok;
     const bool pause = mPaused && mFontBody.ok && mFontTitle.ok;
+    const uint64_t pt0 = mPerfOn ? SDL_GetPerformanceCounter() : 0;
     std::vector<uint32_t> keep;
-    if (toast || pause) keep = mFrame;
+    if (toast || pause || mPerfOn) keep = mFrame;
     if (pause) pauseDraw();
     if (toast) toastDraw();
+    if (mPerfOn) perfDraw();
     SDL_UpdateTexture(mTexture, nullptr, mFrame.data(), mFrameW * 4);
-    if (toast || pause) mFrame.swap(keep);
+    if (toast || pause || mPerfOn) mFrame.swap(keep);
     SDL_Rect src = { pSrcX * mScale, pSrcY * mScale, pSrcW * mScale, pSrcH * mScale };
+    if (mGpuBgShown && mKitTex) {
+        // (0.72.0) gpu mode: the room backdrop from the card's memory (sent again only when the
+        // room or its look changes), the frame blended over it
+        if (!mGpuBgTex || mGpuBgKey != mKitCacheKey) {
+            if (mGpuBgTex) SDL_DestroyTexture(mGpuBgTex);
+            mGpuBgTex = SDL_CreateTexture(pRenderer, SDL_PIXELFORMAT_ARGB8888, SDL_TEXTUREACCESS_STATIC, mKitTex->w, mKitTex->h);
+            if (mGpuBgTex) {
+                SDL_UpdateTexture(mGpuBgTex, nullptr, mKitTex->px.data(), mKitTex->w * 4);
+#if SDL_VERSION_ATLEAST(2, 0, 12)
+                SDL_SetTextureScaleMode(mGpuBgTex, SDL_ScaleModeLinear);
+#endif
+            }
+            mGpuBgKey = mKitCacheKey;
+        }
+        // the frame's source rectangle, clipped to the frame (SDL clips it and stretches what is
+        // left over the whole logical screen), so the backdrop is placed with that same mapping
+        int lw = 0, lh = 0;
+        SDL_RenderGetLogicalSize(pRenderer, &lw, &lh);
+        if (lw <= 0 || lh <= 0) SDL_GetRendererOutputSize(pRenderer, &lw, &lh);
+        const int cx0 = std::max(0, src.x), cy0 = std::max(0, src.y);
+        const int cw = std::min(mFrameW, src.x + src.w) - cx0, ch = std::min(mFrameH, src.y + src.h) - cy0;
+        const float kx = cw > 0 ? (float)lw / cw : 0, ky = ch > 0 ? (float)lh / ch : 0;
+        SDL_FRect bg = { (24 * mScale - cx0) * kx, (50 * mScale - cy0) * ky, mKitTex->w * kx, mKitTex->h * ky };
+        if (mGpuBgTex) SDL_RenderCopyF(pRenderer, mGpuBgTex, nullptr, &bg);   // (pause: darkened by the frame)
+        SDL_SetTextureBlendMode(mTexture, mPremulBlend);
+    } else
+        SDL_SetTextureBlendMode(mTexture, SDL_BLENDMODE_NONE);
     SDL_RenderCopy(pRenderer, mTexture, &src, nullptr);
+    if (mPerfOn) { mPerfAcc[3] += perfMs(pt0); ++mPerfFrames; }
+}
+
+// (0.72.0) The timing readout: averages over the last 2 s, recomputed every 2 s
+void cHDRenderer::perfDraw() {
+    const uint32_t now = SDL_GetTicks();
+    if (!mPerfT0) mPerfT0 = now;
+    if (now - mPerfT0 >= 2000) {
+        const double n = std::max(1, mPerfN), f = std::max(1, mPerfFrames), sec = (now - mPerfT0) / 1000.0;
+        char b[200];
+        snprintf(b, sizeof b, "%.0f fps  compose %.1f ms (backdrop %.1f, sprites %.1f)  show %.1f ms  %dx%d",
+                 f / sec, mPerfAcc[0] / n, mPerfAcc[1] / n, mPerfAcc[2] / n, mPerfAcc[3] / f, mFrameW, mFrameH);
+        mPerfText = b;
+        printf("PERF %s\n", b); fflush(stdout);
+        mPerfT0 = now; mPerfN = mPerfFrames = 0;
+        for (double &a : mPerfAcc) a = 0;
+    }
+    if (mPerfText.empty() || !mFontBody.ok) return;
+    const int S = mScale;
+    int w = textWidth(mFontBody, 2, mPerfText, 7 * S);
+    roundRect(2, 2, 6 + (float)w / S + 4, 14, 3, 0x101010, 0.8f);
+    std::vector<uint32_t> cols(mPerfText.size(), 0xFFB8F0B8u);
+    textDraw(mFontBody, 2, mPerfText, cols, (int)((8 + 6) * S), (int)((15 + 11) * S), 7 * S);
 }
 
 
@@ -2413,7 +2529,7 @@ void cHDRenderer::pauseDraw() {
     // darken the room
     for (auto &px : mFrame) {
         uint32_t r = (px >> 16) & 255, g = (px >> 8) & 255, b = px & 255;
-        px = 0xFF000000u | ((r * 2 / 5) << 16) | ((g * 2 / 5) << 8) | (b * 2 / 5);
+        px = (px >> 24) == 255 ? 0xFF000000u | ((r * 2 / 5) << 16) | ((g * 2 / 5) << 8) | (b * 2 / 5) : pxDarken(px, 102);
     }
     float x0 = 93, x1 = 273, y0 = 92, y1 = 186;
     roundRect(x0, y0, x1, y1, 6, 0x4E9A58, 0.55f);
@@ -2437,7 +2553,7 @@ cHDRenderer::sTexture *cHDRenderer::keyTexture(int pId, sTexture *pTex, int pX, 
             int fx = pX + x, fy = pY + y;
             if (a < 200 || fx < 0 || fy < 0 || fx >= mFrameW || fy >= mFrameH) continue;
             kr += ((p >> 16) & 255) * 255.0f / a; kg += ((p >> 8) & 255) * 255.0f / a; kb += (p & 255) * 255.0f / a;
-            uint32_t w = mFrame[fy * mFrameW + fx];
+            uint32_t w = seenAt(fx, fy);
             wr += (w >> 16) & 255; wg += (w >> 8) & 255; wb += w & 255; ++n;
         }
     if (!n) return pTex;
@@ -2655,24 +2771,49 @@ void cHDRenderer::menuDraw(int S) {
         ++row;
     }
 
+    // --- (0.72.0) HD settings: virtual rows under the game options (see cCreep::optionsMenu) ---
+    const sHDSettings &cfg = sHDSettings::get();
+    roundRect(13, 128, 179, 192, 5, 0x6A7FB0, 0.40f);
+    roundRect(13.6f, 128.6f, 178.4f, 191.4f, 4.6f, 0x0A0C18, 0.85f);
+    label(mFontTitle, 1, "Settings", COL_GOLD, 24, 140, 8.5f, 0);
+    struct SR { const char *text; bool on, usable; };
+    const SR sets[4] = {
+        { "GPU rendering", cfg.gpuOn(), cfg.gpuAvailable },
+        { "Safe room entry", cfg.safeEntry, true },
+        { "Easy mode", cfg.easy, true },
+        { "Map key hints", cfg.mapHints, true },
+    };
+    for (int i = 0; i < 4; ++i) {
+        float y = 153 + i * 11.0f;
+        bool sel = i == mMenuSetting;
+        if (sel) {
+            roundRect(19, y - 8.5f, 173, y + 3, 3, COL_GOLD, 0.28f);
+            roundRect(19, y - 8.5f, 21.2f, y + 3, 1, COL_GOLD, 0.95f);
+        }
+        const SR &r = sets[i];
+        label(mFontBody, 2, r.text, !r.usable ? COL_DIM : sel ? 0xFFFFFF : COL_PALE, 27, y, 8.2f, 0);
+        const bool on = r.on && r.usable;
+        roundRect(136, y - 7.5f, 166, y + 1.5f, 4.5f, !r.usable ? 0x26222C : on ? 0x2F8A3C : 0x3A3442, 1.0f);
+        float kx = on ? 157 : 145;
+        roundRect(kx - 8.5f, y - 6.7f, kx + 8.5f, y + 0.7f, 3.7f, !r.usable ? 0x4A4452 : on ? 0x9CF09C : 0x8A8296, 1.0f);
+        label(mFontTitle, 1, !r.usable ? "N/A" : on ? "ON" : "OFF", !r.usable ? 0x9A93A6 : on ? 0x123A18 : 0x24202C,
+              kx, y - 1.4f, 5.4f, 1, 1.0f, false);
+    }
+
     // --- how to start (and save) a game ---
-    roundRect(13, 130, 179, 236, 5, 0x4E9A58, 0.45f);
-    roundRect(13.7f, 130.7f, 178.3f, 235.3f, 4.5f, 0x0C1610, 0.88f);
-    label(mFontTitle, 1, "How to play", COL_GOLD, 24, 143, 9, 0);
+    roundRect(13, 196, 179, 236, 5, 0x4E9A58, 0.45f);
+    roundRect(13.7f, 196.7f, 178.3f, 235.3f, 4.5f, 0x0C1610, 0.88f);
+    label(mFontTitle, 1, "How to play", COL_GOLD, 24, 207, 8.5f, 0);
     struct HL { const char *head, *text; };
     static const HL how[] = {
-        { "One player",  "Action on the title screen" },
-        { "Two players", "player 2 presses Action there" },
-        { "",            "(keypad 0, or the second gamepad)" },
+        { "Players",     "Action on the title  (player 2: keypad 0)" },
         { "Tutorial",    "F4 on the title screens" },
-        { "Save",        "F1 on the map between rooms" },
-        { "Load",        "F2 on the map, or from this menu" },
+        { "Save, load",  "F1 / F2 on the map between rooms" },
     };
-    for (int i = 0; i < 6; ++i) {
-        float y = 160 + i * 12.6f;
-        if (how[i].head[0])
-            label(mFontBody, 2, how[i].head, COL_GREEN, 24, y, 7.6f, 0);
-        label(mFontBody, 2, how[i].text, COL_PALE, 70, y, 6.6f, 0);
+    for (int i = 0; i < 3; ++i) {
+        float y = 217 + i * 8.4f;
+        label(mFontBody, 2, how[i].head, COL_GREEN, 24, y, 6.6f, 0);
+        label(mFontBody, 2, how[i].text, COL_PALE, 62, y, 6.0f, 0);
     }
 
     // --- castles, one column ---

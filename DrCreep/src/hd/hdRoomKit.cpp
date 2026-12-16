@@ -21,6 +21,7 @@
 #include "hdRenderer.h"
 #include <fstream>
 #include <sstream>
+#include <cstring>
 #include <algorithm>
 #include <cmath>
 
@@ -153,7 +154,17 @@ bool cHDRenderer::kitDraw(int S) {
         }
         mKitCacheKey = ck.str();
     }
-    blit(mKitTex, ox, oy);
+    // (0.72.0) gpu mode: the graphics card draws this picture (present()), the frame stays
+    // transparent over it; otherwise it is copied row by row (it is opaque)
+    if (mGpuFrame) {
+        for (int y = 0; y < H; ++y)
+            if (oy + y >= 0 && oy + y < mFrameH)
+                std::fill(&mFrame[(size_t)(oy + y) * mFrameW + std::max(0, ox)], &mFrame[(size_t)(oy + y) * mFrameW + std::min(mFrameW, ox + W)], 0u);
+        mGpuBgShown = true;
+    } else
+        for (int y = 0; y < H; ++y)
+            if (oy + y >= 0 && oy + y < mFrameH && ox >= 0 && ox + W <= mFrameW)
+                memcpy(&mFrame[(size_t)(oy + y) * mFrameW + ox], &mKitTex->px[(size_t)y * W], W * sizeof(uint32_t));
 
     // --- effects ----------------------------------------------------------------------------
     const uint32_t now = SDL_GetTicks();
@@ -182,7 +193,7 @@ bool cHDRenderer::kitDraw(int S) {
                     uint32_t r = std::min(255u, ((p >> 16) & 255) + (uint32_t)(cr * f));
                     uint32_t g = std::min(255u, ((p >> 8) & 255) + (uint32_t)(cg * f));
                     uint32_t b = std::min(255u, (p & 255) + (uint32_t)(cb * f));
-                    p = 0xFF000000u | (r << 16) | (g << 8) | b;
+                    p = (p & 0xFF000000u) | (r << 16) | (g << 8) | b;      // (0.72.0) light adds, coverage unchanged
                 }
         } else if (e.type == 1) {                   // flame: teardrop that sways and flickers
             float fl = kitNoise(t * 1.6f, seed);
