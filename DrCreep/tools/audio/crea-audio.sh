@@ -165,6 +165,12 @@ sdpiece $L/ghost-sound-ghost.mp3                              lamento_7.ogg 0.6 
 sdpiece $L/ghost-sound-ghost.mp3                              lamento_8.ogg 10.6 4.4 -25
 sdpiece $L/ghost-sound-ghost.mp3                              lamento_9.ogg 63.0 3.8 -25
 
+# (0.68.1, user) the mummy leaving its tomb: "Mummy wake up sound", the rising grumble and the
+# roar at the end (replaces the RPG Sound Pack piece made above)
+[ -f "$SD/mummia/mummy-wake-up-sound.mp3" ] && ffmpeg -v error -y -ss 2.5 -t 2.25 -i "$SD/mummia/mummy-wake-up-sound.mp3" \
+  -map 0:a -vn -map_metadata -1 -af "afade=t=in:d=0.15,afade=t=out:st=1.75:d=0.5,loudnorm=I=-16:TP=-1.5" \
+  -ar 44100 -ac 1 -c:a libvorbis -q:a 4 "$OUT/mummia.ogg"
+
 # (0.67.7, user) alchemy rooms: a short gurgle now and then (ids 70-77), pieces of bubbling
 # flasks and beakers with a quick fade in and out
 sdblub() {  # file out start length

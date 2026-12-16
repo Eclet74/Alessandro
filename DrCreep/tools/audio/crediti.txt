@@ -13,7 +13,7 @@ Effetti sonori (CC0 - pubblico dominio, da OpenGameArt.org)
   "Theremin Laser SFX" - Zane Little Music        cannone, teletrasporto, mappa
   "Sci-Fi Sounds" - Kenney (kenney.nl)            botola, fulmini, nastro
   "63 Digital sound effects" - Kenney             cambio destinazione
-  "RPG Sound Pack" - artisticdude                 portone d'uscita, timer, chiave, mummia, Frankenstein
+  "RPG Sound Pack" - artisticdude                 portone d'uscita, timer, chiave, Frankenstein
   "Horror Hit Soundpack 1" - psychhead_           morte
   Effects added in 0.23.0 (events the original game has no sound for):
   "50 RPG sound effects" - Kenney                 trapdoor closing, ray gun moving
@@ -43,4 +43,5 @@ Effetti sonori (CC0 - pubblico dominio, da OpenGameArt.org)
     (the mummy)
   (0.67.7) alchemy rooms: "Bubbles in the laboratory", "Chemical liquid boils in a beaker",
     "Bubbles in boiling water", "Boiling and gurgling water"
+  (0.68.1) mummy leaving its tomb: "Mummy wake up sound"
   Tagliati, sfumati e normalizzati.
