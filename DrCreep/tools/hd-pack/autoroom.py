@@ -316,7 +316,29 @@ def layout(theme, boxes, spr, seed):
     if theme == 'caldaia':
         _pipes(rows, wall, rng)
         _hang(rows, wall, theme, spr, rng, n=0)
+    if theme == 'cripta':
+        _drips(rows, wall, rng, n=int(rng.integers(3, 6)))
     return rows
+
+
+def _drips(rows, wall, rng, n):
+    """(0.70.0, user) Flooded crypt: water drops forming on a damp patch of the wall and falling
+    onto the walkway below (goccia X TOP LENGTH; X, TOP engine px, the drop lands at TOP+LENGTH)."""
+    placed = 0
+    walks = list(wall.walk)
+    for _ in range(400):
+        if placed >= n or not walks: break
+        x0, y, x1 = walks[int(rng.integers(len(walks)))]
+        if x1 - x0 < 12: continue
+        x = round(x0 + 5 + rng.random() * (x1 - x0 - 10))
+        room = wall.headroom(x - 2, x + 3, y)
+        L = int(min(room - 6, 18 + rng.random() * 26))
+        if L < 14: continue
+        top = y - L
+        if not wall.free(x - 3, top - 5, x + 4, y): continue
+        wall.mark(x - 3, top - 5, x + 4, y, pad=4)
+        rows.append(['goccia', str(x), str(top), str(L)])
+        placed += 1
 
 
 MAX_SAME = {'valvole': 2, 'pendola': 1, 'scrittoio': 1, 'mappamondo': 2, 'scaffale': 2,

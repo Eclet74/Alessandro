@@ -811,6 +811,19 @@ def build(out_dir, d64=None, log=print):
                 lines.append(f'pezzo {pn} {x - 1:.2f} {y - hgt - 1:.2f} {sh.shape[1] / SC:.2f} {sh.shape[0] / SC:.2f}')
                 lines += effects_for(name, x, y - hgt, s.shape[1] / SC, hgt, s, out_dir, f'stz_{castle}_{room}_{k}')
                 k += 1
+            elif cmd == 'goccia':
+                # goccia X TOP LENGTH : (0.70.0) a water drop falling now and then from a damp
+                # patch of the wall onto the walkway LENGTH px below (frames shared by length)
+                x, top, L = float(r[1]), float(r[2]), int(r[3])
+                stain = damp_patch(seed=int(x * 13 + top))
+                pn = f'stz_{castle}_{room}_{k}'; k += 1
+                save(stain, os.path.join(out_dir, pn + '.png'))
+                lines.append(f'pezzo {pn} {x - stain.shape[1] / SC / 2:.2f} {top - 4:.2f} {stain.shape[1] / SC:.2f} {stain.shape[0] / SC:.2f}')
+                gn = f'goccia_{L}'
+                if not os.path.exists(os.path.join(out_dir, f'{gn}_f1.png')):
+                    for i, f in enumerate(drip_frames(L), 1):
+                        save(f, os.path.join(out_dir, f'{gn}_f{i}.png'))
+                lines.append(f'evento {gn} {len(drip_frames(L))} 20 2.5 8 {x - 3:.2f} {top - 1:.2f} 6 {L + 3}')
             elif cmd == 'cavo':
                 # cavo XA YA XB YB SAG [spire] : a loose cable between two wall insulators (0.48.0)
                 import cables
@@ -876,6 +889,71 @@ def build(out_dir, d64=None, log=print):
         lines.append('fine')
         log(f'stanza {castle} {room}: tema {theme}, {k} immagini')
     return lines
+
+
+def damp_patch(seed=0):
+    """(0.70.0) A small dark damp patch on the wall (8 x 7 engine px) with a wet glint at the
+    bottom, where the drop gathers."""
+    rng = np.random.default_rng(seed)
+    w, h = 8, 7
+    W, H = w * SC, h * SC
+    yy, xx = np.mgrid[0:H, 0:W].astype(np.float32) / SC
+    n = ndimage.gaussian_filter(rng.random((H, W)).astype(np.float32), SC * 0.5)
+    n = (n - n.mean()) / (n.std() + 1e-6)
+    d = ((xx - w / 2) / 3.2) ** 2 + ((yy - 3.2) / 2.8) ** 2
+    a = np.clip((1 - d) * 1.6 + 0.35 * n, 0, 1) * 0.55
+    img = np.zeros((H, W, 4), np.float32)
+    img[..., :3] = (14, 20, 18)
+    img[..., 3] = a * 255
+    # the wet drip point: a darker lip with a light glint
+    g = np.exp(-(((xx - w / 2) / 0.6) ** 2 + ((yy - 4.6) / 0.45) ** 2))
+    img[..., :3] = img[..., :3] * (1 - g[..., None] * 0.8) + np.array([170, 195, 200]) * g[..., None] * 0.8
+    img[..., 3] = np.maximum(img[..., 3], g * 200)
+    return img
+
+
+_DRIP_CACHE = {}
+def drip_frames(L):
+    """(0.70.0) Frames (6 x L+3 engine px, drawn at 20 fps) of a water drop: it swells on the
+    wall, lets go, falls accelerating, stretched by its speed, and splashes on the walkway."""
+    if L not in _DRIP_CACHE:
+        w, h = 6, L + 3
+        W, H = w * SC, h * SC
+        yy, xx = np.mgrid[0:H, 0:W].astype(np.float32) / SC
+        cx, y0, yb = w / 2, 1.0 + 4.6 - 4 + 0.4, L + 1.0      # drop hangs at the patch lip
+        def drop(cy, r, stretch, alpha):
+            d = ((xx - cx) / r) ** 2 + ((yy - cy) / (r * stretch)) ** 2
+            body = np.clip((1 - d) * 3, 0, 1)
+            hi = np.exp(-(((xx - cx + r * 0.35) / (r * 0.35)) ** 2 + ((yy - cy + r * stretch * 0.3) / (r * 0.4)) ** 2))
+            img = np.zeros((H, W, 4), np.float32)
+            img[..., :3] = np.array([150, 182, 192]) * (1 - hi[..., None]) + np.array([235, 245, 250]) * hi[..., None]
+            img[..., 3] = np.clip(body * 0.85 + hi * body, 0, 1) * 255 * alpha
+            return img
+        fr = []
+        for i in range(8):                                   # swelling (0.4 s)
+            r = 0.3 + 0.55 * (i + 1) / 8
+            fr.append(drop(y0 + r * 0.6, r, 1.0 + 0.25 * i / 7, 1.0))
+        g = 260.0                                             # engine px / s^2
+        t = 0.0
+        while True:                                           # falling
+            t += 0.05
+            dy = 0.5 * g * t * t
+            if y0 + dy >= yb - 0.5: break
+            v = g * t
+            fr.append(drop(y0 + 0.85 + dy, 0.8, 1.0 + min(1.6, v / 90), 1.0))
+        for i in range(5):                                    # splash: a crown of droplets
+            u = (i + 1) / 5
+            img = np.zeros((H, W, 4), np.float32)
+            for sx in (-1, 1):
+                px, py = cx + sx * (0.6 + 1.6 * u), yb - 1.6 * np.sin(np.pi * min(1, u * 1.1)) - 0.2
+                d = ((xx - px) / 0.42) ** 2 + ((yy - py) / 0.42) ** 2
+                img[..., 3] = np.maximum(img[..., 3], np.clip(1 - d, 0, 1) * 255 * (1 - u * 0.7))
+            ring = np.clip(1 - (((xx - cx) / (0.8 + 1.4 * u)) ** 2 + ((yy - yb) / 0.35) ** 2 - 0.6) ** 2 * 4, 0, 1)
+            img[..., 3] = np.maximum(img[..., 3], ring * 200 * (1 - u))
+            img[..., :3] = (200, 220, 228)
+            fr.append(img)
+        _DRIP_CACHE[L] = fr
+    return _DRIP_CACHE[L]
 
 
 def steam_frames(w, h, sx, sy, n=12, seed=0, drift=0.0):

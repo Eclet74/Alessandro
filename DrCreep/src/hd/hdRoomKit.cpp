@@ -223,9 +223,13 @@ bool cHDRenderer::kitDraw(int S) {
                     }
             }
         } else if (e.type == 4) {                   // random event: frames played now and then
+            // (0.70.0) the crypt's water drops go on their own, apart from the other events
+            const bool free = e.name.compare(0, 7, "goccia_") == 0;
             if (mKitStart[i] == 0 && now >= mKitNext[i]) {
                 // two events never together: one waits at least 2 s after the end of another
-                if (mKitLastEvent && e.maxS > 0 && (int32_t)(now - (mKitLastEvent + 2000)) < 0)
+                if (free)
+                    mKitStart[i] = now;
+                else if (mKitLastEvent && e.maxS > 0 && (int32_t)(now - (mKitLastEvent + 2000)) < 0)
                     mKitNext[i] = mKitLastEvent + 2000 + (uint32_t)(kitRand() * 5000.0f);
                 else {
                     mKitStart[i] = now;
