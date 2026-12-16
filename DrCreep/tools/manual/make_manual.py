@@ -265,6 +265,13 @@ def story():
           P(f'{term("Options")} <i>Load saved game</i> resumes a saved game, <i>Best times</i> shows the '
             'records, <i>Unlimited lives</i> switches unlimited lives on or off (with it on, times are not '
             'recorded), <i>Close menu</i> returns to the title screen.'),
+          P(f'{term("Settings")} Below the options, Action switches each setting on or off; they are kept '
+            'for the next time. <i>GPU rendering</i> lets the graphics card draw the room backdrops (on by '
+            'default; shown as N/A, and left off, when the computer has no graphics card the game can use). '
+            '<i>Safe room entry</i> gives a moment of safety, shown by a pale glow, as you step into a room. '
+            '<i>Easy mode</i> makes monsters and ray gun beams slower and gives two more lives (times are not '
+            'recorded). <i>Map key hints</i> marks with a golden key the rooms on the map where you saw a key '
+            'and left it there.'),
           picture('options.jpg', tw * 0.9, 'The options menu (F1 on the title screen).')]
 
     s += banner('Players and lives')
@@ -371,11 +378,12 @@ def story():
     s += banner('Completing your tour')
     s += [P('When you have made it through a castle’s rooms, you can escape through the one door '
             'that leads outside: the great castle gate, a massive wooden double door. Go through it to '
-            'end your tour in triumph.')]
+            'end your tour in triumph. The escape screen also shows how many of the castle’s rooms you '
+            'explored, your average and longest time in a room, and the lives you lost.')]
 
     s += banner('Best times')
     s += [P('Your time is entered automatically in the table of the ten best times of the castle if:'),
-          P('1) you did not use <i>Unlimited lives</i>;<br/>2) you did not save and resume the game;<br/>'
+          P('1) you did not use <i>Unlimited lives</i> or <i>Easy mode</i>;<br/>2) you did not save and resume the game;<br/>'
             '3) your time is among the ten fastest for that castle.', ParagraphStyle('ind', parent=body, leftIndent=8 * mm)),
           P(f'Type your initials when asked and press {key("Return")}. The best times can be viewed at any '
             f'time with {key("F3")} on the title screen or with <i>Best times</i> in the options menu; '
