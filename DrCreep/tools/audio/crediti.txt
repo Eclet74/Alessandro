@@ -44,4 +44,6 @@ Effetti sonori (CC0 - pubblico dominio, da OpenGameArt.org)
   (0.67.7) alchemy rooms: "Bubbles in the laboratory", "Chemical liquid boils in a beaker",
     "Bubbles in boiling water", "Boiling and gurgling water"
   (0.68.1) mummy leaving its tomb: "Mummy wake up sound"
+  (0.69.0) boiler rooms: "The sound of hissing steam inside the boiler"; electrical
+    laboratories: "Electric shock by high voltage wire"; libraries: "Clock mechanism: the clock is ticking"
   Tagliati, sfumati e normalizzati.

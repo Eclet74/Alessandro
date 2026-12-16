@@ -173,12 +173,15 @@ sdpiece $L/ghost-sound-ghost.mp3                              lamento_9.ogg 63.0
 
 # (0.67.7, user) alchemy rooms: a short gurgle now and then (ids 70-77), pieces of bubbling
 # flasks and beakers with a quick fade in and out
-sdblub() {  # file out start length
+sdamb() {  # file out start length loudness: a quiet room ambience piece, soft fades
+  # (0.69.0, user) fade in a quarter of the piece (up to 0.4 s), fade out 40% (up to 1 s)
   [ -f "$SD/$1" ] || { echo "$SD/$1 not found: $2 kept as it is" >&2; return 0; }
-  local fo; fo=$(python3 -c "print(max(0.05,$4-0.35))")
+  local fi fo fs; fi=$(python3 -c "print(min(0.4,$4*0.25))"); fo=$(python3 -c "print(min(1.0,$4*0.4))")
+  fs=$(python3 -c "print($4-$fo)")
   ffmpeg -v error -y -ss "$3" -t "$4" -i "$SD/$1" -map 0:a -vn -map_metadata -1 \
-         -af "afade=t=in:d=0.08,afade=t=out:st=$fo:d=0.35,loudnorm=I=-26:TP=-3" -ar 44100 -ac 1 -c:a libvorbis -q:a 4 "$OUT/$2"
+         -af "afade=t=in:d=$fi:curve=qsin,afade=t=out:st=$fs:d=$fo:curve=qsin,loudnorm=I=$5:TP=-3" -ar 44100 -ac 1 -c:a libvorbis -q:a 4 "$OUT/$2"
 }
+sdblub() { sdamb "$1" "$2" "$3" "$4" -26; }   # file out start length
 B=gorgoglii
 sdblub $B/bubbles-in-the-laboratory.mp3                  gorgoglio_0.ogg 0 0.74
 sdblub $B/chemical-liquid-boils-in-a-beaker.mp3          gorgoglio_1.ogg 9.0 1.9
@@ -188,6 +191,29 @@ sdblub $B/bubbles-in-boiling-water.mp3                   gorgoglio_4.ogg 2.2 1.8
 sdblub $B/boiling-and-gurgling-water.mp3                 gorgoglio_5.ogg 0 1.8
 sdblub $B/boiling-and-gurgling-water.mp3                 gorgoglio_6.ogg 3.0 1.6
 sdblub $B/boiling-and-gurgling-water.mp3                 gorgoglio_7.ogg 5.5 1.7
+
+# (0.69.0, user) discreet sporadic ambience for more room themes:
+# electrical laboratory 80-85: short crackling buzzes of the high voltage wire
+E=electric-shock-by-high-voltage-wire.mp3
+sdamb $E scintille_0.ogg 0.3 1.4 -31
+sdamb $E scintille_1.ogg 1.9 1.4 -31
+sdamb $E scintille_2.ogg 3.6 1.5 -31
+sdamb $E scintille_3.ogg 5.0 1.4 -31
+sdamb $E scintille_4.ogg 6.0 1.3 -31
+# boiler rooms 90-95: steam hissing out of the boiler (a sigh of steam now and then)
+C=caldaia/the-sound-of-hissing-steam-inside-the-boiler.mp3
+sdamb $C vapore_0.ogg 2 2.6 -32
+sdamb $C vapore_1.ogg 10 3.0 -32
+sdamb $C vapore_2.ogg 18 2.4 -32
+sdamb $C vapore_3.ogg 27 3.2 -32
+sdamb $C vapore_4.ogg 36 2.8 -32
+sdamb $C vapore_5.ogg 44 2.5 -32
+# library 100-103: a clock ticking somewhere among the shelves
+K=ingranaggi/clock-mechanism-the-clock-is-ticking.mp3
+sdamb $K orologio_0.ogg 1 4 -33
+sdamb $K orologio_1.ogg 6 4 -33
+sdamb $K orologio_2.ogg 11 4 -33
+sdamb $K orologio_3.ogg 14 3.5 -33
 
 cp tools/audio/audio.txt tools/audio/crediti.txt "$OUT/"
 echo "Pacchetto audio creato in $OUT"

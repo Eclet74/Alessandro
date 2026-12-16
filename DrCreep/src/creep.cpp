@@ -1839,6 +1839,13 @@ void cCreep::hdRoomAmbient() {
 	else if( theme == "prigione" ) { pool = SOUND_HD_ROOM_DRIPS; gapMin = 1500;  gapMax = 6000;  first = 800; }
 	else if( theme == "gotica" )   { pool = SOUND_HD_ROOM_MOAN;  gapMin = 18000; gapMax = 40000; first = 5000; }
 	else if( theme == "alchimia" ) { pool = SOUND_HD_ROOM_BUBBLE; gapMin = 4000; gapMax = 12000; first = 1500; }
+	// (0.69.0, user) discreet and sporadic: the flooded crypt shares the dungeon drips and the
+	// asylum laboratory the bubbling of the flasks (its tanks), both sparser
+	else if( theme == "cripta" )      { pool = SOUND_HD_ROOM_DRIPS;  gapMin = 5000;  gapMax = 14000; first = 2000; }
+	else if( theme == "clinica" )     { pool = SOUND_HD_ROOM_BUBBLE; gapMin = 9000;  gapMax = 20000; first = 3000; }
+	else if( theme == "laboratorio" ) { pool = SOUND_HD_ROOM_SPARKS; gapMin = 7000;  gapMax = 18000; first = 2500; }
+	else if( theme == "caldaia" )     { pool = SOUND_HD_ROOM_STEAM;  gapMin = 8000;  gapMax = 20000; first = 3000; }
+	else if( theme == "biblioteca" )  { pool = SOUND_HD_ROOM_CLOCK;  gapMin = 12000; gapMax = 28000; first = 4000; }
 
 	if( theme != mHdTheme ) {
 		static const bool log = getenv( "DRCREEP_LOG" ) != nullptr;	// test aid
@@ -1847,7 +1854,7 @@ void cCreep::hdRoomAmbient() {
 		mHdMoanNext = now + first + (pool == SOUND_HD_ROOM_MOAN ? (uint32_t)(rand() % 8000) : 0);
 	}
 	if( theme == "industriale" )		// (0.64.0) a steady hum, looped while in the room
-		cHDAudio::get().ambientKeep( SOUND_HD_ROOM_FANS, 0.45f );
+		cHDAudio::get().ambientKeep( SOUND_HD_ROOM_FANS, 0.28f );	// (0.69.0, user) was 0.45
 	if( pool < 0 || now < mHdMoanNext )
 		return;
 

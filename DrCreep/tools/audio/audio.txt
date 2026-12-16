@@ -31,6 +31,10 @@
 #  50-59 water dripping: pieces played at random in the dungeons
 #  60-69 ghostly moans: one now and then (every 18-40 s) in the gothic rooms
 #  70-79 gurgling flasks: a short gurgle now and then (every 4-12 s) in the alchemy rooms
+#     (also, sparser, in the asylum laboratories; the dungeon drips also in the flooded crypts)
+#  80-89 crackling buzzes now and then in the electrical laboratories
+#  90-99 steam hissing now and then in the boiler rooms
+# 100-109 a clock ticking now and then in the libraries
 
 volume_musica 0.6
 volume_effetti 0.7
@@ -108,3 +112,18 @@ effetto 74 gorgoglio_4.ogg
 effetto 75 gorgoglio_5.ogg
 effetto 76 gorgoglio_6.ogg
 effetto 77 gorgoglio_7.ogg
+effetto 80 scintille_0.ogg
+effetto 81 scintille_1.ogg
+effetto 82 scintille_2.ogg
+effetto 83 scintille_3.ogg
+effetto 84 scintille_4.ogg
+effetto 90 vapore_0.ogg
+effetto 91 vapore_1.ogg
+effetto 92 vapore_2.ogg
+effetto 93 vapore_3.ogg
+effetto 94 vapore_4.ogg
+effetto 95 vapore_5.ogg
+effetto 100 orologio_0.ogg
+effetto 101 orologio_1.ogg
+effetto 102 orologio_2.ogg
+effetto 103 orologio_3.ogg
