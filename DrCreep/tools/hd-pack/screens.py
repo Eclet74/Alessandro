@@ -234,6 +234,23 @@ def joystick_screen(path):
     img.convert('RGB').save(path)
 
 
+def logo(img, cx, top, k):
+    """The game's logo, as on the intro title: 'The Castles of' in UnifrakturMaguntia, gold,
+    over 'Doctor Creep' in Creepster, green with a green glow (k = image px per C64 px)."""
+    glow_text(img, (cx, top), 'The Castles of', font('UnifrakturMaguntia-Book.ttf', int(17 * k)), GOLD,
+              anchor='ma', radius=6 * k / 4)
+    glow_text(img, (cx, top + 16 * k), 'Doctor Creep', font('Creepster-Regular.ttf', int(30 * k)), GREEN,
+              glow=(40, 170, 40), anchor='ma', radius=5 * k)
+
+
+def title_logo(path, k):
+    """(0.71.1, user) The logo alone on a transparent 240 x 76 (C64 px) image, for the start
+    of the credits (cHDRenderer::creditsDraw); the text starts 8 px from the top."""
+    img = Image.new('RGBA', (int(240 * k), int(76 * k)), (0, 0, 0, 0))
+    logo(img, img.size[0] // 2, 8 * k, k)
+    img.save(path)
+
+
 def title_intro(path, W, H):
     """Background of the intro title screen (engine 320x200, drawn at W x H): the room backdrop
     of the game (stone wall, pipes) a little darker, with the logo in the band of
@@ -249,10 +266,7 @@ def title_intro(path, W, H):
     a *= (1 - 0.35 * (np.abs(xx - 0.5) * 2) ** 2)[..., None]            # vignette at the sides
     img = Image.fromarray(np.clip(a, 0, 255).astype(np.uint8)).convert('RGBA')
     k = H / 200.0
-    glow_text(img, (W // 2, 12 * k), 'The Castles of', font('UnifrakturMaguntia-Book.ttf', int(17 * k)), GOLD,
-              anchor='ma', radius=6 * k / 4)
-    glow_text(img, (W // 2, 28 * k), 'Doctor Creep', font('Creepster-Regular.ttf', int(30 * k)), GREEN,
-              glow=(40, 170, 40), anchor='ma', radius=5 * k)
+    logo(img, W // 2, 12 * k, k)
     glow_text(img, (W // 2, 120 * k), 'by Ed Hobbs', font('JosefinSans-SemiBold.ttf', int(11 * k)), PALE,
               anchor='ma', radius=2 * k)
     img.convert('RGB').save(path)

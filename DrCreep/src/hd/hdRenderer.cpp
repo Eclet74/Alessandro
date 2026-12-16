@@ -2712,10 +2712,11 @@ void cHDRenderer::creditsDraw(int S) {
     if (!mFontBody.ok || !mFontTitle.ok)
         return;
     // kind: 0 big title, 1 subtitle, 2 role, 3 name, 4 note, 5 space, 6 photo (texture name),
-    // 7 large name
+    // 7 large name, 8 (0.71.1, user) the game's logo as on the title screen (titolo_logo.png:
+    // UnifrakturMaguntia and Creepster; without it the two lines in the title font)
     struct L { int kind; const char *text; };
     static const L lines[] = {
-        { 0, "The Castles of" }, { 0, "Doctor Creep" }, { 1, "HD Edition  -  version " DRCREEP_HD_VERSION }, { 5, "" }, { 5, "" },
+        { 8, "titolo_logo" }, { 1, "HD Edition  -  version " DRCREEP_HD_VERSION }, { 5, "" }, { 5, "" },
         // dedication to the author of the original game (0.64.0: no photo, user)
         { 5, "" }, { 1, "In Loving Memory Of" }, { 7, "Ed Hobbs" },
         { 4, "creator of The Castles of Doctor Creep" },
@@ -2758,14 +2759,30 @@ void cHDRenderer::creditsDraw(int S) {
         const int photoW = 60, photo = 80;          // photo size (engine pixels, portrait)
         sTexture *ph = l.kind == 6 ? textureGet(l.text, photoW * S, photo * S, -1) : nullptr;
         if (l.kind == 6 && !ph) continue;
+        sTexture *lg = l.kind == 8 ? textureGet(l.text, 240 * S, 76 * S, -1) : nullptr;
+        if (l.kind == 8 && !lg) {           // no logo image: the two lines in the title font
+            for (const char *tx : { "The Castles of", "Doctor Creep" }) {
+                float b = y + 26 * 0.75f; y += 26;
+                float aa = std::min(1.0f, std::max(0.0f, (b - 16) / 40.0f)) * std::min(1.0f, std::max(0.0f, (246 - b) / 40.0f));
+                if (aa > 0) label(mFontTitle, 1, tx, COL_GOLD, 183, b, 24, 1, aa);
+            }
+            continue;
+        }
         float h = l.kind == 6 ? photo - 8 :    // (0.60.1) its bottom fades out
+                  l.kind == 8 ? 58 :          // the logo's text: rows 9-66 of the image
                   l.kind == 7 ? 20 : l.kind == 0 ? 26 : l.kind == 1 ? 15 : l.kind == 2 ? 14 : l.kind == 3 ? 13 : l.kind == 4 ? 10 : 9;
         if (l.kind == 2) y += 4;
         float base = y + h * 0.75f;
         y += h;
-        if (base < -10 - (l.kind == 6 ? h : 0) || base > 300 + (l.kind == 6 ? h : 0) || l.kind == 5) continue;
+        if (base < -10 - (l.kind >= 6 && l.kind != 7 ? h : 0) || base > 300 + (l.kind >= 6 && l.kind != 7 ? h : 0) || l.kind == 5) continue;
         float a = std::min(1.0f, std::max(0.0f, (base - 16) / 40.0f)) * std::min(1.0f, std::max(0.0f, (246 - base) / 40.0f));
         if (a <= 0) continue;
+        if (l.kind == 8) {
+            // the logo, faded in and out with the text like the photo
+            uint32_t v = (uint32_t)(a * 255);
+            blitBlend(lg, (183 - 120) * S, (int)((y - h - 9) * S), BLEND_NORMAL, (v << 16) | (v << 8) | v);
+            continue;
+        }
         if (l.kind == 6) {
             // photo, faded in and out with the text (multiplied towards the dark background)
             uint32_t v = (uint32_t)(a * 255);
