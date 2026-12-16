@@ -215,5 +215,12 @@ sdamb $K orologio_1.ogg 6 4 -33
 sdamb $K orologio_2.ogg 11 4 -33
 sdamb $K orologio_3.ogg 14 3.5 -33
 
+# The game's decoder (stb_vorbis) reads only plain Vorbis files: a file that also carries a
+# picture stream (album art copied from an MP3) is silently skipped and the C64 sound plays
+for f in "$OUT"/*.ogg; do
+  [ "$(ffprobe -v error -show_entries stream=codec_name -of csv=p=0 "$f" | tr -d '\n')" = vorbis ] \
+    || echo "WARNING: $f is not a plain Vorbis file"
+done
+
 cp tools/audio/audio.txt tools/audio/crediti.txt "$OUT/"
 echo "Pacchetto audio creato in $OUT"
