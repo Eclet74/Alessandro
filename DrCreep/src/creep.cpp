@@ -815,6 +815,7 @@ void cCreep::roomLoad() {
 		A = mMemory[ 0x7809 + X ];
 
 	roomPtrSet( A );
+	mHintRoom = mIntro ? -1 : A;		// HD: keys seen in this room (map key hints)
 	
 	// Room Color
 	roomSetColours( mMemory[mRoomPtr] & 0xF );
@@ -2156,6 +2157,18 @@ s2F51:;
 
 				// 2F69
 				mRoomSprites[spriteNumber].Sprite_field_5 = mRoomSprites[spriteNumber].Sprite_field_6;
+				// HD (0.72.0) easy mode: monsters and ray gun beams wait one more tick now and then
+				// (about 3/4 of their speed)
+				if( sHDSettings::get().easy ) {
+					const byte t = mRoomSprites[spriteNumber].mSpriteType;
+					if( t == SPRITE_TYPE_MUMMY || t == SPRITE_TYPE_FRANKIE || t == SPRITE_TYPE_LASER ) {
+						const int every = mRoomSprites[spriteNumber].Sprite_field_6 <= 1 ? 3 : 2;
+						if( ++mEasySkip[spriteNumber] >= every ) {
+							mEasySkip[spriteNumber] = 0;
+							++mRoomSprites[spriteNumber].Sprite_field_5;
+						}
+					}
+				}
 
                 mScreen->spriteRedrawSet();
 			}
@@ -3403,6 +3416,8 @@ void cCreep::Game() {
 		// D7D
 		mSaveGameLoaded = 0;
 		mMemory[ 0x7802 ] |= 1;
+		for( auto &k : mKeysSeen ) k = 0;	// HD: map key hints start again
+		mStats = sCastleStats();
 	} else {
 
 		// D8D
@@ -3436,6 +3451,13 @@ void cCreep::Game() {
 		}
 		mMemory[ 0x7811 ] = 0;
 		mMemory[ 0x780F ] = 1;
+		for( auto &k : mKeysSeen ) k = 0;
+		mStats = sCastleStats();				// HD: end of castle statistics
+		// HD (0.72.0) easy mode: two more lives each
+		if( sHDSettings::get().easy ) {
+			mMemory[ 0x7807 ] += 2;
+			mMemory[ 0x7808 ] += 2;
+		}
 
 		// E00
 		if( mMemory[ 0x7812 ] != 1 ) {
@@ -3518,7 +3540,7 @@ void cCreep::Game() {
 
 					if(! (mMemory[ 0x7802 ] & 1 )) {
 						
-						if( mUnlimitedLives != 0xFF ) {
+						if( mUnlimitedLives != 0xFF && !sHDSettings::get().easy ) {	// HD: no best times in easy mode
 
 							mMemory[0x1CF9 + 3] = (uint8) mPlayersTime[X].Seconds();
 							mMemory[0x1CF9 + 2] = (uint8) mPlayersTime[X].Minutes();
@@ -3536,6 +3558,7 @@ sEFC:;
 				} else {
 				// EDE
 					// Player Died
+					++mStats.deaths[ X ];					// HD: end of castle statistics
 					int32_t Count = g_Steam.IncreaseStat( eStat_GameOverCount );
 
 					if (Count > 0)
@@ -3685,6 +3708,7 @@ bool cCreep::mapDisplay() {
 			// 103C
 			byte Y = mMemory[ 0x11D7 ];
 			X = mMemory[ 0x7807 + Y ];
+			if( X > 3 ) X = 3;			// HD: easy mode has 5 lives, the colour table 4 entries
 			A = mMemory[ 0x11E5 + X ];
 
 			mMemory[ 0x11EF ] = mMemory[ 0x11FA ] = A;
@@ -3711,6 +3735,7 @@ bool cCreep::mapDisplay() {
 	
 	// 1094
 	mapRoomDraw();
+	mapHintsHD();
 
 	mMemory[ 0x11CB ] = 0;
 	mMemory[ 0x11CD ] = mMemory[ 0x11CC ] = 1;
@@ -3878,6 +3903,9 @@ bool cCreep::obj_Player_Sprite_Collision( byte pSpriteNumber, byte pSpriteNumber
 		if( mMemory[ 0x780D + mRoomSprites[pSpriteNumber].playerNumber ] != 0 ) {
 			return false;
 		}
+		// HD (0.72.0) safe room entry: a moment of safety after coming in through a door
+		if( playerSafe( mRoomSprites[pSpriteNumber].playerNumber ) )
+			return false;
 
 		mMemory[ 0x780D + mRoomSprites[pSpriteNumber].playerNumber ] = 2;
 		return true;
@@ -3936,6 +3964,39 @@ void cCreep::obj_Player_Add( ) {
 	mRoomSprites[spriteNumber].playerNumber = mCurrentPlayer;
 	mRoomSprites[spriteNumber].spriteImageID= 0;
 	mRoomSprites[spriteNumber].Sprite_field_19 = mRoomSprites[spriteNumber].Sprite_field_1A = mRoomSprites[spriteNumber].Sprite_field_18 = 0xFF;
+	statsRoomEnter( mCurrentPlayer, mMemory[ 0x7809 + mCurrentPlayer ] );
+	mSafePending[ mCurrentPlayer ] = true;		// HD: safe room entry starts once out of the door
+	mSafeUntil[ mCurrentPlayer ] = 0;
+}
+
+// HD (0.72.0) end of castle statistics: the time spent in each room (game time, from one
+// room's entry to the next), the slowest kept
+void cCreep::statsRoomEnter( byte pPlayer, int pRoom ) {
+	if( pPlayer > 1 ) return;
+	const size_t now = mPlayersTime[ pPlayer ].mSeconds;
+	if( mStats.room[ pPlayer ] >= 0 ) {
+		const size_t d = now - mStats.roomT0[ pPlayer ];
+		if( (int) d > mStats.slowSecs ) { mStats.slowSecs = (int) d; mStats.slowRoom = mStats.room[ pPlayer ]; }
+	}
+	mStats.room[ pPlayer ] = pRoom;
+	mStats.roomT0[ pPlayer ] = now;
+}
+
+// HD (0.72.0) safe room entry: SAFE_MS of safety from the moment the player stands in the room
+static const uint32_t SAFE_MS = 1500;
+
+void cCreep::playerSafeUpdate() {
+	for( int X = 0; X < 2; ++X ) {
+		if( !mSafePending[X] || mMemory[ 0x780D + X ] != 0 ) continue;
+		mSafePending[X] = false;
+		if( !sHDSettings::get().safeEntry ) continue;
+		mSafeUntil[X] = SDL_GetTicks() + SAFE_MS;
+		cHDRenderer::get().safeSet( mMemory[ 0x34D1 + X ], mSafeUntil[X] );
+	}
+}
+
+bool cCreep::playerSafe( byte pPlayer ) const {
+	return pPlayer < 2 && mSafeUntil[pPlayer] && SDL_GetTicks() < mSafeUntil[pPlayer];
 }
 
 void cCreep::roomMain() {
@@ -3960,6 +4021,7 @@ void cCreep::roomMain() {
 
 		events_Execute();
 		hw_Update();
+		playerSafeUpdate();
 
 		// Do pause?
 		if( mRunStopPressed == true ) {
@@ -4614,6 +4676,46 @@ noCarry2:;
 }
 
 // 1203: 
+// HD (0.72.0) end of castle statistics, shown on the escape screen
+void cCreep::escapeStatsHD( byte pPlayer ) {
+	if( pPlayer > 1 ) pPlayer = 0;
+	statsRoomEnter( pPlayer, -1 );					// the last room's time
+	mStats.room[ pPlayer ] = -1;
+	int seen = 0, total = 0;
+	for( word p = 0x7900; !(mMemory[ p ] & MAP_ROOM_STOP_DRAW) && total < 0x40; p += 8, ++total )
+		if( mMemory[ p ] & MAP_ROOM_VISIBLE ) ++seen;
+	auto hms = []( int t ) {
+		char b[ 32 ];
+		if( t >= 3600 ) snprintf( b, sizeof b, "%d:%02d:%02d", t / 3600, t / 60 % 60, t % 60 );
+		else snprintf( b, sizeof b, "%d:%02d", t / 60, t % 60 );
+		return std::string( b );
+	};
+	std::vector<std::pair<std::string, std::string>> rows;
+	const int secs = (int) mPlayersTime[ pPlayer ].mSeconds;
+	rows.push_back( { "Rooms explored", std::to_string( seen ) + " of " + std::to_string( total ) } );
+	if( seen > 0 ) rows.push_back( { "Average per room", hms( secs / seen ) } );
+	if( mStats.slowSecs > 0 ) rows.push_back( { "Longest room", hms( mStats.slowSecs ) } );
+	rows.push_back( { "Lives lost", std::to_string( mStats.deaths[ pPlayer ] ) } );
+	if( sHDSettings::get().easy ) rows.push_back( { "Mode", "easy" } );
+	cHDRenderer::get().escapeStatsSet( rows );
+}
+
+// HD (0.72.0) map key hints: the rooms on the map where keys were seen and are still there
+void cCreep::mapHintsHD() {
+	std::vector<cHDRenderer::sMapHint> hints;
+	if( sHDSettings::get().mapHints )
+		for( int r = 0; r < 0x40; ++r ) {
+			if( mKeysSeen[r] <= 0 ) continue;
+			const word p = 0x7900 + r * 8;
+			if( !(mMemory[ p ] & MAP_ROOM_VISIBLE) ) continue;
+			const int rx = mMemory[ p + 1 ], ry = mMemory[ p + 2 ];
+			const int rows = mMemory[ p + 3 ] & 7, cols = (mMemory[ p + 3 ] >> 3) & 7;
+			// (the same cells as the room squares: cHDRenderer::mapRoom)
+			hints.push_back( { ((rx - 0x10) >> 2) * 8, ry >= 0xDC ? ry - 256 : ry, cols * 8, rows * 8 } );
+		}
+	cHDRenderer::get().mapHintsSet( hints );
+}
+
 void cCreep::mapRoomDraw() {
 	byte byte_13EA, roomX;
 	byte roomY, roomHeight, roomWidth;
@@ -4933,6 +5035,7 @@ void cCreep::gameEscapeCastle() {
 		roomPrepare();
 	}
 	cHDRenderer::get().escapeModeSet( true );
+	escapeStatsHD( mMemory[ 0x1AB2 ] );
 
 	// HD: a victory tune instead of the game music (back afterwards)
 	const cHDAudio::eMusic escapeMusic = cHDAudio::get().musicGet();
@@ -6262,11 +6365,13 @@ void cCreep::obj_Key_Prepare() {
 	mRoomKeyPtr = mObjectPtr;
 
 	byte KeyID = 0;
+	int keysLeft = 0;
 	
 	do {
 
 		if( mMemory[ mObjectPtr + 1 ] != 0 ) {
 			byte X;
+			++keysLeft;
 			
 			object_Create( X );
 			mRoomAnim[X].mObjectType = OBJECT_TYPE_KEY;
@@ -6287,6 +6392,8 @@ void cCreep::obj_Key_Prepare() {
 	} while( mMemory[ mObjectPtr ] != 0 );
 
 	++mObjectPtr;
+	if( mHintRoom >= 0 && mHintRoom < 0x40 )
+		mKeysSeen[ mHintRoom ] = keysLeft;
 }
 
 void cCreep::obj_Door_Lock_Prepare() {
@@ -7640,6 +7747,8 @@ void cCreep::obj_Key_Infront( byte pSpriteNumber, byte pObjectNumber ) {
 
 	mMemory[ word_40 + 1 ] = 0;
 	byte KeyID = mMemory[ word_40 ];
+	if( mHintRoom >= 0 && mHintRoom < 0x40 && mKeysSeen[ mHintRoom ] > 0 )
+		--mKeysSeen[ mHintRoom ];
 
 	if( mRoomSprites[pSpriteNumber].playerNumber ) {
 		// 49DA

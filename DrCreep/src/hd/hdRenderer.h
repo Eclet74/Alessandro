@@ -273,7 +273,10 @@ public:
     void        roomModeSet(bool pOn) { mRoomMode = pOn; }
     void        mapModeSet(bool pOn) { mMapMode = pOn; if (pOn) { mArrowPlayer.clear(); mArrowColour.clear(); } }
     void        mapArrowSet(int pSprite, int pPlayer) { mArrowPlayer[pSprite] = pPlayer; mArrowColour.erase(pSprite); }
-    void        escapeModeSet(bool pOn) { mEscapeMode = pOn; }
+    void        escapeModeSet(bool pOn) { mEscapeMode = pOn; if (!pOn) mEscapeStats.clear(); }
+    std::vector<std::pair<std::string, std::string>> mEscapeStats;   // (0.72.0) end of castle statistics
+    void        escapeStatsSet(const std::vector<std::pair<std::string, std::string>> &pRows) { mEscapeStats = pRows; }
+    void        escapeStatsDraw(int S);
     struct sMenuEntry { std::string text; int action; };
     std::vector<sMenuEntry>           mMenuItems;
     void        menuSet(bool pOn, const std::vector<sMenuEntry> &pItems, int pSelected, int pLoaded, bool pUnlimited, int pSetting = -1) {
@@ -289,7 +292,7 @@ public:
     void        creditsStart() { mCredits = true; mCreditsDone = false; mCreditsStart = SDL_GetTicks(); }
     void        creditsStop() { mCredits = false; }
     bool        creditsDone() const { return mCreditsDone; }
-    bool        animating() const { return mCredits || mAnimObjects || mDeath.active || !mMonsterDeaths.empty() || !mMonsterFalls.empty() || doorWalkPlaying() || kitAnimated() || SDL_GetTicks() < mGaitUntil || SDL_GetTicks() - mToastT0 < mToastMs + 100; }
+    bool        animating() const { return mCredits || mAnimObjects || mDeath.active || !mMonsterDeaths.empty() || !mMonsterFalls.empty() || doorWalkPlaying() || kitAnimated() || SDL_GetTicks() < mGaitUntil || safeActive() || (mMapMode && !mMapHints.empty()) || SDL_GetTicks() - mToastT0 < mToastMs + 100; }
     // Room being shown (castle name, room number, room colour): selects its backdrop kit, if any
     void        roomKitSet(const std::string &pCastle, int pRoom, int pColour);
     std::string roomTheme() const;   // (0.62.2) theme of the room's backdrop (wall muro_THEME), or empty
@@ -298,6 +301,12 @@ public:
     // The player pSprite dies of pCause (fulmine, laser, caduta, mummia, frankie, generico): the HD
     // animation replaces the flashing sprite; pColour = player colour (tint of the frames)
     void        deathStart(const char *pCause, int pSprite, int pColour);
+    struct sMapHint { int x, y, w, h; };            // (0.72.0) bitmap px
+    std::vector<sMapHint>             mMapHints;
+    void        mapHintsSet(const std::vector<sMapHint> &pHints) { mMapHints = pHints; }
+    void        safeSet(int pSprite, uint32_t pUntil) { if (pSprite >= 0 && pSprite < 8) mSafeUntil[pSprite] = pUntil; }
+    uint32_t    mSafeUntil[8] = {};
+    bool        safeActive() const { const uint32_t n = SDL_GetTicks(); for (uint32_t u : mSafeUntil) if (u && n < u) return true; return false; }
     // (0.64.0) monster death (pMonster "mummia" or "frankie", pCause "fulmine" or "laser") where
     // its sprite is now (engine sprite coordinates, as cSprite::mX / mY)
     bool        monsterDeathStart(const char *pMonster, const char *pCause, int pSpriteX, int pSpriteY);  // true: a new scene

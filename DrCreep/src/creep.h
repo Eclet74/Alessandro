@@ -330,7 +330,23 @@ protected:
 
 	byte		 mOptionsMenuCurrentItem;
 	byte		 mOptionsMenuLeftItem = 0;	// HD: last item of the left column (Left goes back to it)
-	int			 mOptionsSetting = -1;		// HD (0.72.0): the settings row selected (-1: a C64 item)
+	int			 mOptionsSetting = -1;
+	byte		 mEasySkip[ 0x20 ] = {};		// HD (0.72.0) easy mode: per sprite tick counter
+	bool		 mSafePending[ 2 ] = {};		// HD (0.72.0) safe room entry
+	uint32_t	 mSafeUntil[ 2 ] = {};
+	void		 playerSafeUpdate();
+	int			 mHintRoom = -1;				// HD (0.72.0) map key hints: the room being prepared
+	int			 mKeysSeen[ 0x40 ] = {};		// keys seen and not taken, per room
+	void		 mapHintsHD();
+	struct sCastleStats {						// HD (0.72.0) end of castle statistics
+		int deaths[ 2 ] = { 0, 0 };
+		int room[ 2 ] = { -1, -1 };
+		size_t roomT0[ 2 ] = { 0, 0 };
+		int slowSecs = 0, slowRoom = -1;
+	} mStats;
+	void		 statsRoomEnter( byte pPlayer, int pRoom );
+	void		 escapeStatsHD( byte pPlayer );
+	bool		 playerSafe( byte pPlayer ) const;		// HD (0.72.0): the settings row selected (-1: a C64 item)
 	int			 mOptionsLeftSetting = -1;	// HD: the settings row Left goes back to
 	void		 optionsPointer( byte pItem, bool pOn );	// HD: the C64 '>' beside a menu item
 	bool		 optionsSettingsNav();			// HD: Up/Down/Action on the settings rows

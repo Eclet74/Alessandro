@@ -2327,6 +2327,38 @@ void cHDRenderer::composeFrame(cScreenSurface *pSurface, cScreenSurface *pBitmap
         if (w.active)
             doorWalkDraw(w, S);
 
+    // (0.72.0) safe room entry: a pale pulsing aura around a player who cannot be hit yet
+    for (int i = 0; i < 8; ++i) {
+        if (!mSafeUntil[i]) continue;
+        const uint32_t now = SDL_GetTicks();
+        if (now >= mSafeUntil[i]) { mSafeUntil[i] = 0; continue; }
+        cSprite *sp = pSprites[i];
+        if (!sp || !sp->_rEnabled || !sp->_surface) continue;
+        mGaitUntil = now + 60;                        // keep redrawing while it lasts
+        const float left = (mSafeUntil[i] - now) / 1000.0f;
+        const float fade = std::min(1.0f, left / 0.4f);
+        const float pulse = 0.55f + 0.45f * std::sin(now / 1000.0f * 12.0f);
+        const float cx = (sp->mX + sp->_surface->GetWidth() * 0.5f) * S;
+        const float cy = (sp->mY + sp->_surface->GetHeight() * 0.5f) * S;
+        const float rx = 11.0f * S, ry = 17.0f * S, amp = 150.0f * fade * pulse;
+        for (int y = (int)(cy - ry); y <= (int)(cy + ry); ++y) {
+            if (y < 0 || y >= mFrameH) continue;
+            const float ny = (y - cy) / ry;
+            for (int x = (int)(cx - rx); x <= (int)(cx + rx); ++x) {
+                if (x < 0 || x >= mFrameW) continue;
+                const float nx = (x - cx) / rx, d = nx * nx + ny * ny;
+                if (d >= 1.0f) continue;
+                const float k = (1.0f - d) * (1.0f - d) * amp;
+                uint32_t &p = mFrame[(size_t)y * mFrameW + x];
+                const uint32_t r = std::min(255u, ((p >> 16) & 255) + (uint32_t)(k * 0.75f)),
+                               g = std::min(255u, ((p >> 8) & 255) + (uint32_t)(k * 0.95f)),
+                               b = std::min(255u, (p & 255) + (uint32_t)k);
+                const uint32_t a = std::min(255u, (p >> 24) + (uint32_t)k);
+                p = (a << 24) | (r << 16) | (g << 8) | b;
+            }
+        }
+    }
+
     if (mDeath.active && mDeath.placed)
         deathDraw(pSprites, S);
     if (!mMonsterDeaths.empty())
@@ -2395,6 +2427,26 @@ void cHDRenderer::composeFrame(cScreenSurface *pSurface, cScreenSurface *pBitmap
         if (mLayers.count(o.type))
             objectLayers(o, true, S);
 
+    // (0.72.0) map key hints: a small golden key over the rooms where a key was seen and left
+    if (mMapMode && !mMapHints.empty()) {
+        const uint32_t now = SDL_GetTicks();
+        mGaitUntil = now + 60;
+        const float a = 0.65f + 0.35f * std::sin(now / 1000.0f * 4.0f);
+        for (const auto &h : mMapHints) {
+            // (roundRect takes visible-screen coordinates: the frame less 8, 15)
+            const float cx = BMP_X - 8 + h.x + h.w * 0.5f, cy = BMP_Y - 15 + h.y + h.h * 0.5f;
+            roundRect(cx - 5.5f, cy - 3.6f, cx + 5.5f, cy + 3.6f, 3.6f, 0x000000, 0.45f * a);   // shadow plate
+            roundRect(cx - 4.6f, cy - 2.2f, cx - 0.2f, cy + 2.2f, 2.2f, 0xF2C760, a);          // bow
+            roundRect(cx - 3.3f, cy - 0.9f, cx - 1.5f, cy + 0.9f, 0.9f, 0x3A2A10, a);          // hole
+            roundRect(cx - 0.6f, cy - 0.6f, cx + 4.6f, cy + 0.6f, 0.5f, 0xF2C760, a);          // shaft
+            roundRect(cx + 2.6f, cy + 0.2f, cx + 3.4f, cy + 2.0f, 0.3f, 0xF2C760, a);          // bit
+            roundRect(cx + 3.8f, cy + 0.2f, cx + 4.6f, cy + 1.6f, 0.3f, 0xF2C760, a);
+        }
+    }
+
+    if (escapeBg && !mEscapeStats.empty() && mFontBody.ok && mFontTitle.ok)
+        escapeStatsDraw(S);
+
     // Keep the side borders clean, as the original blit does
     // (0.53.0) escape screen: the landscape fills the wider HD window and the player walks
     // across it until past its right edge, so only what lies outside that window is cleared
@@ -2410,6 +2462,22 @@ void cHDRenderer::composeFrame(cScreenSurface *pSurface, cScreenSurface *pBitmap
         hintBar(S, 0);
     else if (mMapMode)
         hintBar(S, 2);
+}
+
+// (0.72.0) End of castle statistics: a dark panel on the escape screen (visible-screen
+// coordinates, as roundRect and label take them)
+void cHDRenderer::escapeStatsDraw(int S) {
+    (void)S;
+    const float x0 = 128, x1 = 262, top = 74, rh = 10.5f;
+    const float y1 = top + 17 + rh * mEscapeStats.size() + 4;
+    roundRect(x0, top, x1, y1, 5, 0xE2B866u, 0.35f);
+    roundRect(x0 + 0.6f, top + 0.6f, x1 - 0.6f, y1 - 0.6f, 4.6f, 0x0C0A16, 0.78f);
+    label(mFontTitle, 1, "Castle statistics", 0xE2B866u, (x0 + x1) / 2, top + 12, 8.5f, 1);
+    for (size_t i = 0; i < mEscapeStats.size(); ++i) {
+        const float y = top + 25 + rh * i;
+        label(mFontBody, 2, mEscapeStats[i].first, 0xEDE3CCu, x0 + 9, y, 7.2f, 0);
+        label(mFontBody, 2, mEscapeStats[i].second, 0xFFFFFF, x1 - 9, y, 7.2f, 2);
+    }
 }
 
 uint32_t cHDRenderer::seenAt(int pX, int pY) const {
