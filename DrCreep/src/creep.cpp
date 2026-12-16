@@ -1838,6 +1838,7 @@ void cCreep::hdRoomAmbient() {
 	if( theme == "ingranaggi" )    { pool = SOUND_HD_ROOM_GEARS; gapMin = 0;     gapMax = 2500;  first = 300; }
 	else if( theme == "prigione" ) { pool = SOUND_HD_ROOM_DRIPS; gapMin = 1500;  gapMax = 6000;  first = 800; }
 	else if( theme == "gotica" )   { pool = SOUND_HD_ROOM_MOAN;  gapMin = 18000; gapMax = 40000; first = 5000; }
+	else if( theme == "alchimia" ) { pool = SOUND_HD_ROOM_BUBBLE; gapMin = 4000; gapMax = 12000; first = 1500; }
 
 	if( theme != mHdTheme ) {
 		static const bool log = getenv( "DRCREEP_LOG" ) != nullptr;	// test aid

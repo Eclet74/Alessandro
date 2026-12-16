@@ -41,4 +41,6 @@ Effetti sonori (CC0 - pubblico dominio, da OpenGameArt.org)
     "Ghost sound"
   (0.67.0) monster cries: "The monster growls in pain" (Frankenstein), "Mummy growl sound"
     (the mummy)
+  (0.67.7) alchemy rooms: "Bubbles in the laboratory", "Chemical liquid boils in a beaker",
+    "Bubbles in boiling water", "Boiling and gurgling water"
   Tagliati, sfumati e normalizzati.

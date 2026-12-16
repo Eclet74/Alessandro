@@ -115,3 +115,4 @@ MINOR per nuove funzioni o step grafici, PATCH per correzioni.
 | 0.67.4 | Credits screen (F5) plays the castle-picture opening music instead of the title music (restarts if it ends; silent with F6 music off). |
 | 0.67.5 | Clockwork rooms: the big brass gear gets back its missing top teeth (rebuilt from the wheel turned half round), now turns and drives a train of two smaller meshing gears (iron, then brass). |
 | 0.67.6 | Mummy ankh inlaid straight into the wall stone (no panel, no pedestal: gold in a dark carved hollow with a lit lower-right lip). Controls screen: the F-key line shrinks to fit its panel (F10 no longer overflows). |
+| 0.68.0 | Alchemy rooms: a short gurgle of the flasks now and then (every 4-12 s; 8 pieces cut from SoundDino recordings, effects 70-77). Fix: sound effects above id 63 were never loaded (6 of the 10 gothic moans were missing). |

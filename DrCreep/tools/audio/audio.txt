@@ -30,6 +30,7 @@
 #  40-49 gears turning: pieces played one after another at random in the gear rooms
 #  50-59 water dripping: pieces played at random in the dungeons
 #  60-69 ghostly moans: one now and then (every 18-40 s) in the gothic rooms
+#  70-79 gurgling flasks: a short gurgle now and then (every 4-12 s) in the alchemy rooms
 
 volume_musica 0.6
 volume_effetti 0.7
@@ -99,3 +100,11 @@ effetto 66 lamento_6.ogg
 effetto 67 lamento_7.ogg
 effetto 68 lamento_8.ogg
 effetto 69 lamento_9.ogg
+effetto 70 gorgoglio_0.ogg
+effetto 71 gorgoglio_1.ogg
+effetto 72 gorgoglio_2.ogg
+effetto 73 gorgoglio_3.ogg
+effetto 74 gorgoglio_4.ogg
+effetto 75 gorgoglio_5.ogg
+effetto 76 gorgoglio_6.ogg
+effetto 77 gorgoglio_7.ogg

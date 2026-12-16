@@ -54,7 +54,7 @@ void cHDAudio::configLoad() {
             }
         } else if (key == "effetto") {
             int id; std::string file;
-            if (!(ss >> id >> file) || id < 0 || id > 63) continue;
+            if (!(ss >> id >> file) || id < 0 || id > 99) continue;     // (0.67.7) was 63: moans 64-69 and the gurgles were never loaded
             if ((int)mEffects.size() <= id) mEffects.resize(id + 1);
             sampleLoad(mPath + file, mEffects[id]);
         }

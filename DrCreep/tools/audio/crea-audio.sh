@@ -165,5 +165,23 @@ sdpiece $L/ghost-sound-ghost.mp3                              lamento_7.ogg 0.6 
 sdpiece $L/ghost-sound-ghost.mp3                              lamento_8.ogg 10.6 4.4 -25
 sdpiece $L/ghost-sound-ghost.mp3                              lamento_9.ogg 63.0 3.8 -25
 
+# (0.67.7, user) alchemy rooms: a short gurgle now and then (ids 70-77), pieces of bubbling
+# flasks and beakers with a quick fade in and out
+sdblub() {  # file out start length
+  [ -f "$SD/$1" ] || { echo "$SD/$1 not found: $2 kept as it is" >&2; return 0; }
+  local fo; fo=$(python3 -c "print(max(0.05,$4-0.35))")
+  ffmpeg -v error -y -ss "$3" -t "$4" -i "$SD/$1" -map 0:a -vn -map_metadata -1 \
+         -af "afade=t=in:d=0.08,afade=t=out:st=$fo:d=0.35,loudnorm=I=-26:TP=-3" -ar 44100 -ac 1 -c:a libvorbis -q:a 4 "$OUT/$2"
+}
+B=gorgoglii
+sdblub $B/bubbles-in-the-laboratory.mp3                  gorgoglio_0.ogg 0 0.74
+sdblub $B/chemical-liquid-boils-in-a-beaker.mp3          gorgoglio_1.ogg 9.0 1.9
+sdblub $B/chemical-liquid-boils-in-a-beaker.mp3          gorgoglio_2.ogg 2.0 2.0
+sdblub $B/bubbles-in-boiling-water.mp3                   gorgoglio_3.ogg 0.3 1.7
+sdblub $B/bubbles-in-boiling-water.mp3                   gorgoglio_4.ogg 2.2 1.8
+sdblub $B/boiling-and-gurgling-water.mp3                 gorgoglio_5.ogg 0 1.8
+sdblub $B/boiling-and-gurgling-water.mp3                 gorgoglio_6.ogg 3.0 1.6
+sdblub $B/boiling-and-gurgling-water.mp3                 gorgoglio_7.ogg 5.5 1.7
+
 cp tools/audio/audio.txt tools/audio/crediti.txt "$OUT/"
 echo "Pacchetto audio creato in $OUT"

@@ -174,6 +174,7 @@ enum {
 	SOUND_HD_ROOM_GEARS			= 40,	// (0.63.0) 40-49: gear room pieces (backdrop "ingranaggi")
 	SOUND_HD_ROOM_DRIPS			= 50,	// (0.63.0) 50-59: dungeon water drips (backdrop "prigione")
 	SOUND_HD_ROOM_MOAN			= 60,	// (0.63.0) 60-69: ghostly moans in the gothic rooms with mirrors
+	SOUND_HD_ROOM_BUBBLE		= 70,	// (0.67.7) 70-79: short gurgles of the flasks in the alchemy rooms
 	SOUND_HD_ROOM_POOL			= 10	// pieces in each pool above
 };
 
