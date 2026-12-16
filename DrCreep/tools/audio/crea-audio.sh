@@ -181,16 +181,26 @@ sdamb() {  # file out start length loudness: a quiet room ambience piece, soft f
   ffmpeg -v error -y -ss "$3" -t "$4" -i "$SD/$1" -map 0:a -vn -map_metadata -1 \
          -af "afade=t=in:d=$fi:curve=qsin,afade=t=out:st=$fs:d=$fo:curve=qsin,loudnorm=I=$5:TP=-3" -ar 44100 -ac 1 -c:a libvorbis -q:a 4 "$OUT/$2"
 }
-sdblub() { sdamb "$1" "$2" "$3" "$4" -26; }   # file out start length
+sdlow() {  # file out start srclen rate: (0.71.0, user) a lower, slower simmer: the piece is
+  # played at rate x speed (pitch down), high hiss cut, a little more body, soft fades
+  [ -f "$SD/$1" ] || { echo "$SD/$1 not found: $2 kept as it is" >&2; return 0; }
+  local len fi fo fs; len=$(python3 -c "print($4/$5)")
+  fi=$(python3 -c "print(min(0.4,$len*0.25))"); fo=$(python3 -c "print(min(1.0,$len*0.4))"); fs=$(python3 -c "print($len-$fo)")
+  ffmpeg -v error -y -ss "$3" -t "$4" -i "$SD/$1" -map 0:a -vn -map_metadata -1 \
+    -af "aresample=44100,asetrate=44100*$5,aresample=44100,lowpass=f=1600,equalizer=f=160:t=q:w=1:g=3,afade=t=in:d=$fi:curve=qsin,afade=t=out:st=$fs:d=$fo:curve=qsin,loudnorm=I=-27:TP=-3" \
+    -ar 44100 -ac 1 -c:a libvorbis -q:a 4 "$OUT/$2"
+}
+# alchemy flasks 70-77: a light low boil releasing bubbles (the deep "bubbles in boiling water"
+# and the gurgling pot, both slowed down; the hissing beaker pieces of 0.68.0 are gone)
 B=gorgoglii
-sdblub $B/bubbles-in-the-laboratory.mp3                  gorgoglio_0.ogg 0 0.74
-sdblub $B/chemical-liquid-boils-in-a-beaker.mp3          gorgoglio_1.ogg 9.0 1.9
-sdblub $B/chemical-liquid-boils-in-a-beaker.mp3          gorgoglio_2.ogg 2.0 2.0
-sdblub $B/bubbles-in-boiling-water.mp3                   gorgoglio_3.ogg 0.3 1.7
-sdblub $B/bubbles-in-boiling-water.mp3                   gorgoglio_4.ogg 2.2 1.8
-sdblub $B/boiling-and-gurgling-water.mp3                 gorgoglio_5.ogg 0 1.8
-sdblub $B/boiling-and-gurgling-water.mp3                 gorgoglio_6.ogg 3.0 1.6
-sdblub $B/boiling-and-gurgling-water.mp3                 gorgoglio_7.ogg 5.5 1.7
+sdlow $B/bubbles-in-boiling-water.mp3     gorgoglio_0.ogg 0.2 1.9 0.85
+sdlow $B/bubbles-in-boiling-water.mp3     gorgoglio_1.ogg 1.6 2.0 0.80
+sdlow $B/bubbles-in-boiling-water.mp3     gorgoglio_2.ogg 2.9 2.0 0.85
+sdlow $B/bubbles-in-boiling-water.mp3     gorgoglio_3.ogg 0.8 1.6 0.75
+sdlow $B/boiling-and-gurgling-water.mp3   gorgoglio_4.ogg 0.0 1.7 0.70
+sdlow $B/boiling-and-gurgling-water.mp3   gorgoglio_5.ogg 2.4 1.8 0.68
+sdlow $B/boiling-and-gurgling-water.mp3   gorgoglio_6.ogg 4.4 1.6 0.72
+sdlow $B/boiling-and-gurgling-water.mp3   gorgoglio_7.ogg 5.9 1.7 0.70
 
 # (0.69.0, user) discreet sporadic ambience for more room themes:
 # electrical laboratory 80-85: short crackling buzzes of the high voltage wire
@@ -208,12 +218,11 @@ sdamb $C vapore_2.ogg 18 2.4 -32
 sdamb $C vapore_3.ogg 27 3.2 -32
 sdamb $C vapore_4.ogg 36 2.8 -32
 sdamb $C vapore_5.ogg 44 2.5 -32
-# library 100-103: a clock ticking somewhere among the shelves
 K=ingranaggi/clock-mechanism-the-clock-is-ticking.mp3
-sdamb $K orologio_0.ogg 1 4 -33
-sdamb $K orologio_1.ogg 6 4 -33
-sdamb $K orologio_2.ogg 11 4 -33
-sdamb $K orologio_3.ogg 14 3.5 -33
+# (0.71.0, user) the libraries: the big clock ticking for ever, quietly (tick and tock one a
+# second, in step with its pendulum; looped by the game as effect 35)
+T=$(mktemp -d); [ -f "$SD/$K" ] && python3 tools/audio/tick_loop.py "$SD/$K" "$T/tick.wav" && \
+  ffmpeg -v error -y -i "$T/tick.wav" -af "loudnorm=I=-30:TP=-3" -ar 44100 -ac 1 -c:a libvorbis -q:a 4 "$OUT/orologio_loop.ogg"
 
 # The game's decoder (stb_vorbis) reads only plain Vorbis files: a file that also carries a
 # picture stream (album art copied from an MP3) is silently skipped and the C64 sound plays

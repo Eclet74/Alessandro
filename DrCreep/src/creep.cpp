@@ -1845,7 +1845,6 @@ void cCreep::hdRoomAmbient() {
 	else if( theme == "clinica" )     { pool = SOUND_HD_ROOM_BUBBLE; gapMin = 9000;  gapMax = 20000; first = 3000; }
 	else if( theme == "laboratorio" ) { pool = SOUND_HD_ROOM_SPARKS; gapMin = 7000;  gapMax = 18000; first = 2500; }
 	else if( theme == "caldaia" )     { pool = SOUND_HD_ROOM_STEAM;  gapMin = 8000;  gapMax = 20000; first = 3000; }
-	else if( theme == "biblioteca" )  { pool = SOUND_HD_ROOM_CLOCK;  gapMin = 12000; gapMax = 28000; first = 4000; }
 
 	if( theme != mHdTheme ) {
 		static const bool log = getenv( "DRCREEP_LOG" ) != nullptr;	// test aid
@@ -1855,6 +1854,8 @@ void cCreep::hdRoomAmbient() {
 	}
 	if( theme == "industriale" )		// (0.64.0) a steady hum, looped while in the room
 		cHDAudio::get().ambientKeep( SOUND_HD_ROOM_FANS, 0.28f );	// (0.69.0, user) was 0.45
+	if( theme == "biblioteca" )		// (0.71.0, user) the big clock ticking, low, for as long as one stays
+		cHDAudio::get().ambientKeep( SOUND_HD_ROOM_CLOCK, 0.45f );
 	if( pool < 0 || now < mHdMoanNext )
 		return;
 

@@ -177,7 +177,7 @@ enum {
 	SOUND_HD_ROOM_BUBBLE		= 70,	// (0.67.7) 70-79: short gurgles of the flasks in the alchemy rooms
 	SOUND_HD_ROOM_SPARKS		= 80,	// (0.69.0) 80-89: crackling buzzes in the electrical laboratories
 	SOUND_HD_ROOM_STEAM			= 90,	// (0.69.0) 90-99: steam hissing in the boiler rooms
-	SOUND_HD_ROOM_CLOCK			= 100,	// (0.69.0) 100-109: a clock ticking in the libraries
+	SOUND_HD_ROOM_CLOCK			= 35,	// (0.71.0) the grandfather clock ticking, looped in the libraries (was a pool at 100)
 	SOUND_HD_ROOM_POOL			= 10	// pieces in each pool above
 };
 

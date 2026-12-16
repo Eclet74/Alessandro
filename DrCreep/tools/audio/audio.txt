@@ -27,6 +27,7 @@
 #  31 Frankenstein's cry when lightning or the ray gun kills him
 #  32 the mummy's cry when lightning, a force field or the ray gun kills it
 #  34 turning fans, looped in the industrial rooms
+#  35 the grandfather clock ticking, looped quietly in the libraries
 #  40-49 gears turning: pieces played one after another at random in the gear rooms
 #  50-59 water dripping: pieces played at random in the dungeons
 #  60-69 ghostly moans: one now and then (every 18-40 s) in the gothic rooms
@@ -34,7 +35,6 @@
 #     (also, sparser, in the asylum laboratories; the dungeon drips also in the flooded crypts)
 #  80-89 crackling buzzes now and then in the electrical laboratories
 #  90-99 steam hissing now and then in the boiler rooms
-# 100-109 a clock ticking now and then in the libraries
 
 volume_musica 0.6
 volume_effetti 0.7
@@ -74,6 +74,7 @@ effetto 30 ronzio_fulmini.ogg
 effetto 31 frankie_verso.ogg
 effetto 32 mummia_verso.ogg
 effetto 34 ventole.ogg
+effetto 35 orologio_loop.ogg
 effetto 40 ingranaggi_0.ogg
 effetto 41 ingranaggi_1.ogg
 effetto 42 ingranaggi_2.ogg
@@ -123,7 +124,3 @@ effetto 92 vapore_2.ogg
 effetto 93 vapore_3.ogg
 effetto 94 vapore_4.ogg
 effetto 95 vapore_5.ogg
-effetto 100 orologio_0.ogg
-effetto 101 orologio_1.ogg
-effetto 102 orologio_2.ogg
-effetto 103 orologio_3.ogg

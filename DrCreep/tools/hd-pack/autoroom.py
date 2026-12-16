@@ -358,12 +358,36 @@ def _family(name):
     return name[:-1] if name[-1:].isdigit() else name
 
 
+def _big_clock(rows, wall, spr, rng):
+    """(0.71.0, user) Every library has its grandfather clock with its pendulum swinging
+    (roomkit), taller than the bookcases (44-54 px) where a walkway has open space above it;
+    most library floors are 32 px apart, and there it is as tall as the floor above allows
+    (down to 24)."""
+    a = _aspect(spr, 'pendola')
+    best = None
+    for x0, y, x1 in sorted(wall.walk, key=lambda w: rng.random()):
+        for x in rng.permutation(np.arange(x0 + 2, x1 - 12, 2)):
+            hh = min(44 + rng.random() * 10, wall.headroom(x, x + 15, y) - 3)
+            w = hh * a
+            if hh < 24 or x + w > x1 - 1 or not wall.free(x, y - hh, x + w, y): continue
+            if best is None or hh > best[2]: best = (x, y, hh)
+            if hh >= 44: break
+        if best and best[2] >= 44: break
+    if not best: return False
+    x, y, hh = best
+    rows.append(['muro_pezzo', 'pendola', f'{x:.0f}', f'{y}', f'{hh:.0f}'])
+    wall.mark(x, y - hh, x + hh * a, y, pad=2)
+    return True
+
+
 def _stand(rows, wall, theme, spr, rng):
     items = STAND[theme]
     order = list(rng.permutation(len(items)))
     k = 0
     used = {}
     last = None
+    if theme == 'biblioteca' and _big_clock(rows, wall, spr, rng):
+        used['pendola'] = 1
     for x0, y, x1 in sorted(wall.walk, key=lambda w: rng.random()):
         x = x0 + 2 + rng.random() * 6
         while x < x1 - 8:

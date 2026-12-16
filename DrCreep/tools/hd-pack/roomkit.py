@@ -272,6 +272,11 @@ def sprites():
                     rgb[..., 1][pink] = np.maximum(rgb[..., 1][pink], r_ * 0.72)
                     rgb[..., 2][pink] = rgb[..., 1][pink] * 0.55
             out[name] = img
+    if 'pendola' in out:
+        # (0.71.0, user) the grandfather clock: the pendulum leaves the painting and swings in
+        # a looping event over the case (pendulum.py)
+        import pendulum
+        out['pendola'], PENDULUM['pendola'] = pendulum.split(out['pendola'])
     if 'radici' in out:
         # (0.48.0) the roots were cut flat at the top: they come out of a breach in the wall
         import wallbreach
@@ -804,6 +809,24 @@ def build(out_dir, d64=None, log=print):
                     save(nut, os.path.join(out_dir, nn + '_f1.png'))
                     nw = nut.shape[1] / SC
                     lines.append(f'evento {nn} 1 1 0 0 {x + s.shape[1] / SC / 2 - nw / 2:.2f} {y - hgt / 2 - nw / 2:.2f} {nw:.2f} {nw:.2f}')
+                elif name in PENDULUM:
+                    # (0.71.0, user) the clock stays in the backdrop, its pendulum swings over the
+                    # glass case: 32 frames a full swing, one swing a second each way (the tick);
+                    # frames drawn once at the size of the tallest clock, shared by every room
+                    import pendulum
+                    paste(sh, s, SC, SC)
+                    gn = f'pendolo_{name}'
+                    p0 = PENDULUM[name]
+                    cx0, cy0, cx1, cy1 = pendulum.CASE
+                    if not os.path.exists(os.path.join(out_dir, f'{gn}_f1.png')):
+                        fh = (cy1 - cy0) * 56 * SC / p0.shape[0]
+                        for i, f in enumerate(pendulum.frames(p0), 1):
+                            f = rgba_resize(f, f.shape[1] * fh / f.shape[0], fh)
+                            f[..., :3] *= 0.85
+                            save(f, os.path.join(out_dir, f'{gn}_f{i}.png'))
+                    fx, fy = hgt / p0.shape[0], hgt / p0.shape[0]
+                    lines.append(f'evento {gn} 32 16 0 0 {x + cx0 * fx:.2f} {y - hgt + cy0 * fy:.2f} '
+                                 f'{(cx1 - cx0) * fx:.2f} {(cy1 - cy0) * fy:.2f}')
                 else:
                     paste(sh, s, SC, SC)
                 pn = f'stz_{castle}_{room}_{k}'; k += 1
@@ -1033,6 +1056,7 @@ def spark_frames(w, h, n=6, seed=0):
     return out
 
 
+PENDULUM = {}       # (0.71.0) name -> the pendulum cut out of the clock (sprites())
 ROTATE = {'ingranaggio': 1, 'ingranaggio2': -1, 'ingranaggio3': 1}   # (0.67.5) the big brass one too   # gears turning for ever (direction); round ones only
 ROTATE_DISK = {'ventola': 0.405}   # only a disk of this radius (fraction of the width) turns: fan blades
 
