@@ -11,37 +11,7 @@ of 10/12/2026.
 
 ### Waiting for the user's check
 
-- 20. Teleport booth: player inside the cabin, milkier glass with reflections (0.40.1).
-- 26. Title scene: the chaser seen falling below the walkway through the trapdoor (0.45.0, not
-  caught on a screenshot).
-- 28. Lightning machine knife switch (0.40.1).
-- 32. Gothic window as a dark hole in the wall (0.45.0).
-- Also changed in 0.45.0 and 0.45.1, to look at: force field emitter behind the player (21),
-  plasma tube elbow coming out of the band (22), older mummy tomb and ankh (25), trapdoor on
-  the slab joints (27).
-- 0.49.0-0.51.0 (12/12/2026 session), to look at in the Windows build:
-  - New mummy and Frankenstein, new death figures, 8-pose player walk (0.49.0).
-  - Frankenstein's AI coffin, three-quarter view, ruined and crooked, monster asleep inside
-    with eyes opening now and then, empty after he wakes (0.49.0).
-  - Smoother player walk and door tunnel (HD frames drawn while the game waits, 0.49.1);
-    Frankenstein's longer stride (0.49.1).
-  - Frankenstein keeping his size on ladders and poles (0.49.2).
-  - Mummy tomb no longer drawn over the walkway above it (0.49.3).
-  - Frankenstein bear-hug death scene (0.50.0).
-  - New title wall (0.51.0, redone in 0.52.0 as one painting with single details at room
-    scale, soft and hazy); also used by the attract-loop room previews and the menus.
-- 0.53.0-0.55.2 (13/12/2026 session), to look at in the Windows build: escape screen, smooth
-  walk, force field depth, teleport booth (Edison bulb, shorter booth, side doorway, figure
-  drawn lower inside) and receivers (black box with round plate and wires, no more overlaps).
-- 0.56.0-0.56.4 in the Windows build: figure sliding down a pole through a walkway, walkway materials (marble, cobbles, basalt, moss,
-  grating) and their continuous front faces, slab decorations never cut, pole going into
-  the walkway slot, left margin of the tutorial texts.
-- 0.57.0-0.58.0 in the Windows build: mausoleum sarcophagus seen from the front (29), ankh in
-  front of the mummy tomb's side (4), keys with a light rim and glow (9), hoop at the top of
-  the ladders (12).
-- 0.60.0 (not in a Windows build yet): player walk, keys outlined only where needed, green
-  and red brick walkways, raised force field emitter, Doctor Creep portrait, tutorial text
-  colour, flashing map arrows in the players' colours.
+(nothing open)
 
 ### A. Needs AI images
 
@@ -118,38 +88,17 @@ of 10/12/2026.
   the figure slid along frozen in the open-stride pose. Not reproduced here; 0.50.1 computes
   the pose from the drawn position instead of a summed float. Unconfirmed: if it happens
   again, note the room, the number of players and how long the game had been running.
-- Bear-hug death (0.50.0): the limp ending and the second player's version were checked only
-  on the generated frames, not in the game.
-- Frankenstein's coffin (0.49.0): the eyes-opening moment was not caught in the game.
-- Mummy tomb fix (0.49.3): checked in Alternation 4; the room of the user's screenshot was
-  not identified, check it there.
-- Smoothness (0.49.1) measured on Linux only (about 34 fps walking, 50 fps in the tunnel);
-  check on the user's Windows PC.
-- Title wall (0.51.0/0.52.0): it is also the fallback backdrop of a room without its own kit
-  backdrop; check that no game room still shows it (it should stay title-only).
-- Menus with the new wall (0.52.0): the title, the attract loop and the controls/credits
-  screens were looked at.
-
-- Frankenstein sliding down a pole, and chasing in the title scene.
-- Conveyor control (only its idle look was checked).
 - Real PlayStation 4 controller (0.73.0): d-pad and button layout checked only in the code, not with a pad.
 - Audit: castle 8 room 0 showed only the backdrop (no walkways or objects): check whether it is
   an unused room or a drawing problem.
 - Sound effects not heard yet: laser death and fall death (needs two players).
-- 0.40.0 automatic room themes (user check pending): only 4 of the 97 automatic rooms were
-  looked at in the game; check the others for badly placed pieces.
-- Jacob's ladder arc and ray gun laser firing were not seen moving in the game.
-- 0.41.0 gothic window storm flash: checked on the frames, not caught in the game; mausoleo
-  and gotica checked in Callanwolde 0, Parthenia 1, Doublecross 0 and Carpathia 0 only.
-- 0.42.0 prigione / ingranaggi checked in Callanwolde 3 and 4, Doublecross 2, Parthenia 9 and
-  Romania 0 only; in the dungeon the chains and the cage are very dark against the wall.
-- 0.43.0 clinica / cripta checked in Callanwolde 1 and 8 and Parthenia 5 only; in the crypt
-  the busy mossy wall still swallows the small props a little. The mirror ghost was checked
-  on the frames, not caught in the game.
-- 0.44.0 industriale / forgia checked in Alternation 2 and 9 and Lovecraft 6 only; in the
-  forge the anvil and the hooks are dark against the basalt.
 
 ## Done
+
+- Graphic changes 0.40.0-0.60.0 waiting for the user's check (teleport booth, title scene,
+  knife switch, gothic window, monsters and death scenes, coffin, title wall, escape screen,
+  walkway materials, sarcophagus, keys, ladders, room themes of 0.40.0-0.44.0, map arrows):
+  closed by the user on 17/12/2026.
 
 - Build 0.59.0 feedback (user, 13/12/2026; 0.60.0): player walk with a real 4-pose cycle
   over 12 px (it slid on one wide stance); keys without glow, light or dark rim only where
