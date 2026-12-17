@@ -23,21 +23,7 @@ of 10/12/2026.
 
 ### C. New features
 
-17. **Credits page (F5)** (user, 11/12/2026): review the end credits in
-    `cHDRenderer::creditsDraw` (contents, layout, the newer assets and tools).
-
-20. **Player walk stride** (user, 13/12/2026): the player still takes quick short steps; the
-    user wants a proper long stride like Frankenstein's. Cause: the player moves much faster
-    than Frankenstein but its walk cycle covers the same 12 px (SpriteCook poses with a
-    stride of only about 7 px), so the legs cycle very fast. To do: new walk poses with a
-    wider stride (8 real poses if possible) and a longer cycle (about 20-24 px, matched to
-    the stride drawn in the poses so the feet do not slide).
-    On hold (user, 13/12/2026): accepted as it is for now; to reconsider only if new walk
-    poses are generated.
-    One try with Magnific (user, 17/12/2026; free plan, model "auto", the current walk sheet
-    as reference): good likeness, but only 4 poses (the free mode has no 4:1 ratio), the
-    stride no wider than the current one and a ghost limb in the second pose. Dropped at the
-    user's instruction ("if it does not convince, leave it").
+(nothing open)
 
 ### Other platforms (to evaluate at the end of the implementation)
 
@@ -81,16 +67,16 @@ of 10/12/2026.
 
 ### To test in the game
 
-- **Walk stuck in one pose** (user, 12/12/2026, yellow room and Tutorial mummy room; random):
-  the figure slid along frozen in the open-stride pose. Not reproduced here; 0.50.1 computes
-  the pose from the drawn position instead of a summed float. Unconfirmed: if it happens
-  again, note the room, the number of players and how long the game had been running.
 - Audit: castle 8 room 0 showed only the backdrop (no walkways or objects): check whether it is
   an unused room or a drawing problem.
-- Sound effects not heard yet: laser death and fall death (needs two players).
 
 ## Done
 
+- Closed by the user on 17/12/2026: credits page (F5) fine as it is; player walk stride kept
+  as it is (no software-only fix: slowing the leg cycle without wider poses makes the feet
+  slide); walk stuck in one pose no longer seen; monster/death sounds (Frankenstein's shock
+  checked; the user opens a new item if something comes up). 0.76.1: forge fire a little
+  lower (ambience kept discreet).
 - 0.76.0: ambience for the forge rooms (fire, distant anvil) and mausoleums (wind); dungeon
   sloshing moved to the crypts, chains with echo in the dungeons (user, 17/12/2026).
 - 0.75.0: graphic castle selection at a crossroads (F1), options and controls on F2, active

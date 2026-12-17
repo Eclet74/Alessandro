@@ -228,7 +228,7 @@ void cCreep::hdRoomAmbient() {
 	if( theme == "biblioteca" )		// (0.71.0, user) the big clock ticking, low, for as long as one stays
 		cHDAudio::get().ambientKeep( SOUND_HD_ROOM_CLOCK, 0.45f );
 	if( theme == "forgia" )			// (0.76.0, user) the furnace fire, low
-		cHDAudio::get().ambientKeep( SOUND_HD_ROOM_FIRE, 0.30f );
+		cHDAudio::get().ambientKeep( SOUND_HD_ROOM_FIRE, 0.22f );	// (0.76.1, user: discreet) was 0.30
 	if( pool < 0 || now < mHdMoanNext )
 		return;
 	// (0.76.0, user) in the dungeons, one time in four the chains rattle instead of a drip

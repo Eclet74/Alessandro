@@ -133,3 +133,4 @@ MINOR per nuove funzioni o step grafici, PATCH per correzioni.
 | 0.75.2 | Title (user): 'by Ed Hobbs' a little lower under the logo, 'F1 to choose' above the castle name instead of under it. |
 | 0.75.3 | Title (user): 'F1 to choose' and the castle name a little higher. |
 | 0.76.0 | Room ambience for the last themes (user): forge rooms get the furnace fire crackling low (looped) and now and then a far off hammer on the anvil; mausoleums a gust of wind among the tombs now and then (SoundDino, long soft fades). Dungeons: the sloshing water pieces of the drips are moved to the flooded crypts (sparser there), and one time in four a chain rattle with the echo of the vaults plays instead of a drip. Credits list the new sounds. |
+| 0.76.1 | Forge fire loop a little lower (gain 0.22, was 0.30) so the room ambience stays discreet (user); TODO: credits page, walk stride, walk freeze and death sounds closed by the user. |
