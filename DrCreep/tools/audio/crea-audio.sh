@@ -224,6 +224,54 @@ K=ingranaggi/clock-mechanism-the-clock-is-ticking.mp3
 T=$(mktemp -d); [ -f "$SD/$K" ] && python3 tools/audio/tick_loop.py "$SD/$K" "$T/tick.wav" && \
   ffmpeg -v error -y -i "$T/tick.wav" -af "loudnorm=I=-30:TP=-3" -ar 44100 -ac 1 -c:a libvorbis -q:a 4 "$OUT/orologio_loop.ogg"
 
+# (0.76.0, user) the last two room themes without ambience:
+# forge rooms ("forgia"): the fire of the furnace crackling low, looped (effect 36), and now and
+# then a blacksmith's hammering on the anvil far off (100-105: muffled, with a little echo)
+sdloop forgia/fire-in-the-fireplace-looped.mp3 fuoco_forgia.ogg 0.5 30.5 1.0
+sdfar() {  # file out start length loudness: a distant piece (high end cut, a short echo)
+  [ -f "$SD/$1" ] || { echo "$SD/$1 not found: $2 kept as it is" >&2; return 0; }
+  local fs; fs=$(python3 -c "print($4-0.7)")
+  ffmpeg -v error -y -ss "$3" -t "$4" -i "$SD/$1" -map 0:a -vn -map_metadata -1 \
+    -af "lowpass=f=2400,aecho=0.8:0.55:140|290:0.30|0.18,afade=t=in:d=0.08,afade=t=out:st=$fs:d=0.7:curve=qsin,loudnorm=I=$5:TP=-3" \
+    -ar 44100 -ac 1 -c:a libvorbis -q:a 4 "$OUT/$2"
+}
+A=forgia/the-sound-of-the-blacksmiths-work-hitting-the-anvil.mp3
+sdfar $A incudine_0.ogg 4.2 2.4 -33
+sdfar $A incudine_1.ogg 10.0 2.4 -33
+sdfar $A incudine_2.ogg 13.0 2.4 -33
+sdfar $A incudine_3.ogg 20.0 2.2 -33
+sdfar $A incudine_4.ogg 24.2 2.4 -33
+sdfar $A incudine_5.ogg 29.0 2.4 -33
+# mausoleums ("mausoleo"): a gust of wind among the tombs now and then (110-115), long soft fades
+sdwind() {  # file out start length loudness
+  [ -f "$SD/$1" ] || { echo "$SD/$1 not found: $2 kept as it is" >&2; return 0; }
+  local fs; fs=$(python3 -c "print($4-2.6)")
+  ffmpeg -v error -y -ss "$3" -t "$4" -i "$SD/$1" -map 0:a -vn -map_metadata -1 \
+    -af "lowpass=f=3500,afade=t=in:d=1.8:curve=qsin,afade=t=out:st=$fs:d=2.6:curve=qsin,loudnorm=I=$5:TP=-3" \
+    -ar 44100 -ac 1 -c:a libvorbis -q:a 4 "$OUT/$2"
+}
+V=mausoleo/whistling-gusts-howling-wind.mp3
+sdwind $V vento_0.ogg 0.5 6.5 -31
+sdwind $V vento_1.ogg 8.0 6.5 -31
+sdwind $V vento_2.ogg 13.5 7.0 -31
+sdwind $V vento_3.ogg 18.0 6.5 -31
+sdwind $V vento_4.ogg 29.5 7.0 -31
+sdwind $V vento_5.ogg 34.5 6.5 -31
+
+# (0.76.0, user) the dungeons: now and then chains rattling far off, with the echo of the vaults
+# (130-133; the sloshing water pieces of the drips, gocce_3-5 and 8-9, go to the flooded crypts)
+sdecho() {  # file out start length loudness
+  [ -f "$SD/$1" ] || { echo "$SD/$1 not found: $2 kept as it is" >&2; return 0; }
+  local tot fs; tot=$(python3 -c "print($4+1.2)"); fs=$(python3 -c "print($4+0.2)")
+  ffmpeg -v error -y -ss "$3" -t "$4" -i "$SD/$1" -map 0:a -vn -map_metadata -1 \
+    -af "apad=pad_dur=1.2,lowpass=f=3000,aecho=0.8:0.7:180|420|700:0.40|0.25|0.12,afade=t=in:d=0.05,afade=t=out:st=$fs:d=1.0:curve=qsin,loudnorm=I=$5:TP=-3,atrim=0:$tot" \
+    -ar 44100 -ac 1 -c:a libvorbis -q:a 4 "$OUT/$2"
+}
+sdecho catene/the-sound-of-chains-on-the-legs-of-a-prisoner.mp3 catene_0.ogg 0.0 4.0 -32
+sdecho catene/the-sound-of-chains-on-the-legs-of-a-prisoner.mp3 catene_1.ogg 5.4 4.2 -32
+sdecho catene/the-prisoner-sits-in-chains.mp3                   catene_2.ogg 1.6 2.4 -32
+sdecho catene/the-prisoner-sits-in-chains.mp3                   catene_3.ogg 6.6 3.0 -32
+
 # The game's decoder (stb_vorbis) reads only plain Vorbis files: a file that also carries a
 # picture stream (album art copied from an MP3) is silently skipped and the C64 sound plays
 for f in "$OUT"/*.ogg; do

@@ -177,6 +177,11 @@ enum {
 	SOUND_HD_ROOM_BUBBLE		= 70,	// (0.67.7) 70-79: short gurgles of the flasks in the alchemy rooms
 	SOUND_HD_ROOM_SPARKS		= 80,	// (0.69.0) 80-89: crackling buzzes in the electrical laboratories
 	SOUND_HD_ROOM_STEAM			= 90,	// (0.69.0) 90-99: steam hissing in the boiler rooms
+	SOUND_HD_ROOM_FIRE			= 36,	// (0.76.0) the forge fire crackling, looped in the forge rooms
+	SOUND_HD_ROOM_ANVIL			= 100,	// (0.76.0) 100-109: a far off hammer on the anvil (backdrop "forgia")
+	SOUND_HD_ROOM_WIND			= 110,	// (0.76.0) 110-119: gusts of wind in the mausoleums
+	SOUND_HD_ROOM_WATER			= 120,	// (0.76.0) 120-129: sloshing water of the flooded crypts (were drips 53-55, 58-59)
+	SOUND_HD_ROOM_CHAINS		= 130,	// (0.76.0) 130-139: chains rattling with echo in the dungeons
 	SOUND_HD_ROOM_CLOCK			= 35,	// (0.71.0) the grandfather clock ticking, looped in the libraries (was a pool at 100)
 	SOUND_HD_ROOM_POOL			= 10	// pieces in each pool above
 };

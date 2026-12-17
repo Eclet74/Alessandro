@@ -91,6 +91,8 @@ of 10/12/2026.
 
 ## Done
 
+- 0.76.0: ambience for the forge rooms (fire, distant anvil) and mausoleums (wind); dungeon
+  sloshing moved to the crypts, chains with echo in the dungeons (user, 17/12/2026).
 - 0.75.0: graphic castle selection at a crossroads (F1), options and controls on F2, active
   castle plaque on the title (user, 17/12/2026).
 - Gamepad with a real PlayStation DualSense controller (0.73.0 layout) and Windows start-up of 0.74.1 checked by the user on 17/12/2026 (0.74.0 did not start on their PC with no message; 0.74.1, with the start-up log and the exe folder as working folder, started at once).

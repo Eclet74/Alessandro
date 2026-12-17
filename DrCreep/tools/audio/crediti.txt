@@ -46,4 +46,8 @@ Effetti sonori (CC0 - pubblico dominio, da OpenGameArt.org)
   (0.68.1) mummy leaving its tomb: "Mummy wake up sound"
   (0.69.0) boiler rooms: "The sound of hissing steam inside the boiler"; electrical
     laboratories: "Electric shock by high voltage wire"; libraries: "Clock mechanism: the clock is ticking"
+  (0.76.0) forge rooms: "Fire in the fireplace looped" (looped), "The sound of the blacksmith's
+    work: hitting the anvil" (distant); mausoleums: "Whistling, gusts, howling wind";
+    dungeons: "The sound of chains on the legs of a prisoner (shackles)", "The prisoner sits
+    in chains" (with echo)
   Tagliati, sfumati e normalizzati.

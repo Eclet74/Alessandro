@@ -207,10 +207,15 @@ void cCreep::hdRoomAmbient() {
 	else if( theme == "alchimia" ) { pool = SOUND_HD_ROOM_BUBBLE; gapMin = 4000; gapMax = 12000; first = 1500; }
 	// (0.69.0, user) discreet and sporadic: the flooded crypt shares the dungeon drips and the
 	// asylum laboratory the bubbling of the flasks (its tanks), both sparser
-	else if( theme == "cripta" )      { pool = SOUND_HD_ROOM_DRIPS;  gapMin = 5000;  gapMax = 14000; first = 2000; }
+	// (0.76.0, user) the sloshing water pieces moved from the dungeons to the flooded crypts, sparser
+	else if( theme == "cripta" )      { pool = SOUND_HD_ROOM_WATER;  gapMin = 9000;  gapMax = 22000; first = 2500; }
 	else if( theme == "clinica" )     { pool = SOUND_HD_ROOM_BUBBLE; gapMin = 9000;  gapMax = 20000; first = 3000; }
 	else if( theme == "laboratorio" ) { pool = SOUND_HD_ROOM_SPARKS; gapMin = 7000;  gapMax = 18000; first = 2500; }
 	else if( theme == "caldaia" )     { pool = SOUND_HD_ROOM_STEAM;  gapMin = 8000;  gapMax = 20000; first = 3000; }
+	// (0.76.0, user) the last two themes: a far off anvil in the forges (over the fire, below),
+	// a gust of wind now and then in the mausoleums
+	else if( theme == "forgia" )      { pool = SOUND_HD_ROOM_ANVIL;  gapMin = 12000; gapMax = 30000; first = 4000; }
+	else if( theme == "mausoleo" )    { pool = SOUND_HD_ROOM_WIND;   gapMin = 9000;  gapMax = 22000; first = 2500; }
 
 	if( theme != mHdTheme ) {
 		static const bool log = getenv( "DRCREEP_LOG" ) != nullptr;	// test aid
@@ -222,8 +227,13 @@ void cCreep::hdRoomAmbient() {
 		cHDAudio::get().ambientKeep( SOUND_HD_ROOM_FANS, 0.28f );	// (0.69.0, user) was 0.45
 	if( theme == "biblioteca" )		// (0.71.0, user) the big clock ticking, low, for as long as one stays
 		cHDAudio::get().ambientKeep( SOUND_HD_ROOM_CLOCK, 0.45f );
+	if( theme == "forgia" )			// (0.76.0, user) the furnace fire, low
+		cHDAudio::get().ambientKeep( SOUND_HD_ROOM_FIRE, 0.30f );
 	if( pool < 0 || now < mHdMoanNext )
 		return;
+	// (0.76.0, user) in the dungeons, one time in four the chains rattle instead of a drip
+	if( theme == "prigione" && rand() % 4 == 0 && cHDAudio::get().effectAvailable( SOUND_HD_ROOM_CHAINS ) )
+		pool = SOUND_HD_ROOM_CHAINS;
 
 	cHDAudio &audio = cHDAudio::get();
 	int avail[SOUND_HD_ROOM_POOL], n = 0;
