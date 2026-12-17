@@ -67,6 +67,10 @@ of 10/12/2026.
     the stride drawn in the poses so the feet do not slide).
     On hold (user, 13/12/2026): accepted as it is for now; to reconsider only if new walk
     poses are generated.
+    One try with Magnific (user, 17/12/2026; free plan, model "auto", the current walk sheet
+    as reference): good likeness, but only 4 poses (the free mode has no 4:1 ratio), the
+    stride no wider than the current one and a ghost limb in the second pose. Dropped at the
+    user's instruction ("if it does not convince, leave it").
 
 ### Other platforms (to evaluate at the end of the implementation)
 
