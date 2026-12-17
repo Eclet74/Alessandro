@@ -4,6 +4,7 @@
 
 #define STB_IMAGE_IMPLEMENTATION
 #define STBI_ONLY_PNG
+#define STBI_ONLY_JPEG          // (0.74.0) large opaque backgrounds are JPEG
 #include "stb_image.h"
 #define STB_TRUETYPE_IMPLEMENTATION
 #define STBTT_STATIC
@@ -288,6 +289,8 @@ cHDRenderer::sTexture *cHDRenderer::textureGet(const std::string &pName, int pW,
         return nullptr;
 
     sTexture *tex = loadScaled(mPath + pName + ".png", pW, pH);
+    if (!tex)       // (0.74.0) large opaque backgrounds ship as high quality JPEG
+        tex = loadScaled(mPath + pName + ".jpg", pW, pH);
     if (!tex) {
         mMissing[pName] = true;
         return nullptr;
