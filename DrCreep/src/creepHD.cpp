@@ -44,6 +44,8 @@ void cCreep::optionsMenuHD() {
 	for( int X = 0; X <= mMemory[ 0x239A ]; X += 4 ) {
 		cHDRenderer::sMenuEntry e;
 		e.action = (int8_t) mMemory[ 0xBA02 + X ];
+		if( e.action == eMenuAction_ChangeLevel && mOptionsNoCastles )
+			break;							// (0.75.0) F2: the castles are on F1, at the crossroads
 		if( e.action == eMenuAction_ChangeLevel ) {
 			cCastleInfo *castle = mCastleManager->castleInfoGet( (X - 0x10) / 4 );
 			e.text = castle ? castle->nameGet() : "";
@@ -67,7 +69,7 @@ void cCreep::optionsPointer( byte pItem, bool pOn ) {
 // they are moved through here. Returns true when the input was used.
 bool cCreep::optionsSettingsNav() {
 	sHDSettings &cfg = sHDSettings::get();
-	const bool hasCastles = mMemory[ 0x239A ] >= 0x10;
+	const bool hasCastles = mMemory[ 0x239A ] >= 0x10 && !mOptionsNoCastles;	// (0.75.0) F2: no castles
 	if( mOptionsSetting < 0 ) {
 		if( mJoyButtonState || ( mJoystickInput != 0 && mJoystickInput != 4 ) )
 			return false;
@@ -536,6 +538,87 @@ bool cCreep::castleSelectByName( const std::string &pName ) {
 			return ChangeLevel( 0x10 + i * 4 );
 	}
 	return false;
+}
+
+// (0.75.0, user) F1 on the title: the castles are chosen at a crossroads, on a grotesque
+// signpost with one board per castle. Up/Down move along the post, the chosen board lights up;
+// action confirms and the player walks up the road into the black forest before the title
+// comes back with the new castle. Returns true when the castle changed.
+bool cCreep::castleSelectHD() {
+	cHDRenderer &hd = cHDRenderer::get();
+	struct sChoice { std::string key; int index; };
+	std::vector<sChoice> list;
+	for( const auto &key : hd.bivioOrder() )
+		for( int i = 0; i < 0x40; ++i ) {
+			cCastleInfo *castle = mCastleManager->castleInfoGet( i );
+			if( !castle ) break;
+			std::string n = castle->nameGet();
+			for( auto &c : n ) c = (char) tolower( (unsigned char) c );
+			if( n == key ) { list.push_back( { key, i } ); break; }
+		}
+	if( list.empty() ) {						// no HD pack, or other castles: the old menu
+		mOptionsNoCastles = false;
+		optionsMenu();
+		return mCastleChanged == 1;
+	}
+	const bool arrows = mInput->arrowsP1();
+	mInput->arrowsP1Set( true );
+	mInput->inputClear();
+	std::string loaded = mCastle ? mCastle->nameGet() : "";
+	for( auto &c : loaded ) c = (char) tolower( (unsigned char) c );
+	int sel = 0;
+	for( size_t k = 0; k < list.size(); ++k )
+		if( list[k].key == loaded ) sel = (int) k;
+
+	dialogWaitRelease();
+	int chosen = -1, held = 0;
+	Uint32 next = 0;
+	for( ;; ) {
+		hd.bivioSet( true, list[sel].key, loaded );
+		interruptWait( 1 );
+		hw_Update();
+		KeyboardJoystickMonitor( 0 );
+		if( mQuit || mRestorePressed ) break;
+		sPlayerInput *p0 = mInput->inputGet( 0 ), *p1 = mInput->inputGet( 1 );
+		if( p0->mDoor || p1->mDoor ) break;				// pad Circle / E: back
+		byte key = mInput->keyRawGet();
+		if( mJoyButtonState || key == 0x0D ) { chosen = sel; break; }
+		const int dir = ( p0->mUp || p1->mUp || p0->mLeft || p1->mLeft ) ? -1 :
+		                ( p0->mDown || p1->mDown || p0->mRight || p1->mRight ) ? 1 : 0;
+		const Uint32 t = SDL_GetTicks();
+		if( dir == 0 ) held = 0;
+		else if( held != dir || t >= next ) {
+			next = t + ( held != dir ? 380 : 110 );
+			held = dir;
+			sel = ( sel + dir + (int) list.size() ) % (int) list.size();
+		}
+	}
+	mRestorePressed = false;
+
+	bool changed = false;
+	if( chosen >= 0 ) {
+		// the walk into the forest (a key or the button skips it)
+		const Uint32 t0 = SDL_GetTicks(), len = 2300;
+		dialogWaitRelease();
+		for( Uint32 t = 0; t < len && !mQuit; t = SDL_GetTicks() - t0 ) {
+			hd.bivioSet( true, list[chosen].key, loaded, t / (float) len );
+			interruptWait( 1 );
+			hw_Update();
+			KeyboardJoystickMonitor( 0 );
+			if( t > 400 && ( mJoyButtonState || mRestorePressed ) ) break;
+		}
+		mRestorePressed = false;
+		if( list[chosen].key != loaded ) {
+			changed = ChangeLevel( 0x10 + list[chosen].index * 4 );
+			if( changed ) mCastleChanged = 1;
+		}
+	}
+	hd.bivioSet( false );
+	dialogWaitRelease();
+	mInput->arrowsP1Set( arrows );
+	DisableSpritesAndStopSound();
+	mScreen->bitmapRedrawSet();
+	return changed;
 }
 
 // Choose a saved game from the list and load it. Returns true when a game was loaded (it

@@ -26,9 +26,6 @@ of 10/12/2026.
 17. **Credits page (F5)** (user, 11/12/2026): review the end credits in
     `cHDRenderer::creditsDraw` (contents, layout, the newer assets and tools).
 
-18. **Graphic castle selection menu** (user, 11/12/2026): evaluate a graphic menu for choosing
-    the castle to play (e.g. castle pictures or previews instead of the text list).
-
 20. **Player walk stride** (user, 13/12/2026): the player still takes quick short steps; the
     user wants a proper long stride like Frankenstein's. Cause: the player moves much faster
     than Frankenstein but its walk cycle covers the same 12 px (SpriteCook poses with a
@@ -94,6 +91,8 @@ of 10/12/2026.
 
 ## Done
 
+- 0.75.0: graphic castle selection at a crossroads (F1), options and controls on F2, active
+  castle plaque on the title (user, 17/12/2026).
 - Gamepad with a real PlayStation DualSense controller (0.73.0 layout) and Windows start-up of 0.74.1 checked by the user on 17/12/2026 (0.74.0 did not start on their PC with no message; 0.74.1, with the start-up log and the exe folder as working folder, started at once).
 - Graphic changes 0.40.0-0.60.0 waiting for the user's check (teleport booth, title scene,
   knife switch, gothic window, monsters and death scenes, coffin, title wall, escape screen,

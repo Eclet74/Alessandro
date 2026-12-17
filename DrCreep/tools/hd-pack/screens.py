@@ -159,8 +159,9 @@ def keyboard_screen(path):
             ('Teleport', 'in the booth hold Up to choose the colour, then press action'),
             ('Poles', 'Down to slide down a pole; Up and Down on ladders'),
             ('Alone', 'playing alone, the arrows, Right Ctrl and Right Shift control player 1 too'),
-            ('General', 'F1 menu/pause  F2 controls  F3 best times  F4 tutorial  F5 credits  F6 sound  F10 full screen')]
-    y = 657
+            ('Title', 'F1 choose the castle  F2 options and controls  F3 best times  F4 tutorial  F5 credits'),
+            ('In game', 'F1 pause  F6 sound  F10 full screen  (save and load: F1 / F2 on the castle map)')]
+    y = 652
     d = ImageDraw.Draw(img)
     for k, v in tips:
         d.text((80, y), k, font=gf, fill=GOLD + (255,))
@@ -169,7 +170,7 @@ def keyboard_screen(path):
         while d.textlength(v, font=f) > 1360 - 40 - 300 and sz > 16:
             sz -= 1; f = font('JosefinSans-SemiBold.ttf', sz)
         d.text((300, y + 2 + (27 - sz) // 2), v, font=f, fill=PALE + (255,))
-        y += 46
+        y += 42
     footer(img, 'press any key to continue')
     img.convert('RGB').save(path)
 
@@ -207,12 +208,12 @@ def joystick_screen(path):
     img = wall_background(W, H)
     header(img, 'Gamepad controls')
     tf = font('JosefinSans-SemiBold.ttf', 30)
-    pos = gamepad(img, 440, 440, 1.0)
+    pos = gamepad(img, 440, 560, 1.15)   # (0.75.0) no credits panel: they are on the credits screen (F5)
     d = ImageDraw.Draw(img)
     # (0.73.0) PlayStation names beside the letters: A = Cross, B = Circle, X = Square, Y = Triangle
-    labels = [('Y', 'Triangle: Enter'), ('X', 'Square: load game (F2)'), ('B', 'Circle: door / back'),
+    labels = [('Y', 'Triangle: Enter'), ('X', 'Square: options (F2)'), ('B', 'Circle: door / back'),
               ('A', 'Cross: action / fire')]
-    y = 290
+    y = 380
     for k, t in labels:
         x, yb, c = pos[k]
         d.line((x + 24, yb, 830, y + 16), fill=c + (255,), width=3)
@@ -221,27 +222,11 @@ def joystick_screen(path):
         y += 52
     sf = font('JosefinSans-SemiBold.ttf', 27)
     for i, t in enumerate(('stick / d-pad: move',
-                           'Start / Options: menu, pause, save (F1)',
+                           'Start / Options: castles, pause (F1)',
+                           'castle map: Start saves, Square loads',
                            'Back / Share: Esc (restart the room)',
                            'shoulder buttons: window - / +')):
         d.text((850, y + 22 + i * 40), t, font=sf, fill=PALE + (255,), anchor='lm')
-    # audio credits (CC-BY 4.0 requires them)
-    pf = font('Cinzel-Bold.ttf', 36)
-    panel(img, (40, 680, 1360, 990), 'Credits', pf)
-    cf = font('JosefinSans-SemiBold.ttf', 25); gf = font('Cinzel-Bold.ttf', 26)
-    lines = [('Music', '"Graveyard Shift", "Halls of the Undead", "Phantom from Space",'),
-             ('', '"Supernatural Radio A" - Kevin MacLeod (incompetech.com)'),
-             ('', 'Licensed under Creative Commons: By Attribution 4.0 License'),
-             ('Sounds', 'CC0: Zane Little Music, Kenney, artisticdude, psychhead_, rubberduck, congusbongus (OpenGameArt.org)'),
-             ('Fonts', 'Creepster, UnifrakturMaguntia, Cinzel, Josefin Sans (Google Fonts) - SIL OFL')]
-    y = 740
-    for k, v in lines:
-        d.text((80, y), k, font=gf, fill=GOLD + (255,))
-        f, sz = cf, 25
-        while d.textlength(v, font=f) > 1360 - 30 - 250 and sz > 16:
-            sz -= 1; f = font('JosefinSans-SemiBold.ttf', sz)
-        d.text((250, y + 2 + (25 - sz) // 2), v, font=f, fill=PALE + (255,))
-        y += 46
     footer(img, 'press any key to continue')
     img.convert('RGB').save(path)
 

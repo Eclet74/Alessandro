@@ -1097,9 +1097,10 @@ bool cCreep::Intro() {
 			// Change which player controller is checked
 			byte_D10 ^= 0x01;
 
-			// Display Keymap
-			if (mInput->f2Get()) {
-
+			// HD (0.75.0, user): F1 chooses the castle at the crossroads, F2 opens the options
+			// and the controls (without the castles); without the HD pack F2 shows the controls
+			const bool f2 = mInput->f2Get();
+			if( f2 && !cHDRenderer::get().bivioAvailable() ) {
 				cHDRenderer::get().introHintsSet( false );
 				DisplayControls();
 				cHDRenderer::get().introHintsSet( true );
@@ -1139,10 +1140,17 @@ bool cCreep::Intro() {
 				return true;
 			}
 
-			if( mRunStopPressed == true ) {
+			if( mRunStopPressed == true || ( f2 && cHDRenderer::get().bivioAvailable() ) ) {
 
 				cHDRenderer::get().introHintsSet( false );
-				optionsMenu();
+				if( mRunStopPressed ) {
+					mRunStopPressed = false;
+					castleSelectHD();
+				} else {
+					mOptionsNoCastles = true;
+					optionsMenu();
+					mOptionsNoCastles = false;
+				}
 				cHDRenderer::get().introHintsSet( true );
 
 				if( mTutorialRequested ) {
@@ -1477,6 +1485,17 @@ s2238:
 				continue;
 			}
 
+			// HD (0.75.0): F2 in the options (F2) shows the control screens
+			if( mOptionsNoCastles && mInput->f2Get() ) {
+				cHDRenderer::get().menuOff();
+				DisplayControls();
+				optionsMenuHD();
+				mScreen->drawStandardText( &mMemory[ 0x400 ], 0x1000, &mMemory[ 0xD800 ]);
+				continue;
+			}
+			// (0.75.0) the last row: the last castle, or "close menu" when the castles are on F1
+			const byte menuLast = mOptionsNoCastles ? 0x0C : mMemory[ 0x239A ];
+
             // No joystick button?
 			if( !mJoyButtonState ) {
 
@@ -1502,7 +1521,7 @@ s2238:
 						to = (mMemory[ 0x2399 ] != 0xFF && mMemory[ 0x2399 ] >= 0x10) ? mMemory[ 0x2399 ] : 0x10;
 					} else if( mJoystickInput == 6 && cur >= 0x10 )
 						to = mOptionsMenuLeftItem < 0x10 ? mOptionsMenuLeftItem : 0;
-					if( to != cur && to <= mMemory[ 0x239A ] ) {
+					if( to != cur && to <= menuLast ) {
 						for( int pass = 0; pass < 2; ++pass ) {		// move the C64 pointer '>'
 							byte X = pass ? to : cur;
 							byte Y = mMemory[ 0xBA01 + X ];
@@ -1538,7 +1557,7 @@ s2238:
 				if(A) {
 					A = mOptionsMenuCurrentItem;
 
-					if( mOptionsMenuCurrentItem == mMemory[ 0x239A ] )
+					if( mOptionsMenuCurrentItem == menuLast )
 						A = 0;
 					else
 						A += 4;
@@ -1549,7 +1568,7 @@ s2238:
 					if( A )
 						A -= 4;
 					else
-						A = mMemory[ 0x239A ];
+						A = mOptionsNoCastles ? 0 : menuLast;		// (0.75.0) F2: stays on the first row
 
 				}
 

@@ -646,6 +646,9 @@ def main():
     screens.title_full(os.path.join(args.out, 'titolo_schermo.png'), 366 * SC // 2, 272 * SC // 2)
     screens.map_background(os.path.join(args.out, 'mappa_sfondo.png'), 366 * SC // 2, 272 * SC // 2)
     screens.escape_backdrop(os.path.join(args.out, 'fuga_sfondo.png'), 366 * SC // 2, 272 * SC // 2)
+    # crossroads castle selection (0.75.0): background, carved boards and their lit versions
+    import bivio
+    bivio.build(args.out, 366 * SC // 2, 272 * SC // 2)
     screens.menu_backgrounds(os.path.join(args.out, 'menu_sfondo.png'), os.path.join(args.out, 'crediti_sfondo.png'),
                              366 * SC // 2, 272 * SC // 2)
     # (0.60.0) the photo of Ed Hobbs in the credits' dedication was removed in 0.64.0 (user):

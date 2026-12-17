@@ -65,7 +65,8 @@ The Castles of Dr. Creep
     +   = Increase Window Size
 	
 ##### Intro
-    F1 = Options
+    F1 = Choose the castle (HD: the crossroads)
+    F2 = Options and controls
     F3 = Display Highscores
  
 

@@ -23,13 +23,17 @@ COME SI GIOCA (in breve)
                   passa da una porta (in alto a destra lo ricorda "F1 Save F2 Load"):
                   F1 propone un nome con castello, 1P/2P, data e ora; si puo'
                   modificare, Invio salva. I salvataggi stanno in data/save/games/
-  Caricare        F2 sulla mappa, o "Load saved game" nel menu F1 del titolo:
+  Caricare        F2 sulla mappa, o "Load saved game" nel menu F2 del titolo:
                   compare l'elenco dei salvataggi (i piu' recenti in alto), si
                   sceglie con Su/Giu' e Invio; il gioco passa al castello giusto
   Record          i migliori tempi restano salvati in data/save/scores/
-  Menu F1         Su/Giu' scorrono le voci, Sinistra/Destra passano fra le opzioni
-                  (a sinistra) e l'elenco dei castelli (una colonna, a destra,
-                  con il Tutorial in cima)
+  Castello        il titolo mostra il castello attivo; F1 (Start/Options sul
+                  gamepad) apre il bivio: un palo con un cartello per castello
+                  (il Tutorial e' quello rosso). Su/Giu' illuminano un cartello,
+                  Azione lo sceglie e il personaggio si incammina nel buio,
+                  Esc torna al titolo senza cambiare castello
+  Menu F2         opzioni a sinistra, riepilogo dei comandi a destra; Su/Giu'
+                  scorrono le voci, F2 di nuovo mostra le schermate dei comandi
 
 COME FUNZIONA
 -------------
@@ -127,13 +131,17 @@ LA CARTELLA data/hd/
                   "porta_prospettiva TIPO CX CY MEZZA_LARGHEZZA PROFONDITA" (punto di
                   fuga del tunnel, scritto da doors.py). gfx_7 e gfx_8 (cancello e
                   apertura originali) sono vuoti: li disegna l'oggetto.
-  menu_sfondo.png  sfondo del menu delle opzioni HD (F1); crediti_sfondo.png sfondo
+  menu_sfondo.png  sfondo del menu delle opzioni HD (F2); crediti_sfondo.png sfondo
                   dei titoli di coda (F5): entrambi dall'immagine del titolo
   mappa_sfondo.png sfondo della mappa (pianta del castello su carta blu); le stanze
                   e le porte della mappa sono disegnate dal renderer
   fuga_sfondo.png  sfondo della fuga dal castello (strada notturna sotto il castello,
                   finestra intera), ritagliato da sorgenti_ai/fuga_notte.png alla scala
                   delle stanze, con la strada all'altezza dei piedi del giocatore
+  bivio_*.png      il bivio della scelta del castello (F1): bivio_sfondo.png (da
+                  sorgenti_ai/bivio_sfondo.webp), un cartello per castello e la sua
+                  versione illuminata (_luce), bivio.txt con posizioni e sentiero;
+                  li genera tools/hd-pack/bivio.py
   gfx_ID_davanti.png parte dell'immagine ID che copre gli sprite "dietro lo sfondo"
                   (solo per gli ID elencati con "davanti gfx ID" in hd.txt)
   font/           font TrueType dei testi del gioco (Google Fonts, SIL OFL):

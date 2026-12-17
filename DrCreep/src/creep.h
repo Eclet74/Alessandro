@@ -354,6 +354,8 @@ protected:
 	bool		 gameSaveHD();
 	bool		 gameLoadHD();
 	bool		 castleSelectByName( const std::string &pName );
+	bool		 castleSelectHD();				// HD (0.75.0): F1 on the title, the crossroads
+	bool		 mOptionsNoCastles = false;		// HD (0.75.0): the options menu (F2) without the castles
 	void		 scoresEnsure();
 	void		 scoresSaveHD();
 	bool		 playerSafe( byte pPlayer ) const;		// HD (0.72.0): the settings row selected (-1: a C64 item)

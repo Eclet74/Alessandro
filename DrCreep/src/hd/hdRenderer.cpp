@@ -114,6 +114,7 @@ bool cHDRenderer::init(SDL_Renderer *pRenderer, const std::string &pDataPath) {
     configLoad();
     startLog("HD config read");
     kitLoad();
+    bivioLoad();
     startLog("HD rooms read");
     mCover.assign(320 * 200, 0);
     fontLoad(mFontTitle, mPath + mFontTitleFile);
@@ -1435,6 +1436,10 @@ void cHDRenderer::composeFrame(cScreenSurface *pSurface, cScreenSurface *pBitmap
         dialogDraw(S);
         return;
     }
+    if (mBivioOn && mFontBody.ok && mFontTitle.ok) {
+        bivioDraw(S);
+        return;
+    }
     if (pTextScreen && mMenuOn && mFontBody.ok && mFontTitle.ok) {
         menuDraw(S);
         return;
@@ -1867,6 +1872,8 @@ void cHDRenderer::composeFrame(cScreenSurface *pSurface, cScreenSurface *pBitmap
             const sTextRun &r = runs[ri];
             if (introBg && ((r.y >= 32 && r.y < 64) || (r.y >= 112 && r.y < 120)))
                 continue;                       // the logo and the byline are in the background image
+            if (introBg && r.y >= 136 && !mIntroLines.empty())
+                continue;                       // (0.75.0) the castle plaque is drawn after the hint bar
             // a line with another line just above or below is part of a paragraph
             int gr = root((int)ri);
             bool para = false;
@@ -2473,6 +2480,8 @@ void cHDRenderer::composeFrame(cScreenSurface *pSurface, cScreenSurface *pBitmap
 
     if (mIntroHints || introBg)              // (the intro title always shows the keys)
         hintBar(S, 0);
+    if (introBg && !mIntroLines.empty() && mFontBody.ok && mFontTitle.ok)
+        introPlaqueDraw(S);
     else if (mMapMode) {
         hintBar(S, 2);
         // (0.73.0, user) the save and load keys, also at the top right of the map
@@ -2798,7 +2807,7 @@ void cHDRenderer::hintBar(int S, int pMode) {
         return;
     bool pMenu = pMode == 1;
     struct K { const char *key, *text; bool lit; };
-    std::vector<K> keys = { { "F1", pMenu ? "Close" : "Options", false }, { "F2", "Controls", false },
+    std::vector<K> keys = { { "F1", "Castles", false }, { "F2", "Options", false },
                             { "F3", "Best times", false }, { "F4", "Tutorial", true }, { "F5", "Credits", false },
                             { "F6", "Sound", false }, { "F10", "Full screen", false } };
     if (pMenu) keys[0] = { "Esc", "Close", false };
@@ -2838,7 +2847,9 @@ void cHDRenderer::menuDraw(int S) {
         blit(t2, 8 * S, 15 * S);
 
     label(mFontTitle, 1, "Options", COL_GOLD, 183, 27, 19, 1);
-    label(mFontBody, 2, "Up/Down: move    Left/Right: other column    Action: select    Esc: close", COL_DIM, 183, 38, 6.8f, 1);
+    const bool anyCastle = std::any_of(mMenuItems.begin(), mMenuItems.end(), [](const sMenuEntry &e) { return e.action == 2; });
+    label(mFontBody, 2, anyCastle ? "Up/Down: move    Left/Right: other column    Action: select    Esc: close"
+                                  : "Up/Down: move    Action: select    Esc: close", COL_DIM, 183, 38, 6.8f, 1);
 
     auto isTutorial = [](const std::string &n) {
         std::string l; for (char c : n) l += (char)tolower((unsigned char)c);
@@ -2908,7 +2919,7 @@ void cHDRenderer::menuDraw(int S) {
     label(mFontTitle, 1, "How to play", COL_GOLD, 24, 207, 8.5f, 0);
     struct HL { const char *head, *text; };
     static const HL how[] = {
-        { "Players",     "P1 W A S D, Space; P2 arrows, R-Ctrl (joins: 2)" },
+        { "Castles",     "F1 on the title: the crossroads" },
         { "Tutorial",    "F4 on the title screens" },
         { "Save, load",  "F1 / F2 on the map between rooms" },
     };
@@ -2916,6 +2927,37 @@ void cHDRenderer::menuDraw(int S) {
         float y = 217 + i * 8.4f;
         label(mFontBody, 2, how[i].head, COL_GREEN, 24, y, 6.6f, 0);
         label(mFontBody, 2, how[i].text, COL_PALE, 62, y, 6.0f, 0);
+    }
+
+    // --- (0.75.0, user) options on F2: the controls in the right column (castles are on F1) ---
+    if (castles.empty()) {
+        roundRect(187, 44, 353, 236, 5, COL_GOLD, 0.30f);
+        roundRect(187.6f, 44.6f, 352.4f, 235.4f, 4.6f, 0x0C0A16, 0.80f);
+        label(mFontTitle, 1, "Controls", COL_GOLD, 198, 57, 9, 0);
+        struct CL { const char *head, *text; };
+        static const CL ctl[] = {
+            { "Player 1",  "W A S D move, E door" },
+            { "",          "Space or Left Ctrl: action" },
+            { "Player 2",  "arrows move, Right Shift door" },
+            { "",          "Right Ctrl action; 2 on the title: join" },
+            { "Alone",     "arrows, Right Ctrl: player 1 too" },
+            { "Gamepad",   "stick, Cross action, Circle door" },
+            { "",          "Start castles / pause, Square options" },
+            { "Title",     "F1 castles, F2 options, F3 times" },
+            { "",          "F4 tutorial, F5 credits" },
+            { "In game",   "F1 pause, F6 sound, F10 screen" },
+            { "Map",       "F1 save, F2 load" },
+        };
+        float y = 73;
+        for (const CL &c : ctl) {
+            if (*c.head) { y += 2.5f; label(mFontBody, 2, c.head, COL_GREEN, 196, y, 6.6f, 0); }
+            label(mFontBody, 2, c.text, COL_PALE, 236, y, 5.9f, 0);
+            y += 11.6f;
+        }
+        label(mFontBody, 2, "F2: the control screens", COL_DIM, 270, 228, 6.2f, 1);
+        hintBar(S, 1);
+        label(mFontBody, 2, "HD " DRCREEP_HD_VERSION, COL_DIM, 350, 242, 5.5f, 2, 0.8f);
+        return;
     }
 
     // --- castles, one column ---
@@ -3094,4 +3136,163 @@ void cHDRenderer::dialogDraw(int S) {
         label(mFontBody, 2, "more above", COL_DIM, 183, 58.5f, 5.5f, 1);
     if (first + rows < n)
         label(mFontBody, 2, "more below", COL_DIM, 183, 225, 5.5f, 1);
+}
+
+// ---------------------------------------------------------------------------
+// (0.75.0, user) Castle selection: a grotesque signpost at a crossroads at night. Every castle
+// has a board with its name carved through; the chosen one is lit from behind. On confirm the
+// player, seen from behind, walks up the road (up and to the right) into the black forest,
+// growing smaller and darker until it is gone.
+// ---------------------------------------------------------------------------
+static std::string lowerStr(std::string s) {
+    for (auto &c : s) c = (char)tolower((unsigned char)c);
+    return s;
+}
+
+void cHDRenderer::bivioLoad() {
+    mBoards.clear();
+    std::ifstream f(mPath + "bivio.txt");
+    std::string line;
+    while (std::getline(f, line)) {
+        std::istringstream ss(line);
+        std::string key;
+        if (!(ss >> key) || key[0] == '#') continue;
+        if (key == "cartello") {
+            sBoard b;
+            if (ss >> b.key >> b.x >> b.y >> b.w >> b.h) mBoards.push_back(b);
+        } else if (key == "strada") {
+            for (float &v : mRoad) ss >> v;
+        }
+    }
+}
+
+void cHDRenderer::bivioSet(bool pOn, const std::string &pSel, const std::string &pLoaded, float pWalk) {
+    mBivioOn = pOn;
+    mBivioSel = lowerStr(pSel);
+    mBivioLoaded = lowerStr(pLoaded);
+    mBivioWalk = pWalk;
+}
+
+// a texture drawn at scale pK (bilinear), with an alpha and a brightness factor
+void cHDRenderer::blitScaled(const sTexture *pTex, float pX, float pY, float pK, float pAlpha, float pBright) {
+    if (!pTex || pK <= 0 || pAlpha <= 0.01f) return;
+    float dw = pTex->w * pK, dh = pTex->h * pK;
+    int ix0 = (int)floorf(pX), iy0 = (int)floorf(pY), ix1 = (int)ceilf(pX + dw), iy1 = (int)ceilf(pY + dh);
+    for (int dy = std::max(0, iy0); dy < std::min(mFrameH, iy1); ++dy) {
+        float sy = (dy + 0.5f - pY) / pK - 0.5f;
+        int ty = (int)floorf(sy); float fy = sy - ty;
+        for (int dx = std::max(0, ix0); dx < std::min(mFrameW, ix1); ++dx) {
+            float sx = (dx + 0.5f - pX) / pK - 0.5f;
+            int tx = (int)floorf(sx); float fx = sx - tx;
+            float acc[4] = { 0, 0, 0, 0 };
+            for (int j = 0; j < 4; ++j) {
+                int px = tx + (j & 1), py = ty + (j >> 1);
+                if (px < 0 || py < 0 || px >= pTex->w || py >= pTex->h) continue;
+                float wgt = ((j & 1) ? fx : 1 - fx) * ((j >> 1) ? fy : 1 - fy);
+                uint32_t c = pTex->px[(size_t)py * pTex->w + px];
+                acc[0] += wgt * (c >> 24); acc[1] += wgt * ((c >> 16) & 255);
+                acc[2] += wgt * ((c >> 8) & 255); acc[3] += wgt * (c & 255);
+            }
+            float a = acc[0] * pAlpha;
+            if (a < 1.0f) continue;
+            float ia = 1.0f - a / 255.0f;
+            uint32_t &dp = mFrame[(size_t)dy * mFrameW + dx];
+            uint32_t R = (uint32_t)std::min(255.0f, acc[1] * pAlpha * pBright + ((dp >> 16) & 255) * ia);
+            uint32_t G = (uint32_t)std::min(255.0f, acc[2] * pAlpha * pBright + ((dp >> 8) & 255) * ia);
+            uint32_t B = (uint32_t)std::min(255.0f, acc[3] * pAlpha * pBright + (dp & 255) * ia);
+            dp = pxPack((uint32_t)(a + (dp >> 24) * ia + 0.5f), R, G, B);
+        }
+    }
+}
+
+void cHDRenderer::bivioDraw(int S) {
+    const int X0 = 8 * S, Y0 = 15 * S;      // the pictures cover the whole window (366 x 272 from 8,15)
+    if (sTexture *bg = textureGet("bivio_sfondo", 366 * S, 272 * S, -1))
+        blit(bg, X0, Y0);
+    // boards: the chosen one last, lit, so nothing covers it
+    const sBoard *sel = nullptr;
+    for (const sBoard &b : mBoards) {
+        if (b.key == mBivioSel) { sel = &b; continue; }
+        if (sTexture *t = textureGet("bivio_" + b.key, (int)lroundf(b.w * S), (int)lroundf(b.h * S), -1))
+            blit(t, X0 + (int)lroundf(b.x * S), Y0 + (int)lroundf(b.y * S));
+    }
+    if (sel) {
+        float pulse = 0.85f + 0.15f * sinf(SDL_GetTicks() / 260.0f);
+        sTexture *t = textureGet("bivio_" + sel->key + "_luce", (int)lroundf(sel->w * S), (int)lroundf(sel->h * S), -1);
+        if (t) blitScaled(t, X0 + sel->x * S, Y0 + sel->y * S, 1.0f, 1.0f, mBivioWalk >= 0 ? 1.0f : pulse);
+    }
+
+    // the player, seen from behind, standing on the road; then walking into the forest
+    {
+        const float fx0 = mRoad[0], fy0 = mRoad[1], h0 = mRoad[2], fx1 = mRoad[3], fy1 = mRoad[4], h1 = mRoad[5];
+        float t = mBivioWalk < 0 ? 0.0f : std::min(1.0f, mBivioWalk);
+        float e = t * t * (3 - 2 * t) * 0.35f + t * 0.65f;          // starts gently
+        float fx = fx0 + (fx1 - fx0) * e, fy = fy0 + (fy1 - fy0) * e;
+        fx += 8; fy += 15;                                          // window -> frame
+        // the road bends: up first, then to the right into the opening
+        fx += (fx1 - fx0) * 0.18f * sinf(3.14159f * e) * -1.0f;
+        float h = h0 + (h1 - h0) * e;
+        float alpha = t < 0.72f ? 1.0f : std::max(0.0f, 1.0f - (t - 0.72f) / 0.28f);
+        float bright = 1.0f - 0.65f * e;                            // darker going into the forest
+        int frame = mBivioWalk < 0 ? 0 : (int)(SDL_GetTicks() / 140) % mFigFrames;
+        const float kMax = h0 / mFigFeet;                           // texture loaded at the largest size
+        std::ostringstream n; n << "porta_spalle_f" << frame;
+        sTexture *tex = textureGet(n.str(), (int)lroundf(mFigW * kMax * S), (int)lroundf(mFigH * kMax * S), mPlayerCol[0]);
+        if (tex) {
+            float k = h / h0;
+            // soft shadow under the feet
+            float sw = 7.0f * (h / 46.0f) * S, sh = 2.0f * (h / 46.0f) * S;
+            for (int yy = (int)(fy * S - sh); yy < (int)(fy * S + sh); ++yy)
+                for (int xx = (int)(fx * S - sw); xx < (int)(fx * S + sw); ++xx) {
+                    if (xx < 0 || yy < 0 || xx >= mFrameW || yy >= mFrameH) continue;
+                    float u = (xx - fx * S) / sw, v = (yy - fy * S) / sh, d = u * u + v * v;
+                    if (d >= 1) continue;
+                    uint32_t &dp = mFrame[(size_t)yy * mFrameW + xx];
+                    dp = pxOver(dp, 0, 0, 0, (uint32_t)(110 * (1 - d) * alpha));
+                }
+            float w = tex->w * k, top = fy * S - mFigFeet * kMax * S * k;
+            blitScaled(tex, fx * S - w / 2, top, k, alpha, bright);
+        }
+    }
+
+    // title and help
+    label(mFontTitle, 1, "Choose your castle", COL_GOLD, 300, 226, 11, 1);
+    if (sel) {
+        std::string nm = sel->key;
+        if (!nm.empty()) nm[0] = (char)toupper((unsigned char)nm[0]);
+        bool tut = sel->key == "tutorial";
+        label(mFontBody, 2, tut ? "Tutorial: 14 rooms, one per object" : nm + (sel->key == mBivioLoaded ? "  (current)" : ""),
+              tut ? 0xFF8A70 : COL_PALE, 300, 238, 7.5f, 1);
+    }
+    if (mBivioWalk < 0)
+        label(mFontBody, 2, "Up/Down: choose   Action: go   Esc: back", COL_DIM, 300, 250, 6.2f, 1);
+}
+
+// (0.75.0, user) intro title: the active castle in a plaque, with the key that opens the
+// crossroads (F1) and the key that starts the game
+void cHDRenderer::introPlaqueDraw(int S) {
+    const std::string &name = mIntroLines[0];
+    const float cx = 176;
+    const float ns = 13.0f;
+    float nw = textWidth(mFontTitle, 1, name, (int)(ns * S)) / (float)S;
+    float half = std::max(56.0f, nw / 2 + 14);
+    const float y0 = 170, y1 = 211;
+    roundRect(cx - half - 0.8f, y0 - 0.8f, cx + half + 0.8f, y1 + 0.8f, 5, COL_GOLD, 0.45f);
+    roundRect(cx - half, y0, cx + half, y1, 4.4f, 0x0C0A16, 0.82f);
+    label(mFontBody, 2, "Castle", 0xB8A27A, cx, y0 + 7.5f, 5.6f, 1);
+    label(mFontTitle, 1, name, 0xF2C66A, cx, y0 + 22, ns, 1);
+
+    // the F1 keycap, as on the map
+    const float ks = 5.6f, ts = 6.8f, ky1 = y1 - 3.5f, ky0 = ky1 - 10;
+    const char *text = "Choose castle";
+    float kw = textWidth(mFontTitle, 1, "F1", (int)(ks * S)) / (float)S + 5.2f;
+    float tw = textWidth(mFontBody, 2, text, (int)(ts * S)) / (float)S;
+    float x = cx - (kw + 3 + tw) / 2;
+    roundRect(x, ky0, x + kw, ky1 - 1, 2.2f, 0xBFB39A, 1.0f);
+    roundRect(x + 0.6f, ky0 + 0.6f, x + kw - 0.6f, ky1 - 1.8f, 1.8f, 0x2A2433, 1.0f);
+    label(mFontTitle, 1, "F1", 0xE2B866, x + kw / 2, ky1 - 3.4f, ks, 1, 1.0f, false);
+    label(mFontBody, 2, text, 0xEDE3CC, x + kw + 3, ky1 - 3.0f, ts, 0);
+
+    // the prompt below
+    label(mFontTitle, 1, "Press Action to play", 0xD8CCB0, cx, 226, 7.5f, 1);
 }

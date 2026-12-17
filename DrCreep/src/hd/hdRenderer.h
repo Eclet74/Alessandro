@@ -175,6 +175,17 @@ private:
     std::vector<sDialogItem>          mDialogItems;
     int                               mDialogSel = 0;
     void        dialogDraw(int S);
+    // (0.75.0) castle selection: a signpost at a crossroads (bivio.txt, bivio_*.png)
+    struct sBoard { std::string key; float x = 0, y = 0, w = 0, h = 0; };
+    std::vector<sBoard>               mBoards;           // post order, top first
+    float                             mRoad[6] = { 167, 267, 46, 256, 175, 15 };
+    bool                              mBivioOn = false;
+    std::string                       mBivioSel, mBivioLoaded;
+    float                             mBivioWalk = -1;   // < 0 standing; 0..1 walking into the forest
+    void        bivioLoad();
+    void        introPlaqueDraw(int S);
+    void        bivioDraw(int S);
+    void        blitScaled(const sTexture *pTex, float pX, float pY, float pK, float pAlpha, float pBright);
     uint32_t                          mCreditsStart = 0;
     void        menuDraw(int S);
     void        hintBar(int S, int pMode);
@@ -310,9 +321,14 @@ public:
     void        dialogList(const std::string &pTitle, const std::vector<sDialogItem> &pItems, int pSel, const std::string &pHelp) {
         mDialogOn = true; mDialogList = true; mDialogTitle = pTitle; mDialogItems = pItems; mDialogSel = pSel; mDialogHelp = pHelp; }
     void        dialogOff() { mDialogOn = false; mDialogItems.clear(); }
+    // (0.75.0) castle selection screen: pSel / pLoaded are castle names (any case); pWalk < 0
+    // while choosing, then 0..1 as the figure walks into the forest
+    void        bivioSet(bool pOn, const std::string &pSel = "", const std::string &pLoaded = "", float pWalk = -1);
+    bool        bivioAvailable() const { return mEnabled && !mBoards.empty(); }
+    std::vector<std::string> bivioOrder() const { std::vector<std::string> v; for (auto &b : mBoards) v.push_back(b.key); return v; }
     bool        dialogOn() const { return mDialogOn; }
     bool        creditsDone() const { return mCreditsDone; }
-    bool        animating() const { return mCredits || mDialogOn || mAnimObjects || mDeath.active || !mMonsterDeaths.empty() || !mMonsterFalls.empty() || doorWalkPlaying() || kitAnimated() || SDL_GetTicks() < mGaitUntil || safeActive() || (mMapMode && !mMapHints.empty()) || !mPreload.empty() || SDL_GetTicks() - mToastT0 < mToastMs + 100; }
+    bool        animating() const { return mCredits || mDialogOn || mBivioOn || mAnimObjects || mDeath.active || !mMonsterDeaths.empty() || !mMonsterFalls.empty() || doorWalkPlaying() || kitAnimated() || SDL_GetTicks() < mGaitUntil || safeActive() || (mMapMode && !mMapHints.empty()) || !mPreload.empty() || SDL_GetTicks() - mToastT0 < mToastMs + 100; }
     // Room being shown (castle name, room number, room colour): selects its backdrop kit, if any
     void        roomKitSet(const std::string &pCastle, int pRoom, int pColour);
     std::string roomTheme() const;   // (0.62.2) theme of the room's backdrop (wall muro_THEME), or empty

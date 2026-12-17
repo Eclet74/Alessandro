@@ -37,7 +37,7 @@ CONTROLLI
              F5 = Titoli di coda (crediti e versione)
              F6/F7 = Joystick giocatore 1/2  F10 = Schermo intero
              - / + = Riduci / ingrandisci finestra
-  Intro:     F1 = Opzioni   F2 = Comandi   F3 = Record
+  Intro:     F1 = Scelta del castello (bivio)   F2 = Opzioni e comandi   F3 = Record
   Mappa:     F1 = Salva partita   F2 = Carica partita
   In gioco:  Esc = Suicidio   F1 = Pausa
 

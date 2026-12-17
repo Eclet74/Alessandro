@@ -202,7 +202,7 @@ def story():
             'castle whose rooms explain, one at a time, everything you need to get started. Press '
             f'{key("F4")} on the title screen to play it. You don’t need to read this whole manual: '
             'set it aside once you have entered your first castle and come back to it when needed.'),
-          picture('title.jpg', tw * 0.92, 'The title screen. Press Action to begin, F1 for the options.')]
+          picture('title.jpg', tw * 0.92, 'The title screen: the castle you will enter, F1 to choose another one, Action to begin.')]
 
     # --- controls ---
     s += banner('Controls')
@@ -229,11 +229,13 @@ def story():
     s += [table([
         ['Where', 'Keys'],
         ['Title screens',
-         f'{key("F1")} options menu &nbsp;{key("F2")} controls &nbsp;{key("F3")} best times &nbsp;'
+         f'{key("F1")} choose the castle &nbsp;{key("F2")} options &nbsp;{key("F3")} best times &nbsp;'
          f'{key("F4")} play the Tutorial &nbsp;{key("F5")} credits &nbsp;{key("Esc")} quit the program'],
+        ['Crossroads',
+         f'{key("&uarr;")}{key("&darr;")} choose the castle &nbsp;Action go &nbsp;{key("Esc")} back'],
         ['Options menu',
-         f'{key("&uarr;")}{key("&darr;")} choose &nbsp;{key("&larr;")}{key("&rarr;")} other column &nbsp;'
-         f'Action select &nbsp;{key("Esc")} or {key("F1")} close &nbsp;{key("F4")} Tutorial &nbsp;{key("F5")} credits'],
+         f'{key("&uarr;")}{key("&darr;")} choose &nbsp;Action select &nbsp;{key("F2")} controls screens &nbsp;'
+         f'{key("Esc")} close &nbsp;{key("F4")} Tutorial &nbsp;{key("F5")} credits'],
         ['Castle map', f'Action continue &nbsp;{key("F1")} save the game &nbsp;{key("F2")} load a game &nbsp;'
                        f'{key("Esc")} end the game and return to the title'],
         ['In a room', f'{key("F1")} pause / resume &nbsp;{key("Esc")} give up: every player in the room loses a life'],
@@ -246,15 +248,15 @@ def story():
               ['Button (Xbox / PlayStation)', 'Same as'],
               [f'{key("A")} / Cross', 'Action; also confirms a saved game name'],
               [f'{key("B")} / Circle', 'go through an open door; leaves the list of saved games'],
-              [f'{key("X")} / Square', f'{key("F2")}: load a game on the castle map, controls on the title'],
+              [f'{key("X")} / Square', f'{key("F2")}: load a game on the castle map, options on the title'],
               [f'{key("Y")} / Triangle', f'{key("Return")}: confirm a name'],
-              [f'{key("Start")} / Options', f'{key("F1")}: options menu, pause, save on the castle map'],
+              [f'{key("Start")} / Options', f'{key("F1")}: the crossroads on the title, pause, save on the castle map'],
               [f'{key("Back")} / Share', f'{key("Esc")}: close a menu, give up in a room, end the game from the map'],
               [f'{key("LB")} {key("RB")} / L1 R1', f'{key("&minus;")} {key("+")}: window size'],
           ], [tw * 0.28, tw * 0.72]),
           P(f'{key("F3")}, {key("F4")}, {key("F5")}, {key("F6")} and {key("F10")} '
             'are on the keyboard only.', note)]
-    s += [picture('keyboard.jpg', tw * 0.8, 'The controls screen (F2 on the title screen).')]
+    s += [picture('keyboard.jpg', tw * 0.8, 'The controls screen (F2 in the options menu).')]
 
     # --- starting ---
     s += banner('Starting a game')
@@ -262,12 +264,15 @@ def story():
             f'({key("Space")} or {key("Right Ctrl")}, or Cross on the first gamepad).'),
           P(f'{term("Two players")} On the title screen player 2 presses {key("2")}, {key("0")} on the '
             'numeric keypad or Cross on the second gamepad: both players enter the castle.'),
-          P(f'{term("Choosing the castle")} Press {key("F1")} on the title screen. The options menu has the '
-            'game options on the left and the list of castles on the right, with the Tutorial at the top. '
-            f'Use {key("&larr;")} {key("&rarr;")} to move between the two columns and {key("&uarr;")} {key("&darr;")} '
-            'to choose; Action loads the castle (its name appears as <i>Loaded</i>). Close the menu with '
-            f'{key("Esc")} and start as above.'),
-          P(f'{term("Options")} <i>Load saved game</i> resumes a saved game, <i>Best times</i> shows the '
+          P(f'{term("Choosing the castle")} The title screen shows the castle you are about to enter. To '
+            f'pick another, press {key("F1")} (Start / Options on a gamepad): you stand at a crossroads, in '
+            'front of a crooked signpost with a board for every castle and a blood red one for the Tutorial. '
+            f'Use {key("&uarr;")} {key("&darr;")} to light up a board and press Action: you set off down the '
+            f'path and the castle is loaded. {key("Esc")} returns to the title without changing castle.'),
+          picture('crossroads.jpg', tw * 0.9, 'The crossroads (F1 on the title screen).'),
+          P(f'{term("Options")} Press {key("F2")} on the title screen (Square on a gamepad). The right '
+            f'column sums up the controls; {key("F2")} again shows the controls screens.'),
+          P(f'<i>Load saved game</i> resumes a saved game, <i>Best times</i> shows the '
             'records, <i>Unlimited lives</i> switches unlimited lives on or off (with it on, times are not '
             'recorded), <i>Close menu</i> returns to the title screen.'),
           P(f'{term("Settings")} Below the options, Action switches each setting on or off; they are kept '
@@ -277,7 +282,7 @@ def story():
             '<i>Easy mode</i> makes monsters and ray gun beams slower and gives two more lives (times are not '
             'recorded). <i>Map key hints</i> marks with a golden key the rooms on the map where you saw a key '
             'and left it there.'),
-          picture('options.jpg', tw * 0.9, 'The options menu (F1 on the title screen).')]
+          picture('options.jpg', tw * 0.9, 'The options menu (F2 on the title screen).')]
 
     s += banner('Players and lives')
     s += [P('You have three lives as you enter a castle. If you lose a life, you return to your '
@@ -377,14 +382,14 @@ def story():
             f'is proposed. Change it if you like and press {key("Return")} (Cross on a gamepad); '
             f'{key("Esc")} gives up. A message confirms <i>Game saved</i>.'),
           P(f'To resume a saved game, press {key("F2")} on the castle map (Square on a gamepad), or choose '
-            '<i>Load saved game</i> in the options menu. The saved games are listed, newest first, with '
+            '<i>Load saved game</i> in the options menu (F2 on the title). The saved games are listed, newest first, with '
             f'their castle, players and date: choose one with {key("&uarr;")} {key("&darr;")} and press '
             'Action or Return. The game switches to the castle of the saved game and you find yourself '
             'back where you saved.'),
           P('Saved games are kept in the <b>data\\save\\games</b> folder, one file each; to delete one, '
             'delete its file. Games saved with earlier versions (on the Commodore 64 disk images in '
             '<b>data\\save</b>) are at the end of the list, marked <i>old save</i>: load them with their '
-            'castle chosen in the options menu.', note)]
+            'castle chosen at the crossroads (F1 on the title).', note)]
 
     s += banner('Completing your tour')
     s += [P('When you have made it through a castle’s rooms, you can escape through the one door '
