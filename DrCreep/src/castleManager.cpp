@@ -413,6 +413,21 @@ bool cCastleManager::positionLoad( string pFilename, byte *pTarget ) {
 	return false;
 }
 
+// (0.73.0) Names of the games saved on the SAVES_n.D64 disks (before 0.73.0), without the
+// best times files ('Y' + castle) and the castles ('Z')
+vector<string> cCastleManager::positionNames() {
+	vector<string> names;
+	diskPosFind(".d64");
+	for( auto disk : mDisksPositions ) {
+		for( auto f : disk->directoryGet( "" ) ) {
+			if( !f || f->mName.empty() || f->mName[0] == 'Y' || f->mName[0] == 'Z' )
+				continue;
+			names.push_back( f->mName );
+		}
+	}
+	return names;
+}
+
 bool cCastleManager::castleSave( string pFilename, size_t pSaveSize, byte *pData ) {
 	vector< cD64* >::iterator		 diskIT;
 	cD64							*disk = 0;

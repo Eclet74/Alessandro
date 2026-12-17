@@ -7,17 +7,26 @@ quadranti, scariche elettriche verdi e viola).
 
 COME SI GIOCA (in breve)
 ------------------------
-  Un giocatore    Azione sulla schermata del titolo (Ctrl destro / pulsante A)
-  Due giocatori   sulla schermata del titolo preme Azione il giocatore 2
-                  (0 del tastierino numerico, o il secondo gamepad)
+  Comandi         giocatore 1: W A S D, Spazio o Ctrl sinistro = azione, E = porta;
+                  giocatore 2: frecce, Ctrl destro = azione, Shift destro = porta
+                  (oppure tastierino 8 4 2 6, 0, 9). Giocando da soli le frecce,
+                  Ctrl destro e Shift destro comandano anche il giocatore 1
+  Gamepad         levetta o croce direzionale; Croce (A) azione, Cerchio (B) porta,
+                  Quadrato (X) = F2, Triangolo (Y) = Invio, Options/Start = F1,
+                  Share/Back = Esc (controller PlayStation e Xbox)
+  Un giocatore    Azione sulla schermata del titolo (Spazio / Croce)
+  Due giocatori   sulla schermata del titolo il giocatore 2 preme 2, lo 0 del
+                  tastierino o Croce sul secondo gamepad
   Tutorial        F4 sulle schermate del titolo
-  Pausa           F1 durante il gioco (F1 di nuovo per continuare); il riquadro
-                  della pausa ricorda anche come si salva
-  Salvare         si puo' salvare solo sulla mappa del castello, che compare ogni
-                  volta che si passa da una porta: F1, si scrive un nome e Invio.
-                  Un avviso conferma "Game saved as NOME". I salvataggi stanno in
-                  data/save/ (SAVES_0.D64)
-  Caricare        F2 sulla mappa, o "Load saved game" nel menu F1 del titolo
+  Pausa           F1 durante il gioco (F1 di nuovo per continuare)
+  Salvare         si salva sulla mappa del castello, che compare ogni volta che si
+                  passa da una porta (in alto a destra lo ricorda "F1 Save F2 Load"):
+                  F1 propone un nome con castello, 1P/2P, data e ora; si puo'
+                  modificare, Invio salva. I salvataggi stanno in data/save/games/
+  Caricare        F2 sulla mappa, o "Load saved game" nel menu F1 del titolo:
+                  compare l'elenco dei salvataggi (i piu' recenti in alto), si
+                  sceglie con Su/Giu' e Invio; il gioco passa al castello giusto
+  Record          i migliori tempi restano salvati in data/save/scores/
   Menu F1         Su/Giu' scorrono le voci, Sinistra/Destra passano fra le opzioni
                   (a sinistra) e l'elenco dei castelli (una colonna, a destra,
                   con il Tutorial in cima)

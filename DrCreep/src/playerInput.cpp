@@ -43,6 +43,7 @@ cPlayerInput::cPlayerInput() {
 	mF4 = false;
 	mF5 = false;
 	mReturnPressed = false;
+	mArrowsP1 = true;
 }
 
 cPlayerInput::~cPlayerInput() {
@@ -180,6 +181,13 @@ void cPlayerInput::KeyboardCheck() {
 
 				if (mKeyPressed == SDL_SCANCODE_BACKSPACE)
 					mKeyPressedRaw = 8;
+
+				// (0.73.0) save names
+				if (mKeyPressed == SDL_SCANCODE_SPACE)
+					mKeyPressedRaw = ' ';
+
+				if (mKeyPressed == SDL_SCANCODE_KP_MINUS)
+					mKeyPressedRaw = '-';
 				break;
 		}
 
@@ -264,6 +272,13 @@ void cPlayerInput::KeyboardCheck() {
 				if (mKeyPressed == SDL_SCANCODE_BACKSPACE)
 					mKeyPressedRaw = 8;
 
+				// (0.73.0) save names
+				if (mKeyPressed == SDL_SCANCODE_SPACE)
+					mKeyPressedRaw = ' ';
+
+				if (mKeyPressed == SDL_SCANCODE_KP_MINUS)
+					mKeyPressedRaw = '-';
+
 				break;
 		}
 	}
@@ -275,202 +290,142 @@ void cPlayerInput::JoystickInputSet( sPlayerInput *pInput ) {
 	if (pInput->mJoystick != mEvent.mSourceID)
 		return;
 
-	if (mEvent.mType == eEvent_JoyButtonDown) {
+	// (0.73.0) Only SDL game controller events arrive here (see cWindow::EventCheck), so the
+	// buttons are the standard layout whatever the pad: A = Cross, B = Circle, X = Square,
+	// Y = Triangle on a PlayStation controller.
+	if (mEvent.mType == eEvent_JoyButtonDown || mEvent.mType == eEvent_JoyButtonUp) {
+		const bool down = (mEvent.mType == eEvent_JoyButtonDown);
 
-		// Dodgy Keyboard mappings
+		switch (mEvent.mButton) {
+		case SDL_CONTROLLER_BUTTON_A:				// action
+			pInput->mButton = down;
+			break;
 
-		// Joystick button
-		if( mEvent.mButton == SDL_CONTROLLER_BUTTON_A)
-			pInput->mButton = true;
-		
-		// Escape
-		if (mEvent.mButton == SDL_CONTROLLER_BUTTON_B) {
-			mRestore = true;
+		case SDL_CONTROLLER_BUTTON_B:				// exit through an open door
+			pInput->mDoor = down;
+			break;
 
+		case SDL_CONTROLLER_BUTTON_X:				// F2: load a game (map), controls (title)
+			mF2 = down;
+			break;
+
+		case SDL_CONTROLLER_BUTTON_Y:				// Enter
+			mReturnPressed = down;
+			mKeyPressed = down ? SDL_SCANCODE_RETURN : 0;
+			mKeyPressedRaw = down ? 0x0D : 0;
+			break;
+
+		case SDL_CONTROLLER_BUTTON_START:			// F1: options, pause, save (map)
+			mRunStop = down;
+			break;
+
+		case SDL_CONTROLLER_BUTTON_BACK:			// Escape
+			mRestore = down;
+			break;
+
+		case SDL_CONTROLLER_BUTTON_DPAD_LEFT:	pInput->mPad[0] = down; pInput->padApply(); break;
+		case SDL_CONTROLLER_BUTTON_DPAD_RIGHT:	pInput->mPad[1] = down; pInput->padApply(); break;
+		case SDL_CONTROLLER_BUTTON_DPAD_UP:		pInput->mPad[2] = down; pInput->padApply(); break;
+		case SDL_CONTROLLER_BUTTON_DPAD_DOWN:	pInput->mPad[3] = down; pInput->padApply(); break;
+
+		case SDL_CONTROLLER_BUTTON_LEFTSHOULDER:
+			if (!down) {
+				g_Window.WindowDecrease();
+				g_Creep.screenGet()->bitmapRedrawSet();
+				g_Creep.screenGet()->refresh();
+			}
+			break;
+
+		case SDL_CONTROLLER_BUTTON_RIGHTSHOULDER:
+			if (!down) {
+				g_Window.WindowIncrease();
+				g_Creep.screenGet()->bitmapRedrawSet();
+				g_Creep.screenGet()->refresh();
+			}
+			break;
+
+		default:
+			break;
 		}
-
-		// F1
-		if (mEvent.mButton == SDL_CONTROLLER_BUTTON_X) {
-			mRunStop = true;
-		}
-
-		// Enter
-		if (mEvent.mButton == SDL_CONTROLLER_BUTTON_Y) {
-			mReturnPressed = true;
-			mKeyPressed = mEvent.mButton;
-			mKeyPressedRaw = 0x0D;
-		}
-
-
-
 		return;
 	}
 
-	if (mEvent.mType == eEvent_JoyButtonUp ) {
-
-		//
-		if (mEvent.mButton == SDL_CONTROLLER_BUTTON_A)
-			pInput->mButton = false;
-
-
-		// Escape
-		if (mEvent.mButton == SDL_CONTROLLER_BUTTON_B) {
-			mRestore = false;
-
-		}
-
-		// F1
-		if (mEvent.mButton == SDL_CONTROLLER_BUTTON_X) {
-			mRunStop = false;
-		}
-
-		// Enter
-		if (mEvent.mButton == SDL_CONTROLLER_BUTTON_Y) {
-			mReturnPressed = false;
-			mKeyPressed = 0;
-			mKeyPressedRaw = 0;
-		}
-
-		if (mEvent.mButton == SDL_CONTROLLER_BUTTON_LEFTSHOULDER) {
-			g_Window.WindowDecrease();
-			g_Creep.screenGet()->bitmapRedrawSet();
-			g_Creep.screenGet()->refresh();
-		}
-
-		if (mEvent.mButton == SDL_CONTROLLER_BUTTON_RIGHTSHOULDER) {
-			g_Window.WindowIncrease();
-			g_Creep.screenGet()->bitmapRedrawSet();
-			g_Creep.screenGet()->refresh();
-		}
-
+	if (mEvent.mType != eEvent_JoyMovement)
 		return;
-	}
 
-	if (mEvent.mButton == 0) {
-		if (mEvent.mJoyAxis < -8000) {
-			pInput->mLeft = true;
-			pInput->mRight = false;
-		} else
-		if (mEvent.mJoyAxis > 8000) {
-			pInput->mRight = true;
-			pInput->mLeft = false;
-		}
-		else {
-			pInput->mLeft = false;
-			pInput->mRight = false;
-		}
+	// Left stick, with a small hysteresis so a stick resting near the threshold does not flicker
+	const int v = mEvent.mJoyAxis;
+	if (mEvent.mButton == SDL_CONTROLLER_AXIS_LEFTX) {
+		bool &l = pInput->mStick[0], &r = pInput->mStick[1];
+		l = l ? (v < -6000) : (v < -12000);
+		r = r ? (v >  6000) : (v >  12000);
+		pInput->padApply();
 	}
-
-	if (mEvent.mButton == 1) {
-		if (mEvent.mJoyAxis < -8000) {
-			pInput->mUp = true;
-			pInput->mDown = false;
-		} else
-		if (mEvent.mJoyAxis > 8000) {
-			pInput->mDown = true;
-			pInput->mUp = false;
-		}
-		else {
-			pInput->mUp = false;
-			pInput->mDown = false;
-		}
+	else if (mEvent.mButton == SDL_CONTROLLER_AXIS_LEFTY) {
+		bool &u = pInput->mStick[2], &d = pInput->mStick[3];
+		u = u ? (v < -6000) : (v < -12000);
+		d = d ? (v >  6000) : (v >  12000);
+		pInput->padApply();
 	}
-
 }
 
+// (0.73.0) Player 1: W A S D, Space / left Ctrl = action, E = door.
+// While player 1 plays alone (and in the menus) the arrows, right Ctrl and right Shift drive
+// player 1 too; in a two-player game they belong to player 2.
 void cPlayerInput::KeyboardInputSet1( sPlayerInput *pInput ) {
 
-    bool pressed = false;
+	if( mEvent.mType != eEvent_KeyDown && mEvent.mType != eEvent_KeyUp )
+		return;
 
-    if( mEvent.mType == eEvent_KeyDown )
-        pressed = true;
+	const bool pressed = ( mEvent.mType == eEvent_KeyDown );
 
 	switch( mEvent.mButton ) {
-#ifndef _MACOSX
-		case SDL_SCANCODE_LCTRL:
-		case SDL_SCANCODE_RCTRL:
-#else
-        case SDL_SCANCODE_SPACE:
-#endif
-                pInput->mButton = pressed;
+		case SDL_SCANCODE_SPACE:
+		case SDL_SCANCODE_LCTRL:	pInput->mButton = pressed;	break;
+		case SDL_SCANCODE_A:		pInput->mLeft = pressed;	break;
+		case SDL_SCANCODE_D:		pInput->mRight = pressed;	break;
+		case SDL_SCANCODE_S:		pInput->mDown = pressed;	break;
+		case SDL_SCANCODE_W:		pInput->mUp = pressed;		break;
+		case SDL_SCANCODE_E:		pInput->mDoor = pressed;	break;
 
-			break;
-
-		case SDL_SCANCODE_LEFT:
-				pInput->mLeft = pressed;
-
-			break;
-
-		case SDL_SCANCODE_RIGHT:
-				pInput->mRight = pressed;
-
-			break;
-
-		case SDL_SCANCODE_DOWN:
-				pInput->mDown = pressed;
-			break;
-
-		case SDL_SCANCODE_UP:
-				pInput->mUp = pressed;
-
-			break;
-
-		// Exit through an open door (the original needs joystick up+right)
-		case SDL_SCANCODE_RSHIFT:
-				pInput->mDoor = pressed;
-			break;
+		case SDL_SCANCODE_RCTRL:	if( mArrowsP1 ) pInput->mButton = pressed;	break;
+		case SDL_SCANCODE_LEFT:		if( mArrowsP1 ) pInput->mLeft = pressed;	break;
+		case SDL_SCANCODE_RIGHT:	if( mArrowsP1 ) pInput->mRight = pressed;	break;
+		case SDL_SCANCODE_DOWN:		if( mArrowsP1 ) pInput->mDown = pressed;	break;
+		case SDL_SCANCODE_UP:		if( mArrowsP1 ) pInput->mUp = pressed;		break;
+		case SDL_SCANCODE_RSHIFT:	if( mArrowsP1 ) pInput->mDoor = pressed;	break;
 
 		default:
 			break;
 	}
 }
 
+// Player 2: numeric keypad 8 4 2 6, keypad 0 = action, keypad 9 = door; in a two-player game
+// also the arrows, right Ctrl = action and right Shift = door. On the title screen key 2
+// works as player 2's action too (keyboards without a keypad).
 void cPlayerInput::KeyboardInputSet2( sPlayerInput *pInput ) {
+
+	if( mEvent.mType != eEvent_KeyDown && mEvent.mType != eEvent_KeyUp )
+		return;
+
+	const bool pressed = ( mEvent.mType == eEvent_KeyDown );
+
 	switch( mEvent.mButton ) {
-		case SDL_SCANCODE_KP_0:
-			if( mEvent.mType == eEvent_KeyDown )
-				pInput->mButton = true;
-			else
-				pInput->mButton = false;
+		case SDL_SCANCODE_KP_0:		pInput->mButton = pressed;	break;
+		case SDL_SCANCODE_KP_4:		pInput->mLeft = pressed;	break;
+		case SDL_SCANCODE_KP_6:		pInput->mRight = pressed;	break;
+		case SDL_SCANCODE_KP_2:		pInput->mDown = pressed;	break;
+		case SDL_SCANCODE_KP_8:		pInput->mUp = pressed;		break;
+		case SDL_SCANCODE_KP_9:		pInput->mDoor = pressed;	break;
 
-			break;
+		case SDL_SCANCODE_2:		if( mArrowsP1 ) pInput->mButton = pressed;	break;
 
-		case SDL_SCANCODE_KP_4:
-
-			if( mEvent.mType == eEvent_KeyDown )
-				pInput->mLeft = true;
-			else
-				pInput->mLeft = false;
-
-			break;
-
-		case SDL_SCANCODE_KP_6:
-			if( mEvent.mType == eEvent_KeyDown )
-				pInput->mRight = true;
-			else
-				pInput->mRight = false;
-
-			break;
-
-		case SDL_SCANCODE_KP_2:
-			if( mEvent.mType == eEvent_KeyDown )
-				pInput->mDown = true;
-			else
-				pInput->mDown = false;
-			break;
-
-		case SDL_SCANCODE_KP_8:
-			if( mEvent.mType == eEvent_KeyDown )
-				pInput->mUp = true;
-			else
-				pInput->mUp = false;
-
-			break;
-
-		// Exit through an open door (joystick up+right)
-		case SDL_SCANCODE_KP_9:
-			pInput->mDoor = ( mEvent.mType == eEvent_KeyDown );
-			break;
+		case SDL_SCANCODE_RCTRL:	if( !mArrowsP1 ) pInput->mButton = pressed;	break;
+		case SDL_SCANCODE_LEFT:		if( !mArrowsP1 ) pInput->mLeft = pressed;	break;
+		case SDL_SCANCODE_RIGHT:	if( !mArrowsP1 ) pInput->mRight = pressed;	break;
+		case SDL_SCANCODE_DOWN:		if( !mArrowsP1 ) pInput->mDown = pressed;	break;
+		case SDL_SCANCODE_UP:		if( !mArrowsP1 ) pInput->mUp = pressed;		break;
+		case SDL_SCANCODE_RSHIFT:	if( !mArrowsP1 ) pInput->mDoor = pressed;	break;
 
 		default:
 			break;

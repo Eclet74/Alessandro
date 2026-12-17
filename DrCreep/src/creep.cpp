@@ -1615,7 +1615,7 @@ s2238:
                 case eMenuAction_ResumeGame:{
 
                     cHDRenderer::get().menuOff();
-                    gamePositionLoad();
+                    gameLoadHD();			// HD (0.73.0): list of the saved games
 				
                     goto s2238;
                        }
@@ -3270,6 +3270,10 @@ void cCreep::Game() {
 
 	g_Steam.FindLeaderboard(mCastle->nameGet().c_str());
 
+	// HD (0.73.0): player 1 has W A S D; the arrows are player 2's in a two-player game, else
+	// they drive player 1 too
+	mInput->arrowsP1Set( mMemory[ 0x7812 ] == 0 );
+
 	// E19
 	for(;;) {
 		if( mMemory[ 0x780F ] != 1 )
@@ -3316,7 +3320,15 @@ void cCreep::Game() {
 		// E7D
 		while( mapDisplay() );
 
+		// HD (0.73.0): a game loaded from the map starts the loop again
+		if( mGameReloaded ) {
+			mGameReloaded = false;
+			mInput->arrowsP1Set( mMemory[ 0x7812 ] == 0 );
+			continue;
+		}
+
 		if(mMenuReturn) {
+			mInput->arrowsP1Set( true );
 			mInput->inputClear();
 			hw_IntSleep(1);
 			return;
@@ -3428,6 +3440,7 @@ sEFC:;
 
 	}
 	// F5B
+	mInput->arrowsP1Set( true );		// HD (0.73.0): menus and title, see Game()
 }
 
 void cCreep::mapArrowDraw( byte pPlayer ) {
@@ -3608,16 +3621,24 @@ s10EB:;
 		// Check if run/stop was pressed
 		if( mRunStopPressed == true ) {
 
-			// Save the game
-			gamePositionSave( false );
+			// Save the game (HD 0.73.0: a name is proposed, data/save/games)
+			gameSaveHD();
 
 			return true;
 		}
 
 		if( mInput->f2Get() ) {
 
-			// Load a game
-			gamePositionLoad();
+			// Load a game (HD 0.73.0: chosen from the list of saved games). The game loop starts
+			// again from the top, so the players in play are worked out from the loaded game.
+			if( gameLoadHD() ) {
+				mSaveGameLoaded = 0;
+				mMemory[ 0x7802 ] |= 1;					// no best times for a loaded game
+				for( auto &k : mKeysSeen ) k = 0;
+				mStats = sCastleStats();
+				mGameReloaded = true;
+				return false;
+			}
 
 			return true;
 		}
@@ -4910,24 +4931,22 @@ void cCreep::gameHighScoresHandle( const size_t pPlayerNumber ) {
 		word_30 = 0xB804;
 
 	// 1BBE
-	signed int HighScorePosition = 0x0A;
-	
-	for(; HighScorePosition>=0; --HighScorePosition) {
+	// HD (0.73.0): the place of the new time, the first one slower than it (or free); the old
+	// search could skip a place. The best times of this castle are read first.
+	scoresEnsure();
+	signed int HighScorePosition = 0;
+	while( HighScorePosition < 11 && mHighScores[pPlayerNumber][HighScorePosition].mTime.mSeconds != 0 &&
+		   mHighScores[pPlayerNumber][HighScorePosition].mName[0] != 0xFF &&
+		   mPlayersTime[pPlayerNumber].mSeconds >= mHighScores[pPlayerNumber][HighScorePosition].mTime.mSeconds )
+		++HighScorePosition;
 
-		if (mHighScores[pPlayerNumber][HighScorePosition].mTime.mSeconds == 0 || mPlayersTime[pPlayerNumber].mSeconds < mHighScores[pPlayerNumber][HighScorePosition].mTime.mSeconds) {
-
-			--HighScorePosition;
-			continue;
-		}
-
-		if (mPlayersTime[pPlayerNumber].mSeconds > mHighScores[pPlayerNumber][HighScorePosition].mTime.mSeconds) {
-			++HighScorePosition;
-			break;
-		}
+	// Not among the best eleven: show the table only
+	if( HighScorePosition > 10 ) {
+		gameHighScores();
+		hw_IntSleep( 0x23 );
+		DisableSpritesAndStopSound();
+		return;
 	}
-
-	if (HighScorePosition < 0)
-		HighScorePosition = 0;
 
 	// 1BE7
 	byte Y;
@@ -4983,10 +5002,10 @@ void cCreep::gameHighScoresHandle( const size_t pPlayerNumber ) {
 	mStrLengthMax = sizeof(mHighScores[pPlayerNumber][HighScorePosition].mName);
 	StringPrint_StringInput();
 
-	// Copy the name
+	// Copy the name (HD: spaces after a short name; "---" when none was typed)
 	for(Y = 0; Y < sizeof(mHighScores[pPlayerNumber][HighScorePosition].mName); ++Y) {
 
-		mHighScores[pPlayerNumber][HighScorePosition].mName[Y] = mMemory[0x278E + Y];
+		mHighScores[pPlayerNumber][HighScorePosition].mName[Y] = (Y < mStrLength) ? mMemory[0x278E + Y] : ( mStrLength ? ' ' : '-' );
 	}
 	
 	// 1CA9
@@ -5013,13 +5032,14 @@ void cCreep::gameHighScoresHandle( const size_t pPlayerNumber ) {
 	mMemory[ 0x28D1 ] = 2;
 	
 	// Save highscores
-	mCastleManager->scoresSave( mCastle->nameGet(), sizeof(mHighScores), (uint8*) &mHighScores[0] );
+	scoresSaveHD();		// HD (0.73.0): data/save/scores/<castle>.txt, kept between sessions
 
 	DisableSpritesAndStopSound();
 }
 
 // 1D42: Display Highscores for this Castle
 void cCreep::gameHighScores( ) {
+	scoresEnsure();		// HD (0.73.0): the best times of this castle, from data/save/scores
 	screenClear();
 	cHDRenderer::get().scoresModeSet( true );
 

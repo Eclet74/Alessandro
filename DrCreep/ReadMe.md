@@ -78,14 +78,16 @@ The Castles of Dr. Creep
     Escape = Self Kill
     F1  = Restore Key (Pause/Resume)
 
-######Player 1
-    Right Ctrl = Button
-    Spacebar   = Button  (MACOSX Version)
-    Arrows = Left/Right/Up/Down   (NOT the numpad)
+######Player 1 (HD edition 0.73.0)
+    Space / Left Ctrl = Button
+    W A S D = Left/Right/Up/Down
+    E = go through a door
+    (playing alone, the arrows, Right Ctrl and Right Shift also control player 1)
 
 ###### Player 2
-    Numpad 0 = Button
-    Numpad Arrows = Left/Right/Up/Down
+    Right Ctrl / Numpad 0 = Button
+    Arrows / Numpad 8 4 2 6 = Left/Right/Up/Down
+    Right Shift / Numpad 9 = go through a door
 
 
 

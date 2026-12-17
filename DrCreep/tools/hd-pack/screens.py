@@ -139,15 +139,18 @@ def keyboard_screen(path):
     pf = font('Cinzel-Bold.ttf', 36)
     kf = font('Cinzel.ttf', 22, 'Bold')
     tf = font('JosefinSans-SemiBold.ttf', 29)
+    # (0.73.0, user) player 1 on W A S D, so two players share the keyboard comfortably; the
+    # arrows are player 2's in a two-player game and player 1's when playing alone
     panel(img, (40, 235, 690, 575), 'Player 1', pf)
-    rows(img, 70, 312, [(['←', '↑', '↓', '→'], 'move'),
-                        (['Right Ctrl'], 'action / fire'),
-                        (['Right Shift'], 'go through a door'),
+    rows(img, 70, 312, [(['W', 'A', 'S', 'D'], 'move'),
+                        (['Space', 'Left Ctrl'], 'action / fire'),
+                        (['E'], 'go through a door'),
                         (['Esc'], 'restart the room')], kf, tf, gap=66)
     panel(img, (710, 235, 1360, 575), 'Player 2', pf)
-    rows(img, 740, 312, [(['8', '4', '2', '6'], 'move (numeric keypad)'),
-                         (['0'], 'action / fire'),
-                         (['9'], 'go through a door')], kf, tf, gap=66)
+    rows(img, 740, 312, [(['←', '↑', '↓', '→'], 'move (or keypad 8 4 2 6)'),
+                         (['Right Ctrl'], 'action (or keypad 0)'),
+                         (['Right Shift'], 'door (or keypad 9)'),
+                         (['2'], 'on the title: player 2 joins')], kf, tf, gap=66)
     panel(img, (40, 595, 1360, 1000), 'How to play', pf)
     hf = font('JosefinSans-SemiBold.ttf', 27); gf = font('Cinzel-Bold.ttf', 27)
     tips = [('Doors', 'in front of an open door: Up+Right (or the door key) to go through'),
@@ -155,8 +158,9 @@ def keyboard_screen(path):
             ('Keys', 'pick them up with action; they open the lock of the same colour'),
             ('Teleport', 'in the booth hold Up to choose the colour, then press action'),
             ('Poles', 'Down to slide down a pole; Up and Down on ladders'),
+            ('Alone', 'playing alone, the arrows, Right Ctrl and Right Shift control player 1 too'),
             ('General', 'F1 menu/pause  F2 controls  F3 best times  F4 tutorial  F5 credits  F6 sound  F10 full screen')]
-    y = 655
+    y = 657
     d = ImageDraw.Draw(img)
     for k, v in tips:
         d.text((80, y), k, font=gf, fill=GOLD + (255,))
@@ -165,7 +169,7 @@ def keyboard_screen(path):
         while d.textlength(v, font=f) > 1360 - 40 - 300 and sz > 16:
             sz -= 1; f = font('JosefinSans-SemiBold.ttf', sz)
         d.text((300, y + 2 + (27 - sz) // 2), v, font=f, fill=PALE + (255,))
-        y += 50
+        y += 46
     footer(img, 'press any key to continue')
     img.convert('RGB').save(path)
 
@@ -205,17 +209,22 @@ def joystick_screen(path):
     tf = font('JosefinSans-SemiBold.ttf', 30)
     pos = gamepad(img, 440, 440, 1.0)
     d = ImageDraw.Draw(img)
-    labels = [('Y', 'back'), ('X', 'menu / save'), ('B', 'cancel'), ('A', 'action / fire')]
-    y = 300
+    # (0.73.0) PlayStation names beside the letters: A = Cross, B = Circle, X = Square, Y = Triangle
+    labels = [('Y', 'Triangle: Enter'), ('X', 'Square: load game (F2)'), ('B', 'Circle: door / back'),
+              ('A', 'Cross: action / fire')]
+    y = 290
     for k, t in labels:
         x, yb, c = pos[k]
         d.line((x + 24, yb, 830, y + 16), fill=c + (255,), width=3)
         d.ellipse((822, y + 8, 838, y + 24), fill=c + (255,))
         d.text((850, y + 16), t, font=tf, fill=c + (255,), anchor='lm')
-        y += 58
-    d.text((850, y + 30), 'stick / d-pad: move', font=tf, fill=PALE + (255,), anchor='lm')
-    d.text((850, y + 76), 'Up+Right: go through a door', font=tf, fill=PALE + (255,), anchor='lm')
-    d.text((850, y + 122), 'shoulder buttons: window - / +', font=tf, fill=PALE + (255,), anchor='lm')
+        y += 52
+    sf = font('JosefinSans-SemiBold.ttf', 27)
+    for i, t in enumerate(('stick / d-pad: move',
+                           'Start / Options: menu, pause, save (F1)',
+                           'Back / Share: Esc (restart the room)',
+                           'shoulder buttons: window - / +')):
+        d.text((850, y + 22 + i * 40), t, font=sf, fill=PALE + (255,), anchor='lm')
     # audio credits (CC-BY 4.0 requires them)
     pf = font('Cinzel-Bold.ttf', 36)
     panel(img, (40, 680, 1360, 990), 'Credits', pf)
@@ -228,7 +237,10 @@ def joystick_screen(path):
     y = 740
     for k, v in lines:
         d.text((80, y), k, font=gf, fill=GOLD + (255,))
-        d.text((250, y + 2), v, font=cf, fill=PALE + (255,))
+        f, sz = cf, 25
+        while d.textlength(v, font=f) > 1360 - 30 - 250 and sz > 16:
+            sz -= 1; f = font('JosefinSans-SemiBold.ttf', sz)
+        d.text((250, y + 2 + (25 - sz) // 2), v, font=f, fill=PALE + (255,))
         y += 46
     footer(img, 'press any key to continue')
     img.convert('RGB').save(path)

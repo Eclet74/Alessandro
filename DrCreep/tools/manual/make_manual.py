@@ -206,20 +206,23 @@ def story():
 
     # --- controls ---
     s += banner('Controls')
-    s += [P('The game is played with the keyboard or with one or two gamepads (Xbox-style '
+    s += [P('The game is played with the keyboard or with one or two gamepads (Xbox or PlayStation '
             'controllers), even mixed: one player on the keyboard and one on a gamepad. The first '
             'gamepad that is used belongs to player 1, the second to player 2. Wherever this manual '
             'says <b>Action</b>, press the key or button of the player concerned in the table below.'),
+          P('Player 1 plays with W A S D and player 2 with the arrow keys, so that two players can share '
+            'one keyboard. When player 1 plays alone, the arrows, Right Ctrl and Right Shift work for '
+            'player 1 too.'),
           P('Moving and acting', sub)]
     cw = [tw * 0.31, tw * 0.25, tw * 0.20, tw * 0.24]
     s += [table([
         ['Action', 'Player 1', 'Player 2', 'Gamepad'],
-        ['Walk left / right', f'{key("&larr;")} {key("&rarr;")}', f'{key("4")} {key("6")} keypad', 'left stick or d-pad'],
-        ['Climb a ladder up / down; slide down a pole', f'{key("&uarr;")} {key("&darr;")}', f'{key("8")} {key("2")} keypad', 'stick or d-pad up / down'],
+        ['Walk left / right', f'{key("A")} {key("D")}', f'{key("&larr;")} {key("&rarr;")} or keypad {key("4")} {key("6")}', 'left stick or d-pad'],
+        ['Climb a ladder up / down; slide down a pole', f'{key("W")} {key("S")}', f'{key("&uarr;")} {key("&darr;")} or keypad {key("8")} {key("2")}', 'stick or d-pad up / down'],
         ['<b>Action</b>: doorbells, keys, locks, buttons, ray gun fire, teleport, start, continue',
-         f'{key("Right Ctrl")} (also Left Ctrl)', f'{key("0")} keypad', f'{key("A")}'],
-        ['Go through an open door', f'{key("Right Shift")} or {key("&uarr;")}+{key("&rarr;")}',
-         f'{key("9")} keypad or {key("8")}+{key("6")}', 'stick up and to the right'],
+         f'{key("Space")} or {key("Left Ctrl")}', f'{key("Right Ctrl")} or keypad {key("0")}', 'Cross (A)'],
+        ['Go through an open door', f'{key("E")} or {key("W")}+{key("D")}',
+         f'{key("Right Shift")}, keypad {key("9")} or {key("&uarr;")}+{key("&rarr;")}', 'Circle (B), or stick up and to the right'],
     ], cw)]
     s += [P('Function keys', sub)]
     cw2 = [tw * 0.22, tw * 0.78]
@@ -236,27 +239,29 @@ def story():
         ['In a room', f'{key("F1")} pause / resume &nbsp;{key("Esc")} give up: every player in the room loses a life'],
         ['Everywhere', f'{key("F6")} sound: all on <font face="Keys" size="7">&rarr;</font> music off <font face="Keys" size="7">&rarr;</font> all off &nbsp;{key("F10")} full screen &nbsp;'
                        f'{key("&minus;")} {key("+")} window size'],
-        ['Typing a name', f'letters and digits, {key("Backspace")} to correct, {key("Return")} to confirm'],
+        ['Typing a name', f'letters, digits and spaces, {key("Backspace")} to correct, {key("Return")} to confirm, {key("Esc")} to cancel'],
     ], cw2)]
     s += [P('Gamepad buttons', sub),
           table([
-              ['Button', 'Same as'],
-              [key('A'), 'Action (Right Ctrl / keypad 0)'],
-              [key('X'), f'{key("F1")}: options menu, pause, save on the castle map'],
-              [key('B'), f'{key("Esc")}: close a menu, give up in a room, end the game from the map'],
-              [key('Y'), f'{key("Return")}: confirm a name'],
-              [f'{key("LB")} {key("RB")}', f'{key("&minus;")} {key("+")}: window size'],
-          ], [tw * 0.22, tw * 0.78]),
-          P(f'{key("F2")} (load), {key("F3")}, {key("F4")}, {key("F5")}, {key("F6")} and {key("F10")} '
+              ['Button (Xbox / PlayStation)', 'Same as'],
+              [f'{key("A")} / Cross', 'Action; also confirms a saved game name'],
+              [f'{key("B")} / Circle', 'go through an open door; leaves the list of saved games'],
+              [f'{key("X")} / Square', f'{key("F2")}: load a game on the castle map, controls on the title'],
+              [f'{key("Y")} / Triangle', f'{key("Return")}: confirm a name'],
+              [f'{key("Start")} / Options', f'{key("F1")}: options menu, pause, save on the castle map'],
+              [f'{key("Back")} / Share', f'{key("Esc")}: close a menu, give up in a room, end the game from the map'],
+              [f'{key("LB")} {key("RB")} / L1 R1', f'{key("&minus;")} {key("+")}: window size'],
+          ], [tw * 0.28, tw * 0.72]),
+          P(f'{key("F3")}, {key("F4")}, {key("F5")}, {key("F6")} and {key("F10")} '
             'are on the keyboard only.', note)]
     s += [picture('keyboard.jpg', tw * 0.8, 'The controls screen (F2 on the title screen).')]
 
     # --- starting ---
     s += banner('Starting a game')
     s += [P(f'{term("One player")} On the title screen player 1 presses Action '
-            f'({key("Right Ctrl")} or {key("A")} on the first gamepad).'),
-          P(f'{term("Two players")} On the title screen player 2 presses Action ({key("0")} on the '
-            'numeric keypad or {A} on the second gamepad): both players enter the castle.'.replace('{A}', key('A'))),
+            f'({key("Space")} or {key("Right Ctrl")}, or Cross on the first gamepad).'),
+          P(f'{term("Two players")} On the title screen player 2 presses {key("2")}, {key("0")} on the '
+            'numeric keypad or Cross on the second gamepad: both players enter the castle.'),
           P(f'{term("Choosing the castle")} Press {key("F1")} on the title screen. The options menu has the '
             'game options on the left and the list of castles on the right, with the Tutorial at the top. '
             f'Use {key("&larr;")} {key("&rarr;")} to move between the two columns and {key("&uarr;")} {key("&darr;")} '
@@ -303,7 +308,7 @@ def story():
             'you can glimpse the colour of the room beyond.'),
           P(f'{term("Doors")} Doorways between rooms are stone arches with green lanterns at their '
             'sides; a closed one is barred by an iron gate. To leave through an open doorway, stand in '
-            f'front of it and press the door key ({key("Right Shift")}, {key("9")} on the keypad) or push '
+            f'front of it and press the door key ({key("E")} for player 1, {key("Right Shift")} or {key("9")} on the keypad for player 2, Circle on a gamepad) or push '
             'up and to the right together: Up alone is not enough.'),
           P(f'{term("Doorbells")} Next to some doors there is a doorbell: a yellow warning plate with a '
             'round button of the same colour as its door. Stand directly in front of it and press '
@@ -355,10 +360,10 @@ def story():
             'destroyed the same way as mummies.')]
 
     s += banner('When it gets to be too much')
-    s += [P(f'{term("Pause")} In a room, {key("F1")} ({key("X")} on a gamepad) pauses the game, to study '
+    s += [P(f'{term("Pause")} In a room, {key("F1")} (Start / Options on a gamepad) pauses the game, to study '
             'the room in peace; press it again to go on. The time of the pause is not counted.'),
           P(f'{term("If you are trapped")} Sometimes a player gets stuck with no way to die or escape. '
-            f'Press {key("Esc")} ({key("B")}) in the room: every player in the room loses a life and '
+            f'Press {key("Esc")} (Back / Share) in the room: every player in the room loses a life and '
             'starts again.'),
           P(f'{term("If you want out")} Press {key("Esc")} on the castle map to end the game: the castle is '
             'reset to its original state and you return to the title screen. On the title screen '
@@ -367,13 +372,19 @@ def story():
     s += banner('Saving and loading a game')
     s += [P('During long tours, or before a particularly difficult room, you may want to save your '
             'position. You can save whenever the castle map is on the screen, that is every time you '
-            f'go through a door: press {key("F1")} ({key("X")} on a gamepad), type a name and press '
-            f'{key("Return")}. A message confirms <i>Game saved as NAME</i>.'),
-          P(f'To resume a saved game, press {key("F2")} on the castle map, or choose <i>Load saved game</i> '
-            'in the options menu, then type the name of the game and press Return: you find yourself '
+            f'go through a door; the top right corner of the map reminds you of the keys. Press {key("F1")} '
+            '(Start / Options on a gamepad): a name made of the castle, 1P or 2P and the date and time '
+            f'is proposed. Change it if you like and press {key("Return")} (Cross on a gamepad); '
+            f'{key("Esc")} gives up. A message confirms <i>Game saved</i>.'),
+          P(f'To resume a saved game, press {key("F2")} on the castle map (Square on a gamepad), or choose '
+            '<i>Load saved game</i> in the options menu. The saved games are listed, newest first, with '
+            f'their castle, players and date: choose one with {key("&uarr;")} {key("&darr;")} and press '
+            'Action or Return. The game switches to the castle of the saved game and you find yourself '
             'back where you saved.'),
-          P('Saved games are kept in the <b>data\\save</b> folder as Commodore 64 disk images, the '
-            'same format as the original game.', note)]
+          P('Saved games are kept in the <b>data\\save\\games</b> folder, one file each; to delete one, '
+            'delete its file. Games saved with earlier versions (on the Commodore 64 disk images in '
+            '<b>data\\save</b>) are at the end of the list, marked <i>old save</i>: load them with their '
+            'castle chosen in the options menu.', note)]
 
     s += banner('Completing your tour')
     s += [P('When you have made it through a castle’s rooms, you can escape through the one door '
@@ -387,7 +398,7 @@ def story():
             '3) your time is among the ten fastest for that castle.', ParagraphStyle('ind', parent=body, leftIndent=8 * mm)),
           P(f'Type your initials when asked and press {key("Return")}. The best times can be viewed at any '
             f'time with {key("F3")} on the title screen or with <i>Best times</i> in the options menu; '
-            'they are kept in the data\\save folder.')]
+            'they are kept between sessions in the data\\save\\scores folder, one file per castle.')]
 
     s += banner('Sound')
     s += [P('The HD Edition has a soundtrack and new sound effects: music on the title screen and '

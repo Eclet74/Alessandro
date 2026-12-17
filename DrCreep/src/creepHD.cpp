@@ -337,3 +337,362 @@ void cCreep::hdTeleportReceivers( byte pObjectNumber, word pPtr, int pSelected )
 	for( int i = 0; i < 16 && mMemory[ pPtr + 3 + i * 2 ]; ++i )
 		cHDRenderer::get().objectSet( "ricevitore", pObjectNumber * 16 + i, 0, 0, i == pSelected ? 3 : 0, i + 2 );
 }
+
+// ---------------------------------------------------------------------------
+// HD (0.73.0) Saved games and best times
+//
+// A saved game is data/save/games/<name>.sav: a short text header (castle, players, date,
+// size) then the game block at 0x7800 as it is in memory (the whole castle in play, with the
+// times at 0x7855). Best times are data/save/scores/<castle>.txt, one line a time:
+// "player|NAM|seconds". Before 0.73.0 both went on SAVES_n.D64 disks: the games saved there
+// are still listed and loaded, and the old best times are read when no text file exists.
+// ---------------------------------------------------------------------------
+#ifdef _WIN32
+#include <direct.h>
+#else
+#include <dirent.h>
+#include <sys/stat.h>
+#endif
+#include <ctime>
+
+extern const char *gSavePath;
+
+static const char *SAVE_MAGIC = "DRCREEP-HD-SAVE 1";
+
+static void hdMakeDir( const std::string &pPath ) {
+#ifdef _WIN32
+	_mkdir( pPath.c_str() );
+#else
+	mkdir( pPath.c_str(), 0755 );
+#endif
+}
+
+static std::string hdSaveDir()   { return std::string( gSavePath ) + "games/"; }
+static std::string hdScoresDir() { return std::string( gSavePath ) + "scores/"; }
+
+static std::vector<std::string> hdFilesWithExt( const std::string &pDir, const std::string &pExt ) {
+	std::vector<std::string> out;
+#ifdef _WIN32
+	WIN32_FIND_DATAA fd;
+	HANDLE h = FindFirstFileA( ( pDir + "*" + pExt ).c_str(), &fd );
+	if( h != INVALID_HANDLE_VALUE ) {
+		do {
+			if( !( fd.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY ) )
+				out.push_back( fd.cFileName );
+		} while( FindNextFileA( h, &fd ) );
+		FindClose( h );
+	}
+#else
+	if( DIR *d = opendir( pDir.c_str() ) ) {
+		while( dirent *e = readdir( d ) ) {
+			std::string n = e->d_name;
+			if( n.size() > pExt.size() && n.compare( n.size() - pExt.size(), pExt.size(), pExt ) == 0 )
+				out.push_back( n );
+		}
+		closedir( d );
+	}
+#endif
+	return out;
+}
+
+// Only letters, digits, spaces, '-' and '_' in a file name; no spaces at the ends
+static std::string hdSafeName( const std::string &pName ) {
+	std::string n;
+	for( char c : pName )
+		if( isalnum( (unsigned char) c ) || c == ' ' || c == '-' || c == '_' )
+			n += c;
+	while( !n.empty() && n.back() == ' ' ) n.pop_back();
+	while( !n.empty() && n.front() == ' ' ) n.erase( 0, 1 );
+	return n;
+}
+
+struct sHDSave {
+	std::string file, name, castle, date;
+	int players = 1;
+	bool legacy = false;					// on a SAVES_n.D64 disk (before 0.73.0)
+};
+
+static bool hdSaveHeader( const std::string &pFile, sHDSave &pSave, size_t *pSize = nullptr, std::ifstream *pStream = nullptr ) {
+	std::ifstream local;
+	std::ifstream &f = pStream ? *pStream : local;
+	f.open( pFile.c_str(), std::ios::binary );
+	std::string line;
+	if( !f || !std::getline( f, line ) || line != SAVE_MAGIC )
+		return false;
+	size_t size = 0;
+	while( std::getline( f, line ) ) {
+		if( line == "data" ) {
+			if( pSize ) *pSize = size;
+			return size > 0;
+		}
+		size_t sp = line.find( ' ' );
+		if( sp == std::string::npos ) continue;
+		std::string k = line.substr( 0, sp ), v = line.substr( sp + 1 );
+		if( k == "castle" ) pSave.castle = v;
+		else if( k == "players" ) pSave.players = atoi( v.c_str() );
+		else if( k == "date" ) pSave.date = v;
+		else if( k == "size" ) size = (size_t) atol( v.c_str() );
+	}
+	return false;
+}
+
+// Wait until no key or button of the dialogs is held, so it does not act on the screen below
+bool cCreep::dialogWaitRelease() {
+	for( int i = 0; i < 200 && !mQuit; ++i ) {
+		interruptWait( 1 );
+		hw_Update();
+		KeyboardJoystickMonitor( 0 );
+		sPlayerInput *p0 = mInput->inputGet( 0 ), *p1 = mInput->inputGet( 1 );
+		if( !mJoyButtonState && !p0->mButton && !p1->mButton && !p0->mDoor && !p1->mDoor )
+			break;
+	}
+	mRestorePressed = false;
+	mRunStopPressed = false;
+	mJoyButtonState = 0;
+	mInput->keyRawGet();
+	return !mQuit;
+}
+
+// Save the game in play: the name proposed is castle, players, date and time; it can be edited
+bool cCreep::gameSaveHD() {
+	cHDRenderer &hd = cHDRenderer::get();
+	const bool arrows = mInput->arrowsP1();
+	mInput->arrowsP1Set( true );
+	mInput->inputClear();
+
+	char when[32];
+	time_t now = time( nullptr );
+	strftime( when, sizeof( when ), "%Y-%m-%d %H-%M", localtime( &now ) );
+	const int players = mMemory[ 0x7812 ] ? 2 : 1;
+	std::string text = mCastle->nameGet() + ( players == 2 ? " 2P " : " 1P " ) + when;
+	const std::string help = "Type to change the name    Enter or pad Cross (A): save    Esc or pad Share (Back): cancel";
+
+	bool save = false;
+	for( ;; ) {
+		hd.dialogInput( "Save game", text, help );
+		interruptWait( 1 );
+		hw_Update();
+		KeyboardJoystickMonitor( 0 );
+		if( mQuit ) break;
+		if( mRestorePressed ) break;
+
+		const Uint8 *ks = SDL_GetKeyboardState( nullptr );
+		const bool kbAction = ks[ SDL_SCANCODE_SPACE ] || ks[ SDL_SCANCODE_LCTRL ] || ks[ SDL_SCANCODE_RCTRL ] || ks[ SDL_SCANCODE_KP_0 ];
+		if( mJoyButtonState && !kbAction && !hdSafeName( text ).empty() ) { save = true; break; }	// pad A
+
+		byte key = mInput->keyRawGet();
+		if( key == 0x0D ) {
+			if( !hdSafeName( text ).empty() ) { save = true; break; }
+		} else if( key == 8 ) {
+			if( !text.empty() ) text.pop_back();
+		} else if( key >= 0x20 && key < 0x7F && text.size() < 40 )
+			text += (char) key;
+	}
+
+	bool ok = false;
+	std::string name = hdSafeName( text );
+	if( save ) {
+		hdMakeDir( gSavePath );
+		hdMakeDir( hdSaveDir() );
+		writeLEWord( &mMemory[ 0x7855 ], (word) mPlayersTime[0].mSeconds );
+		writeLEWord( &mMemory[ 0x7857 ], (word) mPlayersTime[1].mSeconds );
+		const size_t size = readLEWord( &mMemory[ 0x7800 ] );
+		char date[32];
+		strftime( date, sizeof( date ), "%Y-%m-%d %H:%M", localtime( &now ) );
+		std::ofstream f( ( hdSaveDir() + name + ".sav" ).c_str(), std::ios::binary );
+		if( f && size > 0 && size <= 0x2000 ) {
+			f << SAVE_MAGIC << "\n" << "castle " << mCastle->nameGet() << "\n" << "players " << players << "\n"
+			  << "date " << date << "\n" << "size " << size << "\n" << "data\n";
+			f.write( (const char *) &mMemory[ 0x7800 ], (std::streamsize) size );
+			ok = (bool) f;
+		}
+	}
+
+	hd.dialogOff();
+	dialogWaitRelease();
+	mInput->arrowsP1Set( arrows );
+	DisableSpritesAndStopSound();
+	if( save ) {
+		if( ok ) {
+			hd.toastShow( "Game saved: " + name, 3000 );
+			g_Steam.SetAchievement( eAchievement_SavedGame );
+		} else
+			hd.toastShow( "The game could not be saved", 3000 );
+	}
+	mScreen->bitmapRedrawSet();
+	return ok;
+}
+
+bool cCreep::castleSelectByName( const std::string &pName ) {
+	std::string want = pName;
+	for( auto &c : want ) c = (char) tolower( (unsigned char) c );
+	for( int i = 0; i < 0x40; ++i ) {
+		cCastleInfo *castle = mCastleManager->castleInfoGet( i );
+		if( !castle )
+			break;
+		std::string n = castle->nameGet();
+		for( auto &c : n ) c = (char) tolower( (unsigned char) c );
+		if( n == want )
+			return ChangeLevel( 0x10 + i * 4 );
+	}
+	return false;
+}
+
+// Choose a saved game from the list and load it. Returns true when a game was loaded (it
+// starts as a game loaded from the original menu: mSaveGameLoaded, no best times).
+bool cCreep::gameLoadHD() {
+	cHDRenderer &hd = cHDRenderer::get();
+	const bool arrows = mInput->arrowsP1();
+	mInput->arrowsP1Set( true );
+	mInput->inputClear();
+
+	std::vector<sHDSave> saves;
+	for( const auto &fn : hdFilesWithExt( hdSaveDir(), ".sav" ) ) {
+		sHDSave s;
+		if( !hdSaveHeader( hdSaveDir() + fn, s ) )
+			continue;
+		s.file = hdSaveDir() + fn;
+		s.name = fn.substr( 0, fn.size() - 4 );
+		saves.push_back( s );
+	}
+	std::sort( saves.begin(), saves.end(), []( const sHDSave &a, const sHDSave &b ) {
+		return a.date != b.date ? a.date > b.date : a.name < b.name; } );
+	for( const auto &n : mCastleManager->positionNames() ) {
+		sHDSave s;
+		s.name = n;
+		s.legacy = true;
+		saves.push_back( s );
+	}
+
+	std::vector<cHDRenderer::sDialogItem> items;
+	for( const auto &s : saves ) {
+		cHDRenderer::sDialogItem it;
+		it.name = s.name;
+		if( s.legacy )
+			it.detail = "old save, loads in " + mCastle->nameGet();
+		else
+			it.detail = s.castle + ( s.players == 2 ? "  2P  " : "  1P  " ) + s.date;
+		items.push_back( it );
+	}
+	const std::string help = "Up/Down: choose    Enter or Action: load    Esc or pad Circle (B): cancel";
+
+	int sel = 0, chosen = -1, held = 0;
+	Uint32 next = 0;
+	for( ;; ) {
+		hd.dialogList( "Load game", items, sel, help );
+		interruptWait( 1 );
+		hw_Update();
+		KeyboardJoystickMonitor( 0 );
+		if( mQuit || mRestorePressed ) break;
+		sPlayerInput *p0 = mInput->inputGet( 0 ), *p1 = mInput->inputGet( 1 );
+		if( p0->mDoor || p1->mDoor ) break;				// pad B / E: back
+		byte key = mInput->keyRawGet();
+		if( ( mJoyButtonState || key == 0x0D ) && !items.empty() ) { chosen = sel; break; }
+		if( items.empty() && ( mJoyButtonState || key == 0x0D ) ) break;
+
+		const int dir = ( p0->mUp || p1->mUp ) ? -1 : ( p0->mDown || p1->mDown ) ? 1 : 0;
+		const Uint32 t = SDL_GetTicks();
+		if( dir == 0 ) held = 0;
+		else if( held != dir || t >= next ) {
+			next = t + ( held != dir ? 380 : 90 );
+			held = dir;
+			sel = std::max( 0, std::min( (int) items.size() - 1, sel + dir ) );
+		}
+	}
+
+	bool ok = false;
+	if( chosen >= 0 ) {
+		const sHDSave &s = saves[ chosen ];
+		if( s.legacy ) {
+			ok = mCastleManager->positionLoad( s.name, &mMemory[ 0x7800 ] );
+		} else {
+			std::ifstream f;
+			sHDSave h;
+			size_t size = 0;
+			if( hdSaveHeader( s.file, h, &size, &f ) && size <= 0x2000 ) {
+				std::vector<char> buf( size );
+				if( f.read( buf.data(), (std::streamsize) size ) && castleSelectByName( h.castle ) ) {
+					memcpy( &mMemory[ 0x7800 ], buf.data(), size );
+					ok = true;
+				}
+			}
+		}
+		if( ok ) {
+			g_Steam.SetAchievement( eAchievement_RestoredGame );
+			mSaveGameLoaded = 1;
+			mPlayersTime[0].mSeconds = readLEWord( &mMemory[ 0x7855 ] );
+			mPlayersTime[1].mSeconds = readLEWord( &mMemory[ 0x7857 ] );
+		}
+	}
+
+	hd.dialogOff();
+	dialogWaitRelease();
+	mInput->arrowsP1Set( arrows );
+	DisableSpritesAndStopSound();
+	if( chosen >= 0 )
+		hd.toastShow( ok ? "Game loaded: " + saves[ chosen ].name : "The game could not be loaded", 3000 );
+	mScreen->bitmapRedrawSet();
+	return ok;
+}
+
+// Best times of the castle in play: read when the castle changes
+void cCreep::scoresEnsure() {
+	if( !mCastle || mScoresCastle == mCastle->nameGet() )
+		return;
+	mScoresCastle = mCastle->nameGet();
+	for( auto &pl : mHighScores )
+		for( auto &e : pl )
+			e = sHighScore();
+
+	std::ifstream f( ( hdScoresDir() + mScoresCastle + ".txt" ).c_str() );
+	if( f ) {
+		int count[2] = { 0, 0 };
+		std::string line;
+		while( std::getline( f, line ) ) {
+			// player|NAM|seconds
+			if( line.size() < 7 || line[1] != '|' || line[5] != '|' )
+				continue;
+			int p = line[0] - '1';
+			if( p < 0 || p > 1 || count[p] >= 11 )
+				continue;
+			sHighScore &e = mHighScores[p][ count[p]++ ];
+			for( int i = 0; i < 3; ++i )
+				e.mName[i] = (unsigned char) line[2 + i];
+			e.mTime.mSeconds = (size_t) atol( line.c_str() + 6 );
+		}
+		return;
+	}
+
+	// before 0.73.0: the file 'Y' + castle on the save disks, a copy of mHighScores as it was in
+	// memory; read only when its size matches this build
+	std::vector<byte> buf( 0x2000, 0 );
+	if( mCastleManager->scoresLoad( mScoresCastle, buf.data() ) ) {
+		sHighScore old[2][11];
+		memcpy( (void *) old, buf.data(), sizeof( old ) );
+		bool sane = true;
+		for( auto &pl : old )
+			for( auto &e : pl )
+				if( e.mTime.mSeconds > 360000 ) sane = false;
+		if( sane )
+			memcpy( (void *) mHighScores, old, sizeof( old ) );
+	}
+}
+
+void cCreep::scoresSaveHD() {
+	if( !mCastle )
+		return;
+	hdMakeDir( gSavePath );
+	hdMakeDir( hdScoresDir() );
+	std::ofstream f( ( hdScoresDir() + mCastle->nameGet() + ".txt" ).c_str() );
+	if( !f )
+		return;
+	for( int p = 0; p < 2; ++p )
+		for( const auto &e : mHighScores[p] ) {
+			if( e.mName[0] == 0xFF || e.mTime.mSeconds == 0 )
+				continue;
+			f << ( p + 1 ) << '|';
+			for( int i = 0; i < 3; ++i )
+				f << (char) ( e.mName[i] >= 0x20 && e.mName[i] < 0x7F ? e.mName[i] : ' ' );
+			f << '|' << e.mTime.mSeconds << "\n";
+		}
+}

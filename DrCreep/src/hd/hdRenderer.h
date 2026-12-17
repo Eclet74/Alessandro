@@ -166,6 +166,15 @@ private:
     bool                              mMenuOn = false, mMenuUnlimited = false, mIntroHints = false;
     int                               mMenuSel = -1, mMenuLoaded = -1, mMenuSetting = -1;
     bool                              mCredits = false, mCreditsDone = false;
+public:
+    // (0.73.0) save and load dialogs: a name to type, or a list of saved games
+    struct sDialogItem { std::string name, detail; };
+private:
+    bool                              mDialogOn = false, mDialogList = false;
+    std::string                       mDialogTitle, mDialogText, mDialogHelp;
+    std::vector<sDialogItem>          mDialogItems;
+    int                               mDialogSel = 0;
+    void        dialogDraw(int S);
     uint32_t                          mCreditsStart = 0;
     void        menuDraw(int S);
     void        hintBar(int S, int pMode);
@@ -296,8 +305,14 @@ public:
     void        introLinesSet(const std::vector<std::string> &pLines) { mIntroLines = pLines; }
     void        creditsStart() { mCredits = true; mCreditsDone = false; mCreditsStart = SDL_GetTicks(); }
     void        creditsStop() { mCredits = false; }
+    void        dialogInput(const std::string &pTitle, const std::string &pText, const std::string &pHelp) {
+        mDialogOn = true; mDialogList = false; mDialogTitle = pTitle; mDialogText = pText; mDialogHelp = pHelp; }
+    void        dialogList(const std::string &pTitle, const std::vector<sDialogItem> &pItems, int pSel, const std::string &pHelp) {
+        mDialogOn = true; mDialogList = true; mDialogTitle = pTitle; mDialogItems = pItems; mDialogSel = pSel; mDialogHelp = pHelp; }
+    void        dialogOff() { mDialogOn = false; mDialogItems.clear(); }
+    bool        dialogOn() const { return mDialogOn; }
     bool        creditsDone() const { return mCreditsDone; }
-    bool        animating() const { return mCredits || mAnimObjects || mDeath.active || !mMonsterDeaths.empty() || !mMonsterFalls.empty() || doorWalkPlaying() || kitAnimated() || SDL_GetTicks() < mGaitUntil || safeActive() || (mMapMode && !mMapHints.empty()) || !mPreload.empty() || SDL_GetTicks() - mToastT0 < mToastMs + 100; }
+    bool        animating() const { return mCredits || mDialogOn || mAnimObjects || mDeath.active || !mMonsterDeaths.empty() || !mMonsterFalls.empty() || doorWalkPlaying() || kitAnimated() || SDL_GetTicks() < mGaitUntil || safeActive() || (mMapMode && !mMapHints.empty()) || !mPreload.empty() || SDL_GetTicks() - mToastT0 < mToastMs + 100; }
     // Room being shown (castle name, room number, room colour): selects its backdrop kit, if any
     void        roomKitSet(const std::string &pCastle, int pRoom, int pColour);
     std::string roomTheme() const;   // (0.62.2) theme of the room's backdrop (wall muro_THEME), or empty

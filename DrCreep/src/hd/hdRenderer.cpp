@@ -1423,6 +1423,10 @@ void cHDRenderer::composeFrame(cScreenSurface *pSurface, cScreenSurface *pBitmap
         creditsDraw(S);
         return;
     }
+    if (mDialogOn && mFontBody.ok && mFontTitle.ok) {
+        dialogDraw(S);
+        return;
+    }
     if (pTextScreen && mMenuOn && mFontBody.ok && mFontTitle.ok) {
         menuDraw(S);
         return;
@@ -2461,8 +2465,29 @@ void cHDRenderer::composeFrame(cScreenSurface *pSurface, cScreenSurface *pBitmap
 
     if (mIntroHints || introBg)              // (the intro title always shows the keys)
         hintBar(S, 0);
-    else if (mMapMode)
+    else if (mMapMode) {
         hintBar(S, 2);
+        // (0.73.0, user) the save and load keys, also at the top right of the map
+        if (mFontBody.ok && mFontTitle.ok) {
+            const float y0 = 6.5f, y1 = 16.5f, ks = 5.6f, ts = 6.8f;
+            struct K { const char *key, *text; } keys[2] = { { "F1", "Save" }, { "F2", "Load" } };
+            float w[2][2], total = 0;
+            for (int i = 0; i < 2; ++i) {
+                w[i][0] = textWidth(mFontTitle, 1, keys[i].key, (int)(ks * S)) / (float)S + 5.2f;
+                w[i][1] = textWidth(mFontBody, 2, keys[i].text, (int)(ts * S)) / (float)S;
+                total += w[i][0] + 3 + w[i][1] + (i ? 0 : 6);
+            }
+            float x = 328 - total;                  // inside the map (the C64 screen ends at x 336)
+            roundRect(x - 4, y0 - 2, 332, y1 + 2, 3, 0x07060C, 0.72f);
+            for (int i = 0; i < 2; ++i) {
+                roundRect(x, y0, x + w[i][0], y1 - 1, 2.2f, 0xBFB39A, 1.0f);
+                roundRect(x + 0.6f, y0 + 0.6f, x + w[i][0] - 0.6f, y1 - 1.8f, 1.8f, 0x2A2433, 1.0f);
+                label(mFontTitle, 1, keys[i].key, 0xE2B866, x + w[i][0] / 2, y1 - 3.4f, ks, 1, 1.0f, false);
+                label(mFontBody, 2, keys[i].text, 0xEDE3CC, x + w[i][0] + 3, y1 - 3.0f, ts, 0);
+                x += w[i][0] + 3 + w[i][1] + 6;
+            }
+        }
+    }
 }
 
 // (0.72.0) End of castle statistics: a dark panel on the escape screen (visible-screen
@@ -2875,7 +2900,7 @@ void cHDRenderer::menuDraw(int S) {
     label(mFontTitle, 1, "How to play", COL_GOLD, 24, 207, 8.5f, 0);
     struct HL { const char *head, *text; };
     static const HL how[] = {
-        { "Players",     "Action on the title  (player 2: keypad 0)" },
+        { "Players",     "P1 W A S D, Space; P2 arrows, R-Ctrl (joins: 2)" },
         { "Tutorial",    "F4 on the title screens" },
         { "Save, load",  "F1 / F2 on the map between rooms" },
     };
@@ -3012,4 +3037,53 @@ void cHDRenderer::creditsDraw(int S) {
     if (y < -10)
         mCreditsDone = true;
     label(mFontBody, 2, "Esc or action: back", COL_DIM, 350, 253, 6, 2, 0.7f);
+}
+
+// (0.73.0) Save and load dialogs, over the options menu background (visible-screen coordinates)
+void cHDRenderer::dialogDraw(int S) {
+    if (sTexture *t = textureGet("menu_sfondo", 366 * S, 272 * S, -1))
+        blit(t, 8 * S, 15 * S);
+    else if (sTexture *t2 = textureGet("mappa_sfondo", 366 * S, 272 * S, -1))
+        blit(t2, 8 * S, 15 * S);
+
+    label(mFontTitle, 1, mDialogTitle, COL_GOLD, 183, 40, 19, 1);
+    label(mFontBody, 2, mDialogHelp, COL_DIM, 183, 238, 6.8f, 1);
+
+    if (!mDialogList) {
+        roundRect(33, 96, 333, 140, 5, COL_GOLD, 0.30f);
+        roundRect(33.6f, 96.6f, 332.4f, 139.4f, 4.6f, 0x0C0A16, 0.85f);
+        label(mFontBody, 2, "Name of the saved game", COL_DIM, 45, 110, 6.8f, 0);
+        float w = label(mFontBody, 2, mDialogText, COL_PALE, 45, 129, 10, 0);
+        if ((SDL_GetTicks() / 450) % 2 == 0)
+            roundRect(46 + w, 120, 47.2f + w, 131, 0.4f, COL_GOLD, 0.95f);
+        return;
+    }
+
+    roundRect(23, 52, 343, 228, 5, COL_GOLD, 0.30f);
+    roundRect(23.6f, 52.6f, 342.4f, 227.4f, 4.6f, 0x0C0A16, 0.85f);
+    if (mDialogItems.empty()) {
+        label(mFontBody, 2, "No saved games yet", COL_PALE, 183, 140, 9, 1);
+        return;
+    }
+    const int rows = 10;
+    const int n = (int)mDialogItems.size();
+    int first = std::max(0, std::min(mDialogSel - rows / 2, n - rows));
+    for (int r = 0; r < rows && first + r < n; ++r) {
+        const int i = first + r;
+        const float y = 70 + r * 16.0f;
+        const bool sel = i == mDialogSel;
+        if (sel) {
+            roundRect(29, y - 11, 337, y + 4, 3, COL_GOLD, 0.28f);
+            roundRect(29, y - 11, 31.2f, y + 4, 1, COL_GOLD, 0.95f);
+        }
+        std::string name = mDialogItems[i].name;
+        while (name.size() > 4 && textWidth(mFontBody, 2, name, (int)(8 * S)) / (float)S > 180)
+            name = name.substr(0, name.size() - 4) + "...";
+        label(mFontBody, 2, name, sel ? 0xFFFFFF : COL_PALE, 36, y, 8, 0);
+        label(mFontBody, 2, mDialogItems[i].detail, sel ? COL_GOLD : COL_DIM, 331, y, 6.8f, 2);
+    }
+    if (first > 0)
+        label(mFontBody, 2, "more above", COL_DIM, 183, 58.5f, 5.5f, 1);
+    if (first + rows < n)
+        label(mFontBody, 2, "more below", COL_DIM, 183, 225, 5.5f, 1);
 }

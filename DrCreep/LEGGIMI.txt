@@ -15,10 +15,12 @@ AVVIO
   i castelli, la grafica e i suoni del gioco sono letti da quel disco.
 
 CONTROLLI
-  Giocatore 1: frecce = movimento   Ctrl destro = azione/fuoco
-               Shift destro = esci dalla porta (equivale a joystick su+destra)
-  Giocatore 2: tastierino 8/4/6/2 = movimento   0 = azione/fuoco
-               9 = esci dalla porta
+  Giocatore 1: W A S D = movimento   Spazio o Ctrl sinistro = azione/fuoco
+               E = esci dalla porta (equivale a joystick su+destra)
+               (giocando da soli valgono anche frecce, Ctrl destro, Shift destro)
+  Giocatore 2: frecce o tastierino 8/4/6/2 = movimento
+               Ctrl destro o 0 = azione/fuoco   Shift destro o 9 = porta
+               sul titolo il giocatore 2 si unisce premendo 2 (o 0 del tastierino)
 
   COME SI GIOCA (dal manuale originale)
   Porte:        per uscire da una porta APERTA mettersi davanti e spingere

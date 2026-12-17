@@ -141,6 +141,7 @@ public:
 
 	bool					 positionLoad( string pFilename, byte *pTarget );
 	bool					 positionSave( string pFilename, size_t pSaveSize, byte *pData );
+	vector<string>			 positionNames();		// (0.73.0) games saved on the old save disks
 	cD64					*positionDiskCreate();
 	cD64					*castleDiskCreate();
 	byte*					 musicLoad(string pFilename, size_t& pDataSize);

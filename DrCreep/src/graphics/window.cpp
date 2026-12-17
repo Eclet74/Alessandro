@@ -157,61 +157,27 @@ void cWindow::EventCheck() {
 			Event.mButtonCount = SysEvent.button.clicks;
 			break;
 
-		case SDL_JOYHATMOTION:
-			Event.mType = eEvent_JoyMovement;
-			Event.mButton = SysEvent.jhat.hat;
-			Event.mSourceID = ControllerGet(SysEvent.cdevice.which);
-
-			if (SysEvent.jhat.value & 1) {
-				Event.mJoyAxis = -8001;
-				Event.mButton = 1;
-				g_Creep.EventAdd(Event);
-			}
-			if (SysEvent.jhat.value & 2) {
-				Event.mJoyAxis = 8001;
-				Event.mButton = 0;
-				g_Creep.EventAdd(Event);
-			}
-			if (SysEvent.jhat.value & 4) {
-				Event.mJoyAxis = 8001;
-				Event.mButton = 1;
-				g_Creep.EventAdd(Event);
-			}
-
-			if (SysEvent.jhat.value & 8) {
-				Event.mJoyAxis = -8001;
-				Event.mButton = 0;
-				g_Creep.EventAdd(Event);
-			}
-
-			if (!SysEvent.jhat.value) {
-				g_Creep.EventAdd(Event);
-
-				Event.mButton = 1;
-				g_Creep.EventAdd(Event);
-			}
-			continue;
-
+		// (0.73.0) Only game controller events are used. The raw SDL_JOY* events of the same
+		// pad used to arrive too, with a different button numbering on some drivers (a
+		// PlayStation pad via DirectInput sends Cross as raw button 1 = "B"), and the d-pad of
+		// a pad driven by HIDAPI comes only as controller buttons, never as a hat.
 		case SDL_CONTROLLERAXISMOTION:
-		case SDL_JOYAXISMOTION:
 			Event.mType = eEvent_JoyMovement;
-			Event.mButton = SysEvent.jaxis.axis;
-			Event.mJoyAxis = SysEvent.jaxis.value;
-			Event.mSourceID = ControllerGet(SysEvent.cdevice.which);
+			Event.mButton = SysEvent.caxis.axis;
+			Event.mJoyAxis = SysEvent.caxis.value;
+			Event.mSourceID = ControllerGet(SysEvent.caxis.which);
 			break;
 
 		case SDL_CONTROLLERBUTTONDOWN:
-		case SDL_JOYBUTTONDOWN:
 			Event.mType = eEvent_JoyButtonDown;
 			Event.mButton = SysEvent.cbutton.button;
-			Event.mSourceID = ControllerGet(SysEvent.cdevice.which);
+			Event.mSourceID = ControllerGet(SysEvent.cbutton.which);
 			break;
 
 		case SDL_CONTROLLERBUTTONUP:
-		case SDL_JOYBUTTONUP:
 			Event.mType = eEvent_JoyButtonUp;
 			Event.mButton = SysEvent.cbutton.button;
-			Event.mSourceID = ControllerGet(SysEvent.cdevice.which);
+			Event.mSourceID = ControllerGet(SysEvent.cbutton.which);
 			break;
 
 		case SDL_CONTROLLERDEVICEADDED:
@@ -437,7 +403,7 @@ Sint32 cWindow::ControllerGet(int pId) {
 	
 	std::map< SDL_JoystickID, SDL_GameController* >::iterator Iterator = mGameControllers.find(pId);
 	if (Iterator == mGameControllers.end())
-		return 0;
+		return -2;		// (0.73.0) unknown pad: 0 is a valid instance id (the first pad)
 
 	return Iterator->first;
 }

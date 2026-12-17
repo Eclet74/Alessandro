@@ -346,6 +346,16 @@ protected:
 	} mStats;
 	void		 statsRoomEnter( byte pPlayer, int pRoom );
 	void		 escapeStatsHD( byte pPlayer );
+
+	// HD (0.73.0) saved games in data/save/games, best times in data/save/scores
+	std::string	 mScoresCastle;					// castle whose best times are in mHighScores
+	bool		 mGameReloaded = false;			// a game was loaded from the map: restart the game loop
+	bool		 dialogWaitRelease();
+	bool		 gameSaveHD();
+	bool		 gameLoadHD();
+	bool		 castleSelectByName( const std::string &pName );
+	void		 scoresEnsure();
+	void		 scoresSaveHD();
 	bool		 playerSafe( byte pPlayer ) const;		// HD (0.72.0): the settings row selected (-1: a C64 item)
 	int			 mOptionsLeftSetting = -1;	// HD: the settings row Left goes back to
 	void		 optionsPointer( byte pItem, bool pOn );	// HD: the C64 '>' beside a menu item
