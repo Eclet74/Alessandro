@@ -2625,14 +2625,13 @@ void cHDRenderer::pauseDraw() {
         uint32_t r = (px >> 16) & 255, g = (px >> 8) & 255, b = px & 255;
         px = (px >> 24) == 255 ? 0xFF000000u | ((r * 2 / 5) << 16) | ((g * 2 / 5) << 8) | (b * 2 / 5) : pxDarken(px, 102);
     }
-    float x0 = 93, x1 = 273, y0 = 92, y1 = 186;
+    float x0 = 93, x1 = 273, y0 = 92, y1 = 172;
     roundRect(x0, y0, x1, y1, 6, 0x4E9A58, 0.55f);
     roundRect(x0 + 0.8f, y0 + 0.8f, x1 - 0.8f, y1 - 0.8f, 5.4f, 0x0C1610, 0.92f);
     label(mFontTitle, 1, "Paused", COL_GOLD_P, 183, y0 + 19, 13, 1);
     label(mFontBody, 2, "F1  continue", COL_GREEN_P, 183, y0 + 36, 8, 1);
-    label(mFontBody, 2, "To save the game, go through a door:", COL_PALE_P, 183, y0 + 55, 7, 1);
-    label(mFontBody, 2, "on the castle map press F1, type a name", COL_PALE_P, 183, y0 + 66, 7, 1);
-    label(mFontBody, 2, "and Return. F2 on the map loads a game.", COL_PALE_P, 183, y0 + 77, 7, 1);
+    label(mFontBody, 2, "Games are saved on the castle map,", COL_PALE_P, 183, y0 + 58, 7, 1);
+    label(mFontBody, 2, "shown each time you go through a door.", COL_PALE_P, 183, y0 + 69, 7, 1);
 }
 
 // (0.59.1, user) A key is drawn as it is where it stands out from the wall behind it; where
@@ -2795,8 +2794,9 @@ void cHDRenderer::hintBar(int S, int pMode) {
                             { "F3", "Best times", false }, { "F4", "Tutorial", true }, { "F5", "Credits", false },
                             { "F6", "Sound", false }, { "F10", "Full screen", false } };
     if (pMenu) keys[0] = { "Esc", "Close", false };
-    if (pMode == 2)                             // castle map, shown between the rooms
-        keys = { { "F1", "Save game", true }, { "F2", "Load game", false }, { "Action", "Continue", false },
+    // castle map, shown between the rooms (0.73.1: save and load are only at the top right)
+    if (pMode == 2)
+        keys = { { "Action", "Continue", true }, { "Esc", "End game", false },
                  { "F6", "Sound", false }, { "F10", "Full screen", false } };
     const float ks = 5.6f, ts = 6.8f, gap = 6.0f, pad = 2.6f;
     std::vector<float> kw, tw;

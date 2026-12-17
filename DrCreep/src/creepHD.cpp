@@ -465,7 +465,7 @@ bool cCreep::gameSaveHD() {
 	strftime( when, sizeof( when ), "%Y-%m-%d %H-%M", localtime( &now ) );
 	const int players = mMemory[ 0x7812 ] ? 2 : 1;
 	std::string text = mCastle->nameGet() + ( players == 2 ? " 2P " : " 1P " ) + when;
-	const std::string help = "Type to change the name    Enter or pad Cross (A): save    Esc or pad Share (Back): cancel";
+	const std::string help = "Enter: save    Esc: cancel    (gamepad: Cross / Share)";
 
 	bool save = false;
 	for( ;; ) {
@@ -570,11 +570,22 @@ bool cCreep::gameLoadHD() {
 		it.name = s.name;
 		if( s.legacy )
 			it.detail = "old save, loads in " + mCastle->nameGet();
-		else
-			it.detail = s.castle + ( s.players == 2 ? "  2P  " : "  1P  " ) + s.date;
+		else {
+			// (0.73.1) only what the name does not already say (the proposed name has it all)
+			std::string low = s.name, castle = s.castle;
+			for( auto &c : low ) c = (char) tolower( (unsigned char) c );
+			for( auto &c : castle ) c = (char) tolower( (unsigned char) c );
+			const std::string pl = s.players == 2 ? "2p" : "1p";
+			std::vector<std::string> parts;
+			if( low.find( castle ) == std::string::npos ) parts.push_back( s.castle );
+			if( low.find( pl ) == std::string::npos ) parts.push_back( s.players == 2 ? "2P" : "1P" );
+			if( low.find( s.date.substr( 0, 10 ) ) == std::string::npos ) parts.push_back( s.date );
+			for( size_t k = 0; k < parts.size(); ++k )
+				it.detail += ( k ? "  " : "" ) + parts[k];
+		}
 		items.push_back( it );
 	}
-	const std::string help = "Up/Down: choose    Enter or Action: load    Esc or pad Circle (B): cancel";
+	const std::string help = "Up/Down: choose    Enter: load    Esc: cancel    (gamepad: Cross / Circle)";
 
 	int sel = 0, chosen = -1, held = 0;
 	Uint32 next = 0;
