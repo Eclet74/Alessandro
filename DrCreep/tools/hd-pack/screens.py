@@ -251,7 +251,7 @@ def title_logo(path, k):
 def title_intro(path, W, H):
     """Background of the intro title screen (engine 320x200, drawn at W x H): the room backdrop
     of the game (stone wall, pipes) a little darker, with the logo in the band of
-    'THE CASTLES OF / DOCTOR CREEP' (rows 6-52) with the byline under it (row 53, 0.75.1).
+    'THE CASTLES OF / DOCTOR CREEP' (rows 6-52) with the byline under it (row 56, 0.75.1).
     The scene (walkway between two doors, rows 64-112: see cHDRenderer::introSceneDraw) and the
     castle name under it (cHDRenderer::introPlaqueDraw) are drawn by the game on top."""
     bg = horror_wall(W, H, mean=62, colour=0.85)
@@ -266,7 +266,7 @@ def title_intro(path, W, H):
     # (0.75.1, user) the byline right under the logo, smaller, so that under the scene only the
     # castle name stands out (drawn by the game)
     logo(img, W // 2, 6 * k, k)
-    glow_text(img, (W // 2, 53 * k), 'by Ed Hobbs', font('JosefinSans-SemiBold.ttf', int(7 * k)), PALE,
+    glow_text(img, (W // 2, 56 * k), 'by Ed Hobbs', font('JosefinSans-SemiBold.ttf', int(7 * k)), PALE,
               anchor='ma', radius=2 * k)
     img.convert('RGB').save(path)
 
