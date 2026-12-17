@@ -202,7 +202,7 @@ def story():
             'castle whose rooms explain, one at a time, everything you need to get started. Press '
             f'{key("F4")} on the title screen to play it. You don’t need to read this whole manual: '
             'set it aside once you have entered your first castle and come back to it when needed.'),
-          picture('title.jpg', tw * 0.92, 'The title screen: the castle you will enter, F1 to choose another one, Action to begin.')]
+          picture('title.jpg', tw * 0.92, 'The title screen: the castle you will enter (F1 to choose another one). Press Action to begin.')]
 
     # --- controls ---
     s += banner('Controls')
@@ -267,8 +267,8 @@ def story():
           P(f'{term("Choosing the castle")} The title screen shows the castle you are about to enter. To '
             f'pick another, press {key("F1")} (Start / Options on a gamepad): you stand at a crossroads, in '
             'front of a crooked signpost with a board for every castle and a blood red one for the Tutorial. '
-            f'Use {key("&uarr;")} {key("&darr;")} to light up a board and press Action: you set off down the '
-            f'path and the castle is loaded. {key("Esc")} returns to the title without changing castle.'),
+            f'Use {key("&uarr;")} {key("&darr;")} to light up a board (its castle is written in the dark of the '
+            f'forest) and press Action: the castle is loaded. {key("Esc")} returns to the title without changing castle.'),
           picture('crossroads.jpg', tw * 0.9, 'The crossroads (F1 on the title screen).'),
           P(f'{term("Options")} Press {key("F2")} on the title screen (Square on a gamepad). The right '
             f'column sums up the controls; {key("F2")} again shows the controls screens.'),

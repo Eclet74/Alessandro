@@ -597,15 +597,12 @@ bool cCreep::castleSelectHD() {
 
 	bool changed = false;
 	if( chosen >= 0 ) {
-		// the walk into the forest (a key or the button skips it)
-		const Uint32 t0 = SDL_GetTicks(), len = 2300;
-		dialogWaitRelease();
-		for( Uint32 t = 0; t < len && !mQuit; t = SDL_GetTicks() - t0 ) {
-			hd.bivioSet( true, list[chosen].key, loaded, t / (float) len );
+		// (0.75.1, user: no walking figure) the chosen board stays lit for a moment
+		const Uint32 t0 = SDL_GetTicks();
+		while( SDL_GetTicks() - t0 < 450 && !mQuit ) {
+			hd.bivioSet( true, list[chosen].key, loaded, 0 );
 			interruptWait( 1 );
 			hw_Update();
-			KeyboardJoystickMonitor( 0 );
-			if( t > 400 && ( mJoyButtonState || mRestorePressed ) ) break;
 		}
 		mRestorePressed = false;
 		if( list[chosen].key != loaded ) {

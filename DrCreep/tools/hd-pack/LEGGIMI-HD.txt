@@ -30,8 +30,7 @@ COME SI GIOCA (in breve)
   Castello        il titolo mostra il castello attivo; F1 (Start/Options sul
                   gamepad) apre il bivio: un palo con un cartello per castello
                   (il Tutorial e' quello rosso). Su/Giu' illuminano un cartello,
-                  Azione lo sceglie e il personaggio si incammina nel buio,
-                  Esc torna al titolo senza cambiare castello
+                  Azione lo sceglie, Esc torna al titolo senza cambiare castello
   Menu F2         opzioni a sinistra, riepilogo dei comandi a destra; Su/Giu'
                   scorrono le voci, F2 di nuovo mostra le schermate dei comandi
 

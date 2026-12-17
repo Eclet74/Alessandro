@@ -1094,7 +1094,8 @@ def main():
     # --- fonts for the texts of the game (Google Fonts, SIL OFL) --------------------------
     import shutil
     os.makedirs(os.path.join(args.out, 'font'), exist_ok=True)
-    for fn in ('Cinzel-Bold.ttf', 'JosefinSans-SemiBold.ttf', 'OFL-Cinzel.txt', 'OFL-josefinsans.txt'):
+    for fn in ('Cinzel-Bold.ttf', 'JosefinSans-SemiBold.ttf', 'UnifrakturMaguntia-Book.ttf',
+               'OFL-Cinzel.txt', 'OFL-josefinsans.txt', 'OFL-unifrakturmaguntia.txt'):
         shutil.copy(os.path.join(HERE, 'font', fn), os.path.join(args.out, 'font', fn))
 
     # --- scene objects with a state (props.py; positions in the "oggetto" lines below) ----

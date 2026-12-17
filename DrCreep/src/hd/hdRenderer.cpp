@@ -119,6 +119,7 @@ bool cHDRenderer::init(SDL_Renderer *pRenderer, const std::string &pDataPath) {
     mCover.assign(320 * 200, 0);
     fontLoad(mFontTitle, mPath + mFontTitleFile);
     fontLoad(mFontBody, mPath + mFontBodyFile);
+    fontLoad(mFontGothic, mPath + "font/UnifrakturMaguntia-Book.ttf");   // optional
     startLog("HD fonts read");
     return true;
 }
@@ -2934,27 +2935,57 @@ void cHDRenderer::menuDraw(int S) {
         roundRect(187, 44, 353, 236, 5, COL_GOLD, 0.30f);
         roundRect(187.6f, 44.6f, 352.4f, 235.4f, 4.6f, 0x0C0A16, 0.80f);
         label(mFontTitle, 1, "Controls", COL_GOLD, 198, 57, 9, 0);
-        struct CL { const char *head, *text; };
-        static const CL ctl[] = {
-            { "Player 1",  "W A S D move, E door" },
-            { "",          "Space or Left Ctrl: action" },
-            { "Player 2",  "arrows move, Right Shift door" },
-            { "",          "Right Ctrl action; 2 on the title: join" },
-            { "Alone",     "arrows, Right Ctrl: player 1 too" },
-            { "Gamepad",   "stick, Cross action, Circle door" },
-            { "",          "Start castles / pause, Square options" },
-            { "Title",     "F1 castles, F2 options, F3 times" },
-            { "",          "F4 tutorial, F5 credits" },
-            { "In game",   "F1 pause, F6 sound, F10 screen" },
-            { "Map",       "F1 save, F2 load" },
+        // (0.75.1, user) the game keys drawn as simple keycaps: quicker to read than sentences.
+        // A line: "#K" is a keycap with text K, "<" ">" "^" "v" arrow keycaps, anything else a word.
+        auto keycap = [&](float x, float base, const std::string &k) -> float {
+            const float ks = 5.0f, top = base - 7.6f, bot = base + 1.8f;
+            bool arrow = k.size() == 1 && strchr("<>^v", k[0]);
+            float w = arrow ? 8.6f : textWidth(mFontTitle, 1, k, (int)(ks * S)) / (float)S + 5.0f;
+            roundRect(x, top, x + w, bot, 1.8f, 0xBFB39A, 1.0f);
+            roundRect(x + 0.6f, top + 0.6f, x + w - 0.6f, bot - 0.9f, 1.5f, 0x2A2433, 1.0f);
+            if (arrow) {                        // a small filled triangle
+                float cx = (8 + x + w / 2) * S, cy = (15 + (top + bot - 0.3f) / 2) * S, r = 2.3f * S;
+                for (int yy = (int)(cy - r); yy <= (int)(cy + r); ++yy)
+                    for (int xx = (int)(cx - r); xx <= (int)(cx + r); ++xx) {
+                        if (xx < 0 || yy < 0 || xx >= mFrameW || yy >= mFrameH) continue;
+                        float u = (xx + 0.5f - cx) / r, v = (yy + 0.5f - cy) / r;
+                        if (k[0] == '<') { float q = u; u = -v; v = q; }        // rotate the "^" shape
+                        else if (k[0] == '>') { float q = u; u = v; v = -q; }
+                        else if (k[0] == 'v') v = -v;
+                        bool in = v <= 0.75f && v >= -0.85f && std::fabs(u) <= (v + 0.85f) * 0.62f;
+                        if (in) { uint32_t &dp = mFrame[(size_t)yy * mFrameW + xx]; dp = pxOverF(dp, 0xE2B866, 1.0f); }
+                    }
+            } else
+                label(mFontTitle, 1, k, 0xE2B866, x + w / 2, base - 0.6f, ks, 1, 1.0f, false);
+            return w;
         };
-        float y = 73;
+        struct CL { const char *head; std::vector<std::string> items; };
+        static const CL ctl[] = {
+            { "Player 1", { "#W", "#A", "#S", "#D", "move", "#Space", "action", "#E", "door" } },
+            { "Player 2", { "<", "^", "v", ">", "move", "#R Ctrl", "action", "#R Shift", "door" } },
+            { "Gamepad",  { "#Stick", "move", "#Cross", "action", "#Circle", "door" } },
+            { "Title",    { "#F1", "castles", "#F2", "options", "#F3", "times", "#F4", "tutorial" } },
+            { "In game",  { "#F1", "pause", "#Esc", "restart", "#F6", "sound", "#F10", "screen" } },
+            { "Map",      { "#F1", "save", "#F2", "load", "#Start", "save", "#Square", "load" } },
+        };
+        float y = 70;
         for (const CL &c : ctl) {
-            if (*c.head) { y += 2.5f; label(mFontBody, 2, c.head, COL_GREEN, 196, y, 6.6f, 0); }
-            label(mFontBody, 2, c.text, COL_PALE, 236, y, 5.9f, 0);
-            y += 11.6f;
+            label(mFontBody, 2, c.head, COL_GREEN, 196, y, 6.4f, 0);
+            float x = 198, base = y + 11.5f;
+            for (size_t i = 0; i < c.items.size(); ++i) {
+                const std::string &it = c.items[i];
+                bool key = it[0] == '#' || (it.size() == 1 && strchr("<>^v", it[0]));
+                if (key) {
+                    x += keycap(x, base, it[0] == '#' ? it.substr(1) : it);
+                    bool nextKey = i + 1 < c.items.size() && (c.items[i + 1][0] == '#' || c.items[i + 1].size() == 1);
+                    x += nextKey ? 1.2f : 2.2f;
+                } else {
+                    x += label(mFontBody, 2, it, COL_PALE, x, base, 5.6f, 0) + 5.0f;
+                }
+            }
+            y += 26.5f;
         }
-        label(mFontBody, 2, "F2: the control screens", COL_DIM, 270, 228, 6.2f, 1);
+        label(mFontBody, 2, "F2 again: the full control screens", COL_DIM, 270, 232, 5.6f, 1);
         hintBar(S, 1);
         label(mFontBody, 2, "HD " DRCREEP_HD_VERSION, COL_DIM, 350, 242, 5.5f, 2, 0.8f);
         return;
@@ -3222,77 +3253,29 @@ void cHDRenderer::bivioDraw(int S) {
         if (t) blitScaled(t, X0 + sel->x * S, Y0 + sel->y * S, 1.0f, 1.0f, mBivioWalk >= 0 ? 1.0f : pulse);
     }
 
-    // the player, seen from behind, standing on the road; then walking into the forest
-    {
-        const float fx0 = mRoad[0], fy0 = mRoad[1], h0 = mRoad[2], fx1 = mRoad[3], fy1 = mRoad[4], h1 = mRoad[5];
-        float t = mBivioWalk < 0 ? 0.0f : std::min(1.0f, mBivioWalk);
-        float e = t * t * (3 - 2 * t) * 0.35f + t * 0.65f;          // starts gently
-        float fx = fx0 + (fx1 - fx0) * e, fy = fy0 + (fy1 - fy0) * e;
-        fx += 8; fy += 15;                                          // window -> frame
-        // the road bends: up first, then to the right into the opening
-        fx += (fx1 - fx0) * 0.18f * sinf(3.14159f * e) * -1.0f;
-        float h = h0 + (h1 - h0) * e;
-        float alpha = t < 0.72f ? 1.0f : std::max(0.0f, 1.0f - (t - 0.72f) / 0.28f);
-        float bright = 1.0f - 0.65f * e;                            // darker going into the forest
-        int frame = mBivioWalk < 0 ? 0 : (int)(SDL_GetTicks() / 140) % mFigFrames;
-        const float kMax = h0 / mFigFeet;                           // texture loaded at the largest size
-        std::ostringstream n; n << "porta_spalle_f" << frame;
-        sTexture *tex = textureGet(n.str(), (int)lroundf(mFigW * kMax * S), (int)lroundf(mFigH * kMax * S), mPlayerCol[0]);
-        if (tex) {
-            float k = h / h0;
-            // soft shadow under the feet
-            float sw = 7.0f * (h / 46.0f) * S, sh = 2.0f * (h / 46.0f) * S;
-            for (int yy = (int)(fy * S - sh); yy < (int)(fy * S + sh); ++yy)
-                for (int xx = (int)(fx * S - sw); xx < (int)(fx * S + sw); ++xx) {
-                    if (xx < 0 || yy < 0 || xx >= mFrameW || yy >= mFrameH) continue;
-                    float u = (xx - fx * S) / sw, v = (yy - fy * S) / sh, d = u * u + v * v;
-                    if (d >= 1) continue;
-                    uint32_t &dp = mFrame[(size_t)yy * mFrameW + xx];
-                    dp = pxOver(dp, 0, 0, 0, (uint32_t)(110 * (1 - d) * alpha));
-                }
-            float w = tex->w * k, top = fy * S - mFigFeet * kMax * S * k;
-            blitScaled(tex, fx * S - w / 2, top, k, alpha, bright);
-        }
-    }
-
-    // title and help
-    label(mFontTitle, 1, "Choose your castle", COL_GOLD, 300, 226, 11, 1);
+    // (0.75.1, user) no player figure: out of scale with the scene. The title stands at the
+    // dark opening of the forest on the right (user), clear of the castle, with the chosen castle in gothic letters
+    sFont &goth = mFontGothic.ok ? mFontGothic : mFontTitle;
+    const int gothNo = mFontGothic.ok ? 3 : 1;
+    label(mFontTitle, 1, "Choose your castle", COL_GOLD, 249, 124, 9.5f, 1);
     if (sel) {
         std::string nm = sel->key;
         if (!nm.empty()) nm[0] = (char)toupper((unsigned char)nm[0]);
         bool tut = sel->key == "tutorial";
-        label(mFontBody, 2, tut ? "Tutorial: 14 rooms, one per object" : nm + (sel->key == mBivioLoaded ? "  (current)" : ""),
-              tut ? 0xFF8A70 : COL_PALE, 300, 238, 7.5f, 1);
+        label(goth, gothNo, nm, tut ? 0xFF6A50 : 0xF2D08A, 249, 145, 17, 1);
+        if (tut)
+            label(mFontBody, 2, "14 rooms, one per object", 0xE8B0A0, 249, 157, 6.4f, 1);
+        else if (sel->key == mBivioLoaded)
+            label(mFontBody, 2, "current castle", COL_DIM, 249, 157, 6.4f, 1);
     }
-    if (mBivioWalk < 0)
-        label(mFontBody, 2, "Up/Down: choose   Action: go   Esc: back", COL_DIM, 300, 250, 6.2f, 1);
+    label(mFontBody, 2, "Up/Down: choose   Action: go   Esc: back", COL_DIM, 300, 250, 6.2f, 1);
 }
 
-// (0.75.0, user) intro title: the active castle in a plaque, with the key that opens the
-// crossroads (F1) and the key that starts the game
+// (0.75.0, user) intro title: the active castle under the scene, in evidence; (0.75.1, user)
+// no plaque, only a discreet "F1 to choose" under it (the key is also in the hint bar)
 void cHDRenderer::introPlaqueDraw(int S) {
+    (void)S;
     const std::string &name = mIntroLines[0];
-    const float cx = 176;
-    const float ns = 13.0f;
-    float nw = textWidth(mFontTitle, 1, name, (int)(ns * S)) / (float)S;
-    float half = std::max(56.0f, nw / 2 + 14);
-    const float y0 = 170, y1 = 211;
-    roundRect(cx - half - 0.8f, y0 - 0.8f, cx + half + 0.8f, y1 + 0.8f, 5, COL_GOLD, 0.45f);
-    roundRect(cx - half, y0, cx + half, y1, 4.4f, 0x0C0A16, 0.82f);
-    label(mFontBody, 2, "Castle", 0xB8A27A, cx, y0 + 7.5f, 5.6f, 1);
-    label(mFontTitle, 1, name, 0xF2C66A, cx, y0 + 22, ns, 1);
-
-    // the F1 keycap, as on the map
-    const float ks = 5.6f, ts = 6.8f, ky1 = y1 - 3.5f, ky0 = ky1 - 10;
-    const char *text = "Choose castle";
-    float kw = textWidth(mFontTitle, 1, "F1", (int)(ks * S)) / (float)S + 5.2f;
-    float tw = textWidth(mFontBody, 2, text, (int)(ts * S)) / (float)S;
-    float x = cx - (kw + 3 + tw) / 2;
-    roundRect(x, ky0, x + kw, ky1 - 1, 2.2f, 0xBFB39A, 1.0f);
-    roundRect(x + 0.6f, ky0 + 0.6f, x + kw - 0.6f, ky1 - 1.8f, 1.8f, 0x2A2433, 1.0f);
-    label(mFontTitle, 1, "F1", 0xE2B866, x + kw / 2, ky1 - 3.4f, ks, 1, 1.0f, false);
-    label(mFontBody, 2, text, 0xEDE3CC, x + kw + 3, ky1 - 3.0f, ts, 0);
-
-    // the prompt below
-    label(mFontTitle, 1, "Press Action to play", 0xD8CCB0, cx, 226, 7.5f, 1);
+    label(mFontTitle, 1, name, 0xF2C66A, 176, 192, 17, 1);
+    label(mFontBody, 2, "F1 to choose", 0x9C8F78, 176, 206, 6.4f, 1, 0.85f);
 }

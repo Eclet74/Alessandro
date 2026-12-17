@@ -250,7 +250,7 @@ private:
     std::vector<uint8_t>              mBehindMask;    // HD frame: pixel of a sprite drawn behind
     // Text drawn by the game (StringPrint) rendered with TrueType fonts
     int                               mPendCh = -1, mPendCol = 1, mPendFont = 1;
-    sFont                             mFontTitle, mFontBody;
+    sFont                             mFontTitle, mFontBody, mFontGothic;   // (0.75.1) gothic: crossroads
     std::string                       mFontTitleFile = "font/Cinzel-Bold.ttf";
     std::string                       mFontBodyFile = "font/JosefinSans-SemiBold.ttf";
     bool                              mSentenceCase = true;

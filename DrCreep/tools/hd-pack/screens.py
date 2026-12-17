@@ -251,9 +251,9 @@ def title_logo(path, k):
 def title_intro(path, W, H):
     """Background of the intro title screen (engine 320x200, drawn at W x H): the room backdrop
     of the game (stone wall, pipes) a little darker, with the logo in the band of
-    'THE CASTLES OF / DOCTOR CREEP' (rows 12-63) and the byline under the scene (row 120).
-    The scene (walkway between two doors, rows 64-112: see cHDRenderer::introSceneDraw), the
-    castle name (row 160) and 'PRESS ACTION OR MENU' (row 192) are drawn by the game on top."""
+    'THE CASTLES OF / DOCTOR CREEP' (rows 6-52) with the byline under it (row 53, 0.75.1).
+    The scene (walkway between two doors, rows 64-112: see cHDRenderer::introSceneDraw) and the
+    castle name under it (cHDRenderer::introPlaqueDraw) are drawn by the game on top."""
     bg = horror_wall(W, H, mean=62, colour=0.85)
     a = np.asarray(bg, np.float32) * 0.8
     yy = np.mgrid[0:H, 0:W][0].astype(np.float32) / H
@@ -263,8 +263,10 @@ def title_intro(path, W, H):
     a *= (1 - 0.35 * (np.abs(xx - 0.5) * 2) ** 2)[..., None]            # vignette at the sides
     img = Image.fromarray(np.clip(a, 0, 255).astype(np.uint8)).convert('RGBA')
     k = H / 200.0
-    logo(img, W // 2, 12 * k, k)
-    glow_text(img, (W // 2, 120 * k), 'by Ed Hobbs', font('JosefinSans-SemiBold.ttf', int(11 * k)), PALE,
+    # (0.75.1, user) the byline right under the logo, smaller, so that under the scene only the
+    # castle name stands out (drawn by the game)
+    logo(img, W // 2, 6 * k, k)
+    glow_text(img, (W // 2, 53 * k), 'by Ed Hobbs', font('JosefinSans-SemiBold.ttf', int(7 * k)), PALE,
               anchor='ma', radius=2 * k)
     img.convert('RGB').save(path)
 
