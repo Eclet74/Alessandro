@@ -3276,6 +3276,6 @@ void cHDRenderer::bivioDraw(int S) {
 void cHDRenderer::introPlaqueDraw(int S) {
     (void)S;
     const std::string &name = mIntroLines[0];
-    label(mFontBody, 2, "F1 to choose", 0x9C8F78, 176, 180, 6.4f, 1, 0.85f);     // (0.75.2, user) above the name
-    label(mFontTitle, 1, name, 0xF2C66A, 176, 197, 17, 1);
+    label(mFontBody, 2, "F1 to choose", 0x9C8F78, 176, 170, 6.4f, 1, 0.85f);     // (0.75.2, user) above the name
+    label(mFontTitle, 1, name, 0xF2C66A, 176, 187, 17, 1);
 }
