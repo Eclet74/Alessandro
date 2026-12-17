@@ -88,13 +88,13 @@ of 10/12/2026.
   the figure slid along frozen in the open-stride pose. Not reproduced here; 0.50.1 computes
   the pose from the drawn position instead of a summed float. Unconfirmed: if it happens
   again, note the room, the number of players and how long the game had been running.
-- Real PlayStation 4 controller (0.73.0): d-pad and button layout checked only in the code, not with a pad.
 - Audit: castle 8 room 0 showed only the backdrop (no walkways or objects): check whether it is
   an unused room or a drawing problem.
 - Sound effects not heard yet: laser death and fall death (needs two players).
 
 ## Done
 
+- Gamepad with a real PlayStation DualSense controller (0.73.0 layout) and Windows start-up of 0.74.1 checked by the user on 17/12/2026 (0.74.0 did not start on their PC with no message; 0.74.1, with the start-up log and the exe folder as working folder, started at once).
 - Graphic changes 0.40.0-0.60.0 waiting for the user's check (teleport booth, title scene,
   knife switch, gothic window, monsters and death scenes, coffin, title wall, escape screen,
   walkway materials, sarcophagus, keys, ladders, room themes of 0.40.0-0.44.0, map arrows):
