@@ -93,7 +93,9 @@ bool cHDRenderer::gpuProbe(SDL_Renderer *pRenderer) {
 bool cHDRenderer::init(SDL_Renderer *pRenderer, const std::string &pDataPath) {
     sHDSettings &st = sHDSettings::get();
     st.load();
+    startLog("HD settings read, GPU probe");
     st.gpuAvailable = gpuProbe(pRenderer);
+    startLog("GPU rendering %s", st.gpuAvailable ? "available" : "not available");
     {
         SDL_RendererInfo info;
         if (pRenderer && SDL_GetRendererInfo(pRenderer, &info) == 0 && getenv("DRCREEP_LOG")) {
@@ -110,10 +112,13 @@ bool cHDRenderer::init(SDL_Renderer *pRenderer, const std::string &pDataPath) {
         return false;
     probe.close();
     configLoad();
+    startLog("HD config read");
     kitLoad();
+    startLog("HD rooms read");
     mCover.assign(320 * 200, 0);
     fontLoad(mFontTitle, mPath + mFontTitleFile);
     fontLoad(mFontBody, mPath + mFontBodyFile);
+    startLog("HD fonts read");
     return true;
 }
 

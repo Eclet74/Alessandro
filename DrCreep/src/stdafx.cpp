@@ -26,11 +26,47 @@
 #include "stdafx.h"
 #include "creep.h"
 #include "castle/objects/object.hpp"
+#include "version.h"
+#include <cstdarg>
+#include <cstdio>
+#include <ctime>
 
 const char   *VERSION = "v1.3";
 
 const char	 *gDataPath = "data/";
 const char	 *gSavePath = "data/save/";
+
+// (0.74.1) Start-up log: the Windows build has no console, so a game that does not start
+// says nothing. Every start-up step is written to DrCreep-log.txt (next to the exe, flushed
+// line by line) and a crash is reported there and in a message box, with the code address.
+static FILE *gStartLog = nullptr;
+
+void startLog( const char *pFormat, ... ) {
+	if( !gStartLog ) {
+		gStartLog = fopen( "DrCreep-log.txt", "w" );
+		if( !gStartLog ) return;
+	}
+	char buf[512];
+	va_list args;
+	va_start( args, pFormat );
+	vsnprintf( buf, sizeof( buf ), pFormat, args );
+	va_end( args );
+	fprintf( gStartLog, "%7u ms  %s\n", (unsigned) ( clock() * 1000 / CLOCKS_PER_SEC ), buf );
+	fflush( gStartLog );
+}
+
+#ifdef WIN32
+static LONG WINAPI crashFilter( EXCEPTION_POINTERS *pInfo ) {
+	uintptr_t addr = (uintptr_t) pInfo->ExceptionRecord->ExceptionAddress;
+	uintptr_t base = (uintptr_t) GetModuleHandleA( NULL );
+	char msg[256];
+	snprintf( msg, sizeof( msg ), "The game stopped with an error.\n\nCode %08lX at DrCreep.exe+%llX\n\nPlease send DrCreep-log.txt (next to DrCreep.exe).",
+		(unsigned long) pInfo->ExceptionRecord->ExceptionCode, (unsigned long long) ( addr - base ) );
+	startLog( "CRASH code %08lX at DrCreep.exe+%llX", (unsigned long) pInfo->ExceptionRecord->ExceptionCode, (unsigned long long) ( addr - base ) );
+	MessageBoxA( NULL, msg, "The Castles of Dr. Creep", MB_OK | MB_ICONERROR );
+	return EXCEPTION_EXECUTE_HANDLER;
+}
+#endif
 
 #ifdef _MACOSX
 int SDL_main( int argc, char *argv[]) {
@@ -39,11 +75,21 @@ int	main( int argc, char *argv[] ) {
 #endif
     
 #ifdef WIN32
+	SetUnhandledExceptionFilter( crashFilter );
+	// the game reads data\ relative to the working folder: use the exe's own folder
+	{
+		char exe[MAX_PATH];
+		DWORD n = GetModuleFileNameA( NULL, exe, MAX_PATH );
+		while( n > 0 && exe[n - 1] != '\\' && exe[n - 1] != '/' ) --n;
+		if( n > 0 ) { exe[n] = 0; SetCurrentDirectoryA( exe ); }
+	}
 	SetConsoleTitle( L"The Castles of Dr.Creep" );
 	SetConsoleCtrlHandler( (PHANDLER_ROUTINE) CtrlHandler, TRUE );
 #endif
 
+	startLog( "start, HD %s", DRCREEP_HD_VERSION );
 	cCreep* gCreep = new cCreep();
+	startLog( "game created" );
 
 	cSteam* Steam = new cSteam();
 	gCreep->run( argc, argv );

@@ -116,6 +116,7 @@ extern const char *VERSION;
 #endif
 
 bool CtrlHandler( dword fdwCtrlType );
+void startLog( const char *pFormat, ... );	// (0.74.1) DrCreep-log.txt: start-up steps and crashes
 vector<string>	 directoryList(string pPath, string pExtension, bool pDataSave);
 byte			*local_FileRead( string pFile, string pPath, size_t	&pFileSize, bool pDataSave );
 bool			 local_FileCreate( string pFile, string pPath, bool pDataSave );

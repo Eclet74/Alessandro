@@ -156,10 +156,12 @@ cCreep::~cCreep() {
 
 void cCreep::soundInit() {
 	if(!mSound) {
+		startLog( "audio" );
 		mSound = new cSound( this );
 		// Modern music and effects, if data/audio/audio.txt exists
 		if( cHDAudio::get().init( gDataPath ) && cHDAudio::get().external() )
 			mSound->playback( true );
+		startLog( "audio ready" );
 	}
 }
 
@@ -281,20 +283,25 @@ void cCreep::run( int pArgCount, char *pArgs[] ) {
 	else if( tutorialCastle() == 0 && mCastleManager->castleInfoGet( 1 ) )
 		playLevel = 1;		// HD: the Tutorial is first in the list, start with the first real castle
 
+	startLog( "castle list read" );
 	mScreen->windowTitleUpdate();
 
 	// Display the title screen
 #ifndef _DEBUG
 	// (0.64.0, user) the castle picture with its music comes first, then the controls, then
 	// the title scene
+	startLog( "title picture" );
 	titleDisplay();
+	startLog( "controls screens" );
 	DisplayControls();
 #endif
 
 	mStartCastle = playLevel;
 
 	// Start main loop
+	startLog( "title scene and game loop" );
 	start( playLevel, unlimited );
+	startLog( "game loop ended" );
 }
 
 void cCreep::interruptWait( byte pCount) {

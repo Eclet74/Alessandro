@@ -48,16 +48,27 @@ cWindow::~cWindow() {
 
 bool cWindow::InitWindow(const std::string& pWindowTitle) {
 
+	startLog("SDL init");
 	if (SDL_Init(SDL_INIT_VIDEO | SDL_INIT_AUDIO | SDL_INIT_JOYSTICK | SDL_INIT_GAMECONTROLLER ) != 0) {
+		// (0.74.1) without audio or pads the game still runs: retry with video only
+		startLog("SDL init failed: %s - retrying with video only", SDL_GetError());
+		if (SDL_Init(SDL_INIT_VIDEO) == 0)
+			goto sdlReady;
+		startLog("SDL video init failed: %s", SDL_GetError());
+		SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR, "The Castles of Dr. Creep", SDL_GetError(), NULL);
 		std::cout << "Failed to initialise SDL\n";
 		exit(1);
 		return false;
 	}
 
+sdlReady:
 	CalculateWindowSize();
+	startLog("window %dx%d", GetWindowSize().mWidth, GetWindowSize().mHeight);
 
 	mWindow = SDL_CreateWindow(pWindowTitle.c_str(), SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED, GetWindowSize().mWidth, GetWindowSize().mHeight, SDL_WINDOW_SHOWN | SDL_WINDOW_RESIZABLE );
 	if (!mWindow) {
+		startLog("window failed: %s", SDL_GetError());
+		SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR, "The Castles of Dr. Creep", SDL_GetError(), NULL);
 		std::cout << "Failed to create window\n";
 		exit(1);
 		return false;
@@ -68,11 +79,18 @@ bool cWindow::InitWindow(const std::string& pWindowTitle) {
 	if (!mRenderer)
 		mRenderer = SDL_CreateRenderer(mWindow, -1, SDL_RENDERER_SOFTWARE);
 	if (!mRenderer) {
+		startLog("renderer failed: %s", SDL_GetError());
+		SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR, "The Castles of Dr. Creep", SDL_GetError(), NULL);
 		std::cout << "Failed to create rendered\n";
 		exit(1);
 		return false;
 	}
 
+	{
+		SDL_RendererInfo info;
+		if (SDL_GetRendererInfo(mRenderer, &info) == 0)
+			startLog("renderer %s (%s)", info.name, (info.flags & SDL_RENDERER_ACCELERATED) ? "accelerated" : "software");
+	}
 	SDL_RenderSetLogicalSize(mRenderer, 366, 272);
 	SDL_SetHint(SDL_HINT_RENDER_SCALE_QUALITY, 0);
 	SetCursor();
