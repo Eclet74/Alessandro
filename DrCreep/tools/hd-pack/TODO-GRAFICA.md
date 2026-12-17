@@ -128,7 +128,7 @@ of 10/12/2026.
 
 - Frankenstein sliding down a pole, and chasing in the title scene.
 - Conveyor control (only its idle look was checked).
-- Loading a saved game (saving from the map works).
+- Real PlayStation 4 controller (0.73.0): d-pad and button layout checked only in the code, not with a pad.
 - Audit: castle 8 room 0 showed only the backdrop (no walkways or objects): check whether it is
   an unused room or a drawing problem.
 - Sound effects not heard yet: laser death and fall death (needs two players).
