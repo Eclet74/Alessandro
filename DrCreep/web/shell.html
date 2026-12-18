@@ -29,6 +29,15 @@
                                   document.getElementById('canvas').focus(); },
   };
   window.addEventListener('click', () => document.getElementById('canvas').focus());
+  // (web) called by the game when it ends (Esc on the title)
+  window.drcreepEnded = () => {
+    if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+    document.getElementById('canvas').style.display = 'none';
+    const s = document.getElementById('status');
+    s.innerHTML = 'The game has ended.<br>You can now close this browser tab.'
+                + '<br><small style="color:#8a7a5a;font-size:14px">(reload the page to play again)</small>';
+    s.style.display = 'flex';
+  };
 </script>
 {{{ SCRIPT }}}
 </body>

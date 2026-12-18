@@ -97,6 +97,10 @@ int	main( int argc, char *argv[] ) {
 	delete Steam;
 	delete gCreep;
 
+#ifdef __EMSCRIPTEN__
+	// (web) Esc on the title ends the game: the page would stay black, tell the player
+	EM_ASM( if (window.drcreepEnded) window.drcreepEnded(); );
+#endif
 	return 0;
 }
 
