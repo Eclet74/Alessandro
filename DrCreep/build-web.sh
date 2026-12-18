@@ -28,5 +28,6 @@ wait
 em++ -O2 $OBJS -o "$OUT" -sUSE_SDL=2 -sASYNCIFY -sASYNCIFY_STACK_SIZE=262144 \
   -sALLOW_MEMORY_GROWTH=1 -sINITIAL_MEMORY=268435456 -sSTACK_SIZE=4194304 \
   -sSINGLE_FILE=1 --shell-file web/shell.html --embed-file "$STAGE@/data" \
-  --embed-file run/keyboard.png@/keyboard.png --embed-file run/joystick.png@/joystick.png   # control screens
+  --embed-file run/keyboard.png@/keyboard.png --embed-file run/joystick.png@/joystick.png \
+  --embed-file run/keyboard_it.png@/keyboard_it.png --embed-file run/joystick_it.png@/joystick_it.png   # control screens
 ls -la "$OUT"
