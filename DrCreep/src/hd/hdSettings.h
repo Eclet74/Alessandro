@@ -14,6 +14,7 @@ struct sHDSettings {
     bool safeEntry = false;     // a moment of safety when a player comes into a room
     bool easy = false;          // monsters and ray guns slower, more lives
     bool mapHints = false;      // the map marks the rooms where keys are still waiting
+    int  lang = 0;              // (0.77.0) language of the texts: 0 English, 1 Italian (hdLang)
 
     static sHDSettings &get();
     void load();

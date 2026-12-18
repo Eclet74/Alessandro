@@ -20,6 +20,61 @@ GOLD = (222, 184, 98)
 PALE = (226, 220, 206)
 DIM = (170, 160, 150)
 
+# (0.77.0) Italian texts of the control screens (run/keyboard_it.png, run/joystick_it.png,
+# shown when the game's language is Italian)
+IT = {
+    'Keyboard controls': 'Comandi da tastiera', 'Gamepad controls': 'Comandi del gamepad',
+    'Player 1': 'Giocatore 1', 'Player 2': 'Giocatore 2', 'How to play': 'Come si gioca',
+    'move': 'muovi', 'Space': 'Spazio', 'Left Ctrl': 'Ctrl sx', 'action / fire': 'azione / fuoco',
+    'go through a door': 'attraversa una porta', 'restart the room': 'ricomincia la stanza',
+    'move (or keypad 8 4 2 6)': 'muovi (o tastierino 8 4 2 6)', 'Right Ctrl': 'Ctrl dx',
+    'action (or keypad 0)': 'azione (o tastierino 0)', 'Right Shift': 'Maiusc dx',
+    'door (or keypad 9)': 'porta (o tastierino 9)', 'on the title: player 2 joins': 'sul titolo: entra il giocatore 2',
+    'Doors': 'Porte', 'Doorbells': 'Campanelli', 'Keys': 'Chiavi', 'Teleport': 'Teletrasporto',
+    'Poles': 'Pertiche', 'Alone': 'Da solo', 'Title': 'Titolo', 'In game': 'In gioco',
+    'in front of an open door: Up+Right (or the door key) to go through':
+        'davanti a una porta aperta: Su+Destra (o il tasto porta) per attraversarla',
+    'stand in front of a doorbell and press action: its door opens':
+        'davanti a un campanello premi azione: la sua porta si apre',
+    'pick them up with action; they open the lock of the same colour':
+        'si raccolgono con azione; aprono la serratura dello stesso colore',
+    'in the booth hold Up to choose the colour, then press action':
+        'nella cabina tieni premuto Su per scegliere il colore, poi premi azione',
+    'Down to slide down a pole; Up and Down on ladders':
+        'Giù per scendere da una pertica; Su e Giù sulle scale',
+    'playing alone, the arrows, Right Ctrl and Right Shift control player 1 too':
+        'giocando da soli, anche frecce, Ctrl dx e Maiusc dx comandano il giocatore 1',
+    'F1 choose the castle  F2 options and controls  F3 best times  F4 tutorial  F5 credits':
+        'F1 scegli il castello  F2 opzioni e comandi  F3 tempi migliori  F4 tutorial  F5 crediti',
+    'F1 pause  F6 sound  F10 full screen  (save and load: F1 / F2 on the castle map)':
+        'F1 pausa  F6 suono  F10 schermo intero  (salva e carica: F1 / F2 sulla mappa)',
+    'press any key to continue': 'premi un tasto per continuare',
+    'Triangle: Enter': 'Triangolo: Invio', 'Square: options (F2)': 'Quadrato: opzioni (F2)',
+    'Circle: door / back': 'Cerchio: porta / indietro', 'Cross: action / fire': 'Croce: azione / fuoco',
+    'stick / d-pad: move': 'levetta / croce direzionale: muovi',
+    'Start / Options: castles, pause (F1)': 'Start / Options: castelli, pausa (F1)',
+    'castle map: Start saves, Square loads': 'mappa del castello: Start salva, Quadrato carica',
+    'Back / Share: Esc (restart the room)': 'Back / Share: Esc (ricomincia la stanza)',
+    'shoulder buttons: window - / +': 'tasti dorsali: finestra - / +',
+}
+LANG = {'it': IT}
+_tr = {}
+
+
+def fit(text, fnt, maxw):
+    """(0.77.0) the same font, smaller until text fits in maxw pixels"""
+    d = ImageDraw.Draw(Image.new('L', (1, 1)))
+    size = fnt.size
+    while d.textlength(text, font=fnt) > maxw and size > 12:
+        size -= 1
+        fnt = fnt.font_variant(size=size)
+    return fnt
+
+
+def tr(s):
+    """A text of the control screens in the language being drawn (see keyboard_screen)."""
+    return _tr.get(s, s)
+
 
 def font(name, size, weight=None):
     f = ImageFont.truetype(os.path.join(FONT, name), size)
@@ -104,7 +159,7 @@ def keycap(img, x, y, label, fnt, w=None, h=54, color=(60, 54, 66)):
     return w
 
 
-def rows(img, x, y, items, kf, tf, gap=66, desc_x=None):
+def rows(img, x, y, items, kf, tf, gap=66, desc_x=None, right=None):
     """items: [([key labels], description)]"""
     for keys, desc in items:
         cx = x
@@ -114,7 +169,9 @@ def rows(img, x, y, items, kf, tf, gap=66, desc_x=None):
             if k == '/':
                 ImageDraw.Draw(img).text((cx + 4, y + 24), 'o', font=tf, fill=DIM + (255,), anchor='lm'); cx += 30; continue
             cx += keycap(img, cx, y, k, kf) + 8
-        ImageDraw.Draw(img).text((desc_x or cx + 14, y + 26), desc, font=tf, fill=PALE + (255,), anchor='lm')
+        dx = desc_x or cx + 14
+        f = fit(desc, tf, right - dx) if right else tf      # (0.77.0) longer texts in Italian
+        ImageDraw.Draw(img).text((dx, y + 26), desc, font=f, fill=PALE + (255,), anchor='lm')
         y += gap
     return y
 
@@ -132,46 +189,48 @@ def footer(img, text):
     ImageDraw.Draw(img).text((W // 2, H - 34), text, font=font('JosefinSans-SemiBold.ttf', 26), fill=DIM + (255,), anchor='mm')
 
 
-def keyboard_screen(path):
+def keyboard_screen(path, lang=None):
+    global _tr
+    _tr = LANG.get(lang, {})
     W, H = 1400, 1050
     img = wall_background(W, H)
-    header(img, 'Keyboard controls')
+    header(img, tr('Keyboard controls'))
     pf = font('Cinzel-Bold.ttf', 36)
     kf = font('Cinzel.ttf', 22, 'Bold')
     tf = font('JosefinSans-SemiBold.ttf', 29)
     # (0.73.0, user) player 1 on W A S D, so two players share the keyboard comfortably; the
     # arrows are player 2's in a two-player game and player 1's when playing alone
-    panel(img, (40, 235, 690, 575), 'Player 1', pf)
-    rows(img, 70, 312, [(['W', 'A', 'S', 'D'], 'move'),
-                        (['Space', 'Left Ctrl'], 'action / fire'),
-                        (['E'], 'go through a door'),
-                        (['Esc'], 'restart the room')], kf, tf, gap=66)
-    panel(img, (710, 235, 1360, 575), 'Player 2', pf)
-    rows(img, 740, 312, [(['←', '↑', '↓', '→'], 'move (or keypad 8 4 2 6)'),
-                         (['Right Ctrl'], 'action (or keypad 0)'),
-                         (['Right Shift'], 'door (or keypad 9)'),
-                         (['2'], 'on the title: player 2 joins')], kf, tf, gap=66)
-    panel(img, (40, 595, 1360, 1000), 'How to play', pf)
+    panel(img, (40, 235, 690, 575), tr('Player 1'), pf)
+    rows(img, 70, 312, [(['W', 'A', 'S', 'D'], tr('move')),
+                        ([tr('Space'), tr('Left Ctrl')], tr('action / fire')),
+                        (['E'], tr('go through a door')),
+                        ([tr('Esc')], tr('restart the room'))], kf, tf, gap=66, right=670)
+    panel(img, (710, 235, 1360, 575), tr('Player 2'), pf)
+    rows(img, 740, 312, [(['←', '↑', '↓', '→'], tr('move (or keypad 8 4 2 6)')),
+                         ([tr('Right Ctrl')], tr('action (or keypad 0)')),
+                         ([tr('Right Shift')], tr('door (or keypad 9)')),
+                         (['2'], tr('on the title: player 2 joins'))], kf, tf, gap=66, right=1340)
+    panel(img, (40, 595, 1360, 1000), tr('How to play'), pf)
     hf = font('JosefinSans-SemiBold.ttf', 27); gf = font('Cinzel-Bold.ttf', 27)
-    tips = [('Doors', 'in front of an open door: Up+Right (or the door key) to go through'),
-            ('Doorbells', 'stand in front of a doorbell and press action: its door opens'),
-            ('Keys', 'pick them up with action; they open the lock of the same colour'),
-            ('Teleport', 'in the booth hold Up to choose the colour, then press action'),
-            ('Poles', 'Down to slide down a pole; Up and Down on ladders'),
-            ('Alone', 'playing alone, the arrows, Right Ctrl and Right Shift control player 1 too'),
-            ('Title', 'F1 choose the castle  F2 options and controls  F3 best times  F4 tutorial  F5 credits'),
-            ('In game', 'F1 pause  F6 sound  F10 full screen  (save and load: F1 / F2 on the castle map)')]
+    tips = [(tr('Doors'), tr('in front of an open door: Up+Right (or the door key) to go through')),
+            (tr('Doorbells'), tr('stand in front of a doorbell and press action: its door opens')),
+            (tr('Keys'), tr('pick them up with action; they open the lock of the same colour')),
+            (tr('Teleport'), tr('in the booth hold Up to choose the colour, then press action')),
+            (tr('Poles'), tr('Down to slide down a pole; Up and Down on ladders')),
+            (tr('Alone'), tr('playing alone, the arrows, Right Ctrl and Right Shift control player 1 too')),
+            (tr('Title'), tr('F1 choose the castle  F2 options and controls  F3 best times  F4 tutorial  F5 credits')),
+            (tr('In game'), tr('F1 pause  F6 sound  F10 full screen  (save and load: F1 / F2 on the castle map)'))]
     y = 652
     d = ImageDraw.Draw(img)
     for k, v in tips:
-        d.text((80, y), k, font=gf, fill=GOLD + (255,))
+        d.text((80, y), k, font=fit(k, gf, 205), fill=GOLD + (255,))
         # (0.67.6) a line too long for the panel (the F keys) gets a smaller font
         f, sz = hf, 27
         while d.textlength(v, font=f) > 1360 - 40 - 300 and sz > 16:
             sz -= 1; f = font('JosefinSans-SemiBold.ttf', sz)
         d.text((300, y + 2 + (27 - sz) // 2), v, font=f, fill=PALE + (255,))
         y += 42
-    footer(img, 'press any key to continue')
+    footer(img, tr('press any key to continue'))
     img.convert('RGB').save(path)
 
 
@@ -182,7 +241,7 @@ def gamepad(img, cx, cy, s=1.0):
             (-150, 150), (-230, 200), (-300, 120)]
     pts = [(cx + x * s, cy + y * s) for x, y in body]
     d.polygon(pts, fill=(30, 26, 36, 230))
-    d.line(pts + [pts[0]], fill=col, width=w, joint='curve')
+    d.line(pts + [pts[0]], fill=col, width=w, joint=tr('curve'))
     # bumpers
     d.rounded_rectangle((cx - 230 * s, cy - 140 * s, cx - 120 * s, cy - 112 * s), 8, outline=col, width=w)
     d.rounded_rectangle((cx + 120 * s, cy - 140 * s, cx + 230 * s, cy - 112 * s), 8, outline=col, width=w)
@@ -203,31 +262,33 @@ def gamepad(img, cx, cy, s=1.0):
     return pos
 
 
-def joystick_screen(path):
+def joystick_screen(path, lang=None):
+    global _tr
+    _tr = LANG.get(lang, {})
     W, H = 1400, 1050
     img = wall_background(W, H)
-    header(img, 'Gamepad controls')
+    header(img, tr('Gamepad controls'))
     tf = font('JosefinSans-SemiBold.ttf', 30)
     pos = gamepad(img, 440, 560, 1.15)   # (0.75.0) no credits panel: they are on the credits screen (F5)
     d = ImageDraw.Draw(img)
     # (0.73.0) PlayStation names beside the letters: A = Cross, B = Circle, X = Square, Y = Triangle
-    labels = [('Y', 'Triangle: Enter'), ('X', 'Square: options (F2)'), ('B', 'Circle: door / back'),
-              ('A', 'Cross: action / fire')]
+    labels = [('Y', tr('Triangle: Enter')), ('X', tr('Square: options (F2)')), ('B', tr('Circle: door / back')),
+              ('A', tr('Cross: action / fire'))]
     y = 380
     for k, t in labels:
         x, yb, c = pos[k]
         d.line((x + 24, yb, 830, y + 16), fill=c + (255,), width=3)
         d.ellipse((822, y + 8, 838, y + 24), fill=c + (255,))
-        d.text((850, y + 16), t, font=tf, fill=c + (255,), anchor='lm')
+        d.text((850, y + 16), t, font=fit(t, tf, W - 30 - 850), fill=c + (255,), anchor='lm')
         y += 52
     sf = font('JosefinSans-SemiBold.ttf', 27)
-    for i, t in enumerate(('stick / d-pad: move',
-                           'Start / Options: castles, pause (F1)',
-                           'castle map: Start saves, Square loads',
-                           'Back / Share: Esc (restart the room)',
-                           'shoulder buttons: window - / +')):
-        d.text((850, y + 22 + i * 40), t, font=sf, fill=PALE + (255,), anchor='lm')
-    footer(img, 'press any key to continue')
+    for i, t in enumerate((tr('stick / d-pad: move'),
+                           tr('Start / Options: castles, pause (F1)'),
+                           tr('castle map: Start saves, Square loads'),
+                           tr('Back / Share: Esc (restart the room)'),
+                           tr('shoulder buttons: window - / +'))):
+        d.text((850, y + 22 + i * 40), t, font=fit(t, sf, W - 30 - 850), fill=PALE + (255,), anchor='lm')
+    footer(img, tr('press any key to continue'))
     img.convert('RGB').save(path)
 
 
@@ -275,6 +336,8 @@ if __name__ == '__main__':
     out = sys.argv[1] if len(sys.argv) > 1 else os.path.join(ROOT, 'run')
     keyboard_screen(os.path.join(out, 'keyboard.png'))
     joystick_screen(os.path.join(out, 'joystick.png'))
+    keyboard_screen(os.path.join(out, 'keyboard_it.png'), 'it')
+    joystick_screen(os.path.join(out, 'joystick_it.png'), 'it')
     print('Control screens written to', out)
 
 

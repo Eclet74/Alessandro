@@ -21,7 +21,7 @@ x86_64-w64-mingw32-strip build/DrCreep.exe
 PKG=build/DrCreep-Windows
 rm -rf "$PKG"; mkdir -p "$PKG"
 cp build/DrCreep.exe "$PKG/"
-cp -r run/data run/keyboard.png run/joystick.png "$PKG/"
+cp -r run/data run/keyboard.png run/joystick.png run/keyboard_it.png run/joystick_it.png "$PKG/"
 cp License.txt manual.pdf LEGGIMI.txt "$PKG/"
 mkdir -p dist
 rm -f dist/DrCreep-Windows.zip

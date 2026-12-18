@@ -37,6 +37,7 @@
 #include "debug.h"
 #include "hd/hdRenderer.h"
 #include "hd/hdSettings.h"
+#include "hd/hdLang.h"
 #include "hd/hdAudio.h"
 
 extern const char *gDataPath;
@@ -436,7 +437,13 @@ void cCreep::DisplayControls() {
 		Started = true;
 	}
 
-	cScreenSurface Keyboard("keyboard.png");
+	// (0.77.0) the screens in Italian, when chosen and present
+	auto controlsPicture = []( const char *pName ) {
+		std::string it = std::string( pName ) + "_it.png";
+		if( hdLang::italian() ) { FILE *f = fopen( it.c_str(), "rb" ); if( f ) { fclose( f ); return it; } }
+		return std::string( pName ) + ".png";
+	};
+	cScreenSurface Keyboard( controlsPicture( "keyboard" ).c_str() );
 	mInput->keyRawGet();
 	// (0.64.0, user) any key leaves the controls too, not only the fire button
 	auto pressed = [this]() {
@@ -475,7 +482,7 @@ void cCreep::DisplayControls() {
 		}
 	}
 
-	cScreenSurface Joystick("joystick.png");	
+	cScreenSurface Joystick( controlsPicture( "joystick" ).c_str() );	
 
 	for (int i = 0; i < Count; ++i) {
 		g_Window.RenderShrunk(&Joystick);
@@ -5526,7 +5533,7 @@ void cCreep::gamePositionSave( bool pCastleSave ) {
 
 	// HD: say that the game was saved, and how to load it again
 	if( result && !pCastleSave )
-		cHDRenderer::get().toastShow( "Game saved as " + filename + " - F2 on the map loads it", 4000 );
+		cHDRenderer::get().toastShow( hdLang::T( "Game saved as " ) + filename + hdLang::T( " - F2 on the map loads it" ), 4000 );
 
 	if( result == false) {
 
