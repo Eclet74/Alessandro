@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>The Castles of Dr. Creep - HD Edition</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #000; overflow: hidden; }
+  /* the game sizes the canvas itself (as a window: about half the screen, F10 full screen);
+     CSS must not resize it, or SDL and the game disagree on the picture size */
+  body { display: flex; align-items: center; justify-content: center; }
+  #canvas { display: block; outline: none; }
+  #status { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+            color: #d8b45a; font: 22px Georgia, serif; letter-spacing: 0.08em; text-align: center; }
+</style>
+</head>
+<body>
+<div id="status">Loading the castles...<br><small style="color:#8a7a5a;font-size:14px">(about 70 MB, it may take a few seconds)</small></div>
+<canvas id="canvas" tabindex="-1" oncontextmenu="event.preventDefault()"></canvas>
+<script>
+  // (web) the page is opened from disk: no server. F keys, arrows and space stay in the game.
+  window.addEventListener('keydown', e => {
+    if (/^F\d+$/.test(e.key) || ['ArrowUp','ArrowDown','ArrowLeft','ArrowRight',' ','Tab'].includes(e.key))
+      e.preventDefault();
+  }, { capture: true });
+  var Module = {
+    canvas: document.getElementById('canvas'),
+    print: t => console.log(t), printErr: t => console.warn(t),
+    onRuntimeInitialized: () => { document.getElementById('status').style.display = 'none';
+                                  document.getElementById('canvas').focus(); },
+  };
+  window.addEventListener('click', () => document.getElementById('canvas').focus());
+</script>
+{{{ SCRIPT }}}
+</body>
+</html>

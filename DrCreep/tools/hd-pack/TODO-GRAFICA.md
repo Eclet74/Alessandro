@@ -43,6 +43,13 @@ of 10/12/2026.
   double click in Chrome, Edge and Firefox; stop if that does not work.
   Branch (user, 14/12/2026): develop the browser version in a separate git branch of its own,
   started from the current Dr. Creep branch, so the Windows version is not touched.
+  Minimal test (18/12/2026, branch claude/drcreep-web): build-web.sh builds one 70 MB html
+  (Emscripten, ASYNCIFY so the game's waits yield to the browser, SDL2 port, data and HD pack
+  embedded, web/shell.html as the page). Checked in headless Chromium from file://: ready in
+  about 9 s, intro, title, crossroads, options, map and a room all work. The page starts as
+  a window (largest whole multiple that fits; F10 full screen, as browsers allow full screen
+  only after a key or click). Waiting for the user's test in Chrome, Edge and Firefox. Not
+  done yet: removing save/load, resizing with the browser window.
 - **Mac native** (alternative): same SDL2 code, built on a GitHub Actions macOS runner; not
   signed without an Apple developer account (first start: right click -> Open).
 - **Android**: SDL2 + NDK build (GitHub Actions), needs on-screen touch controls (virtual

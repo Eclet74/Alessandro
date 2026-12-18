@@ -102,7 +102,17 @@ sdlReady:
 		}
 	}
 
-#ifndef _DEBUG
+#if defined(__EMSCRIPTEN__)
+	// (web) a page may go full screen only after a key or a click: start as the largest
+	// whole multiple of the picture that fits the browser page (F10: full screen)
+	{
+		int pw = EM_ASM_INT({ return window.innerWidth; }), ph = EM_ASM_INT({ return window.innerHeight; });
+		int m = 1;
+		while( (int) mOriginalResolution.mWidth * ( m + 1 ) <= pw && (int) mOriginalResolution.mHeight * ( m + 1 ) <= ph )
+			++m;
+		SetWindowSize( m );
+	}
+#elif !defined(_DEBUG)
 	SetFullScreen();
 #endif
 

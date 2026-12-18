@@ -53,7 +53,13 @@ class cCreep;
 
 extern const char *VERSION;
 
-#ifndef _WIN32
+#if defined(__EMSCRIPTEN__)
+	// (web) the browser only draws and runs its events while the game yields: every wait
+	// gives control back to it (built with ASYNCIFY, see build-web.sh)
+	#include <unistd.h>
+	#include <emscripten.h>
+	#define	 Sleep( a ) emscripten_sleep( a );
+#elif !defined(_WIN32)
 	#include <unistd.h>
     #define	 Sleep( a ) usleep( a * 1000 );
 #endif
