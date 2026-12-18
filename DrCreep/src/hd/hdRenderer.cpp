@@ -1484,6 +1484,11 @@ void cHDRenderer::composeFrame(cScreenSurface *pSurface, cScreenSurface *pBitmap
                 float ph = (SDL_GetTicks() % 1600) / 1600.0f;
                 float a = 0.5f - 0.5f * std::cos(ph * 6.2831853f);
                 label(mFontBody, 2, "Press any key", 0xEDE3CC, 183, 236, 10, 1, 0.15f + 0.85f * a);
+#ifdef __EMSCRIPTEN__
+                // (web) the page starts as a window: tell how to fill the screen (not once full)
+                if (!EM_ASM_INT({ return document.fullscreenElement ? 1 : 0; }))
+                    label(mFontBody, 2, "Press F10 to go full screen", 0xC8BCA4, 183, 250, 7, 1, 0.9f);
+#endif
                 mGaitUntil = SDL_GetTicks() + 60;                 // keep redrawing
             } else if (mIntroHints)
                 hintBar(S, 0);

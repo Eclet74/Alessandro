@@ -18,6 +18,7 @@ struct hdLangPair { const char *en, *tr; };
 static const hdLangPair kItUi[] = {
     // title, hint bar, intro
     { "Press any key", "Premi un tasto" },
+    { "Press F10 to go full screen", "Premi F10 per lo schermo intero" },     // (web)
     { "Castles", "Castelli" },
     { "Options", "Opzioni" },
     { "Best times", "Tempi migliori" },
