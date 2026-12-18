@@ -2591,9 +2591,7 @@ void cHDRenderer::composeFrame(cScreenSurface *pSurface, cScreenSurface *pBitmap
 void cHDRenderer::escapeStatsDraw(int S) {
     (void)S;
     const float x0 = 128, x1 = 262, top = 74, rh = 10.5f;
-    const float y1 = top + 17 + rh * mEscapeStats.size() + 4;
-    roundRect(x0, top, x1, y1, 5, 0xE2B866u, 0.35f);
-    roundRect(x0 + 0.6f, top + 0.6f, x1 - 0.6f, y1 - 0.6f, 4.6f, 0x0C0A16, 0.78f);
+    // (0.77.2, user) no panel: the texts stand on the painted background, with their shadow
     label(mFontTitle, 1, "Castle statistics", 0xE2B866u, (x0 + x1) / 2, top + 12, 8.5f, 1);
     for (size_t i = 0; i < mEscapeStats.size(); ++i) {
         const float y = top + 25 + rh * i;
