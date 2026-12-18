@@ -29,6 +29,7 @@ void sHDSettings::load() {
         else if (k == "safe_entry") safeEntry = v != 0;
         else if (k == "easy") easy = v != 0;
         else if (k == "map_hints") mapHints = v != 0;
+        else if (k == "lang") lang = (v >= 0 && v < 2) ? v : 0;
     }
 }
 
@@ -38,5 +39,6 @@ void sHDSettings::save() const {
     f << "gpu " << (gpu ? 1 : 0) << "\n"
       << "safe_entry " << (safeEntry ? 1 : 0) << "\n"
       << "easy " << (easy ? 1 : 0) << "\n"
-      << "map_hints " << (mapHints ? 1 : 0) << "\n";
+      << "map_hints " << (mapHints ? 1 : 0) << "\n"
+      << "lang " << lang << "\n";
 }

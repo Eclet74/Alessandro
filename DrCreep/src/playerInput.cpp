@@ -29,6 +29,7 @@
 #include "vic-ii/screen.h"
 #include "hd/hdRenderer.h"
 #include "hd/hdAudio.h"
+#include "hd/hdLang.h"
 
 
 cPlayerInput::cPlayerInput() {
@@ -230,7 +231,7 @@ void cPlayerInput::KeyboardCheck() {
 
 			case SDL_SCANCODE_F6: {			// HD: music off / all sound off / all on
 				static const char *msg[3] = { "Sound on", "Music off", "Sound off" };
-				cHDRenderer::get().toastShow( msg[ cHDAudio::get().muteCycle() ] );
+				cHDRenderer::get().toastShow( hdLang::T( msg[ cHDAudio::get().muteCycle() ] ) );
 				break;
 			}
 

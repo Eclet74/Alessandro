@@ -16,6 +16,7 @@
 #include "hdRenderer.h"
 #include "../version.h"
 #include "hdSettings.h"
+#include "hdLang.h"
 
 #include <cmath>
 #include <fstream>
@@ -1856,6 +1857,48 @@ void cHDRenderer::composeFrame(cScreenSurface *pSurface, cScreenSurface *pBitmap
             auto it = groupCentred.find(root((int)i));
             groupCentred[root((int)i)] = (it == groupCentred.end() ? true : it->second) && c;
         }
+        // (0.77.0) the C64 texts in the chosen language: a paragraph as a whole, else line by line
+        std::vector<std::string> trText(runs.size());
+        std::vector<bool> trDone(runs.size(), false);
+        if (hdLang::italian()) {
+            std::map<int, std::vector<int>> members;
+            for (size_t i = 0; i < runs.size(); ++i) members[root((int)i)].push_back((int)i);
+            for (auto &m : members) {
+                std::vector<std::string> lines, out;
+                std::vector<int> widths;
+                size_t widest = 0;
+                for (int i : m.second) widest = std::max(widest, runs[i].text.size());
+                for (int i : m.second) {
+                    lines.push_back(runs[i].text);
+                    widths.push_back((int)widest);   // every line as wide as the paragraph
+                }
+                if (hdLang::c64Paragraph(lines, widths, out)) {
+                    for (size_t k = 0; k < m.second.size(); ++k) { trText[m.second[k]] = out[k]; trDone[m.second[k]] = true; }
+                    continue;
+                }
+                for (int i : m.second)
+                    if (hdLang::c64Line(runs[i].text, trText[i])) trDone[i] = true;
+            }
+        }
+        // (0.77.0) a translated paragraph in one size: the size of its fullest line; its lines
+        // may use the width of the widest one (they are spread over the whole paragraph)
+        std::map<int, int> groupMaxW;
+        for (size_t i = 0; i < runs.size(); ++i)
+            if (trDone[i] && !groupCentred[root((int)i)]) groupMaxW[root((int)i)] = std::max(groupMaxW[root((int)i)], runs[i].w);
+        std::map<int, int> groupPx;
+        for (size_t i = 0; i < runs.size(); ++i) {
+            if (!trDone[i] || runs[i].font >= 2) continue;
+            const int gr = root((int)i);
+            int n = 0; for (size_t j = 0; j < runs.size(); ++j) if (root((int)j) == gr) ++n;
+            if (n < 2) continue;
+            const int margin = (!groupCentred[gr] && groupMinX[gr] < 4) ? kTextMargin * S : 0;
+            const int boxW = (groupMaxW.count(gr) ? groupMaxW[gr] : runs[i].w) * S - margin;
+            int px = (int)(runs[i].h * S * 1.15f);
+            const int w = textWidth(mFontBody, 2, trText[i], px);
+            if (w > boxW) px = px * boxW / w;
+            auto it = groupPx.find(gr);
+            groupPx[gr] = it == groupPx.end() ? px : std::min(it->second, px);
+        }
         // (0.59.1) mean colour of the wall behind each paragraph, to keep its text readable
         std::map<int, std::array<float, 4>> groupWall;
         for (size_t i = 0; i < runs.size(); ++i) {
@@ -1889,6 +1932,29 @@ void cHDRenderer::composeFrame(cScreenSurface *pSurface, cScreenSurface *pBitmap
                 text = "- - -";                    // an empty place in the best times
             if (text.find("RESTORE") != std::string::npos)      // the C64 RESTORE key is Esc here
                 text.replace(text.find("RESTORE"), 7, "ESC");
+            std::vector<uint8_t> srcCols = r.cols;
+            if (trDone[ri]) {                   // (0.77.0) translated: already in its case
+                text = (title || !mSentenceCase) ? hdLang::upper(trText[ri]) : trText[ri];
+                capNext = true;
+                // colours: word by word when the words are as many (e.g. "PRESS RETURN TO EXIT",
+                // RETURN in another colour), else in proportion
+                auto words = [](const std::string &s) {
+                    std::vector<std::pair<size_t, size_t>> w; size_t i = 0;
+                    while (i < s.size()) { while (i < s.size() && s[i] == ' ') ++i; size_t a = i;
+                        while (i < s.size() && s[i] != ' ') ++i; if (i > a) w.push_back({ a, i }); }
+                    return w; };
+                const auto wo = words(r.text), wt = words(text);
+                srcCols.assign(text.size(), r.cols.empty() ? (uint8_t)r.col : r.cols[0]);
+                if (!r.cols.empty()) {
+                    if (wo.size() == wt.size())
+                        for (size_t k = 0; k < wt.size(); ++k)
+                            for (size_t c = wt[k].first; c < text.size(); ++c)
+                                srcCols[c] = r.cols[std::min(wo[k].first, r.cols.size() - 1)];
+                    else
+                        for (size_t c = 0; c < text.size(); ++c)
+                            srcCols[c] = r.cols[std::min(r.cols.size() - 1, c * r.cols.size() / std::max<size_t>(1, text.size()))];
+                }
+            } else
             if (!title && mSentenceCase && !(mScoresMode && text.size() <= 3)) {   // initials stay capitals
                 for (size_t i = 0; i < text.size(); ++i) {
                     char c = text[i];
@@ -1916,17 +1982,23 @@ void cHDRenderer::composeFrame(cScreenSurface *pSurface, cScreenSurface *pBitmap
                 capNext = true;
             stbtt_fontinfo *fi = (stbtt_fontinfo *)font.info.data();
             int margin = (!centered && groupMinX[gr] < 4) ? kTextMargin * S : 0;
-            int boxW = r.w * S - margin, boxH = r.h * S;
+            int boxW = ((trDone[ri] && groupMaxW.count(gr)) ? groupMaxW[gr] : r.w) * S - margin, boxH = r.h * S;
+            int boxX = r.x;
+            if (trDone[ri] && centered && !para) {     // (0.77.0) a translated centred line: wider, same centre
+                const int half = std::min(r.x + r.w / 2, 320 - (r.x + r.w / 2)) - 8;
+                if (half * 2 > r.w) { boxX = r.x + r.w / 2 - half; boxW = half * 2 * S; }
+            }
             int px = (int)(boxH * (title ? (para ? 1.05f : 1.3f) : 1.15f));
             int ix0, iy0, ix1, iy1;
             stbtt_GetCodepointBox(fi, 'H', &ix0, &iy0, &ix1, &iy1);
+            if (trDone[ri] && groupPx.count(gr)) px = std::min(px, groupPx[gr]);
             int w = textWidth(font, fontNo, text, px);
             if (w > boxW) { px = px * boxW / w; w = textWidth(font, fontNo, text, px); }
             float capH = iy1 * stbtt_ScaleForPixelHeight(fi, (float)px);
             int top = (BMP_Y + r.y) * S;
             int base = top + (int)((boxH + capH) / 2);
             int x = (BMP_X + r.x) * S + margin;
-            if (centered) x = (BMP_X + r.x) * S + (boxW - w) / 2;
+            if (centered) x = (BMP_X + boxX) * S + (boxW - w) / 2;
             const auto &gw = groupWall[gr];
             float wn = mRoomMode ? gw[3] : 0;        // (only on the room walls)
             float wr = wn ? gw[0] / wn : 0, wg = wn ? gw[1] / wn : 0, wb = wn ? gw[2] / wn : 0;
@@ -1934,7 +2006,8 @@ void cHDRenderer::composeFrame(cScreenSurface *pSurface, cScreenSurface *pBitmap
                 return std::sqrt((a - wr) * (a - wr) * 0.9f + (b - wg) * (b - wg) * 1.2f + (c - wb) * (c - wb) * 0.6f); };
             // dark C64 colours are hard to read on the dark walls: lighten them
             std::vector<uint32_t> cols;
-            for (uint8_t ci : r.cols) {
+            if (srcCols.size() != text.size()) srcCols.resize(text.size(), srcCols.empty() ? (uint8_t)r.col : srcCols.back());
+            for (uint8_t ci : srcCols) {
                 uint32_t c = palColor(ci);
                 float cr = ((c >> 16) & 255) / 255.0f, cg = ((c >> 8) & 255) / 255.0f, cb = (c & 255) / 255.0f;
                 float lum = 0.3f * cr + 0.59f * cg + 0.11f * cb;
@@ -2491,8 +2564,8 @@ void cHDRenderer::composeFrame(cScreenSurface *pSurface, cScreenSurface *pBitmap
             struct K { const char *key, *text; } keys[2] = { { "F1", "Save" }, { "F2", "Load" } };
             float w[2][2], total = 0;
             for (int i = 0; i < 2; ++i) {
-                w[i][0] = textWidth(mFontTitle, 1, keys[i].key, (int)(ks * S)) / (float)S + 5.2f;
-                w[i][1] = textWidth(mFontBody, 2, keys[i].text, (int)(ts * S)) / (float)S;
+                w[i][0] = textWidth(mFontTitle, 1, hdLang::T(keys[i].key), (int)(ks * S)) / (float)S + 5.2f;
+                w[i][1] = textWidth(mFontBody, 2, hdLang::T(keys[i].text), (int)(ts * S)) / (float)S;
                 total += w[i][0] + 3 + w[i][1] + (i ? 0 : 6);
             }
             float x = 328 - total;                  // inside the map (the C64 screen ends at x 336)
@@ -2764,8 +2837,9 @@ void cHDRenderer::roundRect(float x0, float y0, float x1, float y1, float r, uin
         }
 }
 
-float cHDRenderer::label(sFont &pFont, int pFontNo, const std::string &pText, uint32_t pRgb, float pX, float pBase,
+float cHDRenderer::label(sFont &pFont, int pFontNo, const std::string &pEnglish, uint32_t pRgb, float pX, float pBase,
                          float pSize, int pAlign, float pAlpha, bool pShadow) {
+    const std::string pText = hdLang::T(pEnglish);      // (0.77.0) in the chosen language
     const int S = mScale;
     int px = std::max(4, (int)(pSize * S));
     int w = textWidth(pFont, pFontNo, pText, px);
@@ -2820,8 +2894,8 @@ void cHDRenderer::hintBar(int S, int pMode) {
     std::vector<float> kw, tw;
     float total = 0;
     for (auto &k : keys) {
-        kw.push_back(textWidth(mFontTitle, 1, k.key, (int)(ks * mScale)) / (float)mScale + 2 * pad);
-        tw.push_back(textWidth(mFontBody, 2, k.text, (int)(ts * mScale)) / (float)mScale);
+        kw.push_back(textWidth(mFontTitle, 1, hdLang::T(k.key), (int)(ks * mScale)) / (float)mScale + 2 * pad);
+        tw.push_back(textWidth(mFontBody, 2, hdLang::T(k.text), (int)(ts * mScale)) / (float)mScale);
         total += kw.back() + 3 + tw.back() + gap;
     }
     total -= gap;
@@ -2887,37 +2961,43 @@ void cHDRenderer::menuDraw(int S) {
 
     // --- (0.72.0) HD settings: virtual rows under the game options (see cCreep::optionsMenu) ---
     const sHDSettings &cfg = sHDSettings::get();
-    roundRect(13, 128, 179, 192, 5, 0x6A7FB0, 0.40f);
-    roundRect(13.6f, 128.6f, 178.4f, 191.4f, 4.6f, 0x0A0C18, 0.85f);
+    roundRect(13, 128, 179, 195, 5, 0x6A7FB0, 0.40f);
+    roundRect(13.6f, 128.6f, 178.4f, 194.4f, 4.6f, 0x0A0C18, 0.85f);
     label(mFontTitle, 1, "Settings", COL_GOLD, 24, 140, 8.5f, 0);
     struct SR { const char *text; bool on, usable; };
-    const SR sets[4] = {
+    const bool it = cfg.lang == hdLang::IT;
+    const SR sets[5] = {
         { "GPU rendering", cfg.gpuOn(), cfg.gpuAvailable },
         { "Safe room entry", cfg.safeEntry, true },
         { "Easy mode", cfg.easy, true },
         { "Map key hints", cfg.mapHints, true },
+        { "Language", it, true },                       // (0.77.0) English / Italian
     };
-    for (int i = 0; i < 4; ++i) {
-        float y = 153 + i * 11.0f;
+    for (int i = 0; i < 5; ++i) {
+        float y = 150 + i * 10.0f;
         bool sel = i == mMenuSetting;
         if (sel) {
-            roundRect(19, y - 8.5f, 173, y + 3, 3, COL_GOLD, 0.28f);
-            roundRect(19, y - 8.5f, 21.2f, y + 3, 1, COL_GOLD, 0.95f);
+            roundRect(19, y - 8.0f, 173, y + 2.5f, 3, COL_GOLD, 0.28f);
+            roundRect(19, y - 8.0f, 21.2f, y + 2.5f, 1, COL_GOLD, 0.95f);
         }
         const SR &r = sets[i];
         label(mFontBody, 2, r.text, !r.usable ? COL_DIM : sel ? 0xFFFFFF : COL_PALE, 27, y, 8.2f, 0);
         const bool on = r.on && r.usable;
-        roundRect(136, y - 7.5f, 166, y + 1.5f, 4.5f, !r.usable ? 0x26222C : on ? 0x2F8A3C : 0x3A3442, 1.0f);
+        const bool lang = i == 4;                       // a language, not a switch: both look "on"
+        const uint32_t track = !r.usable ? 0x26222C : (on || lang) ? 0x2F8A3C : 0x3A3442;
+        const uint32_t knob = !r.usable ? 0x4A4452 : (on || lang) ? 0x9CF09C : 0x8A8296;
+        roundRect(136, y - 7.0f, 166, y + 1.5f, 4.3f, track, 1.0f);
         float kx = on ? 157 : 145;
-        roundRect(kx - 8.5f, y - 6.7f, kx + 8.5f, y + 0.7f, 3.7f, !r.usable ? 0x4A4452 : on ? 0x9CF09C : 0x8A8296, 1.0f);
-        label(mFontTitle, 1, !r.usable ? "N/A" : on ? "ON" : "OFF", !r.usable ? 0x9A93A6 : on ? 0x123A18 : 0x24202C,
-              kx, y - 1.4f, 5.4f, 1, 1.0f, false);
+        roundRect(kx - 8.5f, y - 6.3f, kx + 8.5f, y + 0.8f, 3.5f, knob, 1.0f);
+        const char *badge = lang ? (it ? "IT" : "EN") : !r.usable ? "N/A" : on ? "ON" : "OFF";
+        label(mFontTitle, 1, badge, !r.usable ? 0x9A93A6 : (on || lang) ? 0x123A18 : 0x24202C,
+              kx, y - 1.2f, 5.4f, 1, 1.0f, false);
     }
 
     // --- how to start (and save) a game ---
-    roundRect(13, 196, 179, 236, 5, 0x4E9A58, 0.45f);
-    roundRect(13.7f, 196.7f, 178.3f, 235.3f, 4.5f, 0x0C1610, 0.88f);
-    label(mFontTitle, 1, "How to play", COL_GOLD, 24, 207, 8.5f, 0);
+    roundRect(13, 198, 179, 237, 5, 0x4E9A58, 0.45f);
+    roundRect(13.7f, 198.7f, 178.3f, 236.3f, 4.5f, 0x0C1610, 0.88f);
+    label(mFontTitle, 1, "How to play", COL_GOLD, 24, 208, 8.5f, 0);
     struct HL { const char *head, *text; };
     static const HL how[] = {
         { "Castles",     "F1 on the title: the crossroads" },
@@ -2925,9 +3005,9 @@ void cHDRenderer::menuDraw(int S) {
         { "Save, load",  "F1 / F2 on the map between rooms" },
     };
     for (int i = 0; i < 3; ++i) {
-        float y = 217 + i * 8.4f;
+        float y = 217.5f + i * 8.2f;
         label(mFontBody, 2, how[i].head, COL_GREEN, 24, y, 6.6f, 0);
-        label(mFontBody, 2, how[i].text, COL_PALE, 62, y, 6.0f, 0);
+        label(mFontBody, 2, how[i].text, COL_PALE, hdLang::italian() ? 70 : 62, y, 6.0f, 0);
     }
 
     // --- (0.75.0, user) options on F2: the controls in the right column (castles are on F1) ---
@@ -2940,7 +3020,7 @@ void cHDRenderer::menuDraw(int S) {
         auto keycap = [&](float x, float base, const std::string &k) -> float {
             const float ks = 5.0f, top = base - 7.6f, bot = base + 1.8f;
             bool arrow = k.size() == 1 && strchr("<>^v", k[0]);
-            float w = arrow ? 8.6f : textWidth(mFontTitle, 1, k, (int)(ks * S)) / (float)S + 5.0f;
+            float w = arrow ? 8.6f : textWidth(mFontTitle, 1, hdLang::T(k), (int)(ks * S)) / (float)S + 5.0f;
             roundRect(x, top, x + w, bot, 1.8f, 0xBFB39A, 1.0f);
             roundRect(x + 0.6f, top + 0.6f, x + w - 0.6f, bot - 0.9f, 1.5f, 0x2A2433, 1.0f);
             if (arrow) {                        // a small filled triangle
@@ -2998,7 +3078,7 @@ void cHDRenderer::menuDraw(int S) {
     if (mMenuLoaded >= 0 && mMenuLoaded < (int)mMenuItems.size()) {
         std::string ln = mMenuItems[mMenuLoaded].text;
         for (size_t k = 0; k < ln.size(); ++k) ln[k] = (char)(k == 0 ? toupper((unsigned char)ln[k]) : tolower((unsigned char)ln[k]));
-        label(mFontBody, 2, "Loaded: " + ln, COL_DIM, 343, 57, 7, 2);
+        label(mFontBody, 2, hdLang::T("Loaded: ") + ln, COL_DIM, 343, 57, 7, 2);
     }
     float rh = castles.empty() ? 10.0f : std::min(12.0f, 164.0f / (float)castles.size());
     float fs = std::min(8.5f, rh * 0.82f);

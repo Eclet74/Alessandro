@@ -33,6 +33,9 @@ COME SI GIOCA (in breve)
                   Azione lo sceglie, Esc torna al titolo senza cambiare castello
   Menu F2         opzioni a sinistra, riepilogo dei comandi a destra; Su/Giu'
                   scorrono le voci, F2 di nuovo mostra le schermate dei comandi
+  Lingua          nel menu F2, Impostazioni > Lingua: EN (inglese) o IT
+                  (italiano); i testi cambiano subito. Restano in inglese solo i
+                  nomi dei castelli e le scritte disegnate nelle immagini
 
 COME FUNZIONA
 -------------

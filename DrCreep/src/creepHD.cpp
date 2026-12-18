@@ -36,6 +36,7 @@
 #include "debug.h"
 #include "hd/hdRenderer.h"
 #include "hd/hdSettings.h"
+#include "hd/hdLang.h"
 #include "hd/hdAudio.h"
 
 // HD: the options menu is drawn by the renderer from the menu items and the game state
@@ -77,7 +78,7 @@ bool cCreep::optionsSettingsNav() {
 		if( mJoystickInput == 4 && cur == 0x0C )
 			mOptionsSetting = 0;
 		else if( mJoystickInput == 0 && cur == 0x10 ) {
-			mOptionsSetting = 3;
+			mOptionsSetting = 4;
 			mOptionsMenuCurrentItem = 0x0C;
 		} else
 			return false;
@@ -90,6 +91,7 @@ bool cCreep::optionsSettingsNav() {
 		case 1: cfg.safeEntry = !cfg.safeEntry; break;
 		case 2: cfg.easy = !cfg.easy; break;
 		case 3: cfg.mapHints = !cfg.mapHints; break;
+		case 4: cfg.lang = cfg.lang == hdLang::IT ? hdLang::EN : hdLang::IT; break;	// (0.77.0)
 		}
 		cfg.save();
 		optionsMenuHD();
@@ -110,7 +112,7 @@ bool cCreep::optionsSettingsNav() {
 		return true;
 	}
 	if( mJoystickInput == 4 ) {
-		if( mOptionsSetting < 3 ) ++mOptionsSetting;
+		if( mOptionsSetting < 4 ) ++mOptionsSetting;
 		else {
 			mOptionsSetting = -1;
 			mOptionsMenuCurrentItem = hasCastles ? 0x10 : 0;
@@ -297,7 +299,7 @@ void cCreep::escapeStatsHD( byte pPlayer ) {
 	};
 	std::vector<std::pair<std::string, std::string>> rows;
 	const int secs = (int) mPlayersTime[ pPlayer ].mSeconds;
-	rows.push_back( { "Rooms explored", std::to_string( seen ) + " of " + std::to_string( total ) } );
+	rows.push_back( { "Rooms explored", std::to_string( seen ) + hdLang::T( " of " ) + std::to_string( total ) } );
 	if( seen > 0 ) rows.push_back( { "Average per room", hms( secs / seen ) } );
 	if( mStats.slowSecs > 0 ) rows.push_back( { "Longest room", hms( mStats.slowSecs ) } );
 	rows.push_back( { "Lives lost", std::to_string( mStats.deaths[ pPlayer ] ) } );
@@ -526,10 +528,10 @@ bool cCreep::gameSaveHD() {
 	DisableSpritesAndStopSound();
 	if( save ) {
 		if( ok ) {
-			hd.toastShow( "Game saved: " + name, 3000 );
+			hd.toastShow( hdLang::T( "Game saved: " ) + name, 3000 );
 			g_Steam.SetAchievement( eAchievement_SavedGame );
 		} else
-			hd.toastShow( "The game could not be saved", 3000 );
+			hd.toastShow( hdLang::T( "The game could not be saved" ), 3000 );
 	}
 	mScreen->bitmapRedrawSet();
 	return ok;
@@ -659,7 +661,7 @@ bool cCreep::gameLoadHD() {
 		cHDRenderer::sDialogItem it;
 		it.name = s.name;
 		if( s.legacy )
-			it.detail = "old save, loads in " + mCastle->nameGet();
+			it.detail = hdLang::T( "old save, loads in " ) + mCastle->nameGet();
 		else {
 			// (0.73.1) only what the name does not already say (the proposed name has it all)
 			std::string low = s.name, castle = s.castle;
@@ -731,7 +733,7 @@ bool cCreep::gameLoadHD() {
 	mInput->arrowsP1Set( arrows );
 	DisableSpritesAndStopSound();
 	if( chosen >= 0 )
-		hd.toastShow( ok ? "Game loaded: " + saves[ chosen ].name : "The game could not be loaded", 3000 );
+		hd.toastShow( ok ? hdLang::T( "Game loaded: " ) + saves[ chosen ].name : hdLang::T( "The game could not be loaded" ), 3000 );
 	mScreen->bitmapRedrawSet();
 	return ok;
 }
