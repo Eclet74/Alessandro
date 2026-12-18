@@ -49,9 +49,6 @@ static const hdLangPair kItUi[] = {
     { "Easy mode", "Modalità facile" },
     { "Map key hints", "Chiavi sulla mappa" },
     { "Language", "Lingua" },
-    { "ON", "SÌ" },
-    { "OFF", "NO" },
-    { "N/A", "N/D" },
     { "How to play", "Come si gioca" },
     { "F1 on the title: the crossroads", "F1 sul titolo: il bivio" },
     { "F4 on the title screens", "F4 sulle schermate del titolo" },
@@ -198,30 +195,30 @@ static const hdLangPair kItC64[] = {
     { "DOORS AND DOORBELLS", "Porte e campanelli" },
     { "ONE WAY TO OPEN A\nDOOR IS TO USE THE\nDOORBELL. OPERATE\nTHE DOORBELL BY\nSTANDING IN FRONT OF\nIT AND PRESSING THE\nTRIGGER BUTTON.",
       "Un modo per aprire una porta è usare il campanello. Suonalo mettendoti davanti "
-      "ad esso e premendo il pulsante di fuoco." },
+      "ad esso e premendo il tasto azione." },
     { "TO GO OUT AN OPEN\nDOOR, STAND IN FRONT\nOF THE DOOR AND MOVE\nTHE JOYSTICK LEVER\nFORWARD AND TO THE\nRIGHT.",
-      "Per uscire da una porta aperta, mettiti davanti alla porta e spingi la leva del "
-      "joystick in avanti e a destra." },
+      "Per uscire da una porta aperta, mettiti davanti alla porta e premi insieme i "
+      "tasti Su e Destra (o il tasto porta)." },
     { "LADDERS", "Scale" },
     { "TO GET ON A LADDER,\nSTAND DIRECTLY\nBEHIND IT AND PUSH\nTHE JOYSTICK LEVER\nFORWARD OR BACK. YOU\nCAN GET OFF OF A\nLADDER WHENEVER YOUR\nFEET ARE EVEN WITH\nTHE FRONT OF A\nWALKWAY.",
-      "Per salire su una scala, mettiti proprio dietro di essa e spingi la leva del "
-      "joystick in avanti o indietro. Puoi scendere dalla scala quando i tuoi piedi sono "
+      "Per salire su una scala, mettiti proprio dietro di essa e premi il tasto Su "
+      "o Giù. Puoi scendere dalla scala quando i tuoi piedi sono "
       "all'altezza del bordo di una passerella." },
     { "SLIDING POLES", "Pertiche" },
     { "TO GET ON A SLIDING\nPOLE, STAND DIRECTLY\nIN FRONT OF IT AND\nPULL BACK ON THE\nJOYSTICK LEVER. YOU\nCANNOT CLIMB UP THE\nSLIDING POLES.",
-      "Per afferrare una pertica, mettiti proprio davanti ad essa e tira indietro la leva "
-      "del joystick. Non puoi risalire le pertiche." },
+      "Per afferrare una pertica, mettiti proprio davanti ad essa e premi il tasto Giù. "
+      "Non puoi risalire le pertiche." },
     { "YOU CAN GET OFF OF A\nPOLE WHENEVER YOUR\nFEET ARE EVEN WITH\nTHE MIDDLE OF A\nWALKWAY.",
       "Puoi lasciare la pertica quando i tuoi piedi sono all'altezza del centro di una passerella." },
     { "LIGHTNING MACHINE", "Macchina dei fulmini" },
     { "TURN THE SPARKS ON\nOR OFF BY STANDING\nIN FRONT OF THE\nSWITCH AND MOVING\nTHE JOYSTICK LEVER\nFORWARD OR BACK.",
-      "Accendi o spegni le scintille mettendoti davanti all'interruttore e spingendo la "
-      "leva del joystick in avanti o indietro." },
+      "Accendi o spegni le scintille mettendoti davanti all'interruttore e premendo "
+      "il tasto Su o Giù." },
     { "FORCE FIELD", "Campo di forza" },
     { "TURN OFF THE FORCE\nFIELD BY STANDING IN\nFRONT OF THE CONTROL\nAND PUSHING THE\nTRIGGER BUTTON.",
-      "Spegni il campo di forza mettendoti davanti al comando e premendo il pulsante di fuoco." },
+      "Spegni il campo di forza mettendoti davanti al comando e premendo il tasto azione." },
     { "THE FORCE FIELD WILL\nREMAIN OFF FOR\nEIGHT SECONDS AFTER\nTHE BUTTON IS\nRELEASED.",
-      "Il campo di forza resta spento per otto secondi dopo che il pulsante è stato rilasciato." },
+      "Il campo di forza resta spento per otto secondi dopo che il tasto è stato rilasciato." },
     { "MUMMY", "Mummia" },
     { "WHEN YOU RUN IN\nFRONT OF THE ANKH,\nTHE MUMMY SLIDES\nOUT OF ITS TOMB.",
       "Quando passi davanti all'ankh, la mummia scivola fuori dalla sua tomba." },
@@ -229,28 +226,28 @@ static const hdLangPair kItC64[] = {
       "Le mummie sono troppo rigide per usare scale o pertiche." },
     { "LOCKS AND KEYS", "Serrature e chiavi" },
     { "TO PICK UP A KEY,\nSTAND IN FRONT OF IT\nAND PUSH THE TRIGGER\nBUTTON.",
-      "Per raccogliere una chiave, mettiti davanti ad essa e premi il pulsante di fuoco." },
+      "Per raccogliere una chiave, mettiti davanti ad essa e premi il tasto azione." },
     { "YOU CAN OPEN A\nLOCK ONLY AFTER YOU\nHAVE PICKED UP A KEY\nOF MATCHING COLOR.\nSTAND IN FRONT OF\nTHE LOCK AND PUSH\nTHE TRIGGER BUTTON.",
       "Puoi aprire una serratura solo dopo aver raccolto una chiave dello stesso colore. "
-      "Mettiti davanti alla serratura e premi il pulsante di fuoco." },
-    { "RAY GUN", "Cannone a raggi" },
+      "Mettiti davanti alla serratura e premi il tasto azione." },
+    { "RAY GUN", "Pistola laser" },
     { "OPERATE THE GUN\nBY STANDING IN\nFRONT OF THE\nCONTROL AND USING\nTHE JOYSTICK\nLEVER TO AIM AND\nTHE TRIGGER\nBUTTON TO FIRE.",
-      "Manovra il cannone mettendoti davanti al comando: con la leva del joystick prendi "
-      "la mira, con il pulsante di fuoco spari." },
+      "Manovra il laser mettendoti davanti al comando: con i tasti Su e Giù prendi "
+      "la mira, con il tasto azione spari." },
     { "THE GUN FIRES\nAUTOMATICALLY\nWHEN IT IS AT THE\nSAME LEVEL AS A\nPLAYER.",
-      "Il cannone spara da solo quando si trova all'altezza di un giocatore." },
+      "Il laser spara da solo quando si trova all'altezza di un giocatore." },
     { "MATTER TRANSMITTER", "Teletrasporto" },
     { "STAND IN THE BOOTH\nAND HOLD THE\nJOYSTICK LEVER\nFORWARD UNTIL THE\nCOLOR IN THE BOOTH\nMATCHES THE COLOR OF\nTHE DESIRED RECEIVER\nOVAL.",
-      "Entra nella cabina e tieni la leva del joystick in avanti finché il colore della "
+      "Entra nella cabina e tieni premuto il tasto Su finché il colore della "
       "cabina non è uguale a quello dell'ovale ricevitore che vuoi raggiungere." },
-    { "PUSH THE TRIGGER\nBUTTON TO TRANSMIT.", "Premi il pulsante di\nfuoco per partire." },
+    { "PUSH THE TRIGGER\nBUTTON TO TRANSMIT.", "Premi il tasto azione\nper partire." },
     { "TRAPDOOR", "Botola" },
     { "THE TRAPDOOR OPENS\nOR CLOSES WHENEVER\nANYONE RUNS IN FRONT\nOF THE CONTROL.",
       "La botola si apre o si chiude ogni volta che qualcuno passa davanti al comando." },
     { "MOVING SIDEWALK", "Tapis roulant" },
     { "TO CHANGE THE MOTION\nOF THE SIDEWALK,\nSTAND IN FRONT OF\nTHE CONTROL AND PUSH\nTHE TRIGGER BUTTON.",
       "Per cambiare il verso del tapis roulant, mettiti davanti al comando e premi il "
-      "pulsante di fuoco." },
+      "tasto azione." },
     { "FRANKENSTEIN", "Frankenstein" },
     { "WHEN YOU WALK IN\nFRONT OF HIS COFFIN,\nFRANKENSTEIN AWAKENS\nAND BEGINS TO CHASE\nYOU.",
       "Quando passi davanti alla sua bara, Frankenstein si sveglia e comincia a inseguirti." },
