@@ -10,10 +10,20 @@ Le immagini sorgente sono generate con Magnific usando gli asset originali come 
 poi adattate alla geometria del gioco dagli script in `tools/`.
 
 ## Contenuto
-- `assets/Graphics/` – file pronti da copiare sopra `Millennium/Graphics/` (prova: plancia di comando nelle 3 varianti + base lunare).
+- `assets/` – file pronti da copiare sopra la cartella del gioco:
+  - plancia di comando (normale, allarme, comunicazione) e titolo;
+  - scene fotorealistiche: base lunare, colonia, rampe di lancio, habitat, risorse, ritratti delle razze, cupola di difesa;
+  - pannelli e pulsanti ricolorati con la palette della plancia (grafite / bianco caldo);
+  - **barra delle icone ridisegnata** (13 icone vettoriali in alta definizione, stato acceso in ambra).
 - `generated/` – immagini sorgente ad alta risoluzione.
 - `preview/` – confronti prima/dopo catturati dal gioco reale (Wine).
 - `tools/` – script di adattamento, avvio del gioco in Wine headless, decodifica SCP→ADF del floppy Amiga.
+
+## Icone
+`tools/make_icons.py` ridisegna `IconBar48x48.png` da zero: simboli a tratto metallico su
+pannello di grafite spazzolata, versione accesa in ambra al passaggio del mouse, riga dei
+simboli su magenta per la maschera. Disegnate a 4× e ridotte, quindi nitide alla risoluzione del gioco.
+Rigenerazione: `deckify.py <orig>/Graphics <out>/Graphics IconBar48x48.png` poi `make_icons.py <orig>/Graphics <out>/Graphics`.
 
 ## Installazione della prova
 Copiare il contenuto di `assets/` nella cartella del gioco, sovrascrivendo (fare prima un backup).
