@@ -17,3 +17,25 @@ poi adattate alla geometria del gioco dagli script in `tools/`.
 
 ## Installazione della prova
 Copiare il contenuto di `assets/` nella cartella del gioco, sovrascrivendo (fare prima un backup).
+
+## Versione giocabile nel browser
+Il gioco originale (exe Windows, Blitz3D/DirectX 7) gira nel browser dentro
+[Boxedwine](https://github.com/danoon2/Boxedwine) compilato per WebAssembly (build JIT
+single-thread, Emscripten 5.0.7), in `web/engine/`.
+
+Assemblaggio (servono la cartella del gioco e il filesystem Wine per il web,
+`TinyCore15Wine11.0-web.zip`, da https://boxedwine.org/v2/66/):
+
+```bash
+tools/build_web.sh /percorso/Millennium /percorso/TinyCore15Wine11.0-web.zip ./dist
+cd dist && python3 -m http.server 8000   # poi apri http://localhost:8000/
+```
+
+`build_web.sh` applica il makeover (`assets/`) a una copia del gioco, lo impacchetta in
+`millennium.zip` e lo affianca al motore e al filesystem Wine. Non c'è bisogno di
+installare niente: basta un hosting statico (anche GitHub Pages, ma il file Wine supera
+il limite di 100 MB di Git e va caricato altrove, ad es. come asset di una release).
+
+Verificato in Chromium headless: intro 3D, menu, plancia e base lunare funzionano
+(con rendering software ~5-6 FPS; con una GPU reale è molto più fluido).
+Browser richiesti: Chrome/Edge 137+, Firefox 131+ o Safari 18.4+.
