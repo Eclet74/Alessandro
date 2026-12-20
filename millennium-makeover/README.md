@@ -12,7 +12,7 @@ poi adattate alla geometria del gioco dagli script in `tools/`.
 ## Contenuto
 - `assets/` – file pronti da copiare sopra la cartella del gioco:
   - plancia di comando (normale, allarme, comunicazione) e titolo;
-  - scene fotorealistiche: base lunare, colonia, rampe di lancio, habitat, risorse, ritratti delle razze, cupola di difesa;
+  - scene fotorealistiche: base lunare, colonia, rampe di lancio, habitat, risorse, ritratti delle razze, cupola di difesa, hangar;
   - pannelli e pulsanti ricolorati con la palette della plancia (grafite / bianco caldo);
   - **barra delle icone ridisegnata** (13 icone vettoriali in alta definizione, stato acceso in ambra).
 - `generated/` – immagini sorgente ad alta risoluzione.
