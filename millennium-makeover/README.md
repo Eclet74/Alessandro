@@ -25,6 +25,20 @@ pannello di grafite spazzolata, versione accesa in ambra al passaggio del mouse,
 simboli su magenta per la maschera. Disegnate a 4× e ridotte, quindi nitide alla risoluzione del gioco.
 Rigenerazione: `deckify.py <orig>/Graphics <out>/Graphics IconBar48x48.png` poi `make_icons.py <orig>/Graphics <out>/Graphics`.
 
+## Audio
+Tutti i suoni sono rifatti, con gli stessi nomi di file (l'exe li carica per nome).
+- **Musica**: tre brani di Kevin MacLeod (CC BY 4.0) al posto dei moduli tracker. Il gioco
+  accetta solo `.mod`/`.xm` (FMOD FMUSIC), quindi `tools/make_music.py` incapsula un estratto
+  in loop in un modulo XM: due campioni a 16 bit (sinistro e destro, 24 kHz), lanciati una volta
+  e lasciati girare. Verificato catturando l'uscita audio del gioco in Wine.
+- **Avvisi del computer di bordo e interfaccia**: sintetizzati da `tools/make_sfx.py` come una
+  famiglia coerente (campane FM pulite, pad, riverbero da ambiente metallico).
+- **Armi, battaglia, macchinari**: registrazioni CC0 di rubberduck (OpenGameArt), rielaborate;
+  i suoni ambientali sono loop senza scatti.
+- `clickerx.wav`, chiamato dalla versione 1.21 ma assente nel pacchetto originale, ora c'è.
+- `preview/ascolto_audio.html`: pagina per ascoltare ogni suono prima/dopo.
+- Crediti completi in `assets/CREDITI_AUDIO.txt`.
+
 ## Installazione della prova
 Copiare il contenuto di `assets/` nella cartella del gioco, sovrascrivendo (fare prima un backup).
 

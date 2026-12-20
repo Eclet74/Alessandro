@@ -1,0 +1,15 @@
+MILLENNIUM REMAKE - MAKEOVER AUDIO
+
+Musica (licenza Creative Commons Attribution 4.0, http://creativecommons.org/licenses/by/4.0/)
+  "Lightless Dawn"   - Kevin MacLeod (incompetech.com)   -> sound\tubular-vectors.mod (titolo)
+  "Spacial Harvest"  - Kevin MacLeod (incompetech.com)   -> sound\therapy.xm
+  "Ossuary 6 - Air"  - Kevin MacLeod (incompetech.com)   -> sound\stardust-memories.mod
+  Estratti in loop, incapsulati in moduli XM (FastTracker 2) per il motore FMOD del gioco.
+
+Effetti registrati (CC0, pubblico dominio)
+  "50 CC0 Sci-Fi SFX" - rubberduck, OpenGameArt.org
+  usati per: laser, cannone a raggi, colpo a impulsi, esplosione, battaglia, generatore,
+  miniera, fabbrica, habitat.
+
+Avvisi del computer di bordo, suoni d'interfaccia, disturbo radio e ambiente "spazio":
+  sintetizzati per questo makeover (tools/make_sfx.py).
