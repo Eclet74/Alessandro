@@ -15,7 +15,10 @@ poi adattate alla geometria del gioco dagli script in `tools/`.
   - scene fotorealistiche: base lunare, colonia, rampe di lancio, habitat, risorse, ritratti delle razze, cupola di difesa, hangar;
   - pannelli e pulsanti ricolorati con la palette della plancia (grafite / bianco caldo);
   - texture di pianeti, Sole, anelli e Via Lattea in 2048×1024 da mappe reali (Solar System Scope, CC BY 4.0);
-  - **barra delle icone ridisegnata** (13 icone vettoriali in alta definizione, stato acceso in ambra).
+  - **barra delle icone ridisegnata** (13 icone vettoriali in alta definizione, stato acceso in ambra);
+  - sprite dei pianeti (`planets.png`) renderizzati in 3D dalle stesse mappe, con luce coerente e anelli di Saturno;
+  - wireframe olografici di base e colonia senza alone scuro; selezioni dei moduli semitrasparenti
+    (tinta a righe alternate, il gioco non gestisce l'alfa), bunker, terraformatore, nebulose, immagine d'aiuto.
 - `generated/` – immagini sorgente ad alta risoluzione.
 - `preview/` – confronti prima/dopo catturati dal gioco reale (Wine).
 - `tools/` – script di adattamento, avvio del gioco in Wine headless, decodifica SCP→ADF del floppy Amiga.
@@ -25,6 +28,16 @@ poi adattate alla geometria del gioco dagli script in `tools/`.
 pannello di grafite spazzolata, versione accesa in ambra al passaggio del mouse, riga dei
 simboli su magenta per la maschera. Disegnate a 4× e ridotte, quindi nitide alla risoluzione del gioco.
 Rigenerazione: `deckify.py <orig>/Graphics <out>/Graphics IconBar48x48.png` poi `make_icons.py <orig>/Graphics <out>/Graphics`.
+
+## Sprite e sovrimpressioni
+- `make_planet_sprites.py`: 9 pianeti × 4 dimensioni, stesse posizioni del foglio originale; sfere ombreggiate
+  con supersampling 4×, atmosfera sul bordo, Terra "bruciata" in rosso come nell'originale.
+- `make_overlays.py`: il nero e il magenta restano trasparenti. I pixel scuri dell'antialiasing originale
+  venivano disegnati opachi e sporcavano la foto, quindi ora le linee sono nette. Il riempimento rosso pieno
+  delle selezioni è diventato una riga sì e una no, così la base resta visibile sotto.
+- `make_help_base.py`: ricava `Help/hlpMoonBase.png` da una schermata del gioco e numera i moduli.
+- Lasciati com'erano: bagliori di particelle (Bomb, engineflare, Shadow), elementi da pochi pixel
+  (moons, EnergyOn, camButtons, Sun25x25), puntatore del mouse, fotogrammi gen0-7.
 
 ## Audio
 Tutti i suoni sono rifatti, con gli stessi nomi di file (l'exe li carica per nome).
