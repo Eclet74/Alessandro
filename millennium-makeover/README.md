@@ -30,7 +30,7 @@ Tutti i suoni sono rifatti, con gli stessi nomi di file (l'exe li carica per nom
 - **Musica**: tre brani di Kevin MacLeod (CC BY 4.0) al posto dei moduli tracker. Il gioco
   accetta solo `.mod`/`.xm` (FMOD FMUSIC), quindi `tools/make_music.py` incapsula un estratto
   in loop in un modulo XM: due campioni a 16 bit (sinistro e destro, 24 kHz), lanciati una volta
-  e lasciati girare. Verificato catturando l'uscita audio del gioco in Wine.
+  e lasciati girare. Volume tarato sull'originale (RMS misurato sull'uscita audio del gioco in Wine).
 - **Avvisi del computer di bordo e interfaccia**: sintetizzati da `tools/make_sfx.py` come una
   famiglia coerente (campane FM pulite, pad, riverbero da ambiente metallico).
 - **Armi, battaglia, macchinari**: registrazioni CC0 di rubberduck (OpenGameArt), rielaborate;
@@ -62,4 +62,6 @@ il limite di 100 MB di Git e va caricato altrove, ad es. come asset di una relea
 
 Verificato in Chromium headless: intro 3D, menu, plancia e base lunare funzionano
 (con rendering software ~5-6 FPS; con una GPU reale è molto più fluido).
+Audio nel browser: il link di avvio imposta `audioFreq=22050`, il massimo che Boxedwine
+accetta (il predefinito sarebbe 11025 Hz). Verificato che la musica esce dal browser.
 Browser richiesti: Chrome/Edge 137+, Firefox 131+ o Safari 18.4+.

@@ -19,8 +19,13 @@ assert len(x) >= n+m, 'sorgente troppo corta'
 a = x[:n].copy()
 w = np.sqrt(np.linspace(0, 1, m))[:, None]           # dissolvenza a potenza costante
 a[:m] = a[:m]*w + x[n:n+m]*np.sqrt(1-w**2)
-peak = np.abs(a).max(); a *= min(1.0, 30000/peak)
-a = a.astype(np.int16)
+# loudness: porta l'RMS a TARGET (frazione del fondo scala) con un limitatore morbido,
+# perché FMOD mixa i canali dei moduli parecchio più piano di un file audio normale
+TARGET = float(sys.argv[7]) if len(sys.argv) > 7 else 0.30
+a /= 32768
+a *= TARGET/np.sqrt(np.mean(a**2))
+a = np.tanh(a*1.2)/np.tanh(1.2)            # limitatore morbido: niente clipping
+a = (a*32000).astype(np.int16)
 
 semis = 12*math.log2(RATE/8363)
 rel = int(math.floor(semis)); fine = int(round((semis-rel)*128))
