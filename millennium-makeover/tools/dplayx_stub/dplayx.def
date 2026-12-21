@@ -1,0 +1,8 @@
+LIBRARY dplayx.dll
+EXPORTS
+  DirectPlayCreate = DirectPlayCreate@12 @1
+  DirectPlayEnumerateA = DirectPlayEnumerateA@8 @2
+  DirectPlayEnumerateW = DirectPlayEnumerateW@8 @3
+  DirectPlayLobbyCreateA = DirectPlayLobbyCreateA@20 @4
+  DirectPlayLobbyCreateW = DirectPlayLobbyCreateW@20 @5
+  DirectPlayEnumerate = DirectPlayEnumerateA@8 @9

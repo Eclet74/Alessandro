@@ -54,6 +54,9 @@ Tutti i suoni sono rifatti, con gli stessi nomi di file (l'exe li carica per nom
 - Crediti completi in `assets/CREDITI.txt`.
 
 ## Installazione della prova
+`assets/dplayx.dll` è un sostituto minimo di DirectPlay (sorgente in `tools/dplayx_stub/`). Il runtime Blitz3D
+lo importa solo per il gioco in rete, che Millennium non ha. Accanto a `millennium.exe` evita che Windows 8/10/11
+chieda di installare la funzionalità DirectPlay. Senza la funzionalità il gioco non partirebbe (errore 0xc0000022).
 Copiare il contenuto di `assets/` nella cartella del gioco, sovrascrivendo (fare prima un backup).
 
 ## Versione giocabile nel browser
