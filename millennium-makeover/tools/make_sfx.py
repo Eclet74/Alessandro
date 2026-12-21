@@ -351,3 +351,19 @@ save('factory.wav', loop_wrap(reverb(y, 1.1, .25), D), .8)
 # generatore e miniera: scambiati
 save('Generator.WAV', loopify(lp(load('loop_machine_01.ogg'), 4500), 3.0), .8)
 save('Mining.wav', loopify(lp(load('loop_machine_02.ogg'), 5000), 5.9), .8)
+
+# Terza revisione dell'esplosione: "più petardo che boato". Il corpo va spostato tra 80 e 300 Hz
+# (dove casse e cuffie lo riproducono), niente schiocco né detriti acuti, mezzo secondo di
+# massa piena e poi un rombo che si spegne lento, come l'originale.
+def heavy_explosion(d=2.6):
+    t = t_(d)
+    env = np.minimum(t/.012, 1)*np.where(t < .35, 1.0, np.exp(-(t-.35)/.55))
+    flutter = 1 + .35*lp(noise(d), 9, 1)/np.std(lp(noise(d), 9, 1))*.3        # rombo irregolare
+    body = tvlp(brown(d), 900, 160, .35, o=3)
+    body = hp(body, 75, 4)
+    body = body/np.abs(body).max()*env*flutter
+    thud = np.sin(2*np.pi*np.cumsum(72+110*np.exp(-t/.15))/SR)*np.exp(-t/.6)*np.minimum(t/.006, 1)
+    mid = bp(brown(d), 110, 300, 3)*env*1.4                              # "spinta" percepibile
+    y = 1.0*body + .6*thud + mid
+    return hp(lp(np.tanh(1.8*y), 1300, 4), 55, 2)                                            # saturazione: peso, armoniche gravi
+save('Explosio-Public_D-201.wav', reverb(heavy_explosion(), 1.6, .2, bright=1500))
