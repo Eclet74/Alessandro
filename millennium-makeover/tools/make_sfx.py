@@ -327,7 +327,12 @@ for b in range(12):
 for i in range(48): at(y, hat(), i*s16, .12 if i % 2 else .2)
 tt = t_(D); stringz = lp(signal.sawtooth(2*np.pi*293.7*tt)+signal.sawtooth(2*np.pi*311.1*tt), 1800)*(.5+.5*np.sin(2*np.pi*8*tt))
 at(y, stringz*.06, 0)
-for t0, g in ((1.3, .55), (4.15, .45)): at(y, lp(explosion(2.8, .8), 700), t0, g)
+EXREC = None
+try:
+    EXREC = load('chunky_explosion_joth_cc0.mp3')[:int(2.8*SR)]
+except Exception: pass
+for t0, g in ((1.3, .55), (4.15, .45)):
+    at(y, lp(fade(EXREC, .002, .5) if EXREC is not None and len(EXREC) else explosion(2.8, .8), 900), t0, g*1.3)
 y = reverb(y, 1.2, .18)
 save('battle2.wav', fade(loop_wrap(np.tanh(y*1.2), D), 0, 0), .7)
 

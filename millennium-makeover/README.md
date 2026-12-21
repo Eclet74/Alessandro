@@ -11,7 +11,7 @@ poi adattate alla geometria del gioco dagli script in `tools/`.
 
 ## Contenuto
 - `assets/` – file pronti da copiare sopra la cartella del gioco:
-  - plancia di comando (normale, allarme, comunicazione) e titolo;
+  - plancia di comando (normale, allarme, comunicazione), titolo, sfondi di intro e menu, nomi degli autori nell'intro;
   - scene fotorealistiche: base lunare, colonia, rampe di lancio, habitat, risorse, ritratti delle razze, cupola di difesa, hangar;
   - pannelli e pulsanti ricolorati con la palette della plancia (grafite / bianco caldo);
   - texture di pianeti, Sole, anelli e Via Lattea in 2048×1024 da mappe reali (Solar System Scope, CC BY 4.0);
