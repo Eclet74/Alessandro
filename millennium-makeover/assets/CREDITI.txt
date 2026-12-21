@@ -1,4 +1,4 @@
-MILLENNIUM REMAKE - MAKEOVER AUDIO
+MILLENNIUM REMAKE - MAKEOVER: CREDITI
 
 Musica (licenza Creative Commons Attribution 4.0, http://creativecommons.org/licenses/by/4.0/)
   "Lightless Dawn"   - Kevin MacLeod (incompetech.com)   -> sound\tubular-vectors.mod (titolo)
@@ -13,3 +13,10 @@ Effetti registrati (CC0, pubblico dominio)
 
 Avvisi del computer di bordo, suoni d'interfaccia, disturbo radio e ambiente "spazio":
   sintetizzati per questo makeover (tools/make_sfx.py).
+
+Texture di pianeti, Sole, anelli di Saturno e Via Lattea (licenza Creative Commons Attribution 4.0)
+  Solar System Scope (www.solarsystemscope.com), basate su dati NASA.
+  Rielaborate da tools/make_planets.py (2048x1024).
+
+Immagini delle scene e della plancia: generate con Magnific usando gli asset originali come riferimento.
+Icone, titolo e ritocchi dei pannelli: disegnati per questo makeover (tools/).

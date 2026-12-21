@@ -14,6 +14,7 @@ poi adattate alla geometria del gioco dagli script in `tools/`.
   - plancia di comando (normale, allarme, comunicazione) e titolo;
   - scene fotorealistiche: base lunare, colonia, rampe di lancio, habitat, risorse, ritratti delle razze, cupola di difesa, hangar;
   - pannelli e pulsanti ricolorati con la palette della plancia (grafite / bianco caldo);
+  - texture di pianeti, Sole, anelli e Via Lattea in 2048×1024 da mappe reali (Solar System Scope, CC BY 4.0);
   - **barra delle icone ridisegnata** (13 icone vettoriali in alta definizione, stato acceso in ambra).
 - `generated/` – immagini sorgente ad alta risoluzione.
 - `preview/` – confronti prima/dopo catturati dal gioco reale (Wine).
@@ -37,7 +38,7 @@ Tutti i suoni sono rifatti, con gli stessi nomi di file (l'exe li carica per nom
   i suoni ambientali sono loop senza scatti.
 - `clickerx.wav`, chiamato dalla versione 1.21 ma assente nel pacchetto originale, ora c'è.
 - `preview/ascolto_audio.html`: pagina per ascoltare ogni suono prima/dopo.
-- Crediti completi in `assets/CREDITI_AUDIO.txt`.
+- Crediti completi in `assets/CREDITI.txt`.
 
 ## Installazione della prova
 Copiare il contenuto di `assets/` nella cartella del gioco, sovrascrivendo (fare prima un backup).
