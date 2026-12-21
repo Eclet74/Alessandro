@@ -217,3 +217,137 @@ air = lp(noise(d), 400, 2)*.25
 y = hum+air
 for k in range(5): at(y, bell(1174.7, .9, .6, 1.0, 6)*.25, .4+.92*k)
 save('space.wav', loopify(reverb(y, 1.2, .3), 4.6, .3), .7)
+
+
+# =====================================================================================
+# Seconda revisione, dopo l'ascolto del committente: questi suoni sostituiscono i precedenti.
+# =====================================================================================
+
+def tvlp(x, f0, f1, tau, o=2, blk=256):
+    """passa-basso con frequenza di taglio che scende nel tempo: f(t) = f1 + (f0-f1)*exp(-t/tau)"""
+    y = np.zeros_like(x); zi = None
+    for i in range(0, len(x), blk):
+        fc = f1 + (f0-f1)*np.exp(-(i/SR)/tau)
+        sos = signal.butter(o, min(fc, SR/2*0.95), 'low', fs=SR, output='sos')
+        if zi is None: zi = np.zeros((sos.shape[0], 2))
+        y[i:i+blk], zi = signal.sosfilt(sos, x[i:i+blk], zi=zi)
+    return y
+
+def brown(d):
+    b = np.cumsum(noise(d)); b = hp(b, 20); return b/np.abs(b).max()
+
+def loop_wrap(x, d):
+    """loop di d secondi: la coda oltre d (riverbero, decadimenti) rientra all'inizio"""
+    n = int(d*SR); y = x[:n].copy(); tail = x[n:]
+    while len(tail):
+        k = min(len(tail), n); y[:k] += tail[:k]; tail = tail[k:]
+    return y
+
+def explosion(d=3.0, big=1.0):
+    t = t_(d)
+    crack = hp(noise(.04)*np.exp(-t_(.04)/.008), 900)*1.2
+    boom = np.sin(2*np.pi*np.cumsum(30+70*np.exp(-t/.08))/SR)*np.exp(-t/.55)*1.1
+    body = tvlp(brown(d)+.35*noise(d), 4000, 140, .22)*np.minimum(t/.004, 1)*np.exp(-t/(.8*big))*1.6
+    debris = np.zeros_like(t)
+    for _ in range(int(40*big)):
+        tt = rng.uniform(.08, 1.6); i = int(tt*SR); k = int(.01*SR)
+        if i+k < len(t): debris[i:i+k] += rng.uniform(-1, 1)*np.exp(-np.arange(k)/(k/4))*np.exp(-tt/.6)
+    y = boom + body + .5*bp(debris, 1800, 6000)
+    y[:len(crack)] += crack
+    return np.tanh(1.4*y)
+
+save('Explosio-Public_D-201.wav', reverb(explosion(3.0), 1.8, .22))
+
+# cannone a raggi: fascio di energia, sibilo in discesa con ronzio e coda metallica
+d = .55; t = t_(d)
+f = 220 + 1600*np.exp(-t/.09)
+ph = 2*np.pi*np.cumsum(f)/SR
+y = np.sin(ph + 2.5*np.exp(-t/.15)*np.sin(.5*ph)) * np.exp(-t/.16)
+y += .35*np.sign(np.sin(ph*.5))*np.exp(-t/.08)*.5          # ronzio
+y += .25*bp(noise(d), 2000, 8000)*np.exp(-t/.03)
+save('ray_gun-Public_D-418.wav', reverb(lp(y, 9000), .8, .2)[:int(.9*SR)])
+
+# allarme rosso: "whoop" d'allarme di bordo, tono aspro in salita, due volte
+y = np.zeros(int(1.95*SR))
+for k in range(2):
+    d = .85; t = t_(d); f = 330 + 700*(t/d)**.75
+    ph = 2*np.pi*np.cumsum(f)/SR
+    w = sum(np.sin(h*ph)/h for h in (1, 3, 5, 7, 9, 11))
+    w = np.tanh(2*w)*fade(np.ones_like(t), .012, .03)
+    at(y, w, .02+k*.97)
+save('HarshAlarm.WAV', reverb(lp(y, 3800), 1.3, .28)[:int(2.3*SR)])
+
+# epidemia: bordone dissonante, toni che si sfregano scendendo, battito cardiaco
+d = 2.6; t = t_(d); y = np.zeros_like(t)
+dr = lp(signal.sawtooth(2*np.pi*55*t) + signal.sawtooth(2*np.pi*58.3*t), 380, 2)*(.6+.4*np.sin(2*np.pi*4.3*t))
+at(y, dr*np.minimum(t/.3, 1)*np.minimum((d-t)/.5, 1).clip(0, 1)*.5, 0)
+for k, t0 in enumerate((.15, 1.15)):
+    dd = .95; tt = t_(dd); g = np.exp(-tt/.5)*np.minimum(tt/.01, 1)
+    for f0 in (880, 932.3):
+        f = f0*2**(-tt/dd)
+        at(y, np.sin(2*np.pi*np.cumsum(f)/SR)*g*.35, t0)
+def thump(): tt = t_(.25); return np.sin(2*np.pi*np.cumsum(70-30*tt/.25)/SR)*np.exp(-tt/.06)
+for t0 in (.6, .82, 1.65, 1.87): at(y, thump(), t0, .9)
+save('disease.wav', reverb(y, 1.4, .25)[:int(2.9*SR)])
+
+# indipendenza: momento drammatico. Rullo di timpani in crescendo, accordo minore dissonante,
+# finale sospeso che non risolve
+y = np.zeros(int(6.6*SR))
+def timp(f=65, d=1.2):
+    tt = t_(d); return (np.sin(2*np.pi*f*tt) + .5*np.sin(2*np.pi*f*1.5*tt))*np.exp(-tt/.45) + .3*lp(noise(d), 300)*np.exp(-tt/.05)
+tt0 = 0.0; step = .16
+while tt0 < 2.1:
+    at(y, timp(), tt0, .15 + .55*(tt0/2.1)**2); step = max(.045, step*.93); tt0 += step
+at(y, timp(55, 2.5), 2.15, 1.3); at(y, boom(3.0, 40), 2.15, 1.0)
+stab = padchord([73.4, 110, 146.8, 155.6, 174.6], 3.0, .03, 2.0, 1400, .006)     # re minore con mi bemolle: dissonante
+at(y, stab, 2.15, 1.5)
+susp = padchord([73.4, 103.8, 146.8, 207.7], 2.6, .8, 1.4, 900)                  # re-la bemolle: tritono sospeso
+at(y, susp, 3.9, 1.1)
+tt = t_(3.6); trem = (signal.sawtooth(2*np.pi*587.3*tt)+signal.sawtooth(2*np.pi*622.3*tt))*(.5+.5*np.sin(2*np.pi*11*tt))
+at(y, lp(trem, 2500, 2)*np.minimum(tt/1.2, 1)*np.minimum((3.6-tt)/1.0, 1).clip(0, 1)*.12, 2.9)
+save('Independance.wav', reverb(np.tanh(y*1.1), 2.6, .3)[:int(7.4*SR)])
+
+# battaglia: loop di 6 s di musica ritmata (120 BPM, re minore) con esplosioni lontane
+D = 6.0; y = np.zeros(int((D+3)*SR)); s16 = .125
+bassline = [0, 0, 12, 0, 0, 0, 3, 0, -2, -2, 10, -2, 0, 0, 5, 7]
+for i in range(48):
+    n = bassline[i % 16] if i < 32 else [5, 5, 17, 5, 3, 3, 15, 3, 0, 0, 12, 0, -2, 0, 1, 2][i % 16]
+    f = 73.42*2**(n/12); dd = .12; tt = t_(dd)
+    note = tvlp(signal.sawtooth(2*np.pi*f*tt) + .5*signal.sawtooth(2*np.pi*f*1.005*tt), 1600, 250, .04)*fade(np.ones_like(tt), .002, .02)
+    at(y, note, i*s16, .55 if i % 4 else .75)
+def tom(f0=120):
+    tt = t_(.35); return np.sin(2*np.pi*np.cumsum(f0*(.5+.5*np.exp(-tt/.05)))/SR)*np.exp(-tt/.12) + .2*lp(noise(.35), 900)*np.exp(-tt/.03)
+def snare():
+    tt = t_(.2); return bp(noise(.2), 1200, 6000)*np.exp(-tt/.05) + .4*np.sin(2*np.pi*190*tt)*np.exp(-tt/.04)
+def hat(): tt = t_(.04); return hp(noise(.04), 7000)*np.exp(-tt/.01)
+for b in range(12):
+    at(y, tom(110), b*.5, .9 if b % 2 == 0 else .0)
+    if b % 2 == 1: at(y, snare(), b*.5, .55)
+    if b % 4 == 3: at(y, tom(150), b*.5+.375, .6)
+for i in range(48): at(y, hat(), i*s16, .12 if i % 2 else .2)
+tt = t_(D); stringz = lp(signal.sawtooth(2*np.pi*293.7*tt)+signal.sawtooth(2*np.pi*311.1*tt), 1800)*(.5+.5*np.sin(2*np.pi*8*tt))
+at(y, stringz*.06, 0)
+for t0, g in ((1.3, .55), (4.15, .45)): at(y, lp(explosion(2.8, .8), 700), t0, g)
+y = reverb(y, 1.2, .18)
+save('battle2.wav', fade(loop_wrap(np.tanh(y*1.2), D), 0, 0), .7)
+
+# fabbrica: presse metalliche, sbuffi pneumatici, nastro trasportatore (loop di 4.6 s)
+D = 4.6; y = np.zeros(int((D+2)*SR)); t = t_(D+2)
+def clank():
+    tt = t_(1.2); c = sum(a*np.sin(2*np.pi*f*tt)*np.exp(-tt/dd) for f, a, dd in
+                          ((182, .8, .35), (431, .6, .25), (719, .45, .18), (1130, .35, .12), (1870, .25, .08)))
+    c += lp(noise(1.2), 2500)*np.exp(-tt/.015)*.8 + np.sin(2*np.pi*55*tt)*np.exp(-tt/.08)*.9
+    return c
+def hiss(): tt = t_(.5); return bp(noise(.5), 2000, 9000)*np.minimum(tt/.03, 1)*np.exp(-tt/.15)
+for t0 in (0.1, 2.4): at(y, clank(), t0, .8); at(y, hiss(), t0+.45, .13)
+hum = (np.sin(2*np.pi*50*t) + .4*np.sin(2*np.pi*100*t) + .2*np.sin(2*np.pi*150*t))*.18
+at(y, hum, 0)
+for i in range(int(D*8)): at(y, bp(noise(.02), 600, 2500)*np.exp(-t_(.02)/.004), i/8, .12)   # rulli del nastro
+tt = t_(1.4); f = 300+500*np.sin(np.pi*tt/1.4)
+at(y, np.sin(2*np.pi*np.cumsum(f)/SR)*np.sin(np.pi*tt/1.4)*.08, 1.0)                        # servomotore
+at(y, np.sin(2*np.pi*np.cumsum(f)/SR)*np.sin(np.pi*tt/1.4)*.08, 3.3)
+save('factory.wav', loop_wrap(reverb(y, 1.1, .25), D), .8)
+
+# generatore e miniera: scambiati
+save('Generator.WAV', loopify(lp(load('loop_machine_01.ogg'), 4500), 3.0), .8)
+save('Mining.wav', loopify(lp(load('loop_machine_02.ogg'), 5000), 5.9), .8)

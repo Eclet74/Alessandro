@@ -4,19 +4,19 @@ ORIG, NEW, OUT = sys.argv[1:4]
 ITEMS = [
  ('Musica', [('tubular-vectors.mod','Tema del titolo — «Lightless Dawn», Kevin MacLeod'),
              ('therapy.xm','Musica di gioco 1 — «Spacial Harvest», Kevin MacLeod'),
-             ('stardust-memories.mod','Musica di gioco 2 — «Ossuary 6 – Air», Kevin MacLeod')]),
+             ('stardust-memories.mod','Musica di gioco 2 — «Space Fighter Loop», Kevin MacLeod ★')]),
  ('Avvisi del computer di bordo', [('GoodNewsTone.wav','Buone notizie'),('BadNewsTone.wav','Cattive notizie'),
-   ('HarshAlarm.WAV','Allarme rosso'),('MartianMessage.WAV','Trasmissione in arrivo'),('M3Event.wav','Evento grave'),
-   ('disease.wav','Epidemia'),('Completed.wav','Completato'),('Independance.wav','Dichiarazione d\'indipendenza'),
+   ('HarshAlarm.WAV','Allarme rosso ★'),('MartianMessage.WAV','Trasmissione in arrivo'),('M3Event.wav','Evento grave'),
+   ('disease.wav','Epidemia ★'),('Completed.wav','Completato'),('Independance.wav','Dichiarazione d\'indipendenza ★'),
    ('EarthReady.wav','Terra pronta per la ricolonizzazione'),('Traitors.wav','Traditori')]),
  ('Interfaccia', [('ButtonClick.WAV','Click'),('ButtonClick2.WAV','Interruttore'),('button.wav','Conferma'),
    ('bleep.wav','Bip'),('syntheti.wav','Bip breve'),('ayuigo.wav','Selezione'),('polish-xrikazen-78.wav','Tick'),
    ('ResPick.wav','Scelta risorsa'),('hour.wav','Avanzamento ora'),('closeWin-Mark_E_B-1125.wav','Chiusura pannello'),
    ('clickerx.wav','Click (mancava nella versione 1.21)')]),
- ('Combattimento e radio', [('Laser-Public_D-33.wav','Laser'),('ray_gun-Public_D-418.wav','Cannone a raggi'),
-   ('PulseSho-Mark_E_B-1130.wav','Colpo a impulsi'),('Explosio-Public_D-201.wav','Esplosione'),
-   ('battle2.wav','Battaglia (sentita dalla plancia)'),('Static_E-Davis_Br-1157.wav','Disturbo radio')]),
- ('Macchinari e ambienti', [('Generator.WAV','Generatore'),('Mining.wav','Miniera'),('factory.wav','Fabbrica'),
+ ('Combattimento e radio', [('Laser-Public_D-33.wav','Laser'),('ray_gun-Public_D-418.wav','Cannone a raggi ★'),
+   ('PulseSho-Mark_E_B-1130.wav','Colpo a impulsi'),('Explosio-Public_D-201.wav','Esplosione ★'),
+   ('battle2.wav','Battaglia (sentita dalla plancia) ★'),('Static_E-Davis_Br-1157.wav','Disturbo radio')]),
+ ('Macchinari e ambienti', [('Generator.WAV','Generatore ★'),('Mining.wav','Miniera ★'),('factory.wav','Fabbrica ★'),
    ('habitat.WAV','Habitat'),('space.wav','Spazio')]),
 ]
 def mp3(path, music):
@@ -44,7 +44,7 @@ h1{{font-weight:300;letter-spacing:.12em}}h2{{font-weight:400;color:#d8a24a;bord
 .head{{color:#8d9196;font-size:13px;text-transform:uppercase;letter-spacing:.1em}}small{{display:block;color:#6d7177;font-size:12px}}
 audio{{width:100%;height:34px}}.na{{color:#555}}p{{color:#b9b5ab}}</style></head><body>
 <h1>MILLENNIUM — AUDIO</h1><p>Ascolto a confronto: a sinistra l'originale del remake 2006, a destra la nuova versione.
-Per la musica sono i primi 45 secondi; nel gioco i brani girano in loop senza interruzioni.</p>
+Le righe con ★ sono state rifatte dopo il tuo ascolto. Per la musica sono i primi 45 secondi; nel gioco i brani girano in loop senza interruzioni.</p>
 <div class="row head"><div></div><div>Originale</div><div>Nuovo</div></div>
 {''.join(rows)}
 <p style="margin-top:30px;font-size:13px">Musica: Kevin MacLeod (incompetech.com), licenza Creative Commons Attribution 4.0.
