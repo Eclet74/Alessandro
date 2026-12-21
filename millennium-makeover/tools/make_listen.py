@@ -48,6 +48,6 @@ Le righe con ★ sono state rifatte dopo il tuo ascolto. Per la musica sono i pr
 <div class="row head"><div></div><div>Originale</div><div>Nuovo</div></div>
 {''.join(rows)}
 <p style="margin-top:30px;font-size:13px">Musica: Kevin MacLeod (incompetech.com), licenza Creative Commons Attribution 4.0.
-Effetti registrati: «50 CC0 Sci-Fi SFX» di rubberduck (OpenGameArt, CC0). Avvisi, interfaccia e ambienti sintetizzati per questo makeover.</p>
+Effetti registrati: «50 CC0 Sci-Fi SFX» di rubberduck e «Chunky Explosion» di joth (OpenGameArt, CC0). Avvisi, interfaccia e ambienti sintetizzati per questo makeover.</p>
 </body></html>'''
 open(OUT, 'w').write(page); print(OUT, len(page)//1024, 'KB')

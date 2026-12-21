@@ -367,3 +367,10 @@ def heavy_explosion(d=2.6):
     y = 1.0*body + .6*thud + mid
     return hp(lp(np.tanh(1.8*y), 1300, 4), 55, 2)                                            # saturazione: peso, armoniche gravi
 save('Explosio-Public_D-201.wav', reverb(heavy_explosion(), 1.6, .2, bright=1500))
+
+# Quarta revisione: l'esplosione sintetica suonava "come un colpo". Ora è una registrazione vera:
+# "Chunky Explosion" di joth (OpenGameArt, CC0), tagliata a 3.2 s, medi attenuati verso il
+# colore grave dell'originale.
+x = load('chunky_explosion_joth_cc0.mp3')[:int(3.2*SR)]
+x = .55*x + .45*lp(x, 650, 2) + .25*lp(x, 140, 2)
+save('Explosio-Public_D-201.wav', fade(x, .002, .6))

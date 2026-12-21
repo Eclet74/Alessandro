@@ -9,7 +9,8 @@ Musica (licenza Creative Commons Attribution 4.0, http://creativecommons.org/lic
 Effetti registrati (CC0, pubblico dominio)
   "50 CC0 Sci-Fi SFX" - rubberduck, OpenGameArt.org
   usati per: laser, cannone a raggi, colpo a impulsi, esplosione, battaglia, generatore,
-  miniera, habitat. (Esplosione, cannone a raggi, battaglia e fabbrica sono sintetizzati.)
+  miniera, habitat. (Cannone a raggi, battaglia e fabbrica sono sintetizzati.)
+  "Chunky Explosion" - joth, OpenGameArt.org (CC0) -> sound\Explosio-Public_D-201.wav
 
 Avvisi del computer di bordo, suoni d'interfaccia, disturbo radio e ambiente "spazio":
   sintetizzati per questo makeover (tools/make_sfx.py).
