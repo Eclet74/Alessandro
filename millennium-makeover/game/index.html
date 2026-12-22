@@ -619,9 +619,9 @@ const fmt = n => n.toLocaleString('en-US');
 
 /* minerali: sigla + ricchezza reale del suolo lunare (docs/risorse_pianeti.csv) */
 const MINERALS = [
-  {ab:"H",moon:375},{ab:"O",moon:2625},{ab:"H₂O",moon:375},{ab:"N",moon:375},{ab:"CH₄",moon:0},
-  {ab:"S",moon:0},{ab:"Ti",moon:5625},{ab:"Al",moon:3937},{ab:"Cu",moon:0},{ab:"Si",moon:4125},
-  {ab:"Fe",moon:3375},{ab:"Ag",moon:0},{ab:"Cr",moon:0},{ab:"Pt",moon:0},{ab:"U",moon:0},
+  {id:"H",ab:"H",moon:375},{id:"O",ab:"O",moon:2625},{id:"H2O",ab:"H₂O",moon:375},{id:"N",ab:"N",moon:375},{id:"CH4",ab:"CH₄",moon:0},
+  {id:"S",ab:"S",moon:0},{id:"Ti",ab:"Ti",moon:5625},{id:"Al",ab:"Al",moon:3937},{id:"Cu",ab:"Cu",moon:0},{id:"Si",ab:"Si",moon:4125},
+  {id:"Fe",ab:"Fe",moon:3375},{id:"Ag",ab:"Ag",moon:0},{id:"Cr",ab:"Cr",moon:0},{id:"Pt",ab:"Pt",moon:0},{id:"U",ab:"U",moon:0},
 ];
 const mrate = r => Math.round(r*0.004);   // ritmo/giorno (MINING_RATE del simulatore)
 
@@ -679,15 +679,78 @@ let researchQueue = [];    // coda di ricerca: {id,total,hLeft}
 let spaceSel = 'mars';     // corpo selezionato (settore Space)
 let explored = {};         // {id:true} corpi esplorati da sonda
 
+/* ===== STATO DI GIOCO VIVO (M1: loop risorse) ===== */
+const DIFFICULTY = {
+  easy:  {yield:1.5, draw:0.8, cost:0.8, time:0.8, popGrow:1.3, seed:1.6},
+  normal:{yield:1.0, draw:1.0, cost:1.0, time:1.0, popGrow:1.0, seed:1.0},
+  hard:  {yield:0.7, draw:1.25,cost:1.25,time:1.2, popGrow:0.8, seed:0},
+};
+let mode = 'normal';
+const DIF = () => DIFFICULTY[mode];
+
+// costi: da stringa ("Al 200 · Si 150") a dati ({Al:200,Si:150})
+const AB2ID = {}; MINERALS.forEach(m=>{ AB2ID[m.ab]=m.id; AB2ID[m.id]=m.id; });
+function parseCost(str){ const c={}; (str||'').split('·').forEach(tok=>{ const p=tok.trim().split(/\s+/); if(p.length>=2){ const id=AB2ID[p[0]]||p[0]; c[id]=(c[id]||0)+parseFloat(p[1]); } }); return c; }
+PRODITEMS.forEach(it=>it.c=parseCost(it.cost));
+GEN.forEach(g=>g.c=parseCost(g.cost));
+
+let stock = {}; MINERALS.forEach(m=>stock[m.id]=0);
+let gensInstalled = ['I'];      // Mark dei generatori installati
+let researchDone = [];          // id ricerche completate
+let built = {};                 // {id:conteggio} costruito
+let pop = {total:100, cap:100, health:94, morale:88};
+let goalTerraform = 0;          // 0..100 %
+let over = null;                // null | 'win' | 'lose:pop' ...
+
+const MINE_DRAW = 30, LIFE_DRAW = 7;
+const EFFECTS = { nodule:{popCap:40}, bunker:{defense:1}, terra:{terra:25} };
+
+function seedStock(){ const base={Al:120,Si:120,Fe:100,Ti:80}, k=DIF().seed; MINERALS.forEach(m=>stock[m.id]=0); for(const id in base) stock[id]=Math.round(base[id]*k); }
+seedStock();
+
+function energyCapacity(){ return gensInstalled.reduce((a,mk)=>{ const g=GEN.find(x=>x.mk===mk); return a+(g?g.out:0); },0); }
+function energyDraw(){ let d=LIFE_DRAW; if(mining) d+=MINE_DRAW; if(prodQueue.length){ const it=PRODITEMS.find(x=>x.id===prodQueue[0].id); if(it) d+=it.pw; } return d; }
+function energyNet(){ return energyCapacity()-energyDraw(); }
+function totalStock(){ let t=0; for(const id in stock) t+=stock[id]; return t; }
+function totalRate(){ return Math.round(MINERALS.reduce((a,m)=>a+mrate(m.moon),0)*DIF().yield); }
+
+function effCost(c){ const k=DIF().cost, o={}; for(const id in c) o[id]=c[id]*k; return o; }
+function canAfford(c){ const e=effCost(c); for(const id in e){ if((stock[id]||0) < e[id]-1e-6) return false; } return true; }
+function spend(c){ const e=effCost(c); for(const id in e) stock[id]=(stock[id]||0)-e[id]; }
+
+function prodState(it){ if(it.st==='build') return 'build'; if(it.st==='research') return researchDone.includes(it.id)?'build':'research'; return 'milestone'; }
+function researchState(it){ if(researchDone.includes(it.id)) return 'done'; if(!it.req || researchDone.includes(it.req)) return 'avail'; return 'lock'; }
+function genStateOf(g){ if(gensInstalled.includes(g.mk)) return 'installed'; if(!g.req || gensInstalled.includes(g.req)) return 'build'; return 'lock'; }
+
+function applyProdEffect(id){ built[id]=(built[id]||0)+1; const e=EFFECTS[id]; if(e){ if(e.popCap) pop.cap+=e.popCap; if(e.terra) goalTerraform=Math.min(100,goalTerraform+e.terra); } }
+function economyTick(h){
+  const dif=DIF();
+  if(mining && energyNet()>=0){ MINERALS.forEach(m=>{ if(m.moon>0) stock[m.id]+=(mrate(m.moon)/24)*h*dif.yield; }); }
+  // produzione
+  let hp=h; while(hp>0 && prodQueue.length){ const it=prodQueue[0]; const dec=Math.min(hp,it.hLeft); it.hLeft-=dec; hp-=dec; if(it.hLeft<=0){ applyProdEffect(it.id); prodQueue.shift(); } }
+  // ricerca
+  let hr=h; while(hr>0 && researchQueue.length){ const it=researchQueue[0]; const dec=Math.min(hr,it.hLeft); it.hLeft-=dec; hr-=dec; if(it.hLeft<=0){ if(!researchDone.includes(it.id)) researchDone.push(it.id); researchQueue.shift(); } }
+  // popolazione e vitali
+  if(pop.total<pop.cap) pop.total=Math.min(pop.cap, pop.total+(0.4/24)*h*dif.popGrow);
+  if(energyNet()<0) pop.health=Math.max(0, pop.health-(2/24)*h);
+  else pop.health=Math.min(100, pop.health+(0.15/24)*h);
+}
+
 function renderScreen(){
   const d = I18N[lang], s = document.getElementById('screen');
   if(current === 'base'){
     const links = HUBMODS.map(m=>`<line x1="${CORE.x}" y1="${CORE.y}" x2="${m.x}" y2="${m.y}"/>`).join('');
+    const hubVal = id => id==='energy' ? `${energyNet()>=0?'+':''}${fmt(energyNet())} kW`
+      : id==='res' ? `${Math.floor(totalStock())} t`
+      : d.hub.vals[id];
+    const hubDot = id => id==='energy' ? (energyNet()>=0?'ok':'warn')
+      : id==='res' ? (mining?'ok':'idle') : id==='prod' ? (prodQueue.length?'ok':'idle')
+      : id==='research' ? (researchQueue.length?'ok':'idle') : m0=>m0;
     const mods = HUBMODS.map(m=>`
       <div class="node" data-screen="${m.id}" data-tip="${m.id}" style="left:${m.x}%;top:${m.y}%">
         <div class="mod">
-          <div class="hd"><span class="ic">${m.ic}</span><span class="nm">${d.titles[m.id]}</span><span class="dot ${m.dot}"></span></div>
-          <div class="rd"><span class="l">${d.hub.labels[m.id]}</span><span class="v ${m.id==='energy'?'cy':''}">${d.hub.vals[m.id]}</span></div>
+          <div class="hd"><span class="ic">${m.ic}</span><span class="nm">${d.titles[m.id]}</span><span class="dot ${typeof hubDot(m.id)==='string'?hubDot(m.id):m.dot}"></span></div>
+          <div class="rd"><span class="l">${d.hub.labels[m.id]}</span><span class="v ${m.id==='energy'?'cy':''}">${hubVal(m.id)}</span></div>
         </div>
       </div>`).join('');
     s.innerHTML = `
@@ -703,12 +766,17 @@ function renderScreen(){
       </div>`;
   } else if(current === 'energy'){
     const e = d.energy;
+    const cap=energyCapacity(), draw=energyDraw(), net=energyNet(), load=Math.max(0,Math.round(draw/cap*100));
+    const prodDraw = prodQueue.length ? (PRODITEMS.find(x=>x.id===prodQueue[0].id)?.pw||0) : 0;
     const rows = GEN.map(g=>{
+      const gs = genStateOf(g);
       let act;
-      if(g.st==='installed') act = `<span class="badge on">${e.installed}</span>`;
-      else if(g.st==='build') act = `<button class="btn" data-tip="gBuild">${e.build}</button>`;
+      if(gs==='installed') act = `<span class="badge on">${e.installed}</span>`;
+      else if(gs==='build') act = canAfford(g.c)
+        ? `<button class="btn" data-act="buildGen" data-mk="${g.mk}" data-tip="gBuild">${e.build}</button>`
+        : `<button class="btn" disabled style="opacity:.4;cursor:not-allowed" data-tip="gBuild">${e.build}</button>`;
       else act = `<span class="badge" data-tip="gLock">▮ ${e.req} ${g.req}</span>`;
-      return `<div class="gen ${g.st==='lock'?'lock':''}">
+      return `<div class="gen ${gs==='lock'?'lock':''}">
         <div class="mk">MARK ${g.mk}</div>
         <div class="f"><span class="l">${e.outMoon}</span><span class="v">${fmt(g.out)} kW</span></div>
         <div class="f"><span class="l">${e.cost}</span><span class="v">${g.cost}</span></div>
@@ -721,18 +789,18 @@ function renderScreen(){
         <div class="pbody">
           <div class="col">
             <h3>${e.balance}</h3>
-            <div class="bro hero"><span class="l">${e.output}</span><span class="v">100<u>kW</u></span></div>
-            <div class="bro"><span class="l">${e.demand}</span><span class="v big">7<u>kW</u></span></div>
-            <div class="bro"><span class="l">${e.net}</span><span class="v big pos">+93<u>kW</u></span></div>
+            <div class="bro hero"><span class="l">${e.output}</span><span class="v">${fmt(cap)}<u>kW</u></span></div>
+            <div class="bro"><span class="l">${e.demand}</span><span class="v big">${fmt(draw)}<u>kW</u></span></div>
+            <div class="bro"><span class="l">${e.net}</span><span class="v big ${net>=0?'pos':'neg'}">${net>=0?'+':''}${fmt(net)}<u>kW</u></span></div>
             <div class="load">
-              <div class="lh"><span>${e.load}</span><span>7%</span></div>
-              <div class="track"><div class="fill" style="width:7%"></div></div>
+              <div class="lh"><span>${e.load}</span><span>${load}%</span></div>
+              <div class="track"><div class="fill" style="width:${Math.min(100,load)}%"></div></div>
             </div>
             <div class="divz"></div>
             <div class="cons">${e.consumption}</div>
-            <div class="crow"><span class="l">${e.life}</span><span class="v">7 kW</span></div>
-            <div class="crow"><span class="l">${e.mining} <small>(${e.miningOff})</small></span><span class="v dim">— / 30 kW</span></div>
-            <div class="crow"><span class="l">${e.production}</span><span class="v dim">0 kW</span></div>
+            <div class="crow"><span class="l">${e.life}</span><span class="v">${LIFE_DRAW} kW</span></div>
+            <div class="crow"><span class="l">${e.mining} <small>(${mining?'':e.miningOff})</small></span><span class="v ${mining?'cy':'dim'}">${mining?'+'+MINE_DRAW:'—'} / ${MINE_DRAW} kW</span></div>
+            <div class="crow"><span class="l">${e.production}</span><span class="v ${prodDraw?'cy':'dim'}">${fmt(prodDraw)} kW</span></div>
             <div class="crow"><span class="l">${e.battery}</span><span class="v">10 kW</span></div>
           </div>
           <div class="col">
@@ -749,13 +817,13 @@ function renderScreen(){
   } else if(current === 'res'){
     const r = d.res;
     const deposits = MINERALS.filter(m=>m.moon>0).length;
-    const totRate = MINERALS.reduce((a,m)=>a+mrate(m.moon),0);
+    const totRate = totalRate();
     const rows = MINERALS.map((m,i)=>{
       const has = m.moon>0;
-      const rt = has ? `<span class="v ${mining?'cy':'dim'}">+${mrate(m.moon)} ${r.perDay}</span>` : `<span class="v dim">${r.notHere}</span>`;
+      const rt = has ? `<span class="v ${mining?'cy':'dim'}">+${Math.round(mrate(m.moon)*DIF().yield)} ${r.perDay}</span>` : `<span class="v dim">${r.notHere}</span>`;
       return `<div class="min ${has?'':'absent'}">
         <div class="mn"><span class="ab">${m.ab}</span>${r.min[i]}</div>
-        <div class="f"><span class="l">${r.stored}</span><span class="v">0 t</span></div>
+        <div class="f"><span class="l">${r.stored}</span><span class="v ${stock[m.id]>0?'cy':''}">${Math.floor(stock[m.id])} t</span></div>
         <div class="f right"><span class="l">${r.rate}</span>${rt}</div>
       </div>`;
     }).join('');
@@ -806,13 +874,16 @@ function renderScreen(){
     PRODITEMS.forEach(it=>grp[it.g].push(it));
     const groupHtml = Object.keys(grp).map(g=>{
       const rows = grp[g].map(it=>{
+        const ps = prodState(it), aff = canAfford(it.c);
         let act;
-        if(it.st==='build') act = `<button class="btn" data-act="buildItem" data-id="${it.id}" data-tip="pBuild">${p.build}</button>`;
-        else if(it.st==='research') act = `<span class="badge">${p.reqRes}</span>`;
-        else act = `<span class="badge">${p.req}: ${p.reqs[it.req]}</span>`;
-        return `<div class="prow ${it.st!=='build'?'lock':''}">
-          <div class="pn">${p.items[it.id]}<small>${hoursFmt(it.h)} · ${fmt(it.pw)} kW</small></div>
-          <div class="pc"><span class="l">${p.cost}</span><span class="cv">${it.cost}</span></div>
+        if(ps==='build') act = aff
+          ? `<button class="btn" data-act="buildItem" data-id="${it.id}" data-tip="pBuild">${p.build}</button>`
+          : `<button class="btn" disabled style="opacity:.4;cursor:not-allowed" data-tip="pBuild">${p.build}</button>`;
+        else if(ps==='research') act = `<span class="badge">${p.reqRes}</span>`;
+        else act = `<span class="badge">${p.req}: ${p.reqs[it.req]||'—'}</span>`;
+        return `<div class="prow ${ps!=='build'?'lock':''}">
+          <div class="pn">${p.items[it.id]}<small>${hoursFmt(it.h)} · ${fmt(it.pw)} kW${built[it.id]?' · ×'+built[it.id]:''}</small></div>
+          <div class="pc"><span class="l">${p.cost}</span><span class="cv ${aff?'':'neg'}">${it.cost}</span></div>
           <div class="pa">${act}</div>
         </div>`;
       }).join('');
@@ -846,10 +917,13 @@ function renderScreen(){
     RESEARCH.forEach(it=>rgrp[it.g].push(it));
     const treeHtml = Object.keys(rgrp).map(g=>{
       const rows = rgrp[g].map(it=>{
-        const act = it.st==='avail'
+        const rs = researchState(it);
+        const act = rs==='avail'
           ? `<button class="btn" data-act="startResearch" data-id="${it.id}" data-tip="rStart">${rc.start}</button>`
+          : rs==='done'
+          ? `<span class="badge on">✓</span>`
           : `<span class="badge">${rc.req}: ${rc.items[it.req]}</span>`;
-        return `<div class="prow rtech ${it.st!=='avail'?'lock':''}">
+        return `<div class="prow rtech ${rs==='lock'?'lock':''}">
           <div class="pn">${rc.items[it.id]}<small>${hoursFmt(it.h)}</small></div>
           <div class="pa">${act}</div>
         </div>`;
@@ -873,8 +947,8 @@ function renderScreen(){
           <div class="col">
             <h3>${l.support}</h3>
             <div class="statusbig"><span class="dot ok"></span><div><span class="l">${l.status}</span><span class="v">${l.nominal}</span></div></div>
-            <div class="bro hero"><span class="l">${l.population}</span><span class="v">100</span></div>
-            <div class="load"><div class="lh"><span>${l.occupancy}</span><span>100 / 100</span></div><div class="track"><div class="fill" style="width:100%"></div></div></div>
+            <div class="bro hero"><span class="l">${l.population}</span><span class="v">${Math.floor(pop.total)}</span></div>
+            <div class="load"><div class="lh"><span>${l.occupancy}</span><span>${Math.floor(pop.total)} / ${pop.cap}</span></div><div class="track"><div class="fill" style="width:${Math.min(100,Math.round(pop.total/pop.cap*100))}%"></div></div></div>
             <div class="divz"></div>
             <div class="crow"><span class="l">${l.oxygen}</span><span class="v ok">98%</span></div>
             <div class="crow"><span class="l">${l.water}</span><span class="v ok">96%</span></div>
@@ -883,12 +957,12 @@ function renderScreen(){
           </div>
           <div class="col">
             <h3>${l.vitals}</h3>
-            <div class="meter"><div class="mh"><span>${l.health}</span><span>94%</span></div><div class="track"><div class="fill" style="width:94%"></div></div></div>
-            <div class="meter"><div class="mh"><span>${l.morale}</span><span>88%</span></div><div class="track"><div class="fill ok" style="width:88%"></div></div></div>
+            <div class="meter"><div class="mh"><span>${l.health}</span><span>${Math.round(pop.health)}%</span></div><div class="track"><div class="fill ${pop.health<40?'':'ok'}" style="width:${Math.round(pop.health)}%"></div></div></div>
+            <div class="meter"><div class="mh"><span>${l.morale}</span><span>${Math.round(pop.morale)}%</span></div><div class="track"><div class="fill ok" style="width:${Math.round(pop.morale)}%"></div></div></div>
             <div class="divz"></div>
-            <div class="crow"><span class="l">${l.growth}</span><span class="v cy">+0.4 ${l.perDay}</span></div>
+            <div class="crow"><span class="l">${l.growth}</span><span class="v ${pop.total<pop.cap?'cy':'dim'}">${pop.total<pop.cap?'+'+(0.4*DIF().popGrow).toFixed(1):'—'} ${l.perDay}</span></div>
             <div class="cons" style="margin-top:14px">${l.allocation}</div>
-            <div class="crow"><span class="l">${l.working}</span><span class="v">100</span></div>
+            <div class="crow"><span class="l">${l.working}</span><span class="v">${Math.floor(pop.total)}</span></div>
             <div class="crow"><span class="l">${l.idlep}</span><span class="v dim">0</span></div>
           </div>
         </div>
@@ -1005,9 +1079,10 @@ document.getElementById('screen').addEventListener('click', e=>{
   if(act){
     const a=act.dataset.act;
     if(a==='mine') mining=!mining;
-    else if(a==='buildItem'){ const it=PRODITEMS.find(x=>x.id===act.dataset.id); if(it) prodQueue.push({id:it.id,total:it.h,hLeft:it.h}); }
+    else if(a==='buildItem'){ const it=PRODITEMS.find(x=>x.id===act.dataset.id); if(it && prodState(it)==='build' && canAfford(it.c)){ spend(it.c); const t=Math.max(1,Math.round(it.h*DIF().time)); prodQueue.push({id:it.id,total:t,hLeft:t}); } }
+    else if(a==='buildGen'){ const g=GEN.find(x=>x.mk===act.dataset.mk); if(g && genStateOf(g)==='build' && canAfford(g.c)){ spend(g.c); gensInstalled.push(g.mk); } }
     else if(a==='clearQueue') prodQueue=[];
-    else if(a==='startResearch'){ const it=RESEARCH.find(x=>x.id===act.dataset.id); if(it) researchQueue.push({id:it.id,total:it.h,hLeft:it.h}); }
+    else if(a==='startResearch'){ const it=RESEARCH.find(x=>x.id===act.dataset.id); if(it && researchState(it)==='avail'){ const t=Math.max(1,Math.round(it.h*DIF().time)); researchQueue.push({id:it.id,total:t,hLeft:t}); } }
     else if(a==='clearResearch') researchQueue=[];
     else if(a==='selBody') spaceSel=act.dataset.id;
     else if(a==='probe'){ explored[act.dataset.id]=true; }
@@ -1026,8 +1101,7 @@ function renderClock(){ const d=Math.floor(hour/24),h=hour%24; const w=(lang==='
 function advanceOne(q,h){ while(h>0 && q.length){ const it=q[0]; const dec=Math.min(h,it.hLeft); it.hLeft-=dec; h-=dec; if(it.hLeft<=0) q.shift(); } }
 document.querySelector('.time').addEventListener('click', e=>{ const b=e.target.closest('button'); if(!b) return;
   const a=b.dataset.adv; const add=(a==='event')?24*(1+Math.floor(Math.random()*6)):parseInt(a,10);
-  hour+=add; advanceOne(prodQueue,add); advanceOne(researchQueue,add); renderClock();
-  if(current==='prod'||current==='research') renderScreen(); });
+  hour+=add; economyTick(add); renderClock(); renderScreen(); });
 
 /* ===== tooltip (delegato: funziona anche sul contenuto dinamico) ===== */
 const tip=document.getElementById('tip'), tipT=tip.querySelector('.tt'), tipK=tip.querySelector('.kk'),
