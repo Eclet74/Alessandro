@@ -50,15 +50,17 @@
   }
   .year { color: #6fb0ff; font-weight: 400 !important;
     font-size: clamp(16px, 2.6vw, 30px) !important; letter-spacing: .5em !important; }
+  .card .em { color: #cfe2ff; letter-spacing: .04em; }
 
-  /* una card: parte piu' grande e rimpicciolisce SENZA fermarsi.
-     Fase 1 (rapida): arriva alla dimensione giusta a piena opacita'.
-     Fase 2 (piu' lenta): continua a rimpicciolire mentre si dissolve. */
-  .card.anim { animation: card 6.2s ease-out both; }
+  /* una card: parte piu' grande e rimpicciolisce a velocita' COSTANTE (lineare),
+     senza fermarsi. L'opacita' sale in fretta, resta piena a lungo al centro,
+     poi si dissolve mentre il testo continua a rimpicciolire allo stesso ritmo. */
+  .card.anim { animation: card 9s linear both; }
   @keyframes card {
-    0%   { opacity: 0; transform: scale(1.16); }
-    24%  { opacity: 1; transform: scale(1.00); }
-    100% { opacity: 0; transform: scale(0.86); }
+    0%   { opacity: 0; transform: scale(1.12); }
+    15%  { opacity: 1; }
+    70%  { opacity: 1; }
+    100% { opacity: 0; transform: scale(0.90); }
   }
 
   /* logo: entra e resta più a lungo */
@@ -110,17 +112,21 @@
 
   <div class="seq" id="seq">
     <div class="card" data-at="0.4"><p class="year">2200&nbsp;d.C.</p></div>
-    <div class="card" data-at="5.0"><p>Un asteroide ha ferito la Terra nel profondo.</p></div>
-    <div class="card" data-at="9.6"><p>I vulcani si sono risvegliati, e un respiro velenoso ha chiuso il cielo.</p></div>
-    <div class="card" data-at="14.2"><p>Della civiltà umana non resta più nulla, sulla superficie del pianeta.</p></div>
-    <div class="card" data-at="18.8"><p>Solo poche decine di coloni, su una base lunare<br>nata per dare vita ad&nbsp;altri&nbsp;mondi.</p></div>
-    <div class="card" data-at="23.4"><p>Ora quell'arte avrà un solo scopo.</p></div>
+    <div class="card" data-at="7.4"><p>Un asteroide ha ferito la Terra nel profondo. I vulcani si sono
+      risvegliati tutti insieme e un respiro velenoso ha chiuso il cielo. Della civiltà umana
+      non resta più nulla sulla superficie del pianeta.</p></div>
+    <div class="card" data-at="14.4"><p>Gli unici sopravvissuti sono i coloni di un piccolo
+      avamposto scientifico sulla Luna, costruito per cercare nuovi mondi da plasmare a immagine
+      della Terra.</p></div>
+    <div class="card" data-at="21.4"><p>Ora quell'arte — la <span class="em">terraformazione</span> —
+      avrà un solo scopo: riportare la vita sul pianeta che fu la nostra culla. Ma la base è
+      fragile, le risorse scarse, e i Marziani già rivendicano ciò che resta della Terra&hellip;</p></div>
 
-    <div class="logo" data-at="28.0" data-dur="7">
+    <div class="logo" data-at="28.4" data-dur="7">
       <h1>MILLENNIUM<span class="sub">BEYOND</span></h1>
     </div>
 
-    <div class="final" data-at="34.5">
+    <div class="final" data-at="34.8">
       <p>Comandante, la Terra aspetta.<span class="press">— inizia —</span></p>
     </div>
   </div>
