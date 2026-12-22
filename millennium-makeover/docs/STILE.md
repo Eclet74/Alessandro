@@ -60,3 +60,7 @@ UI/UX funzionale. Fotorealismo "concreto e tangibile", non fantascienza patinata
 4. **Coerenza**: stessa cornice, stessa griglia, stesse posizioni per azioni ricorrenti.
 5. **Feedback immediato** a ogni azione (hover, selezione, avanzamento tempo).
 6. **Unità e contesto** sempre accanto ai numeri.
+7. **Lingua**: inglese di default, **italiano selezionabile** (i18n fin dall'inizio; stringhe in un
+   dizionario EN/IT, scelta salvata in `localStorage`). Ogni testo visibile passa dal dizionario.
+8. **Tooltip su ogni tasto**: spiega la sezione di destinazione o la funzione; predisposto a
+   mostrare lo **shortcut** (tabella `SHORTCUTS`) quando lo definiremo.

@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="it">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -19,118 +19,101 @@
 
   /* ===== palco 16:9 scalato ===== */
   #viewport{position:fixed;inset:0;display:grid;place-items:center;background:#000}
-  #stage{
-    position:absolute;top:50%;left:50%;width:1920px;height:1080px;
-    transform-origin:center center;
-    background:
-      radial-gradient(130% 90% at 50% 0%, #0b131d 0%, #070b11 55%, #04070b 100%);
-    overflow:hidden;
-  }
-  /* atmosfera sobria: griglia tenue, scanline impercettibili, vignetta */
-  #stage::before{content:"";position:absolute;inset:0;pointer-events:none;opacity:.5;
-    background-image:
-      linear-gradient(var(--line) 1px,transparent 1px),
-      linear-gradient(90deg,var(--line) 1px,transparent 1px);
-    background-size:60px 60px;mask-image:radial-gradient(120% 80% at 50% 40%,#000 55%,transparent 100%);
-    opacity:.06}
+  #stage{position:absolute;top:50%;left:50%;width:1920px;height:1080px;transform-origin:center center;
+    background:radial-gradient(130% 90% at 50% 0%,#0b131d 0%,#070b11 55%,#04070b 100%);overflow:hidden}
+  #stage::before{content:"";position:absolute;inset:0;pointer-events:none;
+    background-image:linear-gradient(var(--line) 1px,transparent 1px),linear-gradient(90deg,var(--line) 1px,transparent 1px);
+    background-size:60px 60px;mask-image:radial-gradient(120% 80% at 50% 40%,#000 55%,transparent 100%);opacity:.06}
   #stage::after{content:"";position:absolute;inset:0;pointer-events:none;
     box-shadow:inset 0 0 260px 70px rgba(0,0,0,.85);
-    background:repeating-linear-gradient(0deg,rgba(0,0,0,.18) 0 1px,transparent 1px 3px);
-    opacity:.35;mix-blend-mode:multiply}
+    background:repeating-linear-gradient(0deg,rgba(0,0,0,.18) 0 1px,transparent 1px 3px);opacity:.35;mix-blend-mode:multiply}
 
-  .layer{position:absolute;inset:0}
-
-  /* ===== barra superiore (stato) ===== */
+  /* ===== barra superiore ===== */
   .topbar{position:absolute;top:0;left:0;right:0;height:96px;display:flex;align-items:center;
-    padding:0 34px;gap:28px;
-    background:linear-gradient(180deg,rgba(14,22,32,.96),rgba(10,16,23,.82));
+    padding:0 30px;gap:24px;background:linear-gradient(180deg,rgba(14,22,32,.96),rgba(10,16,23,.82));
     border-bottom:1px solid var(--edge)}
   .topbar::after{content:"";position:absolute;left:0;right:0;bottom:-1px;height:1px;
     background:linear-gradient(90deg,transparent,var(--cyan-dim) 20%,var(--cyan-dim) 80%,transparent)}
-  .brand{display:flex;align-items:center;gap:16px}
-  .sigil{width:52px;height:52px;display:grid;place-items:center;border:1px solid var(--cyan-dim);
-    border-radius:6px;color:var(--cyan);font-weight:700;letter-spacing:.06em;font-size:20px;
-    box-shadow:0 0 18px -4px var(--glow) inset;background:rgba(88,211,230,.04)}
-  .brand .t{line-height:1.25}
-  .brand .t b{font-size:17px;letter-spacing:.34em;color:#eaf4ff}
-  .brand .t span{display:block;font-size:12px;letter-spacing:.3em;color:var(--muted)}
-
-  .loc{margin-left:8px;padding-left:26px;border-left:1px solid var(--edge)}
-  .loc .k{font-size:11px;letter-spacing:.34em;color:var(--muted)}
-  .loc .v{font-size:19px;letter-spacing:.14em;color:var(--text);margin-top:3px}
-
-  .clock{margin-left:auto;text-align:center;min-width:280px}
-  .clock .k{font-size:11px;letter-spacing:.46em;color:var(--muted)}
-  .clock .v{font-variant-numeric:tabular-nums;font-size:30px;letter-spacing:.12em;color:var(--cyan);
-    margin-top:2px;text-shadow:0 0 18px -4px var(--glow)}
-
-  .stats{display:flex;gap:14px;margin-left:auto}
-  .chip{min-width:132px;padding:10px 16px;border:1px solid var(--edge);border-radius:6px;
-    background:linear-gradient(180deg,rgba(18,28,40,.7),rgba(10,16,23,.5))}
-  .chip .k{font-size:10.5px;letter-spacing:.3em;color:var(--muted)}
-  .chip .v{font-variant-numeric:tabular-nums;font-size:22px;margin-top:4px;letter-spacing:.04em}
-  .chip .v u{font-style:normal;text-decoration:none;font-size:12px;color:var(--muted);margin-left:5px}
-  .chip.energy .v{color:var(--cyan)} .chip.pop .v{color:var(--text)}
-  .alert{display:flex;align-items:center;gap:10px;padding:10px 16px;border:1px solid var(--edge);
-    border-radius:6px}
-  .lamp{width:13px;height:13px;border-radius:50%;background:var(--ok);
-    box-shadow:0 0 12px var(--ok);animation:pulse 2.6s ease-in-out infinite}
-  .alert .s{font-size:12px;letter-spacing:.26em;color:var(--muted)}
+  .brand{display:flex;align-items:center;gap:14px}
+  .sigil{width:52px;height:52px;display:grid;place-items:center;border:1px solid var(--cyan-dim);border-radius:6px;
+    color:var(--cyan);font-weight:700;letter-spacing:.06em;font-size:20px;box-shadow:0 0 18px -4px var(--glow) inset;background:rgba(88,211,230,.04)}
+  .brand .t b{font-size:16px;letter-spacing:.32em;color:#eaf4ff}
+  .brand .t span{display:block;font-size:11px;letter-spacing:.28em;color:var(--muted);margin-top:2px}
+  .loc{padding-left:22px;border-left:1px solid var(--edge)}
+  .loc .k{font-size:10.5px;letter-spacing:.32em;color:var(--muted)}
+  .loc .v{font-size:18px;letter-spacing:.14em;margin-top:3px}
+  .clock{margin-left:auto;text-align:center;min-width:250px}
+  .clock .k{font-size:10.5px;letter-spacing:.42em;color:var(--muted)}
+  .clock .v{font-variant-numeric:tabular-nums;font-size:28px;letter-spacing:.1em;color:var(--cyan);margin-top:2px;text-shadow:0 0 18px -4px var(--glow)}
+  .stats{display:flex;gap:12px;margin-left:auto}
+  .chip{min-width:124px;padding:9px 15px;border:1px solid var(--edge);border-radius:6px;background:linear-gradient(180deg,rgba(18,28,40,.7),rgba(10,16,23,.5))}
+  .chip .k{font-size:10px;letter-spacing:.28em;color:var(--muted)}
+  .chip .v{font-variant-numeric:tabular-nums;font-size:21px;margin-top:4px;letter-spacing:.04em}
+  .chip .v u{font-style:normal;text-decoration:none;font-size:11px;color:var(--muted);margin-left:5px}
+  .chip.energy .v{color:var(--cyan)}
+  .alert{display:flex;align-items:center;gap:9px;padding:9px 15px;border:1px solid var(--edge);border-radius:6px}
+  .lamp{width:12px;height:12px;border-radius:50%;background:var(--ok);box-shadow:0 0 12px var(--ok);animation:pulse 2.6s ease-in-out infinite}
+  .alert .s{font-size:11.5px;letter-spacing:.24em;color:var(--muted)}
   @keyframes pulse{0%,100%{opacity:.55}50%{opacity:1}}
+  /* selettore lingua */
+  .lang{display:flex;border:1px solid var(--edge);border-radius:6px;overflow:hidden}
+  .lang button{font-family:var(--f-ui);cursor:pointer;padding:11px 13px;font-size:12px;letter-spacing:.14em;
+    color:var(--muted);background:rgba(10,16,23,.5);border:0;border-left:1px solid var(--edge)}
+  .lang button:first-child{border-left:0}
+  .lang button:hover{color:var(--text)}
+  .lang button.on{color:#04121a;background:linear-gradient(180deg,#7fe6f4,#46c6da);font-weight:600}
 
-  /* ===== area centrale (dove monta la schermata) ===== */
+  /* ===== area centrale ===== */
   .content{position:absolute;top:116px;left:34px;right:34px;bottom:116px}
   .frame{position:absolute;inset:0;border:1px solid var(--edge);border-radius:8px;
-    background:
-      radial-gradient(120% 120% at 50% 20%,rgba(16,26,38,.5),rgba(6,10,15,.2));
-    overflow:hidden}
-  /* registration brackets agli angoli */
+    background:radial-gradient(120% 120% at 50% 20%,rgba(16,26,38,.5),rgba(6,10,15,.2));overflow:hidden}
   .brk{position:absolute;width:26px;height:26px;border:2px solid var(--cyan);opacity:.8}
-  .brk.tl{top:10px;left:10px;border-right:0;border-bottom:0}
-  .brk.tr{top:10px;right:10px;border-left:0;border-bottom:0}
-  .brk.bl{bottom:10px;left:10px;border-right:0;border-top:0}
-  .brk.br{bottom:10px;right:10px;border-left:0;border-top:0}
-
+  .brk.tl{top:10px;left:10px;border-right:0;border-bottom:0}.brk.tr{top:10px;right:10px;border-left:0;border-bottom:0}
+  .brk.bl{bottom:10px;left:10px;border-right:0;border-top:0}.brk.br{bottom:10px;right:10px;border-left:0;border-top:0}
   .slot{position:absolute;inset:0;display:grid;place-items:center;text-align:center}
   .slot .big{font-size:40px;letter-spacing:.3em;color:#9fb6cc}
   .slot .sub{margin-top:14px;font-size:14px;letter-spacing:.3em;color:var(--muted)}
-  .slot .tag{margin-top:26px;font-size:12px;letter-spacing:.34em;color:var(--cyan-dim);
-    border:1px solid var(--edge);padding:8px 16px;border-radius:5px}
+  .slot .tag{margin-top:26px;font-size:12px;letter-spacing:.3em;color:var(--cyan-dim);border:1px solid var(--edge);padding:8px 16px;border-radius:5px;display:inline-block}
   .crosshair{position:absolute;top:50%;left:50%;width:1px;height:1px}
   .crosshair::before,.crosshair::after{content:"";position:absolute;background:var(--line)}
-  .crosshair::before{left:-120px;width:240px;height:1px;top:0}
-  .crosshair::after{top:-120px;height:240px;width:1px;left:0}
+  .crosshair::before{left:-120px;width:240px;height:1px;top:0}.crosshair::after{top:-120px;height:240px;width:1px;left:0}
 
-  /* ===== barra inferiore (navigazione + tempo) ===== */
-  .botbar{position:absolute;left:0;right:0;bottom:0;height:96px;display:flex;align-items:center;
-    gap:12px;padding:0 30px;
-    background:linear-gradient(0deg,rgba(14,22,32,.96),rgba(10,16,23,.82));
-    border-top:1px solid var(--edge)}
+  /* ===== barra inferiore ===== */
+  .botbar{position:absolute;left:0;right:0;bottom:0;height:96px;display:flex;align-items:center;gap:12px;padding:0 28px;
+    background:linear-gradient(0deg,rgba(14,22,32,.96),rgba(10,16,23,.82));border-top:1px solid var(--edge)}
   .botbar::before{content:"";position:absolute;left:0;right:0;top:-1px;height:1px;
     background:linear-gradient(90deg,transparent,var(--cyan-dim) 20%,var(--cyan-dim) 80%,transparent)}
-  .nav{display:flex;gap:10px;flex-wrap:nowrap}
-  .nav button, .time button{font-family:var(--f-ui);cursor:pointer;color:var(--steel);
-    background:linear-gradient(180deg,rgba(18,28,40,.65),rgba(10,16,23,.5));
-    border:1px solid var(--edge);border-radius:6px}
-  .nav button{min-width:120px;padding:12px 10px;display:flex;flex-direction:column;align-items:center;gap:6px;
-    letter-spacing:.2em;font-size:12px;transition:.15s}
-  .nav button .ic{font-size:19px;color:var(--cyan-dim);transition:.15s}
+  .nav{display:flex;gap:9px}
+  .nav button,.time button{font-family:var(--f-ui);cursor:pointer;color:var(--steel);
+    background:linear-gradient(180deg,rgba(18,28,40,.65),rgba(10,16,23,.5));border:1px solid var(--edge);border-radius:6px}
+  .nav button{min-width:112px;padding:11px 8px;display:flex;flex-direction:column;align-items:center;gap:6px;letter-spacing:.18em;font-size:11.5px;transition:.15s}
+  .nav button .ic{font-size:18px;color:var(--cyan-dim);transition:.15s}
   .nav button:hover{color:var(--text);border-color:var(--cyan-dim)}
   .nav button:hover .ic{color:var(--cyan)}
-  .nav button.active{color:#eaf4ff;border-color:var(--cyan);
-    box-shadow:0 0 22px -8px var(--glow),0 0 0 1px rgba(88,211,230,.25) inset;
+  .nav button.active{color:#eaf4ff;border-color:var(--cyan);box-shadow:0 0 22px -8px var(--glow),0 0 0 1px rgba(88,211,230,.25) inset;
     background:linear-gradient(180deg,rgba(26,42,58,.9),rgba(12,20,28,.7))}
   .nav button.active .ic{color:var(--cyan)}
-
-  .time{margin-left:auto;display:flex;align-items:center;gap:10px}
-  .time .k{font-size:11px;letter-spacing:.3em;color:var(--muted);margin-right:4px}
-  .time button{min-width:92px;padding:13px 12px;letter-spacing:.14em;font-size:13px;color:var(--text)}
+  .time{margin-left:auto;display:flex;align-items:center;gap:9px}
+  .time .k{font-size:10.5px;letter-spacing:.3em;color:var(--muted);margin-right:3px}
+  .time button{min-width:86px;padding:13px 12px;letter-spacing:.12em;font-size:13px;color:var(--text)}
   .time button:hover{border-color:var(--cyan-dim);color:#fff}
-  .time button.go{color:#04121a;border-color:var(--cyan);
-    background:linear-gradient(180deg,#7fe6f4,#46c6da);font-weight:600;
-    box-shadow:0 0 24px -6px var(--glow)}
+  .time button.go{color:#04121a;border-color:var(--cyan);background:linear-gradient(180deg,#7fe6f4,#46c6da);font-weight:600;box-shadow:0 0 24px -6px var(--glow)}
 
-  /* fit note (solo per schermi piccolissimi) */
+  /* ===== tooltip ===== */
+  #tip{position:fixed;z-index:50;max-width:320px;pointer-events:none;opacity:0;transform:translateY(4px);
+    transition:opacity .12s,transform .12s;
+    background:linear-gradient(180deg,rgba(16,26,38,.98),rgba(9,14,20,.98));border:1px solid var(--cyan-dim);
+    border-radius:7px;padding:11px 13px;box-shadow:0 8px 30px -8px #000,0 0 22px -10px var(--glow)}
+  #tip.show{opacity:1;transform:translateY(0)}
+  #tip .tt{font-size:13px;letter-spacing:.02em;color:var(--text);line-height:1.45}
+  #tip .kk{display:none;margin-top:9px;padding-top:9px;border-top:1px solid var(--edge);align-items:center;gap:8px}
+  #tip .kk.on{display:flex}
+  #tip .kk .lab{font-size:10px;letter-spacing:.24em;color:var(--muted)}
+  #tip .kk kbd{font-family:var(--f-ui);font-size:12px;color:var(--cyan);background:rgba(88,211,230,.08);
+    border:1px solid var(--cyan-dim);border-radius:4px;padding:3px 8px;letter-spacing:.06em}
+  #tip::after{content:"";position:absolute;top:100%;left:var(--ax,50%);transform:translateX(-50%);
+    border:7px solid transparent;border-top-color:var(--cyan-dim)}
+
   .hint{position:fixed;bottom:8px;left:10px;color:#2b3a49;font-size:11px;letter-spacing:.2em;z-index:5}
 </style>
 </head>
@@ -138,102 +121,198 @@
 <div id="viewport">
   <div id="stage">
 
-    <!-- STATO -->
     <div class="topbar">
       <div class="brand">
         <div class="sigil">MB</div>
-        <div class="t"><b>MILLENNIUM&nbsp;BEYOND</b><span>COMANDO COLONIALE</span></div>
+        <div class="t"><b>MILLENNIUM&nbsp;BEYOND</b><span data-i18n="brandSub">COLONIAL COMMAND</span></div>
       </div>
       <div class="loc">
-        <div class="k">POSIZIONE</div>
-        <div class="v" id="loc">BASE LUNARE · LUNA</div>
+        <div class="k" data-i18n="locK">LOCATION</div>
+        <div class="v" data-i18n="locV">LUNAR BASE · MOON</div>
       </div>
       <div class="clock">
-        <div class="k">TEMPO DI MISSIONE</div>
-        <div class="v" id="clock">GIORNO 000 · 00:00</div>
+        <div class="k" data-i18n="clockK">MISSION TIME</div>
+        <div class="v" id="clock">DAY 000 · 00:00</div>
       </div>
       <div class="stats">
-        <div class="chip energy"><div class="k">ENERGIA</div><div class="v" id="pw">100<u>kW</u></div></div>
-        <div class="chip pop"><div class="k">POPOLAZIONE</div><div class="v" id="pp">100</div></div>
-        <div class="alert"><span class="lamp" id="lamp"></span><span class="s" id="alert">NOMINALE</span></div>
+        <div class="chip energy" data-tip="pw"><div class="k" data-i18n="pwK">POWER</div><div class="v">100<u>kW</u></div></div>
+        <div class="chip" data-tip="pp"><div class="k" data-i18n="ppK">POPULATION</div><div class="v">100</div></div>
+        <div class="alert" data-tip="al"><span class="lamp"></span><span class="s" id="alert" data-i18n="alNom">NOMINAL</span></div>
+        <div class="lang" id="lang" data-tip="lang">
+          <button data-lang="en" class="on">EN</button>
+          <button data-lang="it">IT</button>
+        </div>
       </div>
     </div>
 
-    <!-- CONTENUTO (slot della schermata) -->
     <div class="content">
       <div class="frame">
-        <span class="brk tl"></span><span class="brk tr"></span>
-        <span class="brk bl"></span><span class="brk br"></span>
+        <span class="brk tl"></span><span class="brk tr"></span><span class="brk bl"></span><span class="brk br"></span>
         <div class="crosshair"></div>
         <div class="slot">
           <div>
-            <div class="big" id="screenTitle">BASE LUNARE</div>
-            <div class="sub">SCHELETRO INTERFACCIA · AREA DI VISUALIZZAZIONE</div>
-            <div class="tag">qui monta il render fotorealistico + UI della schermata</div>
+            <div class="big" id="screenTitle">LUNAR BASE</div>
+            <div class="sub" data-i18n="slotSub">UI SKELETON · DISPLAY AREA</div>
+            <div class="tag" data-i18n="slotTag">the photorealistic render + screen UI mounts here</div>
           </div>
         </div>
       </div>
     </div>
 
-    <!-- NAVIGAZIONE + TEMPO -->
     <div class="botbar">
       <div class="nav" id="nav">
-        <button data-screen="BASE LUNARE" class="active"><span class="ic">▣</span>BASE</button>
-        <button data-screen="ENERGIA"><span class="ic">⚡</span>ENERGIA</button>
-        <button data-screen="RISORSE"><span class="ic">⛏</span>RISORSE</button>
-        <button data-screen="PRODUZIONE"><span class="ic">⚙</span>PRODUZIONE</button>
-        <button data-screen="RICERCA"><span class="ic">🔬</span>RICERCA</button>
-        <button data-screen="SUPPORTO VITALE"><span class="ic">❤</span>VITALE</button>
-        <button data-screen="DIFESA"><span class="ic">⛨</span>DIFESA</button>
-        <button data-screen="SISTEMA SOLARE"><span class="ic">✶</span>SPAZIO</button>
+        <button data-screen="base"   data-tip="base"   class="active"><span class="ic">▣</span><span data-i18n="n_base">BASE</span></button>
+        <button data-screen="energy" data-tip="energy"><span class="ic">⚡</span><span data-i18n="n_energy">ENERGY</span></button>
+        <button data-screen="res"    data-tip="res"><span class="ic">⛏</span><span data-i18n="n_res">RESOURCES</span></button>
+        <button data-screen="prod"   data-tip="prod"><span class="ic">⚙</span><span data-i18n="n_prod">PRODUCTION</span></button>
+        <button data-screen="research" data-tip="research"><span class="ic">🔬</span><span data-i18n="n_research">RESEARCH</span></button>
+        <button data-screen="life"   data-tip="life"><span class="ic">❤</span><span data-i18n="n_life">LIFE</span></button>
+        <button data-screen="defence" data-tip="defence"><span class="ic">⛨</span><span data-i18n="n_defence">DEFENCE</span></button>
+        <button data-screen="space"  data-tip="space"><span class="ic">✶</span><span data-i18n="n_space">SPACE</span></button>
       </div>
       <div class="time">
-        <span class="k">TEMPO</span>
-        <button data-adv="1">+1 H</button>
-        <button data-adv="6">+6 H</button>
-        <button data-adv="24">+1 GG</button>
-        <button class="go" data-adv="event">▶▶ EVENTO</button>
+        <span class="k" data-i18n="timeK">TIME</span>
+        <button data-adv="1"  data-tip="t1">+1 H</button>
+        <button data-adv="6"  data-tip="t6">+6 H</button>
+        <button data-adv="24" data-tip="t24" data-i18n="t1d">+1 D</button>
+        <button class="go" data-adv="event" data-tip="tev">▶▶ <span data-i18n="tevL">EVENT</span></button>
       </div>
     </div>
 
   </div>
 </div>
-<div class="hint">Millennium Beyond — scheletro UI · 1920×1080 (16:9)</div>
+
+<div id="tip"><div class="tt"></div><div class="kk"><span class="lab"></span><kbd></kbd></div></div>
+<div class="hint">Millennium Beyond — UI skeleton · 1920×1080 (16:9)</div>
 
 <script>
-  // --- scala del palco mantenendo 16:9 ---
-  const stage = document.getElementById('stage');
-  function fit(){
-    const s = Math.min(innerWidth/1920, innerHeight/1080);
-    stage.style.transform = `translate(-50%,-50%) scale(${s})`;
+/* ===================== i18n ===================== */
+const I18N = {
+  en:{
+    brandSub:"COLONIAL COMMAND", locK:"LOCATION", locV:"LUNAR BASE · MOON",
+    clockK:"MISSION TIME", pwK:"POWER", ppK:"POPULATION", alNom:"NOMINAL",
+    slotSub:"UI SKELETON · DISPLAY AREA", slotTag:"the photorealistic render + screen UI mounts here",
+    timeK:"TIME", t1d:"+1 D", tevL:"EVENT",
+    n_base:"BASE", n_energy:"ENERGY", n_res:"RESOURCES", n_prod:"PRODUCTION",
+    n_research:"RESEARCH", n_life:"LIFE", n_defence:"DEFENCE", n_space:"SPACE",
+    titles:{base:"LUNAR BASE",energy:"ENERGY",res:"RESOURCES",prod:"PRODUCTION",
+      research:"RESEARCH",life:"LIFE SUPPORT",defence:"DEFENCE",space:"SOLAR SYSTEM"},
+    shortcutLabel:"SHORTCUT",
+    tips:{
+      base:"Lunar Base — overview and access to every base sector",
+      energy:"Energy — research, build and install power generators",
+      res:"Resources — mineral stockpiles and mining control",
+      prod:"Production — build ships and technology; manage the queue",
+      research:"Research — scientific and technological projects",
+      life:"Life Support — colonists, status and habitation modules",
+      defence:"Defence — automatic systems and defensive launches",
+      space:"Solar System — navigation, probes and exploration",
+      t1:"Advance time by one hour", t6:"Advance time by six hours",
+      t24:"Advance time by one day", tev:"Run time until the next significant event",
+      pw:"Power output available to the base (kW)",
+      pp:"Colonists currently living in this base",
+      al:"Base status: NOMINAL, WARNING or CRITICAL",
+      lang:"Interface language"
+    }
+  },
+  it:{
+    brandSub:"COMANDO COLONIALE", locK:"POSIZIONE", locV:"BASE LUNARE · LUNA",
+    clockK:"TEMPO DI MISSIONE", pwK:"ENERGIA", ppK:"POPOLAZIONE", alNom:"NOMINALE",
+    slotSub:"SCHELETRO UI · AREA DI VISUALIZZAZIONE", slotTag:"qui monta il render fotorealistico + UI della schermata",
+    timeK:"TEMPO", t1d:"+1 GG", tevL:"EVENTO",
+    n_base:"BASE", n_energy:"ENERGIA", n_res:"RISORSE", n_prod:"PRODUZIONE",
+    n_research:"RICERCA", n_life:"VITALE", n_defence:"DIFESA", n_space:"SPAZIO",
+    titles:{base:"BASE LUNARE",energy:"ENERGIA",res:"RISORSE",prod:"PRODUZIONE",
+      research:"RICERCA",life:"SUPPORTO VITALE",defence:"DIFESA",space:"SISTEMA SOLARE"},
+    shortcutLabel:"SCORCIATOIA",
+    tips:{
+      base:"Base Lunare — panoramica e accesso a tutti i settori della base",
+      energy:"Energia — ricerca, costruisci e installa i generatori",
+      res:"Risorse — scorte minerali e controllo delle miniere",
+      prod:"Produzione — costruisci navi e tecnologia; gestisci la coda",
+      research:"Ricerca — progetti scientifici e tecnologici",
+      life:"Supporto vitale — coloni, stato e moduli abitativi",
+      defence:"Difesa — sistemi automatici e lanci difensivi",
+      space:"Sistema solare — navigazione, sonde ed esplorazione",
+      t1:"Avanza il tempo di un'ora", t6:"Avanza il tempo di sei ore",
+      t24:"Avanza il tempo di un giorno", tev:"Avanza fino al prossimo evento rilevante",
+      pw:"Energia disponibile per la base (kW)",
+      pp:"Coloni attualmente presenti in questa base",
+      al:"Stato della base: NOMINALE, AVVISO o CRITICO",
+      lang:"Lingua dell'interfaccia"
+    }
   }
-  addEventListener('resize', fit); fit();
+};
+/* scorciatoie (vuote per ora: si popoleranno quando le definiremo) */
+const SHORTCUTS = { /* es. base:"B", energy:"E", t1:"1" */ };
 
-  // --- navigazione tra schermate (per ora cambia solo etichetta/stato) ---
-  const nav = document.getElementById('nav');
-  const title = document.getElementById('screenTitle');
-  const loc = document.getElementById('loc');
-  nav.addEventListener('click', e=>{
-    const b = e.target.closest('button'); if(!b) return;
-    [...nav.children].forEach(x=>x.classList.remove('active'));
-    b.classList.add('active');
-    title.textContent = b.dataset.screen;
-  });
+let lang = localStorage.getItem('mb_lang') || 'en';
+let current = 'base';
 
-  // --- orologio di gioco (dimostra l'avanzamento del tempo nell'HUD) ---
-  let hour = 0;
-  const clock = document.getElementById('clock');
-  function render(){
-    const d = Math.floor(hour/24), h = hour%24;
-    clock.textContent = `GIORNO ${String(d).padStart(3,'0')} · ${String(h).padStart(2,'0')}:00`;
-  }
-  render();
-  document.querySelector('.time').addEventListener('click', e=>{
-    const b = e.target.closest('button'); if(!b) return;
-    const a = b.dataset.adv;
-    hour += (a==='event') ? 24*(1+Math.floor(Math.random()*6)) : parseInt(a,10);
-    render();
+function applyLang(){
+  const d = I18N[lang];
+  document.documentElement.lang = lang;
+  document.querySelectorAll('[data-i18n]').forEach(el=>{
+    const v = d[el.dataset.i18n]; if(v!==undefined) el.textContent = v;
   });
+  document.getElementById('screenTitle').textContent = d.titles[current];
+  document.querySelectorAll('#lang button').forEach(b=>b.classList.toggle('on', b.dataset.lang===lang));
+}
+
+/* ===================== scala 16:9 ===================== */
+const stage = document.getElementById('stage');
+function fit(){ const s=Math.min(innerWidth/1920,innerHeight/1080); stage.style.transform=`translate(-50%,-50%) scale(${s})`; }
+addEventListener('resize', fit); fit();
+
+/* ===================== navigazione ===================== */
+const nav = document.getElementById('nav');
+nav.addEventListener('click', e=>{
+  const b=e.target.closest('button'); if(!b) return;
+  [...nav.children].forEach(x=>x.classList.remove('active')); b.classList.add('active');
+  current = b.dataset.screen;
+  document.getElementById('screenTitle').textContent = I18N[lang].titles[current];
+});
+
+/* ===================== lingua ===================== */
+document.getElementById('lang').addEventListener('click', e=>{
+  const b=e.target.closest('button'); if(!b) return;
+  lang=b.dataset.lang; localStorage.setItem('mb_lang',lang); applyLang();
+});
+
+/* ===================== orologio di gioco ===================== */
+let hour=0; const clock=document.getElementById('clock');
+function renderClock(){ const d=Math.floor(hour/24),h=hour%24;
+  const w = (lang==='it')?'GIORNO':'DAY';
+  clock.textContent=`${w} ${String(d).padStart(3,'0')} · ${String(h).padStart(2,'0')}:00`; }
+document.querySelector('.time').addEventListener('click', e=>{
+  const b=e.target.closest('button'); if(!b) return;
+  const a=b.dataset.adv; hour += (a==='event')?24*(1+Math.floor(Math.random()*6)):parseInt(a,10); renderClock();
+});
+
+/* ===================== tooltip ===================== */
+const tip=document.getElementById('tip'), tipT=tip.querySelector('.tt'),
+      tipK=tip.querySelector('.kk'), tipLab=tip.querySelector('.lab'), tipKbd=tip.querySelector('kbd');
+function showTip(el){
+  const key=el.dataset.tip; const txt=I18N[lang].tips[key]; if(!txt) return;
+  tipT.textContent=txt;
+  const sc = SHORTCUTS[el.dataset.screen] || SHORTCUTS[el.dataset.tip];
+  if(sc){ tipLab.textContent=I18N[lang].shortcutLabel; tipKbd.textContent=sc; tipK.classList.add('on'); }
+  else tipK.classList.remove('on');
+  tip.classList.add('show');
+  const r=el.getBoundingClientRect(); tip.style.left='0px'; tip.style.top='0px';
+  const tr=tip.getBoundingClientRect();
+  let x=r.left+r.width/2-tr.width/2; x=Math.max(8,Math.min(x,innerWidth-tr.width-8));
+  const y=r.top-tr.height-12;
+  tip.style.left=x+'px'; tip.style.top=Math.max(8,y)+'px';
+  tip.style.setProperty('--ax',(r.left+r.width/2-x)+'px');
+}
+function hideTip(){ tip.classList.remove('show'); }
+document.querySelectorAll('[data-tip]').forEach(el=>{
+  el.addEventListener('mouseenter',()=>showTip(el));
+  el.addEventListener('mouseleave',hideTip);
+});
+
+applyLang(); renderClock();
 </script>
 </body>
 </html>
