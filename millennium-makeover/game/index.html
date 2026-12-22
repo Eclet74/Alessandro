@@ -293,6 +293,18 @@
   #credits a:hover{color:#ffb38c}
   #credits .cclose{position:absolute;top:10px;right:14px;background:none;border:0;color:#c9a99f;font-size:18px;cursor:pointer;line-height:1}
   #credits .cclose:hover{color:#fff}
+  /* fine partita */
+  #endgame{position:fixed;inset:0;z-index:320;display:grid;place-items:center;background:rgba(2,1,3,.86);backdrop-filter:blur(4px);transition:opacity .4s ease}
+  #endgame.chidden{opacity:0;pointer-events:none}
+  #endgame .ebox{width:min(520px,90vw);text-align:center;padding:44px 40px;border-radius:14px;background:linear-gradient(180deg,#140a0c,#0a0506);box-shadow:0 20px 80px rgba(0,0,0,.6)}
+  #endgame .ebox.ewin{border:1px solid rgba(90,230,160,.4)}
+  #endgame .ebox.elose{border:1px solid rgba(255,95,82,.4)}
+  #endgame .etitle{font-family:var(--f-display);font-weight:700;font-size:38px;letter-spacing:.14em;margin-bottom:12px}
+  #endgame .ewin .etitle{color:#7df0b0;text-shadow:0 0 40px rgba(90,230,160,.5)}
+  #endgame .elose .etitle{color:#ff6a5c;text-shadow:0 0 40px rgba(255,95,82,.45)}
+  #endgame .emsg{font:15px/1.6 "Helvetica Neue",Arial,sans-serif;color:#d8ccc6;margin-bottom:26px}
+  #endgame .ebtn{font-family:var(--f-display);font-size:13px;letter-spacing:.14em;text-transform:uppercase;color:#eaf2ff;background:rgba(120,160,220,.16);border:1px solid rgba(160,200,255,.5);border-radius:6px;padding:12px 26px;cursor:pointer}
+  #endgame .ebtn:hover{background:rgba(120,160,220,.3);color:#fff}
   @keyframes mbEmber{0%,100%{opacity:.92;filter:saturate(1)}50%{opacity:1;filter:saturate(1.1)}}
   #intro .ivig{position:absolute;inset:0;z-index:1;pointer-events:none;box-shadow:inset 0 0 220px 60px rgba(0,0,0,.9)}
   #intro .iseq{position:absolute;inset:0;z-index:2;display:grid;place-items:center}
@@ -382,6 +394,13 @@
     </div>
   </div>
 </div>
+<div id="endgame" class="chidden">
+  <div class="ebox elose">
+    <div class="etitle">—</div>
+    <div class="emsg">—</div>
+    <button class="ebtn" id="eBtn">—</button>
+  </div>
+</div>
 <div id="viewport">
   <div id="stage">
 
@@ -399,9 +418,10 @@
         <div class="v" id="clock">DAY 000 · 00:00</div>
       </div>
       <div class="stats">
-        <div class="chip energy" data-tip="pw"><div class="k" data-i18n="pwK">POWER</div><div class="v">100<u>kW</u></div></div>
-        <div class="chip" data-tip="pp"><div class="k" data-i18n="ppK">POPULATION</div><div class="v">100</div></div>
-        <div class="alert" data-tip="al"><span class="lamp"></span><span class="s" data-i18n="alNom">NOMINAL</span></div>
+        <div class="chip energy" data-tip="pw"><div class="k" data-i18n="pwK">POWER</div><div class="v" id="tbPower">100<u>kW</u></div></div>
+        <div class="chip" data-tip="pp"><div class="k" data-i18n="ppK">POPULATION</div><div class="v" id="tbPop">100</div></div>
+        <div class="chip" data-tip="tf"><div class="k">TERRAFORM</div><div class="v" id="tbTerra">0%</div></div>
+        <div class="alert" id="tbAlert" data-tip="al"><span class="lamp"></span><span class="s" data-i18n="alNom">NOMINAL</span></div>
         <div class="lang" id="lang" data-tip="lang">
           <button data-lang="en" class="on">EN</button>
           <button data-lang="it">IT</button>
@@ -699,17 +719,23 @@ let gensInstalled = ['I'];      // Mark dei generatori installati
 let researchDone = [];          // id ricerche completate
 let built = {};                 // {id:conteggio} costruito
 let pop = {total:100, cap:100, health:94, morale:88};
-let goalTerraform = 0;          // 0..100 %
-let over = null;                // null | 'win' | 'lose:pop' ...
+let goalTerraform = 0;          // 0..100 %  (terraformazione della Terra)
+let terraforming = false;       // programma di terraformazione attivo
+let over = null;                // null | 'win' | 'lose'
 
 const MINE_DRAW = 30, LIFE_DRAW = 7;
-const EFFECTS = { nodule:{popCap:40}, bunker:{defense:1}, terra:{terra:25} };
+const TERRA_DRAW = 500;         // kW richiesti dalla terraformazione
+const TERRA_RATE = 3;           // % / giorno a pieno regime
+const TERRA_UP = {O:8, H2O:1, N:1};    // volatili consumati / giorno (sostenibile dall'estrazione)
+const EFFECTS = { nodule:{popCap:40}, bunker:{defense:1} };
 
 function seedStock(){ const base={Al:120,Si:120,Fe:100,Ti:80}, k=DIF().seed; MINERALS.forEach(m=>stock[m.id]=0); for(const id in base) stock[id]=Math.round(base[id]*k); }
 seedStock();
 
 function energyCapacity(){ return gensInstalled.reduce((a,mk)=>{ const g=GEN.find(x=>x.mk===mk); return a+(g?g.out:0); },0); }
-function energyDraw(){ let d=LIFE_DRAW; if(mining) d+=MINE_DRAW; if(prodQueue.length){ const it=PRODITEMS.find(x=>x.id===prodQueue[0].id); if(it) d+=it.pw; } return d; }
+function energyDraw(){ let d=LIFE_DRAW; if(mining) d+=MINE_DRAW; if(terraforming) d+=TERRA_DRAW; if(prodQueue.length){ const it=PRODITEMS.find(x=>x.id===prodQueue[0].id); if(it) d+=it.pw; } return d; }
+function terraReady(){ return researchDone.includes('terra'); }
+function terraUpkeepOk(h){ for(const id in TERRA_UP){ if((stock[id]||0) < TERRA_UP[id]/24*h) return false; } return true; }
 function energyNet(){ return energyCapacity()-energyDraw(); }
 function totalStock(){ let t=0; for(const id in stock) t+=stock[id]; return t; }
 function totalRate(){ return Math.round(MINERALS.reduce((a,m)=>a+mrate(m.moon),0)*DIF().yield); }
@@ -730,14 +756,32 @@ function economyTick(h){
   let hp=h; while(hp>0 && prodQueue.length){ const it=prodQueue[0]; const dec=Math.min(hp,it.hLeft); it.hLeft-=dec; hp-=dec; if(it.hLeft<=0){ applyProdEffect(it.id); prodQueue.shift(); } }
   // ricerca
   let hr=h; while(hr>0 && researchQueue.length){ const it=researchQueue[0]; const dec=Math.min(hr,it.hLeft); it.hLeft-=dec; hr-=dec; if(it.hLeft<=0){ if(!researchDone.includes(it.id)) researchDone.push(it.id); researchQueue.shift(); } }
+  // terraformazione della Terra
+  if(terraforming && terraReady() && goalTerraform<100 && energyNet()>=0 && terraUpkeepOk(h)){
+    for(const id in TERRA_UP) stock[id]=Math.max(0, stock[id]-TERRA_UP[id]/24*h);
+    goalTerraform=Math.min(100, goalTerraform+(TERRA_RATE/24)*h*dif.yield);
+  }
   // popolazione e vitali
   if(pop.total<pop.cap) pop.total=Math.min(pop.cap, pop.total+(0.4/24)*h*dif.popGrow);
-  if(energyNet()<0) pop.health=Math.max(0, pop.health-(2/24)*h);
-  else pop.health=Math.min(100, pop.health+(0.15/24)*h);
+  const deficit = energyNet()<0;
+  if(deficit){ pop.health=Math.max(0, pop.health-(2/24)*h); pop.morale=Math.max(0, pop.morale-(1.5/24)*h); }
+  else { pop.health=Math.min(100, pop.health+(0.15/24)*h); pop.morale=Math.min(100, pop.morale+(0.1/24)*h); }
+  // fine partita
+  if(goalTerraform>=100) over='win';
+  else if(pop.health<=0 || pop.morale<=0) over='lose';
+}
+
+function resetGame(){
+  stock={}; MINERALS.forEach(m=>stock[m.id]=0); seedStock();
+  gensInstalled=['I']; researchDone=[]; built={};
+  pop={total:100, cap:100, health:94, morale:88};
+  goalTerraform=0; terraforming=false; over=null;
+  mining=false; prodQueue=[]; researchQueue=[]; hour=0; explored={}; spaceSel='mars';
 }
 
 function renderScreen(){
   const d = I18N[lang], s = document.getElementById('screen');
+  renderTop();
   if(current === 'base'){
     const links = HUBMODS.map(m=>`<line x1="${CORE.x}" y1="${CORE.y}" x2="${m.x}" y2="${m.y}"/>`).join('');
     const hubVal = id => id==='energy' ? `${energyNet()>=0?'+':''}${fmt(energyNet())} kW`
@@ -1015,8 +1059,15 @@ function renderScreen(){
       <defs><radialGradient id="sun"><stop offset="0%" stop-color="#fff6d8"/><stop offset="55%" stop-color="#ffcf6a"/><stop offset="100%" stop-color="#d98b2a"/></radialGradient></defs>
       ${rail}${sunG}${nodes}</svg>`;
     // azione dettaglio
-    let action;
-    if(sel.id==='asteroids') action = `<div class="vulnbar"><span class="dot warn"></span>${sp.probeNote}</div>`;
+    const IT = lang==='it';
+    let action, extra='';
+    if(sel.id==='earth'){
+      extra = `<div class="load"><div class="lh"><span>${IT?'TERRAFORMAZIONE':'TERRAFORMING'}</span><span>${Math.round(goalTerraform)}%</span></div><div class="track"><div class="fill ok" style="width:${Math.round(goalTerraform)}%"></div></div></div>`;
+      if(goalTerraform>=100) action = `<div class="vulnbar"><span class="dot ok"></span>${IT?'Terra terraformata — vittoria':'Earth terraformed — victory'}</div>`;
+      else if(!terraReady()) action = `<span class="badge">${IT?'Richiede: Terraformazione (Ricerca)':'Requires: Terraforming (Research)'}</span>`;
+      else action = `<button class="btn ${terraforming?'warnbtn':''}" data-act="terraform" data-tip="sBody">${terraforming?(IT?'ARRESTA TERRAFORMAZIONE':'STOP TERRAFORMING'):(IT?'AVVIA TERRAFORMAZIONE':'START TERRAFORMING')}</button>`;
+    }
+    else if(sel.id==='asteroids') action = `<div class="vulnbar"><span class="dot warn"></span>${sp.probeNote}</div>`;
     else if(selSt==='explored') action = `<button class="btn" data-tip="sBody">${sp.colonise}</button>`;
     else if(selSt==='unexplored') action = `<button class="btn" data-act="probe" data-id="${sel.id}" data-tip="sProbe">${sp.sendProbe}</button>`;
     else action = '';
@@ -1032,6 +1083,7 @@ function renderScreen(){
             <div class="crow"><span class="l">${sp.distance}</span><span class="v">${sel.au} ${sp.au}</span></div>
             <div class="crow"><span class="l">${sp.travel}</span><span class="v">${sel.days} ${sp.days}</span></div>
             <div class="crow"><span class="l">${sp.lifeform}</span><span class="v ${lifeKnown?'cy':'dim'}">${lifeKnown?sp.life[sel.id]:sp.unknown}</span></div>
+            ${extra}
             <div style="margin-top:18px">${action}</div>
           </div>
           <div class="col">
@@ -1085,6 +1137,7 @@ document.getElementById('screen').addEventListener('click', e=>{
     else if(a==='startResearch'){ const it=RESEARCH.find(x=>x.id===act.dataset.id); if(it && researchState(it)==='avail'){ const t=Math.max(1,Math.round(it.h*DIF().time)); researchQueue.push({id:it.id,total:t,hLeft:t}); } }
     else if(a==='clearResearch') researchQueue=[];
     else if(a==='selBody') spaceSel=act.dataset.id;
+    else if(a==='terraform'){ if(terraReady() && goalTerraform<100) terraforming=!terraforming; }
     else if(a==='probe'){ explored[act.dataset.id]=true; }
     renderScreen(); return;
   }
@@ -1098,10 +1151,36 @@ document.getElementById('lang').addEventListener('click', e=>{ const b=e.target.
 let hour=0; const clock=document.getElementById('clock');
 function renderClock(){ const d=Math.floor(hour/24),h=hour%24; const w=(lang==='it')?'GIORNO':'DAY';
   clock.textContent=`${w} ${String(d).padStart(3,'0')} · ${String(h).padStart(2,'0')}:00`; }
-function advanceOne(q,h){ while(h>0 && q.length){ const it=q[0]; const dec=Math.min(h,it.hLeft); it.hLeft-=dec; h-=dec; if(it.hLeft<=0) q.shift(); } }
-document.querySelector('.time').addEventListener('click', e=>{ const b=e.target.closest('button'); if(!b) return;
+function renderTop(){
+  const IT=lang==='it', net=energyNet();
+  const pw=document.getElementById('tbPower'); if(pw) pw.innerHTML=`${net>=0?'+':''}${fmt(net)}<u>kW</u>`;
+  const pp=document.getElementById('tbPop'); if(pp) pp.textContent=Math.floor(pop.total);
+  const tf=document.getElementById('tbTerra'); if(tf) tf.textContent=Math.round(goalTerraform)+'%';
+  const al=document.getElementById('tbAlert'); if(al){
+    let txt,col;
+    if(net<0){ txt=IT?'CRITICO':'CRITICAL'; col='#ff5f52'; }
+    else if(pop.health<40||pop.morale<40){ txt=IT?'ATTENZIONE':'WARNING'; col='#ffb24d'; }
+    else { txt=IT?'NOMINALE':'NOMINAL'; col='#58e39a'; }
+    const s=al.querySelector('.s'), lamp=al.querySelector('.lamp');
+    if(s){ s.textContent=txt; s.style.color=col; }
+    if(lamp){ lamp.style.background=col; lamp.style.boxShadow='0 0 8px '+col; }
+  }
+}
+function showEnd(){
+  const IT=lang==='it', el=document.getElementById('endgame');
+  const win=over==='win';
+  el.querySelector('.ebox').className='ebox '+(win?'ewin':'elose');
+  el.querySelector('.etitle').textContent = win?(IT?'VITTORIA':'VICTORY'):(IT?'SCONFITTA':'DEFEAT');
+  el.querySelector('.emsg').textContent = win
+    ? (IT?'La Terra è di nuovo viva. L\'umanità è tornata a casa.':'Earth lives again. Humanity has come home.')
+    : (IT?'La colonia lunare non è sopravvissuta.':'The lunar colony did not survive.');
+  el.querySelector('.ebtn').textContent = IT?'Nuova partita':'New game';
+  el.classList.remove('chidden');
+}
+document.querySelector('.time').addEventListener('click', e=>{ const b=e.target.closest('button'); if(!b||over) return;
   const a=b.dataset.adv; const add=(a==='event')?24*(1+Math.floor(Math.random()*6)):parseInt(a,10);
-  hour+=add; economyTick(add); renderClock(); renderScreen(); });
+  hour+=add; economyTick(add); renderClock(); renderScreen(); if(over) showEnd(); });
+document.getElementById('eBtn').addEventListener('click', ()=>{ resetGame(); document.getElementById('endgame').classList.add('chidden'); renderClock(); go('base'); });
 
 /* ===== tooltip (delegato: funziona anche sul contenuto dinamico) ===== */
 const tip=document.getElementById('tip'), tipT=tip.querySelector('.tt'), tipK=tip.querySelector('.kk'),
