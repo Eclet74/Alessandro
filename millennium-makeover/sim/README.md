@@ -31,7 +31,42 @@ python3 run.py --days 6000 --seed 1 --difficulty normal
 ```
 
 Stampa la cronologia datata dell'intera campagna e l'esito finale (vittoria + anno, colonie,
-attacchi subiti, tecnologie, punteggio CTR). Cambiando `--seed` variano attacchi ed epidemie.
+attacchi subiti, tecnologie, punteggio CTR). Cambiando `--seed` variano attacchi, epidemie e
+razzie (quindi il giorno esatto della vittoria).
+
+### Difficoltà (`--difficulty easy|normal|expert`)
+
+Fedele all'originale, il livello cambia soprattutto l'avvio e l'attrito, non l'esito:
+
+| livello | SolaGen iniziale | coloni | attacchi | razzie | armata | miniere | Carrack |
+|---------|------------------|-------:|---------:|-------:|-------:|--------:|--------:|
+| easy    | Mark III         | 100    | rari, tardivi | 1% | 120 | +30% | +40% |
+| normal  | Mark I           | 100    | come l'originale | 2% | 240 | — | — |
+| expert  | Mark I           | 50     | frequenti, precoci | 3,5% | 360 | −20% | −35% |
+
+### Bilanciamento Monte Carlo (`--runs N`)
+
+```bash
+python3 run.py --runs 50 --all-difficulties --days 9000
+```
+
+Gioca N partite per livello e stampa una tabella con tasso di vittoria, giorno di vittoria
+(medio/min/max), sconfitte, partite non concluse e attacchi medi — lo strumento per tarare i
+numeri in `balance.py`. Esempio (20 partite):
+
+```
+  livello   vittorie  g.medio  g.min  g.max  sconfitte  non concl.  attacchi~
+  easy         20/20     1119   1115   1144          0           0          9
+  normal       20/20     1135   1131   1160          0           0         20
+  expert       20/20     1151   1037   1174          0           0         37
+```
+
+Lettura: su easy/normal la partita è sempre vincibile (il Bunker mette al sicuro la base); la
+difficoltà sposta il *ritmo* (≈1119→1151 giorni) e l'attrito (9→37 attacchi). Su **expert**
+(50 coloni = esattamente la soglia mineraria) su campioni più ampi compare un **~5% di sconfitte**:
+dopo le prime perdite la Luna scende sotto 50 abitanti, le miniere si fermano e la base può entrare
+in spirale mortale prima di riprendersi. Il collo di bottiglia dell'endgame è la logistica del Cromo
+da Tritone (Nettuno, ~292 giorni di viaggio), non l'economia lunare.
 
 ### Arco di una partita tipo (seed 1)
 

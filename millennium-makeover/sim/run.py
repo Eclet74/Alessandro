@@ -117,8 +117,8 @@ def campaign(g):
     if getattr(g, 'jug_launched', False) and g.day() >= getattr(g, 'jug_land_day', 1e9) \
             and not getattr(g, 'armada', False):
         g.armada = True
-        moon.generator = 0; moon.population = max(0, moon.population - 900)
-        g.note(f"ARMATA FINALE: {__import__('balance').ENDGAME_ARMADA} caccia colpiscono la Luna — "
+        moon.generator = 0; moon.population = max(1, moon.population - g.dm['armada'] * 4)
+        g.note(f"ARMATA FINALE: {g.dm['armada']} caccia colpiscono la Luna — "
                "MkX distrutto, popolazione decimata.")
         g.indep_day = g.day() + 1
         g.terraform_done_day = g.day() + __import__('balance').TERRAFORM_DAYS
@@ -136,41 +136,86 @@ def campaign(g):
         g.note("*** TERRA RICOLONIZZATA — VITTORIA! ***")
 
 
-def main():
-    ap = argparse.ArgumentParser()
-    ap.add_argument('--days', type=int, default=6000)
-    ap.add_argument('--seed', type=int, default=1)
-    ap.add_argument('--difficulty', default='normal')
-    a = ap.parse_args()
-
-    g = Game(load_catalog(), difficulty=a.difficulty, seed=a.seed)
-    g.note(f"Partita avviata (modalita' {a.difficulty}, {int(g.colonies[0].population)} colonisti).")
-
+def play(cat, difficulty, seed, days):
+    """Gioca una partita completa e restituisce il Game (con won_day / lost_day)."""
+    g = Game(cat, difficulty=difficulty, seed=seed)
+    g.note(f"Partita avviata (modalita' {difficulty}, {int(g.colonies[0].population)} colonisti).")
     last_day = -1
-    for _ in range(a.days * 24):
+    for _ in range(days * 24):
         g.tick_hour()
         if g.day() != last_day:
             last_day = g.day()
             campaign(g)
             g.daily_events()
             g.daily_logistics()
-            if g.won_day is not None:
+            if g.won_day is not None or g.lost_day is not None:
                 break
+    return g
 
-    print(f"\n=== Cronologia campagna (modalita' {a.difficulty}, seed {a.seed}) ===")
+
+def report_single(g, difficulty, seed, days):
+    print(f"\n=== Cronologia campagna (modalita' {difficulty}, seed {seed}) ===")
     for d, msg in g.log:
         print(f"  giorno {d:>5} | {msg}")
-
     print(f"\n=== Esito ===")
     if g.won_day is not None:
         print(f"  VITTORIA al giorno {g.won_day} (~{g.won_day/365:.1f} anni)")
+    elif g.lost_day is not None:
+        print(f"  SCONFITTA al giorno {g.lost_day} (~{g.lost_day/365:.1f} anni)")
     else:
-        print(f"  Partita non conclusa in {a.days} giorni (stato Terra: {g.earth_state})")
+        print(f"  Partita non conclusa in {days} giorni (stato Terra: {g.earth_state})")
+    moon = g.colonies[0]
+    gen = g.cat['generators'].get(moon.generator, {}).get('mark', '-') if moon.generator else 'NESSUNO'
     print(f"  Colonie attive   : {len(g.colonies)} -> {', '.join(c.name for c in g.colonies)}")
-    print(f"  Generatore Luna  : Mark {g.cat['generators'].get(g.colonies[0].generator,{}).get('mark','-') if g.colonies[0].generator else 'NESSUNO'}")
-    print(f"  Attacchi marziani: {getattr(g,'attacks',0)}")
+    print(f"  Generatore Luna  : Mark {gen}")
+    print(f"  Attacchi marziani: {getattr(g,'attacks',0)}   Epidemie respinte: {getattr(g,'epidemics',0)}")
     print(f"  Tecnologie       : {sum(1 for s in g.tech.values() if s=='done')}/{len(g.tech)}")
     print(f"  PUNTEGGIO (CTR)  : {g.compute_score()}")
+
+
+def report_batch(cat, difficulties, runs, days):
+    print(f"\n=== Monte Carlo: {runs} partite x {len(difficulties)} livelli (max {days} giorni) ===\n")
+    print(f"  {'livello':8} {'vittorie':>9} {'g.medio':>8} {'g.min':>6} {'g.max':>6} "
+          f"{'sconfitte':>10} {'non concl.':>11} {'attacchi~':>10}")
+    for diff in difficulties:
+        wins, losses, stalls, wdays, atks = [], 0, 0, [], []
+        for s in range(runs):
+            g = play(cat, diff, seed=1000 + s, days=days)
+            atks.append(getattr(g, 'attacks', 0))
+            if g.won_day is not None:
+                wins.append(g.won_day); wdays.append(g.won_day)
+            elif g.lost_day is not None:
+                losses += 1
+            else:
+                stalls += 1
+        wr = f"{len(wins)}/{runs}"
+        avg = f"{sum(wdays)/len(wdays):.0f}" if wdays else "-"
+        mn = min(wdays) if wdays else "-"
+        mx = max(wdays) if wdays else "-"
+        am = f"{sum(atks)/len(atks):.0f}" if atks else "-"
+        print(f"  {diff:8} {wr:>9} {avg:>8} {str(mn):>6} {str(mx):>6} "
+              f"{losses:>10} {stalls:>11} {am:>10}")
+    print("\n  g.medio/min/max = giorno di vittoria (solo partite vinte).")
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument('--days', type=int, default=6000)
+    ap.add_argument('--seed', type=int, default=1)
+    ap.add_argument('--difficulty', default='normal')
+    ap.add_argument('--runs', type=int, default=0,
+                    help="se >0, modalita' Monte Carlo: gioca N partite per livello e stampa le statistiche")
+    ap.add_argument('--all-difficulties', action='store_true',
+                    help='in batch, prova easy/normal/expert')
+    a = ap.parse_args()
+
+    cat = load_catalog()
+    if a.runs > 0:
+        diffs = ['easy', 'normal', 'expert'] if a.all_difficulties else [a.difficulty]
+        report_batch(cat, diffs, a.runs, a.days)
+    else:
+        g = play(cat, a.difficulty, a.seed, a.days)
+        report_single(g, a.difficulty, a.seed, a.days)
 
 
 if __name__ == '__main__':

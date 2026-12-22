@@ -113,6 +113,8 @@ class Game:
         self.rng = random.Random(seed)
         self.time_h = 0
         self.diff = cat['difficulty'][difficulty]
+        self.dm = B.DIFF[self.diff['name'].lower()]   # moltiplicatori di difficolta'
+        self.lost_day = None                          # giorno di sconfitta (pop Luna a 0)
         self.earth_state = 'destroyed'
         self.log = []
         self.score = 0
@@ -200,7 +202,7 @@ class Game:
                     if richness <= 0:
                         continue
                     col.stock[mid] = col.stock.get(mid, 0) + \
-                        richness * B.MINING_RATE / 24 * (1 + self.bonus['extraction'])
+                        richness * B.MINING_RATE * self.dm['mining_mult'] / 24 * (1 + self.bonus['extraction'])
         # ricerca
         self._tick_research()
         # produzione
@@ -318,14 +320,17 @@ class Game:
             self.colonies[0].generator = 0
             self.mk3_explode_day, self.mk3_exploded = None, True
             self.note("BOLLETTINO: difetto del MkIII — esplosione, tutti i SolaGen distrutti!")
-        if d >= B.HOSTILITIES_START_DAY and not self.hostile:
+        if d >= self.dm['hostilities_day'] and not self.hostile:
             self.hostile = True
             self.note("I Marziani hanno iniziato le ostilita'.")
         col = self.colonies[0]
-        if self.hostile and not self.mars_conquered and self.rng.random() < B.ATTACK_DAILY_PROB:
-            lost = int(B.ATTACK_COLONISTS_LOST * (1 - self.bonus['colony_damage']))
+        if self.hostile and not self.mars_conquered and self.rng.random() < self.dm['attack_prob']:
+            lost = int(self.dm['attack_lost'] * (1 - self.bonus['colony_damage']))
             col.population = max(0, col.population - lost)
             self.attacks = getattr(self, 'attacks', 0) + 1
+            # razzia delle scorte lunari (il Bunker protegge i generatori, non i magazzini)
+            for mid in list(col.stock.keys()):
+                col.stock[mid] *= (1 - B.ATTACK_STOCK_LOSS)
             if col.generator and not self.has_bunker and self.rng.random() < B.ATTACK_KILLS_GENERATOR:
                 col.generator = 0
                 self.note("Attacco marziano: generatore della Luna distrutto!")
@@ -336,6 +341,11 @@ class Game:
                 lost = int(col.population * B.DISEASE_COLONISTS_FRACTION)
                 col.population = max(0, col.population - lost)
                 self.note(f"EPIDEMIA senza vaccino: {lost} colonisti persi!")
+        # sconfitta: la Base Lunare si spopola prima della vittoria
+        if self.colonies[0].population < 1 and self.won_day is None and self.lost_day is None:
+            self.lost_day = d
+            self.note("SCONFITTA: la Base Lunare si e' spopolata.")
+            return
         # crescita popolazione (tutte le colonie)
         for c in self.colonies:
             cap = 2000 if self.cat['bodies'][c.body_id].get('habitable') == 'Y' and c is not self.colonies[0] else c.capacity
@@ -375,7 +385,7 @@ class Game:
         # partenze dalle colonie (Metano escluso: non si usa)
         for col in self.colonies[1:]:
             days = max(1, self.cat['trip_days'].get(self.system_of(col.body_id), 30))
-            cap_day = B.CARRACK_CAP / days              # portata giornaliera (Carrack dedicato)
+            cap_day = B.CARRACK_CAP * self.dm['logi_mult'] / days   # portata giornaliera
             for mid in list(col.stock.keys()):
                 if mid == 5:
                     continue
