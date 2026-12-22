@@ -815,6 +815,7 @@ let pop = {total:100, cap:100, health:94, morale:88};
 let goalTerraform = 0;          // 0..100 %  (terraformazione della Terra)
 let terraforming = false;       // programma di terraformazione attivo
 let over = null;                // null | 'win' | 'lose'
+let seen = {};                  // avvisi "prima volta" di SOLACORE già mostrati
 
 const MINE_DRAW = 30, LIFE_DRAW = 7;
 const TERRA_DRAW = 500;         // kW richiesti dalla terraformazione
@@ -868,7 +869,7 @@ function resetGame(){
   stock={}; MINERALS.forEach(m=>stock[m.id]=0); seedStock();
   gensInstalled=['I']; researchDone=[]; built={};
   pop={total:100, cap:100, health:94, morale:88};
-  goalTerraform=0; terraforming=false; over=null;
+  goalTerraform=0; terraforming=false; over=null; seen={};
   mining=false; prodQueue=[]; researchQueue=[]; hour=0; explored={}; spaceSel='mars';
 }
 
@@ -1218,6 +1219,7 @@ function go(id){
   [...nav.children].forEach(x=>x.classList.toggle('active', x.dataset.screen===id));
   renderScreen();
   tutorCheck();
+  sectorIntro(id);
   advisorEval();
 }
 nav.addEventListener('click', e=>{ const b=e.target.closest('button'); if(b) go(b.dataset.screen); });
@@ -1317,7 +1319,7 @@ function startGame(){
 /* ===== salvataggio / caricamento ===== */
 function saveGame(){
   try{ localStorage.setItem('mb_save', JSON.stringify({v:1,mode,current,hour,mining,terraforming,
-    goalTerraform,stock,gensInstalled,researchDone,built,pop,prodQueue,researchQueue,explored,spaceSel})); }catch(e){}
+    goalTerraform,stock,gensInstalled,researchDone,built,pop,prodQueue,researchQueue,explored,spaceSel,seen})); }catch(e){}
 }
 function readSave(){ try{ const r=JSON.parse(localStorage.getItem('mb_save')||'null'); return (r&&r.v===1&&r.stock&&r.mode)?r:null; }catch(e){ return null; } }
 function hasSave(){ return !!readSave(); }
@@ -1329,7 +1331,7 @@ function loadGame(){
   stock=r.stock; gensInstalled=r.gensInstalled||['I']; researchDone=r.researchDone||[];
   built=r.built||{}; pop=r.pop||{total:100,cap:100,health:94,morale:88};
   prodQueue=r.prodQueue||[]; researchQueue=r.researchQueue||[];
-  explored=r.explored||{}; spaceSel=r.spaceSel||'mars';
+  explored=r.explored||{}; spaceSel=r.spaceSel||'mars'; seen=r.seen||{};
   tutorOn=false; clearTutHl(); tutEl.classList.add('chidden');
   document.getElementById('newgame').classList.add('chidden');
   document.getElementById('endgame').classList.add('chidden');
@@ -1405,6 +1407,18 @@ const ADVRULES=[
   msg:{it:'Nessun progetto in corso: avvia una Ricerca (verso la Terraformazione) o una Costruzione per avanzare.',en:'No project under way: start a Research (toward Terraforming) or a Construction to progress.'}},
 ];
 const HANDOVER={it:'Resto in ascolto, Comandante. Ti avviserò se qualcosa richiede attenzione. Puoi silenziarmi con l\'icona SOLACORE in alto.',en:'I\'ll keep watch, Commander. I\'ll warn you if something needs attention. Mute me with the SOLACORE icon up top.'};
+// spiegazioni "prima volta": scattano al primo incontro con un settore/meccanica, una sola volta (ricordate nel salvataggio)
+const SECTOR_INTRO={
+ res:{it:'Settore RISORSE. Qui estrai i minerali dalla Luna: attiva le miniere e lascia passare il tempo per accumularli. Alcuni minerali rari non esistono sulla Luna: li otterrai solo espandendoti nel Sistema Solare.',en:'RESOURCES sector. Here you extract minerals from the Moon: switch the mines on and let time pass to stockpile them. Some rare minerals don\'t exist on the Moon — you\'ll only get them by expanding into the Solar System.'},
+ energy:{it:'Settore ENERGIA. Produci e distribuisci potenza: costruisci generatori SolaGen per aumentare la capacità. Il NETTO (capacità meno consumi) deve restare ≥ 0, o le attività si fermano.',en:'ENERGY sector. You generate and distribute power: build SolaGen generators to raise capacity. NET (capacity minus draw) must stay ≥ 0, or activities stall.'},
+ prod:{it:'Settore PRODUZIONE. Il cantiere dove costruisci strutture e navi spendendo minerali e tempo. Avvia un progetto solo quando puoi già permetterti il suo costo.',en:'PRODUCTION sector. The yard where you build structures and ships, spending minerals and time. Start a project only once you can already afford its cost.'},
+ research:{it:'Settore RICERCA. Le tecnologie sbloccano navi e capacità e richiedono tempo. La catena chiave per vincere è Reattore → Terraformazione.',en:'RESEARCH sector. Technologies unlock ships and capabilities and take time. The key chain to win is Reactor → Terraforming.'},
+ life:{it:'Settore SUPPORTO VITALE. Popolazione, salute e morale della colonia. La popolazione cresce fino al limite degli habitat; un deficit energetico fa calare salute e morale fino alla sconfitta.',en:'LIFE SUPPORT sector. Your colony\'s population, health and morale. Population grows up to the habitat cap; a power deficit drives health and morale down toward defeat.'},
+ defence:{it:'Settore DIFESA. Sistemi automatici e navi per proteggere la colonia dalla minaccia marziana. Diventerà cruciale nelle fasi più avanzate della partita.',en:'DEFENCE sector. Automated systems and ships to protect the colony from the Martian threat. It becomes crucial in the later phases of the game.'},
+ space:{it:'SISTEMA SOLARE. Esplora i corpi celesti con le sonde e, soprattutto, raggiungi la TERRA: è lì che avvii la terraformazione, il tuo obiettivo finale.',en:'SOLAR SYSTEM. Explore the planets with probes and, above all, reach EARTH: that\'s where you start terraforming, your ultimate goal.'},
+};
+function firstTime(id, msg){ if(seen[id]) return; seen[id]=true; saveGame(); if(advisorOn && !tutorOn && !over) advEvents.push({kind:'tip', msg}); }
+function sectorIntro(id){ const m=SECTOR_INTRO[id]; if(m) firstTime('open_'+id, m); }
 const advEl=document.getElementById('advisor');
 function showAdv(kind,text){ advEl.className=(kind==='good'?'good':kind==='alert'?'alert':''); document.getElementById('advMsg').textContent=text; }
 function advisorEval(){
