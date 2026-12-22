@@ -181,24 +181,31 @@ difficoltà.
 
 ## 8. Roadmap a fasi (ordine di consegna)
 
-- **M1 — Stato & loop risorse** *(il cuore, punti 1–3)*
+- **M1 — Stato & loop risorse** ✅ *fatta*
   `GAME` + costi strutturati + `economyTick`: estrazione che accumula, costi reali,
   effetti di produzione/energia/popolazione. Le schermate leggono dallo stato.
   → **Qui il gioco si gioca davvero.**
-- **M2 — Sblocchi & fine partita** *(punti 4 e §4)*
+- **M2 — Sblocchi & fine partita** ✅ *fatta*
   Tech tree calcolato dallo stato, obiettivo terraformazione, condizioni di
   vittoria/sconfitta, HUD obiettivo e avvisi.
-- **M3 — Difficoltà** *(§5)*
+- **M3 — Difficoltà** ✅ *fatta*
   Tabella moltiplicatori + schermata Nuova partita con scelta difficoltà.
-- **M4 — Apprendimento** *(§6)*
-  Motore tutorial + i primi 8 passi guidati.
-- **M5 — Salvataggio & bilanciamento** *(§7)*
+- **M4 — Apprendimento** ✅ *fatta*
+  Motore tutorial + 9 passi guidati.
+- **M5 — Salvataggio & bilanciamento** ✅ *fatta*
   Persistenza localStorage, Continua/Nuova, rifinitura dei numeri.
 - **Dopo**: Marziani e combattimento, espansione al Sistema Solare, eventi casuali,
   render fotorealistici di sfondo.
 
 Ogni milestone è verificabile e giocabile da sola; si consegna e si prova prima di
 passare alla successiva.
+
+> **Nota — 3D (deciso):** la valutazione della parte 3D — sia quella *interattiva*
+> (schermata di **Battaglia** in canvas/WebGL, cfr. `docs/SCHERMATE.md` schermata 18)
+> sia quella *scenografica* (pianeti/sfondi renderizzati) e l'eventuale cambio di
+> motore (Godot/WebGL, cfr. `docs/MIGLIORIE_E_ASSET.md`) — è **rinviata a quando il
+> gioco sarà praticamente finito** come esperienza giocabile 2D. Fino ad allora si
+> resta sul single-file stand-alone 2D (SVG + CSS).
 
 ---
 
