@@ -196,6 +196,27 @@
   .btn:hover{filter:brightness(1.08)}
   .badge{font-size:10.5px;letter-spacing:.14em;color:var(--muted);border:1px solid var(--edge);border-radius:6px;padding:8px 12px;display:inline-block;white-space:nowrap}
   .badge.on{color:var(--cyan);border-color:var(--cyan-dim)}
+  .btn.warnbtn{background:linear-gradient(180deg,#ffd27a,#ffb24d);border-color:var(--amber);box-shadow:0 0 18px -8px var(--amber)}
+
+  /* stato grande + righe minerali (settore Risorse) */
+  .statusbig{display:flex;align-items:center;gap:13px;padding:6px 0 4px}
+  .statusbig .dot{width:14px;height:14px;border-radius:50%}
+  .statusbig .dot.ok{background:var(--ok);box-shadow:0 0 12px var(--ok)}
+  .statusbig .dot.warn{background:var(--amber);box-shadow:0 0 12px var(--amber)}
+  .statusbig .l{font-size:10.5px;letter-spacing:.24em;color:var(--muted);display:block}
+  .statusbig .v{font-size:20px;letter-spacing:.14em;color:#eaf4ff;margin-top:3px;display:block}
+  .crow .v.ok{color:var(--ok)}
+  .min{display:grid;grid-template-columns:1fr 120px 150px;align-items:center;gap:12px;padding:10px 10px;
+    border:1px solid var(--edge);border-radius:7px;margin-bottom:7px;background:rgba(14,22,32,.45)}
+  .min.absent{opacity:.5}
+  .min .mn{font-size:13.5px;color:var(--text);display:flex;align-items:center;gap:11px}
+  .min .mn .ab{display:inline-grid;place-items:center;min-width:34px;height:26px;padding:0 6px;border:1px solid var(--cyan-dim);
+    border-radius:5px;color:var(--cyan);font-size:12px;font-variant-numeric:tabular-nums;background:rgba(88,211,230,.05)}
+  .min.absent .mn .ab{border-color:var(--edge);color:var(--muted);background:none}
+  .min .f{display:flex;flex-direction:column;gap:3px}.min .f.right{align-items:flex-end}
+  .min .f .l{font-size:9px;letter-spacing:.16em;color:var(--muted)}
+  .min .f .v{font-variant-numeric:tabular-nums;font-size:14px;color:var(--text)}
+  .min .f .v.cy{color:var(--cyan)} .min .f .v.dim{color:var(--muted)}
 
   /* ===== tooltip ===== */
   #tip{position:fixed;z-index:50;max-width:320px;pointer-events:none;opacity:0;transform:translateY(4px);transition:opacity .12s,transform .12s;
@@ -291,6 +312,12 @@ const I18N = {
       load:"LOAD", consumption:"CONSUMPTION", life:"Life support", mining:"Mining", miningOff:"inactive", production:"Production",
       battery:"Battery reserve", gens:"POWER GENERATORS", outMoon:"OUTPUT · MOON", cost:"COST", installed:"INSTALLED",
       build:"BUILD", req:"requires Mark", note:"Generator output falls with distance from the Sun; each colony shows its own figures."},
+    res:{sub:"MINERAL EXTRACTION & STOCKPILES", control:"MINING CONTROL", status:"STATUS", inactive:"INACTIVE", active:"ACTIVE",
+      req:"REQUIREMENTS", reqPower:"Power ≥ 30 kW", reqPop:"Population ≥ 50", met:"MET",
+      activate:"ACTIVATE MINES", deactivate:"STOP MINES", deposits:"ACTIVE DEPOSITS", extraction:"EXTRACTION RATE",
+      stock:"MINERAL STOCKPILES", stored:"STORED", rate:"RATE", notHere:"not here", perDay:"/day",
+      note:"The Moon lacks the rarest minerals — explore the outer system to find them.",
+      min:["Hydrogen","Oxygen","Water","Nitrogen","Methane","Sulphur","Titanium","Aluminium","Copper","Silica","Iron","Silver","Chromium","Platinum","Uranium"]},
     phSub:"SCREEN NOT BUILT YET", phTag:"the photorealistic render + screen UI mounts here",
     tips:{
       base:"Lunar Base — overview and access to every base sector",
@@ -306,7 +333,8 @@ const I18N = {
       pw:"Power output available to the base (kW)", pp:"Colonists currently living in this base",
       al:"Base status: NOMINAL, WARNING or CRITICAL", lang:"Interface language",
       gBuild:"Build and install this generator (consumes minerals)",
-      gLock:"Install the previous Mark first to unlock this one"
+      gLock:"Install the previous Mark first to unlock this one",
+      resAct:"Start the mines (needs ≥30 kW and ≥50 colonists)"
     }
   },
   it:{
@@ -324,6 +352,12 @@ const I18N = {
       load:"CARICO", consumption:"CONSUMI", life:"Supporto vitale", mining:"Miniere", miningOff:"inattive", production:"Produzione",
       battery:"Riserva batteria", gens:"GENERATORI", outMoon:"EROGAZIONE · LUNA", cost:"COSTO", installed:"INSTALLATO",
       build:"COSTRUISCI", req:"richiede Mark", note:"L'erogazione cala con la distanza dal Sole; ogni colonia mostra i propri valori."},
+    res:{sub:"ESTRAZIONE MINERARIA E SCORTE", control:"CONTROLLO MINIERE", status:"STATO", inactive:"INATTIVE", active:"ATTIVE",
+      req:"REQUISITI", reqPower:"Energia ≥ 30 kW", reqPop:"Popolazione ≥ 50", met:"OK",
+      activate:"ATTIVA MINIERE", deactivate:"FERMA MINIERE", deposits:"GIACIMENTI ATTIVI", extraction:"RITMO ESTRAZIONE",
+      stock:"SCORTE MINERALI", stored:"STOCCATO", rate:"RITMO", notHere:"assente", perDay:"/gg",
+      note:"La Luna è priva dei minerali più rari — esplora il sistema esterno per trovarli.",
+      min:["Idrogeno","Ossigeno","Acqua","Azoto","Metano","Zolfo","Titanio","Alluminio","Rame","Silice","Ferro","Argento","Cromo","Platino","Uranio"]},
     phSub:"SCHERMATA NON ANCORA REALIZZATA", phTag:"qui monta il render fotorealistico + UI della schermata",
     tips:{
       base:"Base Lunare — panoramica e accesso a tutti i settori della base",
@@ -339,7 +373,8 @@ const I18N = {
       pw:"Energia disponibile per la base (kW)", pp:"Coloni attualmente presenti in questa base",
       al:"Stato della base: NOMINALE, AVVISO o CRITICO", lang:"Lingua dell'interfaccia",
       gBuild:"Costruisci e installa questo generatore (consuma minerali)",
-      gLock:"Installa prima il Mark precedente per sbloccare questo"
+      gLock:"Installa prima il Mark precedente per sbloccare questo",
+      resAct:"Avvia le miniere (richiede ≥30 kW e ≥50 coloni)"
     }
   }
 };
@@ -372,8 +407,17 @@ const GEN = [
 ];
 const fmt = n => n.toLocaleString('en-US');
 
+/* minerali: sigla + ricchezza reale del suolo lunare (docs/risorse_pianeti.csv) */
+const MINERALS = [
+  {ab:"H",moon:375},{ab:"O",moon:2625},{ab:"H₂O",moon:375},{ab:"N",moon:375},{ab:"CH₄",moon:0},
+  {ab:"S",moon:0},{ab:"Ti",moon:5625},{ab:"Al",moon:3937},{ab:"Cu",moon:0},{ab:"Si",moon:4125},
+  {ab:"Fe",moon:3375},{ab:"Ag",moon:0},{ab:"Cr",moon:0},{ab:"Pt",moon:0},{ab:"U",moon:0},
+];
+const mrate = r => Math.round(r*0.004);   // ritmo/giorno (MINING_RATE del simulatore)
+
 let lang = localStorage.getItem('mb_lang') || 'en';
 let current = 'base';
+let mining = false;   // stato miniere (settore Risorse)
 
 function renderScreen(){
   const d = I18N[lang], s = document.getElementById('screen');
@@ -442,6 +486,44 @@ function renderScreen(){
           </div>
         </div>
       </div>`;
+  } else if(current === 'res'){
+    const r = d.res;
+    const deposits = MINERALS.filter(m=>m.moon>0).length;
+    const totRate = MINERALS.reduce((a,m)=>a+mrate(m.moon),0);
+    const rows = MINERALS.map((m,i)=>{
+      const has = m.moon>0;
+      const rt = has ? `<span class="v ${mining?'cy':'dim'}">+${mrate(m.moon)} ${r.perDay}</span>` : `<span class="v dim">${r.notHere}</span>`;
+      return `<div class="min ${has?'':'absent'}">
+        <div class="mn"><span class="ab">${m.ab}</span>${r.min[i]}</div>
+        <div class="f"><span class="l">${r.stored}</span><span class="v">0 t</span></div>
+        <div class="f right"><span class="l">${r.rate}</span>${rt}</div>
+      </div>`;
+    }).join('');
+    const stDot = mining?'ok':'warn', stTxt = mining?r.active:r.inactive;
+    s.innerHTML = `
+      <div class="panel">
+        <div class="phead"><h2>${d.titles.res}</h2><span class="psub">${r.sub}</span><span class="pnote">${r.note}</span></div>
+        <div class="pbody">
+          <div class="col">
+            <h3>${r.control}</h3>
+            <div class="statusbig"><span class="dot ${stDot}"></span><div><span class="l">${r.status}</span><span class="v">${stTxt}</span></div></div>
+            <div class="divz"></div>
+            <div class="cons">${r.req}</div>
+            <div class="crow"><span class="l">${r.reqPower}</span><span class="v ok">✓ 100 kW</span></div>
+            <div class="crow"><span class="l">${r.reqPop}</span><span class="v ok">✓ 100</span></div>
+            <div style="margin-top:16px">
+              <button class="btn ${mining?'warnbtn':''}" data-act="mine" data-tip="resAct">${mining?r.deactivate:r.activate}</button>
+            </div>
+            <div class="divz"></div>
+            <div class="crow"><span class="l">${r.deposits}</span><span class="v">${mining?deposits:0} / ${deposits}</span></div>
+            <div class="crow"><span class="l">${r.extraction}</span><span class="v ${mining?'cy':'dim'}">${mining?'+'+totRate+' '+r.perDay:'—'}</span></div>
+          </div>
+          <div class="col">
+            <h3>${r.stock}</h3>
+            <div class="scroll">${rows}</div>
+          </div>
+        </div>
+      </div>`;
   } else {
     s.innerHTML = `
       <div class="ph">
@@ -477,6 +559,8 @@ function go(id){
 }
 nav.addEventListener('click', e=>{ const b=e.target.closest('button'); if(b) go(b.dataset.screen); });
 document.getElementById('screen').addEventListener('click', e=>{
+  const act=e.target.closest('[data-act]');
+  if(act){ if(act.dataset.act==='mine'){ mining=!mining; renderScreen(); } return; }
   const n=e.target.closest('[data-screen]'); if(n) go(n.dataset.screen);
 });
 
