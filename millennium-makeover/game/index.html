@@ -272,10 +272,8 @@
       radial-gradient(1px 1px at 52% 12%,#bcd0ff,transparent),radial-gradient(1px 1px at 8% 66%,#fff,transparent),
       radial-gradient(1px 1px at 92% 82%,#fff,transparent);animation:mbTwinkle 9s ease-in-out infinite}
   @keyframes mbTwinkle{0%,100%{opacity:.35}50%{opacity:.6}}
-  #intro .ihorizon{position:absolute;left:50%;bottom:-58vh;z-index:0;width:150vw;height:110vh;transform:translateX(-50%);border-radius:50%;
-    background:radial-gradient(ellipse at center top,rgba(90,40,30,.55) 0%,rgba(60,25,30,.30) 30%,rgba(20,20,40,.08) 55%,transparent 70%);
-    filter:blur(6px);animation:mbEmber 12s ease-in-out infinite}
-  @keyframes mbEmber{0%,100%{opacity:.75}50%{opacity:1}}
+  #intro .iearth{position:absolute;inset:0;z-index:0;width:100%;height:100%;pointer-events:none;animation:mbEmber 13s ease-in-out infinite}
+  @keyframes mbEmber{0%,100%{opacity:.92;filter:saturate(1)}50%{opacity:1;filter:saturate(1.1)}}
   #intro .ivig{position:absolute;inset:0;z-index:1;pointer-events:none;box-shadow:inset 0 0 220px 60px rgba(0,0,0,.9)}
   #intro .iseq{position:absolute;inset:0;z-index:2;display:grid;place-items:center}
   #intro .icard{position:absolute;width:min(900px,86vw);text-align:center;opacity:0;will-change:opacity,transform}
@@ -323,7 +321,44 @@
 </head>
 <body>
 <div id="intro">
-  <div class="ibg"></div><div class="istars"></div><div class="ihorizon"></div><div class="ivig"></div>
+  <div class="ibg"></div><div class="istars"></div>
+  <svg class="iearth" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+    <defs>
+      <radialGradient id="eBody" gradientUnits="userSpaceOnUse" cx="560" cy="740" r="1020">
+        <stop offset="0%" stop-color="#7a3222"/><stop offset="30%" stop-color="#4e2017"/>
+        <stop offset="62%" stop-color="#2b1513"/><stop offset="100%" stop-color="#0c0708"/>
+      </radialGradient>
+      <radialGradient id="eShade" gradientUnits="userSpaceOnUse" cx="1080" cy="1180" r="1080">
+        <stop offset="0%" stop-color="#000" stop-opacity="0.85"/><stop offset="40%" stop-color="#000" stop-opacity="0.5"/>
+        <stop offset="76%" stop-color="#000" stop-opacity="0"/>
+      </radialGradient>
+      <radialGradient id="eAtmo" gradientUnits="userSpaceOnUse" cx="800" cy="1240" r="770">
+        <stop offset="0%" stop-color="#ff5a30" stop-opacity="0"/><stop offset="85%" stop-color="#ff5a30" stop-opacity="0"/>
+        <stop offset="87.5%" stop-color="#ffd0a0" stop-opacity="0.55"/><stop offset="89.5%" stop-color="#ff7a3a" stop-opacity="0.7"/>
+        <stop offset="92%" stop-color="#ff4f26" stop-opacity="0.42"/><stop offset="100%" stop-color="#c8341a" stop-opacity="0"/>
+      </radialGradient>
+      <radialGradient id="eBloom" gradientUnits="userSpaceOnUse" cx="800" cy="1240" r="1120">
+        <stop offset="0%" stop-color="#c33518" stop-opacity="0"/><stop offset="58%" stop-color="#c33518" stop-opacity="0"/>
+        <stop offset="84%" stop-color="#e6451f" stop-opacity="0.32"/><stop offset="100%" stop-color="#6e1b0e" stop-opacity="0"/>
+      </radialGradient>
+      <clipPath id="eClip"><circle cx="800" cy="1240" r="656"/></clipPath>
+      <filter id="eSoft" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="9"/></filter>
+    </defs>
+    <circle cx="800" cy="1240" r="1120" fill="url(#eBloom)"/>
+    <circle cx="800" cy="1240" r="660" fill="url(#eBody)"/>
+    <g clip-path="url(#eClip)" filter="url(#eSoft)">
+      <g fill="#1d0d0a" opacity="0.72">
+        <path d="M770 702 C858 706 912 758 910 826 C908 888 862 934 800 956 C756 972 728 950 722 902 C716 858 700 838 694 800 C690 762 716 722 758 704 C762 702 766 702 770 702 Z"/>
+        <path d="M430 736 C502 726 552 764 560 820 C566 868 530 904 486 910 C444 916 410 888 406 846 C402 804 400 752 430 736 Z"/>
+        <path d="M470 904 C524 908 556 950 548 998 C542 1036 508 1058 478 1044 C454 1033 452 984 466 940 C472 922 460 912 470 904 Z"/>
+        <path d="M966 690 C1066 690 1156 730 1190 790 C1154 826 1068 826 1010 808 C966 794 942 752 966 690 Z"/>
+        <path d="M1046 824 C1098 828 1128 866 1116 912 C1104 952 1070 968 1046 952 C1028 940 1030 892 1040 860 C1044 844 1038 832 1046 824 Z"/>
+      </g>
+    </g>
+    <circle cx="800" cy="1240" r="660" fill="url(#eShade)"/>
+    <circle cx="800" cy="1240" r="770" fill="url(#eAtmo)"/>
+  </svg>
+  <div class="ivig"></div>
   <div class="iseq" id="iseq"></div>
   <div class="ictrl">
     <div class="ilang"><button data-ilang="en">EN</button><button data-ilang="it">IT</button></div>
