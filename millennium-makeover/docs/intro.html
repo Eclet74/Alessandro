@@ -51,13 +51,14 @@
   .year { color: #6fb0ff; font-weight: 400 !important;
     font-size: clamp(16px, 2.6vw, 30px) !important; letter-spacing: .5em !important; }
 
-  /* una card: dissolvenza in, pausa, dissolvenza out con micro-zoom */
-  .card.anim { animation: card 5.6s ease-in-out both; }
+  /* una card: parte piu' grande e rimpicciolisce SENZA fermarsi.
+     Fase 1 (rapida): arriva alla dimensione giusta a piena opacita'.
+     Fase 2 (piu' lenta): continua a rimpicciolire mentre si dissolve. */
+  .card.anim { animation: card 6.2s ease-out both; }
   @keyframes card {
-    0%   { opacity: 0; transform: scale(1.05); }
-    18%  { opacity: 1; transform: scale(1.0); }
-    78%  { opacity: 1; transform: scale(1.0); }
-    100% { opacity: 0; transform: scale(0.97); }
+    0%   { opacity: 0; transform: scale(1.16); }
+    24%  { opacity: 1; transform: scale(1.00); }
+    100% { opacity: 0; transform: scale(0.86); }
   }
 
   /* logo: entra e resta più a lungo */
@@ -109,17 +110,17 @@
 
   <div class="seq" id="seq">
     <div class="card" data-at="0.4"><p class="year">2200&nbsp;d.C.</p></div>
-    <div class="card" data-at="4.5"><p>Un asteroide ha ferito la Terra nel profondo.</p></div>
-    <div class="card" data-at="9.3"><p>I vulcani si sono risvegliati, e un respiro velenoso ha chiuso il cielo.</p></div>
-    <div class="card" data-at="14.1"><p>Della civiltà umana non resta più nulla, sulla superficie del pianeta.</p></div>
-    <div class="card" data-at="18.9"><p>Solo poche decine di coloni, su una base lunare<br>nata per dare vita ad&nbsp;altri&nbsp;mondi.</p></div>
-    <div class="card" data-at="24.5"><p>Ora quell'arte avrà un solo scopo.</p></div>
+    <div class="card" data-at="5.0"><p>Un asteroide ha ferito la Terra nel profondo.</p></div>
+    <div class="card" data-at="9.6"><p>I vulcani si sono risvegliati, e un respiro velenoso ha chiuso il cielo.</p></div>
+    <div class="card" data-at="14.2"><p>Della civiltà umana non resta più nulla, sulla superficie del pianeta.</p></div>
+    <div class="card" data-at="18.8"><p>Solo poche decine di coloni, su una base lunare<br>nata per dare vita ad&nbsp;altri&nbsp;mondi.</p></div>
+    <div class="card" data-at="23.4"><p>Ora quell'arte avrà un solo scopo.</p></div>
 
-    <div class="logo" data-at="29.5" data-dur="7">
+    <div class="logo" data-at="28.0" data-dur="7">
       <h1>MILLENNIUM<span class="sub">BEYOND</span></h1>
     </div>
 
-    <div class="final" data-at="36.5">
+    <div class="final" data-at="34.5">
       <p>Comandante, la Terra aspetta.<span class="press">— inizia —</span></p>
     </div>
   </div>
