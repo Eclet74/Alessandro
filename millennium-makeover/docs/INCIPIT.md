@@ -57,7 +57,7 @@ Tutto comincia da qui, da questa base, da questo istante.
 > dare vita ad altri mondi.
 > Ora quell'arte avrà un solo scopo: riportare la vita a casa.
 >
-> **Comandante, la Terra aspetta.**
+> **Il destino dell'umanità è nelle tue mani.**
 
 ---
 
@@ -87,7 +87,7 @@ Testo delle schermate:
 > pianeta che fu la nostra culla. Ma la base è fragile, le risorse scarse, e i
 > Marziani già rivendicano ciò che resta della Terra…
 >
-> *Comandante, la Terra aspetta.*
+> *Il destino dell'umanità è nelle tue mani.*
 
 ---
 
