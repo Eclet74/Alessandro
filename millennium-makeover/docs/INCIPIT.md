@@ -61,10 +61,16 @@ Tutto comincia da qui, da questa base, da questo istante.
 
 ---
 
-## Versione "title crawl" cinematografico
+## Intro cinematografica — title card in dissolvenza
 
-Testo che scorre in prospettiva (stile Star Wars). Anteprima animata e autonoma
-in [`crawl.html`](crawl.html).
+Approccio scelto: frasi brevi che compaiono e svaniscono una alla volta su fondo
+nero, con bagliore d'orizzonte (il pianeta spento) e micro-zoom. Sobrio, "cold
+open" da film. Anteprima animata e autonoma in [`intro.html`](intro.html).
+
+_(Alternativa scartata: title crawl in prospettiva stile Star Wars, in
+[`crawl.html`](crawl.html) — troppo scontato.)_
+
+Testo delle schermate:
 
 > **2200 d.C.**
 >

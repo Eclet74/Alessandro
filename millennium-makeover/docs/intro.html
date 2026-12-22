@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Millennium Beyond — Intro</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html, body { height: 100%; overflow: hidden; background: #000; }
+  body {
+    font-family: "Helvetica Neue", Arial, system-ui, sans-serif;
+    color: #e6eef7; display: grid; place-items: center;
+  }
+
+  /* fondo: nero profondo, stelle tenui, bagliore d'orizzonte in basso */
+  .bg { position: fixed; inset: 0; z-index: 0; background: #000; }
+  .stars { position: fixed; inset: 0; z-index: 0; opacity: .45;
+    background-image:
+      radial-gradient(1px 1px at 15% 25%, #fff, transparent),
+      radial-gradient(1px 1px at 65% 55%, #cfe0ff, transparent),
+      radial-gradient(1px 1px at 38% 78%, #fff, transparent),
+      radial-gradient(1.5px 1.5px at 82% 18%, #fff, transparent),
+      radial-gradient(1px 1px at 52% 12%, #bcd0ff, transparent),
+      radial-gradient(1px 1px at 8% 66%, #fff, transparent),
+      radial-gradient(1px 1px at 92% 82%, #fff, transparent);
+    background-repeat: repeat; background-size: 620px 620px;
+    animation: twinkle 9s ease-in-out infinite;
+  }
+  @keyframes twinkle { 0%,100%{opacity:.35} 50%{opacity:.6} }
+  .horizon { position: fixed; left: 50%; bottom: -58vh; z-index: 0;
+    width: 150vw; height: 110vh; transform: translateX(-50%); border-radius: 50%;
+    background: radial-gradient(ellipse at center top,
+      rgba(90,40,30,.55) 0%, rgba(60,25,30,.30) 30%, rgba(20,20,40,.08) 55%, transparent 70%);
+    filter: blur(6px);
+    animation: emberPulse 12s ease-in-out infinite;
+  }
+  @keyframes emberPulse { 0%,100%{opacity:.75} 50%{opacity:1} }
+  .vignette { position: fixed; inset: 0; z-index: 1; pointer-events: none;
+    box-shadow: inset 0 0 220px 60px rgba(0,0,0,.9); }
+
+  /* pila delle "card": ognuna occupa lo stesso centro, si alternano nel tempo */
+  .seq { position: fixed; inset: 0; z-index: 2; display: grid; place-items: center; }
+  .card {
+    position: absolute; width: min(900px, 86vw); text-align: center;
+    opacity: 0; will-change: opacity, transform;
+  }
+  .card p {
+    font-weight: 300; font-size: clamp(20px, 3.4vw, 40px); line-height: 1.4;
+    letter-spacing: .02em; text-shadow: 0 0 24px rgba(0,0,0,.8);
+  }
+  .year { color: #6fb0ff; font-weight: 400 !important;
+    font-size: clamp(16px, 2.6vw, 30px) !important; letter-spacing: .5em !important; }
+
+  /* una card: dissolvenza in, pausa, dissolvenza out con micro-zoom */
+  .card.anim { animation: card 5.6s ease-in-out both; }
+  @keyframes card {
+    0%   { opacity: 0; transform: scale(1.05); }
+    18%  { opacity: 1; transform: scale(1.0); }
+    78%  { opacity: 1; transform: scale(1.0); }
+    100% { opacity: 0; transform: scale(0.97); }
+  }
+
+  /* logo: entra e resta più a lungo */
+  .logo { position: absolute; text-align: center; opacity: 0; }
+  .logo h1 {
+    font-weight: 200; letter-spacing: .22em; line-height: 1;
+    font-size: clamp(34px, 9vw, 104px); color: #f2f7ff;
+    text-shadow: 0 0 40px rgba(90,150,255,.4);
+  }
+  .logo .sub { display:block; font-size:.34em; letter-spacing:.62em; color:#8fb8ef;
+    font-weight:300; margin-top:.7em; padding-left:.62em; }
+  .logo.anim { animation: logo 7s ease-in-out both; }
+  @keyframes logo {
+    0% { opacity: 0; transform: scale(1.12); filter: blur(6px); }
+    22%,80% { opacity: 1; transform: scale(1); filter: blur(0); }
+    100% { opacity: 0; transform: scale(1.02); filter: blur(2px); }
+  }
+
+  /* riga finale: entra e RESTA */
+  .final { position: absolute; text-align: center; opacity: 0; }
+  .final p { font-weight: 300; font-size: clamp(20px, 3.6vw, 42px); letter-spacing: .06em;
+    color: #eaf2ff; text-shadow: 0 0 30px rgba(90,150,255,.35); }
+  .final .press { display:block; margin-top: 1.6em; font-size: .42em; letter-spacing:.4em;
+    color:#7f98b8; animation: blink 2.2s ease-in-out infinite; }
+  .final.anim { animation: finalIn 3s ease-out both; }
+  @keyframes finalIn { 0%{opacity:0; transform: translateY(10px)} 100%{opacity:1; transform:none} }
+  @keyframes blink { 0%,100%{opacity:.35} 50%{opacity:.9} }
+
+  .controls { position: fixed; bottom: 14px; right: 16px; z-index: 6; display: flex; gap: 8px; }
+  .controls button {
+    font: 13px/1 "Helvetica Neue", Arial, sans-serif; letter-spacing: .1em; color: #bcd0ef;
+    background: rgba(18,30,52,.5); border: 1px solid rgba(120,160,220,.4);
+    padding: 8px 14px; border-radius: 4px; cursor: pointer; backdrop-filter: blur(3px);
+  }
+  .controls button:hover { color: #fff; border-color: rgba(160,200,255,.85); }
+
+  @media (prefers-reduced-motion: reduce) {
+    .card, .logo, .stars, .horizon { animation: none !important; }
+    .card, .logo { opacity: 0; }
+    .final { opacity: 1; } .final.anim { animation: none; }
+  }
+</style>
+</head>
+<body>
+  <div class="bg"></div>
+  <div class="stars"></div>
+  <div class="horizon"></div>
+  <div class="vignette"></div>
+
+  <div class="seq" id="seq">
+    <div class="card" data-at="0.4"><p class="year">2200&nbsp;d.C.</p></div>
+    <div class="card" data-at="4.5"><p>Un asteroide ha ferito la Terra nel profondo.</p></div>
+    <div class="card" data-at="9.3"><p>I vulcani si sono risvegliati, e un respiro velenoso ha chiuso il cielo.</p></div>
+    <div class="card" data-at="14.1"><p>Della civiltà umana non resta più nulla, sulla superficie del pianeta.</p></div>
+    <div class="card" data-at="18.9"><p>Solo poche decine di coloni, su una base lunare<br>nata per dare vita ad&nbsp;altri&nbsp;mondi.</p></div>
+    <div class="card" data-at="24.5"><p>Ora quell'arte avrà un solo scopo.</p></div>
+
+    <div class="logo" data-at="29.5" data-dur="7">
+      <h1>MILLENNIUM<span class="sub">BEYOND</span></h1>
+    </div>
+
+    <div class="final" data-at="36.5">
+      <p>Comandante, la Terra aspetta.<span class="press">— inizia —</span></p>
+    </div>
+  </div>
+
+  <div class="controls">
+    <button id="replay">↻ Rivedi</button>
+    <button id="skip">Salta ⏭</button>
+  </div>
+
+<script>
+  function run() {
+    document.querySelectorAll('.card,.logo,.final').forEach(el => {
+      el.classList.remove('anim'); el.style.opacity = 0;
+      const at = parseFloat(el.dataset.at) * 1000;
+      void el.offsetWidth;                 // reflow: riavvia l'animazione
+      setTimeout(() => el.classList.add('anim'), at);
+    });
+  }
+  document.getElementById('replay').onclick = run;
+  document.getElementById('skip').onclick = () => {
+    document.querySelectorAll('.card,.logo').forEach(e => { e.classList.remove('anim'); e.style.opacity = 0; });
+    const f = document.querySelector('.final'); f.classList.add('anim'); f.style.opacity = 1;
+  };
+  run();
+</script>
+</body>
+</html>
