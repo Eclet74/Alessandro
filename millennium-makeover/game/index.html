@@ -168,8 +168,8 @@
   .bro.hero .l{font-size:12px;letter-spacing:.24em;color:var(--steel)}
   .bro .v.big{font-size:22px} .bro .v.pos{color:var(--ok)} .bro .v u{font-style:normal;font-size:12px;color:var(--muted);margin-left:4px}
   .load{margin:6px 0 2px} .load .lh{display:flex;justify-content:space-between;font-size:10.5px;letter-spacing:.2em;color:var(--muted);margin-bottom:7px}
-  .load .track{height:10px;border-radius:5px;background:rgba(88,211,230,.08);border:1px solid var(--edge);overflow:hidden}
-  .load .fill{height:100%;background:linear-gradient(90deg,#46c6da,#7fe6f4);box-shadow:0 0 12px -2px var(--glow)}
+  .track{height:10px;border-radius:5px;background:rgba(88,211,230,.08);border:1px solid var(--edge);overflow:hidden}
+  .fill{height:100%;background:linear-gradient(90deg,#46c6da,#7fe6f4);box-shadow:0 0 12px -2px var(--glow)}
   .divz{height:1px;background:var(--edge);margin:16px 0}
   .cons{font-size:12px;letter-spacing:.2em;color:var(--steel);margin-bottom:10px}
   .crow{display:flex;justify-content:space-between;align-items:baseline;padding:7px 0;border-bottom:1px solid rgba(36,56,77,.5)}
@@ -241,6 +241,17 @@
   .prow .pc{display:flex;flex-direction:column;gap:3px}
   .prow .pc .l{font-size:9px;letter-spacing:.18em;color:var(--muted)} .prow .pc .cv{font-size:13px;color:var(--text);font-variant-numeric:tabular-nums}
   .prow .pa{justify-self:end}
+  .prow.rtech{grid-template-columns:1fr 160px}
+
+  /* meter + vulnerabilità (Supporto vitale / Difesa) */
+  .meter{margin:10px 0 4px}
+  .meter .mh{display:flex;justify-content:space-between;font-size:11px;letter-spacing:.12em;color:var(--muted);margin-bottom:7px}
+  .meter .mh span:first-child{color:var(--steel)}
+  .load .fill.ok,.meter .fill.ok{background:linear-gradient(90deg,#39b57a,#5fe3a1);box-shadow:0 0 12px -2px var(--ok)}
+  .crow .v.amber{color:var(--amber)} .crow .v.cy{color:var(--cyan)} .crow .v.dim{color:var(--muted)}
+  .vulnbar{display:flex;align-items:center;gap:10px;padding:10px 13px;margin-bottom:14px;border:1px solid var(--amber);border-radius:7px;
+    background:rgba(255,178,77,.08);color:var(--amber);font-size:12px;letter-spacing:.18em}
+  .vulnbar .dot{width:10px;height:10px;border-radius:50%;background:var(--amber);box-shadow:0 0 10px var(--amber)}
 
   /* ===== tooltip ===== */
   #tip{position:fixed;z-index:50;max-width:320px;pointer-events:none;opacity:0;transform:translateY(4px);transition:opacity .12s,transform .12s;
@@ -348,6 +359,20 @@ const I18N = {
       groups:{struct:"STRUCTURES",ships:"SHIPS",special:"SPECIAL"},
       items:{nodule:"Nodule · Habitat",bunker:"Bunker",probe:"Probe",grazer:"Grazer",carrack:"Carrack",waverider:"Waverider",fighter:"Fighter",carrier:"Fleet Carrier",laser:"Orbital Laser",terra:"Terraformer",sios:"S.I.O.S."},
       reqs:{carrier:"Fleet Carrier research",uranium:"a Uranium colony",mars:"Mars conquered",mkix:"SolaGen Mark IX"}},
+    research:{sub:"TECHNOLOGY RESEARCH & DEVELOPMENT", lab:"RESEARCH LAB", idle:"NO ACTIVE RESEARCH", idleSub:"select a technology to begin study",
+      researching:"RESEARCHING", remaining:"remaining", clear:"CANCEL", tree:"TECHNOLOGY TREE", start:"RESEARCH", req:"requires",
+      note:"Research unlocks ships, weapons, reactors and colony technology; each project takes time.",
+      groups:{ships:"PROPULSION & SHIPS",weapons:"WEAPONS & DEFENCE",energy:"ENERGY",colony:"COLONY & TERRAFORMING"},
+      items:{probe:"Probe Technology",grazer:"Grazer Freighter",carrack:"Carrack Cruiser",fighter:"Fighter Craft",laser:"Laser Weaponry",shield:"Deflector Shields",reactor:"Fusion Reactor",fusion:"Advanced Fusion",terra:"Terraforming",habitat:"Habitat Modules"}},
+    life:{sub:"POPULATION & LIFE SUPPORT", support:"LIFE SUPPORT", status:"STATUS", nominal:"NOMINAL",
+      population:"POPULATION", capacity:"capacity", oxygen:"Oxygen reserve", water:"Water reserve", food:"Food reserve",
+      recycling:"Air recycling", occupancy:"HABITAT OCCUPANCY", vitals:"COLONY VITALS", health:"HEALTH", morale:"MORALE",
+      growth:"Growth rate", allocation:"LABOUR", working:"Working", idlep:"Available", stable:"stable", perDay:"/day",
+      note:"Colonists need oxygen, water and housing; expand habitats before the population outgrows them."},
+    defence:{sub:"BASE DEFENCE & THREAT STATUS", threat:"THREAT ASSESSMENT", level:"THREAT LEVEL", none:"NONE", contacts:"Hostile contacts",
+      shield:"Shield status", offline:"OFFLINE", warning:"Early warning", garrison:"GARRISON & DEFENCES",
+      bunkers:"Bunkers", lasers:"Orbital Lasers", fighters:"Fighters", units:"units", vuln:"VULNERABLE",
+      note:"The base has no active defences. Research weapons, then build garrison units in Production."},
     phSub:"SCREEN NOT BUILT YET", phTag:"the photorealistic render + screen UI mounts here",
     tips:{
       base:"Lunar Base — overview and access to every base sector",
@@ -365,7 +390,8 @@ const I18N = {
       gBuild:"Build and install this generator (consumes minerals)",
       gLock:"Install the previous Mark first to unlock this one",
       resAct:"Start the mines (needs ≥30 kW and ≥50 colonists)",
-      pBuild:"Add this item to the build queue"
+      pBuild:"Add this item to the build queue",
+      rStart:"Begin researching this technology"
     }
   },
   it:{
@@ -395,6 +421,20 @@ const I18N = {
       groups:{struct:"STRUTTURE",ships:"NAVI",special:"SPECIALE"},
       items:{nodule:"Nodulo · Alloggio",bunker:"Bunker",probe:"Sonda",grazer:"Grazer",carrack:"Carrack",waverider:"Waverider",fighter:"Caccia",carrier:"Fleet Carrier",laser:"Laser Orbitale",terra:"Terraformer",sios:"S.I.O.S."},
       reqs:{carrier:"ricerca Fleet Carrier",uranium:"una colonia con Uranio",mars:"conquista di Marte",mkix:"SolaGen Mark IX"}},
+    research:{sub:"RICERCA E SVILUPPO TECNOLOGICO", lab:"LABORATORIO", idle:"NESSUNA RICERCA ATTIVA", idleSub:"scegli una tecnologia per iniziare lo studio",
+      researching:"IN STUDIO", remaining:"rimanenti", clear:"ANNULLA", tree:"ALBERO TECNOLOGICO", start:"RICERCA", req:"richiede",
+      note:"La ricerca sblocca navi, armi, reattori e tecnologie coloniali; ogni progetto richiede tempo.",
+      groups:{ships:"PROPULSIONE E NAVI",weapons:"ARMI E DIFESA",energy:"ENERGIA",colony:"COLONIA E TERRAFORMAZIONE"},
+      items:{probe:"Tecnologia Sonda",grazer:"Trasporto Grazer",carrack:"Incrociatore Carrack",fighter:"Caccia",laser:"Armi Laser",shield:"Scudi Deflettori",reactor:"Reattore a Fusione",fusion:"Fusione Avanzata",terra:"Terraformazione",habitat:"Moduli Alloggio"}},
+    life:{sub:"POPOLAZIONE E SUPPORTO VITALE", support:"SUPPORTO VITALE", status:"STATO", nominal:"NOMINALE",
+      population:"POPOLAZIONE", capacity:"capienza", oxygen:"Riserva ossigeno", water:"Riserva acqua", food:"Riserva cibo",
+      recycling:"Riciclo aria", occupancy:"OCCUPAZIONE ALLOGGI", vitals:"VITALITÀ COLONIA", health:"SALUTE", morale:"MORALE",
+      growth:"Crescita", allocation:"MANODOPERA", working:"Al lavoro", idlep:"Disponibili", stable:"stabile", perDay:"/gg",
+      note:"I coloni hanno bisogno di ossigeno, acqua e alloggi; amplia gli alloggi prima che la popolazione li saturi."},
+    defence:{sub:"DIFESA DELLA BASE E STATO MINACCE", threat:"VALUTAZIONE MINACCE", level:"LIVELLO MINACCIA", none:"NESSUNA", contacts:"Contatti ostili",
+      shield:"Stato scudo", offline:"SPENTO", warning:"Allerta precoce", garrison:"GUARNIGIONE E DIFESE",
+      bunkers:"Bunker", lasers:"Laser Orbitali", fighters:"Caccia", units:"unità", vuln:"VULNERABILE",
+      note:"La base non ha difese attive. Ricerca le armi, poi costruisci unità di guarnigione in Produzione."},
     phSub:"SCHERMATA NON ANCORA REALIZZATA", phTag:"qui monta il render fotorealistico + UI della schermata",
     tips:{
       base:"Base Lunare — panoramica e accesso a tutti i settori della base",
@@ -412,7 +452,8 @@ const I18N = {
       gBuild:"Costruisci e installa questo generatore (consuma minerali)",
       gLock:"Installa prima il Mark precedente per sbloccare questo",
       resAct:"Avvia le miniere (richiede ≥30 kW e ≥50 coloni)",
-      pBuild:"Aggiungi questo elemento alla coda di produzione"
+      pBuild:"Aggiungi questo elemento alla coda di produzione",
+      rStart:"Avvia la ricerca di questa tecnologia"
     }
   }
 };
@@ -469,10 +510,25 @@ const PRODITEMS = [
 ];
 const hoursFmt = h => { const d=Math.floor(h/24), r=h%24; return (d?d+"d ":"")+(r||!d?r+"h":"").trim()||"0h"; };
 
+/* albero tecnologico (settore Ricerca): tempi indicativi */
+const RESEARCH = [
+  {id:"probe",  g:"ships",   h:240, st:"avail"},
+  {id:"grazer", g:"ships",   h:360, st:"lock", req:"probe"},
+  {id:"carrack",g:"ships",   h:480, st:"lock", req:"grazer"},
+  {id:"fighter",g:"weapons", h:300, st:"lock", req:"laser"},
+  {id:"laser",  g:"weapons", h:420, st:"avail"},
+  {id:"shield", g:"weapons", h:540, st:"lock", req:"laser"},
+  {id:"reactor",g:"energy",  h:200, st:"avail"},
+  {id:"fusion", g:"energy",  h:600, st:"lock", req:"reactor"},
+  {id:"habitat",g:"colony",  h:180, st:"avail"},
+  {id:"terra",  g:"colony",  h:720, st:"lock", req:"reactor"},
+];
+
 let lang = localStorage.getItem('mb_lang') || 'en';
 let current = 'base';
 let mining = false;        // stato miniere (settore Risorse)
 let prodQueue = [];        // coda di produzione: {id,total,hLeft}
+let researchQueue = [];    // coda di ricerca: {id,total,hLeft}
 
 function renderScreen(){
   const d = I18N[lang], s = document.getElementById('screen');
@@ -621,6 +677,97 @@ function renderScreen(){
           <div class="col"><h3>${p.catalog}</h3><div class="scroll">${groupHtml}</div></div>
         </div>
       </div>`;
+  } else if(current === 'research'){
+    const rc = d.research;
+    let labHtml;
+    if(researchQueue.length===0){
+      labHtml = `<div class="qidle"><div class="qic">◴</div><div class="qt">${rc.idle}</div><div class="qs">${rc.idleSub}</div></div>`;
+    } else {
+      const q0 = researchQueue[0], pct = Math.round((1 - q0.hLeft/q0.total)*100);
+      const wait = researchQueue.slice(1).map(q=>`<div class="qwait"><span>${rc.items[q.id]}</span><span class="t">${hoursFmt(q.total)}</span></div>`).join('');
+      labHtml = `
+        <div class="qbuild">
+          <div class="qhead"><span class="l">${rc.researching}</span><span class="nm">${rc.items[q0.id]}</span></div>
+          <div class="qbar"><div class="qfill" style="width:${pct}%"></div></div>
+          <div class="qmeta"><span>${pct}%</span><span>${hoursFmt(q0.hLeft)} ${rc.remaining}</span></div>
+        </div>${wait}
+        <div style="margin-top:14px"><button class="btn warnbtn" data-act="clearResearch">${rc.clear}</button></div>`;
+    }
+    const rgrp = {ships:[],weapons:[],energy:[],colony:[]};
+    RESEARCH.forEach(it=>rgrp[it.g].push(it));
+    const treeHtml = Object.keys(rgrp).map(g=>{
+      const rows = rgrp[g].map(it=>{
+        const act = it.st==='avail'
+          ? `<button class="btn" data-act="startResearch" data-id="${it.id}" data-tip="rStart">${rc.start}</button>`
+          : `<span class="badge">${rc.req}: ${rc.items[it.req]}</span>`;
+        return `<div class="prow rtech ${it.st!=='avail'?'lock':''}">
+          <div class="pn">${rc.items[it.id]}<small>${hoursFmt(it.h)}</small></div>
+          <div class="pa">${act}</div>
+        </div>`;
+      }).join('');
+      return `<div class="pgroup">${rc.groups[g]}</div>${rows}`;
+    }).join('');
+    s.innerHTML = `
+      <div class="panel">
+        <div class="phead"><h2>${d.titles.research}</h2><span class="psub">${rc.sub}</span><span class="pnote">${rc.note}</span></div>
+        <div class="pbody">
+          <div class="col"><h3>${rc.lab}</h3><div class="scroll">${labHtml}</div></div>
+          <div class="col"><h3>${rc.tree}</h3><div class="scroll">${treeHtml}</div></div>
+        </div>
+      </div>`;
+  } else if(current === 'life'){
+    const l = d.life;
+    s.innerHTML = `
+      <div class="panel">
+        <div class="phead"><h2>${d.titles.life}</h2><span class="psub">${l.sub}</span><span class="pnote">${l.note}</span></div>
+        <div class="pbody">
+          <div class="col">
+            <h3>${l.support}</h3>
+            <div class="statusbig"><span class="dot ok"></span><div><span class="l">${l.status}</span><span class="v">${l.nominal}</span></div></div>
+            <div class="bro hero"><span class="l">${l.population}</span><span class="v">100</span></div>
+            <div class="load"><div class="lh"><span>${l.occupancy}</span><span>100 / 100</span></div><div class="track"><div class="fill" style="width:100%"></div></div></div>
+            <div class="divz"></div>
+            <div class="crow"><span class="l">${l.oxygen}</span><span class="v ok">98%</span></div>
+            <div class="crow"><span class="l">${l.water}</span><span class="v ok">96%</span></div>
+            <div class="crow"><span class="l">${l.food}</span><span class="v">82%</span></div>
+            <div class="crow"><span class="l">${l.recycling}</span><span class="v ok">99.2%</span></div>
+          </div>
+          <div class="col">
+            <h3>${l.vitals}</h3>
+            <div class="meter"><div class="mh"><span>${l.health}</span><span>94%</span></div><div class="track"><div class="fill" style="width:94%"></div></div></div>
+            <div class="meter"><div class="mh"><span>${l.morale}</span><span>88%</span></div><div class="track"><div class="fill ok" style="width:88%"></div></div></div>
+            <div class="divz"></div>
+            <div class="crow"><span class="l">${l.growth}</span><span class="v cy">+0.4 ${l.perDay}</span></div>
+            <div class="cons" style="margin-top:14px">${l.allocation}</div>
+            <div class="crow"><span class="l">${l.working}</span><span class="v">100</span></div>
+            <div class="crow"><span class="l">${l.idlep}</span><span class="v dim">0</span></div>
+          </div>
+        </div>
+      </div>`;
+  } else if(current === 'defence'){
+    const f = d.defence;
+    s.innerHTML = `
+      <div class="panel">
+        <div class="phead"><h2>${d.titles.defence}</h2><span class="psub">${f.sub}</span><span class="pnote">${f.note}</span></div>
+        <div class="pbody">
+          <div class="col">
+            <h3>${f.threat}</h3>
+            <div class="statusbig"><span class="dot ok"></span><div><span class="l">${f.level}</span><span class="v">${f.none}</span></div></div>
+            <div class="divz"></div>
+            <div class="crow"><span class="l">${f.contacts}</span><span class="v ok">0</span></div>
+            <div class="crow"><span class="l">${f.shield}</span><span class="v amber">${f.offline}</span></div>
+            <div class="crow"><span class="l">${f.warning}</span><span class="v ok">ONLINE</span></div>
+          </div>
+          <div class="col">
+            <h3>${f.garrison}</h3>
+            <div class="vulnbar"><span class="dot warn"></span>${f.vuln}</div>
+            <div class="crow"><span class="l">${f.bunkers}</span><span class="v dim">0 ${f.units}</span></div>
+            <div class="crow"><span class="l">${f.lasers}</span><span class="v dim">0 ${f.units}</span></div>
+            <div class="crow"><span class="l">${f.fighters}</span><span class="v dim">0 ${f.units}</span></div>
+            <div style="margin-top:18px"><button class="btn" data-screen="prod" data-tip="prod">${d.n_prod} →</button></div>
+          </div>
+        </div>
+      </div>`;
   } else {
     s.innerHTML = `
       <div class="ph">
@@ -662,6 +809,8 @@ document.getElementById('screen').addEventListener('click', e=>{
     if(a==='mine') mining=!mining;
     else if(a==='buildItem'){ const it=PRODITEMS.find(x=>x.id===act.dataset.id); if(it) prodQueue.push({id:it.id,total:it.h,hLeft:it.h}); }
     else if(a==='clearQueue') prodQueue=[];
+    else if(a==='startResearch'){ const it=RESEARCH.find(x=>x.id===act.dataset.id); if(it) researchQueue.push({id:it.id,total:it.h,hLeft:it.h}); }
+    else if(a==='clearResearch') researchQueue=[];
     renderScreen(); return;
   }
   const n=e.target.closest('[data-screen]'); if(n) go(n.dataset.screen);
@@ -674,10 +823,11 @@ document.getElementById('lang').addEventListener('click', e=>{ const b=e.target.
 let hour=0; const clock=document.getElementById('clock');
 function renderClock(){ const d=Math.floor(hour/24),h=hour%24; const w=(lang==='it')?'GIORNO':'DAY';
   clock.textContent=`${w} ${String(d).padStart(3,'0')} · ${String(h).padStart(2,'0')}:00`; }
-function advanceQueue(h){ while(h>0 && prodQueue.length){ const it=prodQueue[0]; const dec=Math.min(h,it.hLeft); it.hLeft-=dec; h-=dec; if(it.hLeft<=0) prodQueue.shift(); } }
+function advanceOne(q,h){ while(h>0 && q.length){ const it=q[0]; const dec=Math.min(h,it.hLeft); it.hLeft-=dec; h-=dec; if(it.hLeft<=0) q.shift(); } }
 document.querySelector('.time').addEventListener('click', e=>{ const b=e.target.closest('button'); if(!b) return;
   const a=b.dataset.adv; const add=(a==='event')?24*(1+Math.floor(Math.random()*6)):parseInt(a,10);
-  hour+=add; advanceQueue(add); renderClock(); if(current==='prod') renderScreen(); });
+  hour+=add; advanceOne(prodQueue,add); advanceOne(researchQueue,add); renderClock();
+  if(current==='prod'||current==='research') renderScreen(); });
 
 /* ===== tooltip (delegato: funziona anche sul contenuto dinamico) ===== */
 const tip=document.getElementById('tip'), tipT=tip.querySelector('.tt'), tipK=tip.querySelector('.kk'),
