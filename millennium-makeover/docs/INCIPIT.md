@@ -1,0 +1,71 @@
+# Millennium Beyond — Incipit narrativo
+
+> Testo introduttivo per l'avvio del gioco: fissa l'ambientazione e consegna al
+> giocatore il ruolo di Comandante della Base Lunare. Fonte della lore:
+> `originale/` e l'articolo caricato (anno 2200, cataclisma terrestre, avamposto
+> lunare, missione di terraformazione). Prosa originale, non tratta dall'articolo.
+
+---
+
+## Versione estesa (schermata introduttiva)
+
+**2200 d.C.**
+
+Non lo vedemmo arrivare in tempo.
+
+L'asteroide colpì la Terra e non si limitò a bruciare le città: ferì il pianeta
+nel profondo. Sotto la crosta qualcosa si ruppe per sempre. I vulcani tornarono
+a parlare tutti insieme, dopo milioni di anni di silenzio, e l'aria si riempì di
+un respiro velenoso. In pochi mesi il cielo si chiuse come un coperchio. La
+stessa serra che un tempo scaldava la vita ora la soffocava.
+
+Delle miliardi di voci che affollavano la Terra, non ne resta nessuna.
+
+Nessuna, tranne le nostre.
+
+Lassù, su una piccola base scientifica aggrappata alla polvere della Luna, poche
+decine di coloni hanno visto spegnersi il mondo da cui venivano. Quella base non
+era nata per sopravvivere a una fine: era nata per cercare nuovi inizi. Doveva
+trovare mondi lontani da plasmare a immagine della Terra, con la lenta arte della
+**terraformazione**.
+
+Il destino ha un suo modo amaro di chiudere i cerchi.
+
+Perché ora quell'arte non servirà a colonizzare un pianeta straniero. Servirà a
+riportare in vita il nostro.
+
+Comandante, la base che vi è stata affidata è fragile. L'energia non basta
+nemmeno ad avviare le miniere; i minerali più preziosi non si trovano nella
+roccia lunare, ma più lontano, tra i mondi freddi del sistema solare esterno. Ci
+sarà da studiare, da costruire, da esplorare. E non saremo soli: i Marziani
+osservano, e rivendicano per sé ciò che resta della Terra.
+
+La strada da casa a casa passa per Marte, per gli anelli di Saturno, per le lune
+gelate di Urano e Nettuno. È lunga anni. Ma al suo termine c'è un cielo che
+torna azzurro.
+
+Tutto comincia da qui, da questa base, da questo istante.
+
+**Benvenuto al comando.**
+
+---
+
+## Versione breve (schermata del titolo)
+
+> 2200 d.C. La Terra è morta sotto un cielo di veleno.
+> Dei suoi miliardi di figli restano poche decine, su una base lunare nata per
+> dare vita ad altri mondi.
+> Ora quell'arte avrà un solo scopo: riportare la vita a casa.
+>
+> **Comandante, la Terra aspetta.**
+
+---
+
+## Note per l'implementazione
+
+- La versione estesa può scorrere su fondo nero con l'immagine della Luna/Terra, a
+  blocchi, con dissolvenze (coerente con lo stile a schermate statiche dell'originale).
+- L'ultima riga ("Benvenuto al comando") introduce la schermata della Base Lunare.
+- La versione breve va bene come sottotitolo del menu principale o come caption del
+  logo.
+- Tono: sobrio, epico ma non enfatico; la posta in gioco (la Terra stessa) basta da sola.
