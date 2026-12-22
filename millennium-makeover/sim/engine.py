@@ -137,6 +137,11 @@ class Game:
         self.hostile = False
         self.mk3_explode_day = None
         self.mk3_exploded = False
+        # campagna / vittoria
+        self.transit = []              # [(arrival_day, mineral_id, qty)] verso la Luna
+        self.mars_conquered = False
+        self.terraformer_plans = False
+        self.won_day = None
 
     # -- utilita' -----------------------------------------------------------
     def day(self):
@@ -189,13 +194,13 @@ class Game:
                 mining = False
             # miniere
             if mining:
-                for mid, ground in list(col.ground.items()):
-                    if ground <= 0:
+                # il giacimento e' la *ricchezza* del corpo: alimenta una produzione
+                # continua finche' la colonia e' alimentata e popolata (non si esaurisce).
+                for mid, richness in col.ground.items():
+                    if richness <= 0:
                         continue
-                    rate = ground * B.MINING_DAILY_FRACTION / 24 * (1 + self.bonus['extraction'])
-                    take = min(rate, ground)
-                    col.ground[mid] -= take
-                    col.stock[mid] = col.stock.get(mid, 0) + take
+                    col.stock[mid] = col.stock.get(mid, 0) + \
+                        richness * B.MINING_RATE / 24 * (1 + self.bonus['extraction'])
         # ricerca
         self._tick_research()
         # produzione
@@ -317,24 +322,67 @@ class Game:
             self.hostile = True
             self.note("I Marziani hanno iniziato le ostilita'.")
         col = self.colonies[0]
-        if self.hostile and self.rng.random() < B.ATTACK_DAILY_PROB:
+        if self.hostile and not self.mars_conquered and self.rng.random() < B.ATTACK_DAILY_PROB:
             lost = int(B.ATTACK_COLONISTS_LOST * (1 - self.bonus['colony_damage']))
             col.population = max(0, col.population - lost)
-            msg = f"Attacco marziano: {lost} colonisti persi"
+            self.attacks = getattr(self, 'attacks', 0) + 1
             if col.generator and not self.has_bunker and self.rng.random() < B.ATTACK_KILLS_GENERATOR:
                 col.generator = 0
-                msg += "; generatore distrutto!"
-            self.note(msg)
+                self.note("Attacco marziano: generatore della Luna distrutto!")
         if self.rng.random() < B.DISEASE_DAILY_PROB:
             if self.has_vaccine:
-                self.note("Epidemia contenuta dal vaccino.")
+                self.epidemics = getattr(self, 'epidemics', 0) + 1
             else:
                 lost = int(col.population * B.DISEASE_COLONISTS_FRACTION)
                 col.population = max(0, col.population - lost)
                 self.note(f"EPIDEMIA senza vaccino: {lost} colonisti persi!")
-        # crescita popolazione
-        if col.population < col.capacity:
-            col.population = min(col.capacity, col.population + max(1, int(col.population * B.POP_GROWTH_PER_DAY)))
+        # crescita popolazione (tutte le colonie)
+        for c in self.colonies:
+            cap = 2000 if self.cat['bodies'][c.body_id].get('habitable') == 'Y' and c is not self.colonies[0] else c.capacity
+            if c.population < cap:
+                c.population = min(cap, c.population + B.POP_GROWTH_ABS)
+
+    # -- colonie e logistica ------------------------------------------------
+    def best_generator_for(self, system):
+        """Il SolaGen piu' piccolo che fornisce >=37 kW nel sistema dato."""
+        table = self.cat['solagen'].get(system, self.cat['solagen']['Moon'])
+        for mark in range(1, 11):
+            if table[mark - 1] >= 37:
+                return mark
+        return 10
+
+    def found_colony(self, body_id):
+        sysname = self.system_of(body_id)
+        gen = self.best_generator_for(sysname)
+        c = Colony(body_id, self.cat['bodies'][body_id]['name'], B.COLONY_START_POP,
+                   habitats=1, generator=gen, stock={},
+                   ground=dict(self.cat['resources'].get(body_id, {})))
+        self.colonies.append(c)
+        self.body_state[body_id] = 'colony'
+        self.note(f"Colonia fondata su {c.name} (SolaGen Mark {self.cat['generators'][gen]['mark']}, "
+                  f"{B.COLONY_START_POP} coloni).")
+        return c
+
+    def daily_logistics(self):
+        """I Carrack portano i minerali dalle colonie alla Luna (con ritardo di viaggio)."""
+        d = self.day()
+        # arrivi
+        arrived = [t for t in self.transit if t[0] <= d]
+        self.transit = [t for t in self.transit if t[0] > d]
+        moon = self.colonies[0].stock
+        for _, mid, qty in arrived:
+            moon[mid] = moon.get(mid, 0) + qty
+        # partenze dalle colonie (Metano escluso: non si usa)
+        for col in self.colonies[1:]:
+            days = max(1, self.cat['trip_days'].get(self.system_of(col.body_id), 30))
+            cap_day = B.CARRACK_CAP / days              # portata giornaliera (Carrack dedicato)
+            for mid in list(col.stock.keys()):
+                if mid == 5:
+                    continue
+                move = min(col.stock[mid], cap_day)
+                if move > 0:
+                    col.stock[mid] -= move
+                    self.transit.append((d + int(days), mid, move))
 
     def compute_score(self):
         self.score = sum(10 + c.population // 10 + c.habitats * 5 for c in self.colonies)

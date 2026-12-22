@@ -15,8 +15,9 @@ BATTERY_KW = 10              # output a batteria (senza generatore)
 # docs/originale/solagen_potenza.csv (il motore la carica in cat['solagen']).
 
 # --- miniere ---------------------------------------------------------------
-# Frazione della dotazione del giacimento estratta al giorno, per minerale.
-MINING_DAILY_FRACTION = 0.006   # tarabile: ritmo di svuotamento dei giacimenti
+# Produzione giornaliera = ricchezza_del_corpo * MINING_RATE (il giacimento non si esaurisce:
+# rappresenta la portata della miniera, non un deposito finito).
+MINING_RATE = 0.004             # tarabile: kg/giorno per unita' di ricchezza
 
 # --- ricerca ---------------------------------------------------------------
 RESEARCH_POINTS_PER_HOUR = 1.0  # progresso base per ora con 1 team
@@ -53,4 +54,11 @@ DISEASE_COLONISTS_FRACTION = 0.4  # frazione di popolazione persa senza vaccino
 
 # --- popolazione -----------------------------------------------------------
 HABITAT_CAPACITY = 100          # colonisti per habitat (REGOLE)
-POP_GROWTH_PER_DAY = 0.01       # crescita se sotto capienza
+POP_GROWTH_ABS = 0.75           # crescita assoluta/giorno (16->50 in ~46 giorni, come la guida)
+
+# --- colonie e campagna ----------------------------------------------------
+COLONY_START_POP = 16           # popolazione iniziale di una nuova colonia
+CARRACK_CAP = 2500              # portata giornaliera aggregata dei Carrack (kg)
+ENDGAME_ARMADA = 240            # caccia nell'attacco finale alla Luna
+TERRAFORM_DAYS = 30             # durata della terraformazione dopo lo sbarco del Juggernaut
+MARS_TRIP_DAYS = 30             # viaggio del Fleet Carrier verso Marte
