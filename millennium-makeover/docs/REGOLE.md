@@ -50,10 +50,14 @@ Le colonie estraggono minerali dal suolo. Regole di estrazione:
 
 - servono **almeno 70 Kw di energia** e **almeno 7 addetti** per far funzionare le miniere;
 - ogni minerale ha una resa in **kg/giorno** (dipende dal sito) e una **scorta** accumulata;
+- **15 minerali** (dalla tabella originale): Idrogeno, Ossigeno, Acqua, Azoto, Metano, Zolfo,
+  Titanio, Alluminio, Rame, Silice, Ferro, Argento, Cromo, Platino, Uranio;
 - minerali **comuni**: Idrogeno, Azoto (quasi ovunque);
 - minerali **rari**: tra cui il **Cromo** (posizione casuale in Normal/Expert) – si fondano colonie
   apposta per raggiungerli;
-- altri minerali citati: Alluminio, Ferro, Platino, Titanio.
+- la **quantità di ogni minerale per corpo celeste** è in [`risorse_pianeti.csv`](risorse_pianeti.csv)
+  (dati dell'originale Amiga). 21 corpi su 38 hanno risorse; i giganti gassosi e molte lune minori
+  sono vuoti. La Terra è ricca di tutto (è l'obiettivo finale), la Luna ha molto Titanio.
 
 Indicatore RISORSE della colonia: **verde** tutte le miniere attive · **giallo** alcune ferme ·
 **rosso** manca personale o energia per qualsiasi miniera.
@@ -272,7 +276,8 @@ Questi valori **non** sono nel testo dell'exe e andrebbero misurati giocando o f
 engineering del codice compilato:
 
 - costi esatti in minerali e tempi di ogni costruzione e ricerca;
-- resa kg/giorno per minerale e per corpo celeste;
+- resa kg/giorno per minerale e per corpo celeste (la **dotazione totale** per corpo è nota, vedi
+  `risorse_pianeti.csv`; resta da misurare il ritmo di estrazione giornaliero);
 - curva energia/distanza dei generatori (numeri precisi);
 - frequenza, forza e bersagli degli attacchi marziani; bilanciamento della battaglia;
 - tempi di viaggio esatti per ogni tratta;
