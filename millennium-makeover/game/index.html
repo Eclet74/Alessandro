@@ -147,6 +147,56 @@
   .time button:hover{border-color:var(--cyan-dim);color:#fff}
   .time button.go{color:#04121a;border-color:var(--cyan);background:linear-gradient(180deg,#7fe6f4,#46c6da);font-weight:600;box-shadow:0 0 24px -6px var(--glow)}
 
+  /* ===== modello di pannello (riusato da tutti i settori) ===== */
+  .panel{position:absolute;inset:0;display:flex;flex-direction:column;padding:24px 28px}
+  .phead{display:flex;align-items:baseline;gap:16px;border-bottom:1px solid var(--edge);padding-bottom:13px}
+  .phead h2{font-size:21px;letter-spacing:.26em;color:#eaf4ff;font-weight:600}
+  .phead .psub{font-size:11.5px;letter-spacing:.26em;color:var(--muted)}
+  .phead .pnote{margin-left:auto;font-size:11px;letter-spacing:.06em;color:var(--cyan-dim);max-width:360px;text-align:right}
+  .pbody{flex:1;display:grid;grid-template-columns:36% 1fr;gap:20px;margin-top:18px;min-height:0}
+  .col{border:1px solid var(--edge);border-radius:9px;background:linear-gradient(180deg,rgba(14,22,32,.6),rgba(8,13,19,.5));
+    padding:18px 18px;min-height:0;display:flex;flex-direction:column}
+  .col h3{font-size:12px;letter-spacing:.24em;color:var(--steel);padding-bottom:12px;margin-bottom:14px;border-bottom:1px solid var(--edge)}
+  .scroll{overflow:auto;min-height:0;flex:1;margin:-4px -6px;padding:4px 6px}
+  .scroll::-webkit-scrollbar{width:8px}.scroll::-webkit-scrollbar-thumb{background:var(--edge);border-radius:4px}
+
+  /* readout di bilancio */
+  .bro{display:flex;justify-content:space-between;align-items:baseline;padding:9px 0}
+  .bro .l{font-size:12px;letter-spacing:.1em;color:var(--muted)}
+  .bro .v{font-variant-numeric:tabular-nums;letter-spacing:.03em}
+  .bro.hero .v{font-size:38px;color:var(--cyan);text-shadow:0 0 20px -6px var(--glow)}
+  .bro.hero .l{font-size:12px;letter-spacing:.24em;color:var(--steel)}
+  .bro .v.big{font-size:22px} .bro .v.pos{color:var(--ok)} .bro .v u{font-style:normal;font-size:12px;color:var(--muted);margin-left:4px}
+  .load{margin:6px 0 2px} .load .lh{display:flex;justify-content:space-between;font-size:10.5px;letter-spacing:.2em;color:var(--muted);margin-bottom:7px}
+  .load .track{height:10px;border-radius:5px;background:rgba(88,211,230,.08);border:1px solid var(--edge);overflow:hidden}
+  .load .fill{height:100%;background:linear-gradient(90deg,#46c6da,#7fe6f4);box-shadow:0 0 12px -2px var(--glow)}
+  .divz{height:1px;background:var(--edge);margin:16px 0}
+  .cons{font-size:12px;letter-spacing:.2em;color:var(--steel);margin-bottom:10px}
+  .crow{display:flex;justify-content:space-between;align-items:baseline;padding:7px 0;border-bottom:1px solid rgba(36,56,77,.5)}
+  .crow:last-child{border-bottom:0}
+  .crow .l{font-size:13px;color:var(--text)} .crow .l small{color:var(--muted);letter-spacing:.04em;margin-left:6px;font-size:11px}
+  .crow .v{font-variant-numeric:tabular-nums;font-size:14px;color:var(--text)} .crow .v.dim{color:var(--muted)}
+
+  /* installato + lista generatori */
+  .installed{display:flex;align-items:center;gap:14px;padding:12px 14px;margin-bottom:14px;border:1px solid var(--cyan-dim);
+    border-radius:8px;background:rgba(88,211,230,.06)}
+  .installed .ic{width:40px;height:40px;display:grid;place-items:center;border:1px solid var(--cyan-dim);border-radius:7px;color:var(--cyan);font-size:20px}
+  .installed .mk{font-size:17px;letter-spacing:.12em;color:#eaf6ff} .installed .mk small{display:block;font-size:10px;letter-spacing:.24em;color:var(--muted);margin-top:3px}
+  .installed .ov{margin-left:auto;text-align:right}.installed .ov .v{font-variant-numeric:tabular-nums;font-size:20px;color:var(--cyan)} .installed .ov .l{font-size:10px;letter-spacing:.2em;color:var(--muted)}
+
+  .gen{display:grid;grid-template-columns:78px 1fr 1fr 132px;align-items:center;gap:12px;padding:12px 12px;
+    border:1px solid var(--edge);border-radius:7px;margin-bottom:8px;background:rgba(14,22,32,.45);transition:.14s}
+  .gen:hover{border-color:var(--cyan-dim)} .gen.lock{opacity:.55}
+  .gen .mk{font-size:14px;letter-spacing:.1em;color:#dfeaf4} .gen.lock .mk{color:var(--muted)}
+  .gen .f{display:flex;flex-direction:column;gap:3px}
+  .gen .f .l{font-size:9.5px;letter-spacing:.18em;color:var(--muted)} .gen .f .v{font-variant-numeric:tabular-nums;font-size:14px;color:var(--text)}
+  .gen .act{justify-self:end}
+  .btn{font-family:var(--f-ui);cursor:pointer;border:1px solid var(--cyan);border-radius:6px;padding:9px 16px;font-size:12px;letter-spacing:.12em;
+    color:#04121a;background:linear-gradient(180deg,#7fe6f4,#46c6da);font-weight:600;box-shadow:0 0 18px -8px var(--glow)}
+  .btn:hover{filter:brightness(1.08)}
+  .badge{font-size:10.5px;letter-spacing:.14em;color:var(--muted);border:1px solid var(--edge);border-radius:6px;padding:8px 12px;display:inline-block;white-space:nowrap}
+  .badge.on{color:var(--cyan);border-color:var(--cyan-dim)}
+
   /* ===== tooltip ===== */
   #tip{position:fixed;z-index:50;max-width:320px;pointer-events:none;opacity:0;transform:translateY(4px);transition:opacity .12s,transform .12s;
     background:linear-gradient(180deg,rgba(16,26,38,.98),rgba(9,14,20,.98));border:1px solid var(--cyan-dim);border-radius:7px;padding:11px 13px;
@@ -237,6 +287,10 @@ const I18N = {
     hub:{sub:"BASE OVERVIEW · SELECT A MODULE", core:"COMMAND CORE", coreSub:"LUNAR BASE 1", status:"ALL SYSTEMS NOMINAL",
       labels:{energy:"OUTPUT",res:"STORED",prod:"QUEUE",research:"PROJECT",life:"CREW",defence:"SYSTEMS",space:"CRAFT"},
       vals:{energy:"100 kW",res:"0 t",prod:"IDLE",research:"IDLE",life:"100 / 100",defence:"NONE",space:"0"}},
+    energy:{sub:"POWER GENERATION & DISTRIBUTION", balance:"ENERGY BALANCE", output:"OUTPUT", demand:"DEMAND", net:"NET",
+      load:"LOAD", consumption:"CONSUMPTION", life:"Life support", mining:"Mining", miningOff:"inactive", production:"Production",
+      battery:"Battery reserve", gens:"POWER GENERATORS", outMoon:"OUTPUT · MOON", cost:"COST", installed:"INSTALLED",
+      build:"BUILD", req:"requires Mark", note:"Generator output falls with distance from the Sun; each colony shows its own figures."},
     phSub:"SCREEN NOT BUILT YET", phTag:"the photorealistic render + screen UI mounts here",
     tips:{
       base:"Lunar Base — overview and access to every base sector",
@@ -250,7 +304,9 @@ const I18N = {
       t1:"Advance time by one hour", t6:"Advance time by six hours",
       t24:"Advance time by one day", tev:"Run time until the next significant event",
       pw:"Power output available to the base (kW)", pp:"Colonists currently living in this base",
-      al:"Base status: NOMINAL, WARNING or CRITICAL", lang:"Interface language"
+      al:"Base status: NOMINAL, WARNING or CRITICAL", lang:"Interface language",
+      gBuild:"Build and install this generator (consumes minerals)",
+      gLock:"Install the previous Mark first to unlock this one"
     }
   },
   it:{
@@ -264,6 +320,10 @@ const I18N = {
     hub:{sub:"PANORAMICA BASE · SELEZIONA UN MODULO", core:"NUCLEO DI COMANDO", coreSub:"BASE LUNARE 1", status:"TUTTI I SISTEMI NOMINALI",
       labels:{energy:"EROGAZIONE",res:"STOCCATO",prod:"CODA",research:"PROGETTO",life:"EQUIPAGGIO",defence:"SISTEMI",space:"VELIVOLI"},
       vals:{energy:"100 kW",res:"0 t",prod:"INATTIVO",research:"INATTIVO",life:"100 / 100",defence:"ASSENTE",space:"0"}},
+    energy:{sub:"GENERAZIONE E DISTRIBUZIONE DI ENERGIA", balance:"BILANCIO ENERGETICO", output:"EROGAZIONE", demand:"RICHIESTA", net:"NETTO",
+      load:"CARICO", consumption:"CONSUMI", life:"Supporto vitale", mining:"Miniere", miningOff:"inattive", production:"Produzione",
+      battery:"Riserva batteria", gens:"GENERATORI", outMoon:"EROGAZIONE · LUNA", cost:"COSTO", installed:"INSTALLATO",
+      build:"COSTRUISCI", req:"richiede Mark", note:"L'erogazione cala con la distanza dal Sole; ogni colonia mostra i propri valori."},
     phSub:"SCHERMATA NON ANCORA REALIZZATA", phTag:"qui monta il render fotorealistico + UI della schermata",
     tips:{
       base:"Base Lunare — panoramica e accesso a tutti i settori della base",
@@ -277,7 +337,9 @@ const I18N = {
       t1:"Avanza il tempo di un'ora", t6:"Avanza il tempo di sei ore",
       t24:"Avanza il tempo di un giorno", tev:"Avanza fino al prossimo evento rilevante",
       pw:"Energia disponibile per la base (kW)", pp:"Coloni attualmente presenti in questa base",
-      al:"Stato della base: NOMINALE, AVVISO o CRITICO", lang:"Lingua dell'interfaccia"
+      al:"Stato della base: NOMINALE, AVVISO o CRITICO", lang:"Lingua dell'interfaccia",
+      gBuild:"Costruisci e installa questo generatore (consuma minerali)",
+      gLock:"Installa prima il Mark precedente per sbloccare questo"
     }
   }
 };
@@ -294,6 +356,21 @@ const HUBMODS = [
   {id:"defence", ic:"⛨", x:69, y:87, dot:"warn"},
 ];
 const CORE = {x:50, y:55};
+
+/* scala dei generatori SolaGen: potenza reale sulla Luna (docs/originale), costi indicativi */
+const GEN = [
+  {mk:"I",   out:100,  cost:"Si 1 · Fe 1",          st:"installed"},
+  {mk:"II",  out:230,  cost:"Si 6 · Fe 4",          st:"build"},
+  {mk:"III", out:460,  cost:"Si 20 · Fe 10",        st:"lock", req:"II"},
+  {mk:"IV",  out:940,  cost:"Fe 40 · Ti 15 · Al 20",st:"lock", req:"III"},
+  {mk:"V",   out:1875, cost:"Ti 60 · U 25",         st:"lock", req:"IV"},
+  {mk:"VI",  out:3750, cost:"Ti 120 · U 60",        st:"lock", req:"V"},
+  {mk:"VII", out:7500, cost:"U 150 · Pt 40",        st:"lock", req:"VI"},
+  {mk:"VIII",out:15000,cost:"U 300 · Pt 90",        st:"lock", req:"VII"},
+  {mk:"IX",  out:35000,cost:"U 600 · Pt 200",       st:"lock", req:"VIII"},
+  {mk:"X",   out:35010,cost:"U 1200 · Pt 400",      st:"lock", req:"IX"},
+];
+const fmt = n => n.toLocaleString('en-US');
 
 let lang = localStorage.getItem('mb_lang') || 'en';
 let current = 'base';
@@ -318,6 +395,51 @@ function renderScreen(){
         <div class="core" data-screen="base" data-tip="base" style="left:${CORE.x}%;top:${CORE.y}%">
           <div class="ring"></div>
           <div><b>${d.hub.core}</b><span class="cs">${d.hub.coreSub}</span><span class="ok">● ${d.hub.status}</span></div>
+        </div>
+      </div>`;
+  } else if(current === 'energy'){
+    const e = d.energy;
+    const rows = GEN.map(g=>{
+      let act;
+      if(g.st==='installed') act = `<span class="badge on">${e.installed}</span>`;
+      else if(g.st==='build') act = `<button class="btn" data-tip="gBuild">${e.build}</button>`;
+      else act = `<span class="badge" data-tip="gLock">▮ ${e.req} ${g.req}</span>`;
+      return `<div class="gen ${g.st==='lock'?'lock':''}">
+        <div class="mk">MARK ${g.mk}</div>
+        <div class="f"><span class="l">${e.outMoon}</span><span class="v">${fmt(g.out)} kW</span></div>
+        <div class="f"><span class="l">${e.cost}</span><span class="v">${g.cost}</span></div>
+        <div class="act">${act}</div>
+      </div>`;
+    }).join('');
+    s.innerHTML = `
+      <div class="panel">
+        <div class="phead"><h2>${d.titles.energy}</h2><span class="psub">${e.sub}</span><span class="pnote">${e.note}</span></div>
+        <div class="pbody">
+          <div class="col">
+            <h3>${e.balance}</h3>
+            <div class="bro hero"><span class="l">${e.output}</span><span class="v">100<u>kW</u></span></div>
+            <div class="bro"><span class="l">${e.demand}</span><span class="v big">7<u>kW</u></span></div>
+            <div class="bro"><span class="l">${e.net}</span><span class="v big pos">+93<u>kW</u></span></div>
+            <div class="load">
+              <div class="lh"><span>${e.load}</span><span>7%</span></div>
+              <div class="track"><div class="fill" style="width:7%"></div></div>
+            </div>
+            <div class="divz"></div>
+            <div class="cons">${e.consumption}</div>
+            <div class="crow"><span class="l">${e.life}</span><span class="v">7 kW</span></div>
+            <div class="crow"><span class="l">${e.mining} <small>(${e.miningOff})</small></span><span class="v dim">— / 30 kW</span></div>
+            <div class="crow"><span class="l">${e.production}</span><span class="v dim">0 kW</span></div>
+            <div class="crow"><span class="l">${e.battery}</span><span class="v">10 kW</span></div>
+          </div>
+          <div class="col">
+            <h3>${e.gens}</h3>
+            <div class="installed">
+              <span class="ic">⚡</span>
+              <div class="mk">SOLAGEN MARK I<small>${e.installed}</small></div>
+              <div class="ov"><div class="v">100 kW</div><div class="l">${e.outMoon}</div></div>
+            </div>
+            <div class="scroll">${rows}</div>
+          </div>
         </div>
       </div>`;
   } else {
