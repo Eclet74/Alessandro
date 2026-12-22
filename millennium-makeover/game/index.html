@@ -347,6 +347,21 @@
   #tutor .tuthint{font:11px/1.4 "Helvetica Neue",Arial,sans-serif;color:#7f93a0;font-style:italic}
   #tutor .tutnext{font-family:var(--f-display);font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:#031016;background:linear-gradient(180deg,#8fe9ff,#49c7e6);border:0;border-radius:6px;padding:9px 20px;cursor:pointer;white-space:nowrap}
   #tutor .tutnext:hover{filter:brightness(1.08)}
+  /* consigliere SOLACORE (post-tutorial) */
+  #advisor{position:fixed;right:18px;bottom:104px;z-index:250;width:min(360px,82vw);display:flex;gap:10px;align-items:flex-start;padding:13px 14px;border-radius:11px;background:linear-gradient(180deg,rgba(13,22,28,.98),rgba(9,14,18,.98));border:1px solid rgba(88,211,230,.4);box-shadow:0 12px 40px rgba(0,0,0,.5);transition:opacity .3s ease,transform .3s ease}
+  #advisor.chidden{opacity:0;transform:translateY(8px);pointer-events:none}
+  #advisor .advav{width:24px;height:24px;flex:0 0 auto;color:#58d3e6;filter:drop-shadow(0 0 5px rgba(88,211,230,.55));animation:tutPulse 2.4s ease-in-out infinite}
+  #advisor .advav svg{width:100%;height:100%;display:block}
+  #advisor .advname{display:block;font-family:var(--f-display);font-weight:600;font-size:10px;letter-spacing:.16em;color:#8fe9ff;margin-bottom:3px}
+  #advisor .advmsg{font:12.5px/1.5 "Helvetica Neue",Arial,sans-serif;color:#dfe9ef}
+  #advisor .advclose{flex:0 0 auto;background:none;border:0;color:#7d8c98;font-size:17px;line-height:1;cursor:pointer;padding:0 2px}
+  #advisor .advclose:hover{color:#eaf2ff}
+  #advisor.alert{border-color:rgba(255,120,90,.6)} #advisor.alert .advav,#advisor.alert .advname{color:#ff8a5c}
+  #advisor.good{border-color:rgba(95,227,161,.55)} #advisor.good .advav,#advisor.good .advname{color:#7df0b0}
+  .advtoggle{display:grid;place-items:center;width:30px;height:30px;padding:0;background:rgba(120,150,180,.08);border:1px solid rgba(120,150,180,.25);border-radius:7px;color:#5b6b78;cursor:pointer;transition:color .2s,border-color .2s,background .2s}
+  .advtoggle svg{width:19px;height:19px}
+  .advtoggle:hover{color:#9fb6c4;border-color:rgba(120,150,180,.5)}
+  .advtoggle.on{color:#58d3e6;border-color:rgba(88,211,230,.55);background:rgba(88,211,230,.1);filter:drop-shadow(0 0 5px rgba(88,211,230,.4))}
   .tut-hl{outline:2px solid #58d3e6 !important;outline-offset:2px;border-radius:8px;animation:tutPulse 1.4s ease-in-out infinite;position:relative;z-index:5}
   @keyframes tutPulse{0%,100%{box-shadow:0 0 0 3px rgba(88,211,230,.3),0 0 16px rgba(88,211,230,.4)}50%{box-shadow:0 0 0 6px rgba(88,211,230,.12),0 0 26px rgba(88,211,230,.65)}}
   @keyframes mbEmber{0%,100%{opacity:.92;filter:saturate(1)}50%{opacity:1;filter:saturate(1.1)}}
@@ -472,6 +487,11 @@
     <div class="tutfoot"><span class="tuthint" id="tutHint"></span><button class="tutnext" id="tutNext">—</button></div>
   </div>
 </div>
+<div id="advisor" class="chidden">
+  <span class="advav" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.2" fill="none" stroke="currentColor" stroke-width="1.4" opacity=".45"/><circle cx="12" cy="12" r="5.4" fill="none" stroke="currentColor" stroke-width="1.4" opacity=".8"/><circle cx="12" cy="12" r="2.2" fill="currentColor"/></svg></span>
+  <div class="advbody"><span class="advname">SOLACORE</span><div class="advmsg" id="advMsg">—</div></div>
+  <button class="advclose" id="advClose" aria-label="chiudi">×</button>
+</div>
 <div id="viewport">
   <div id="stage">
 
@@ -493,6 +513,7 @@
         <div class="chip" data-tip="pp"><div class="k" data-i18n="ppK">POPULATION</div><div class="v" id="tbPop">100</div></div>
         <div class="chip" data-tip="tf"><div class="k">TERRAFORM</div><div class="v" id="tbTerra">0%</div></div>
         <div class="chip" data-tip="md"><div class="k">MODE</div><div class="v" id="tbMode">—</div></div>
+        <button class="advtoggle" id="advToggle" data-tip="adv" aria-label="SOLACORE"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.2" fill="none" stroke="currentColor" stroke-width="1.6" opacity=".5"/><circle cx="12" cy="12" r="5.2" fill="none" stroke="currentColor" stroke-width="1.6" opacity=".85"/><circle cx="12" cy="12" r="2.2" fill="currentColor"/></svg></button>
         <div class="alert" id="tbAlert" data-tip="al"><span class="lamp"></span><span class="s" data-i18n="alNom">NOMINAL</span></div>
         <div class="lang" id="lang" data-tip="lang">
           <button data-lang="en" class="on">EN</button>
@@ -825,9 +846,9 @@ function economyTick(h){
   const dif=DIF();
   if(mining && energyNet()>=0){ MINERALS.forEach(m=>{ if(m.moon>0) stock[m.id]+=(mrate(m.moon)/24)*h*dif.yield; }); }
   // produzione
-  let hp=h; while(hp>0 && prodQueue.length){ const it=prodQueue[0]; const dec=Math.min(hp,it.hLeft); it.hLeft-=dec; hp-=dec; if(it.hLeft<=0){ applyProdEffect(it.id); prodQueue.shift(); } }
+  let hp=h; while(hp>0 && prodQueue.length){ const it=prodQueue[0]; const dec=Math.min(hp,it.hLeft); it.hLeft-=dec; hp-=dec; if(it.hLeft<=0){ applyProdEffect(it.id); advNote({it:'Costruzione completata: una nuova unità è pronta.',en:'Construction complete: a new unit is ready.'}); prodQueue.shift(); } }
   // ricerca
-  let hr=h; while(hr>0 && researchQueue.length){ const it=researchQueue[0]; const dec=Math.min(hr,it.hLeft); it.hLeft-=dec; hr-=dec; if(it.hLeft<=0){ if(!researchDone.includes(it.id)) researchDone.push(it.id); researchQueue.shift(); } }
+  let hr=h; while(hr>0 && researchQueue.length){ const it=researchQueue[0]; const dec=Math.min(hr,it.hLeft); it.hLeft-=dec; hr-=dec; if(it.hLeft<=0){ if(!researchDone.includes(it.id)){ researchDone.push(it.id); advNote(it.id==='terra'?{it:'Terraformazione sbloccata! Vai in Sistema Solare, seleziona la Terra e avvia il programma.',en:'Terraforming unlocked! Open the Solar System, select Earth and start the programme.'}:{it:'Ricerca completata: una nuova tecnologia è disponibile.',en:'Research complete: a new technology is available.'}); } researchQueue.shift(); } }
   // terraformazione della Terra
   if(terraforming && terraReady() && goalTerraform<100 && energyNet()>=0 && terraUpkeepOk(h)){
     for(const id in TERRA_UP) stock[id]=Math.max(0, stock[id]-TERRA_UP[id]/24*h);
@@ -1182,7 +1203,7 @@ function applyLang(){
   document.documentElement.lang = lang;
   document.querySelectorAll('[data-i18n]').forEach(el=>{ const v=d[el.dataset.i18n]; if(v!==undefined) el.textContent=v; });
   document.querySelectorAll('#lang button').forEach(b=>b.classList.toggle('on', b.dataset.lang===lang));
-  renderClock(); renderScreen(); tutorRender();
+  renderClock(); renderScreen(); tutorRender(); advisorEval();
 }
 
 /* ===== scala 16:9 ===== */
@@ -1197,6 +1218,7 @@ function go(id){
   [...nav.children].forEach(x=>x.classList.toggle('active', x.dataset.screen===id));
   renderScreen();
   tutorCheck();
+  advisorEval();
 }
 nav.addEventListener('click', e=>{ const b=e.target.closest('button'); if(b) go(b.dataset.screen); });
 document.getElementById('screen').addEventListener('click', e=>{
@@ -1212,7 +1234,7 @@ document.getElementById('screen').addEventListener('click', e=>{
     else if(a==='selBody') spaceSel=act.dataset.id;
     else if(a==='terraform'){ if(terraReady() && goalTerraform<100) terraforming=!terraforming; }
     else if(a==='probe'){ explored[act.dataset.id]=true; }
-    renderScreen(); tutorCheck(); saveGame(); return;
+    renderScreen(); tutorCheck(); advisorEval(); saveGame(); return;
   }
   const n=e.target.closest('[data-screen]'); if(n) go(n.dataset.screen);
 });
@@ -1230,6 +1252,7 @@ function renderTop(){
   const pp=document.getElementById('tbPop'); if(pp) pp.textContent=Math.floor(pop.total);
   const tf=document.getElementById('tbTerra'); if(tf) tf.textContent=Math.round(goalTerraform)+'%';
   const md=document.getElementById('tbMode'); if(md){ md.textContent=modeName(mode,IT); md.style.color=MODE_COL[mode]; }
+  const at=document.getElementById('advToggle'); if(at) at.classList.toggle('on', advisorOn);
   const al=document.getElementById('tbAlert'); if(al){
     let txt,col;
     if(net<0){ txt=IT?'CRITICO':'CRITICAL'; col='#ff5f52'; }
@@ -1359,12 +1382,55 @@ function tutorRender(){
 }
 function tutorAdvance(){ tutStep++; if(tutStep>=TUT.length){ tutorEnd(); } else tutorRender(); }
 function tutorCheck(){ if(!tutorOn) return; const st=TUT[tutStep]; if(st.cond && st.cond()){ tutorAdvance(); } else tutorRender(); }
-function tutorEnd(){ tutorOn=false; tutEl.classList.add('chidden'); clearTutHl(); }
+function tutorEnd(){ tutorOn=false; tutEl.classList.add('chidden'); clearTutHl(); if(advisorOn) advEvents.push({kind:'tip', msg:HANDOVER}); advisorEval(); }
 document.getElementById('tutNext').addEventListener('click', tutorAdvance);
 document.getElementById('tutSkip').addEventListener('click', tutorEnd);
+
+/* ===== consigliere SOLACORE (dopo il tutorial) ===== */
+let advisorOn = (localStorage.getItem('mb_advisor')!=='off');
+let advDismissed={}, advEvents=[], justEndedTutorial=false, advCurrent=null;
+function advNote(msg){ if(advisorOn) advEvents.push({kind:'good', msg}); }
+const ADVRULES=[
+ {id:'energy', kind:'alert', test:()=>energyNet()<0,
+  msg:{it:'Allerta: energia in DEFICIT. Le attività si fermano e la colonia soffre. Spegni le miniere o costruisci un generatore.',en:'Alert: power DEFICIT. Activities stall and the colony suffers. Switch mines off or build a generator.'}},
+ {id:'terra', kind:'alert', test:()=>terraforming && energyNet()>=0 && !terraUpkeepOk(24),
+  msg:{it:'Terraformazione rallentata: volatili insufficienti (O/H₂O/N). Tieni le miniere attive per rifornirli.',en:'Terraforming slowed: not enough volatiles (O/H₂O/N). Keep the mines running to resupply.'}},
+ {id:'health', kind:'alert', test:()=>pop.health<40||pop.morale<40,
+  msg:{it:'La colonia è in sofferenza (salute o morale bassi). Risolvi il deficit energetico per farli risalire.',en:'The colony is suffering (low health or morale). Fix the power deficit to recover.'}},
+ {id:'mining', kind:'tip', test:()=>!mining,
+  msg:{it:'Le miniere sono spente: senza estrazione non accumuli minerali. Attivale dal settore Risorse.',en:'The mines are off: without extraction you gather no minerals. Switch them on in Resources.'}},
+ {id:'canterra', kind:'tip', test:()=>terraReady() && goalTerraform<100 && !terraforming,
+  msg:{it:'Puoi terraformare la Terra: apri Sistema Solare, seleziona la Terra e avvia il programma (serve molta energia).',en:'You can terraform Earth: open the Solar System, select Earth and start the programme (it needs lots of power).'}},
+ {id:'idle', kind:'tip', test:()=>!prodQueue.length && !researchQueue.length && !terraforming && !researchDone.includes('terra'),
+  msg:{it:'Nessun progetto in corso: avvia una Ricerca (verso la Terraformazione) o una Costruzione per avanzare.',en:'No project under way: start a Research (toward Terraforming) or a Construction to progress.'}},
+];
+const HANDOVER={it:'Resto in ascolto, Comandante. Ti avviserò se qualcosa richiede attenzione. Puoi silenziarmi con l\'icona SOLACORE in alto.',en:'I\'ll keep watch, Commander. I\'ll warn you if something needs attention. Mute me with the SOLACORE icon up top.'};
+const advEl=document.getElementById('advisor');
+function showAdv(kind,text){ advEl.className=(kind==='good'?'good':kind==='alert'?'alert':''); document.getElementById('advMsg').textContent=text; }
+function advisorEval(){
+  if(!advisorOn || tutorOn || over){ advEl.classList.add('chidden'); advCurrent=null; return; }
+  const IT=lang==='it';
+  if(advEvents.length){ advCurrent={event:true}; showAdv(advEvents[0].kind, advEvents[0].msg[IT?'it':'en']); advEl.classList.remove('chidden'); return; }
+  for(const r of ADVRULES){
+    const on=r.test();
+    if(!on){ if(advDismissed[r.id]) delete advDismissed[r.id]; continue; }
+    if(advDismissed[r.id]) continue;
+    advCurrent={id:r.id}; showAdv(r.kind, r.msg[IT?'it':'en']); advEl.classList.remove('chidden'); return;
+  }
+  advEl.classList.add('chidden'); advCurrent=null;
+}
+document.getElementById('advClose').addEventListener('click', ()=>{
+  if(advCurrent){ if(advCurrent.event) advEvents.shift(); else { advDismissed[advCurrent.id]=true; if(advCurrent.id==='handover') justEndedTutorial=false; } }
+  advisorEval();
+});
+document.getElementById('advToggle').addEventListener('click', ()=>{
+  advisorOn=!advisorOn; localStorage.setItem('mb_advisor', advisorOn?'on':'off');
+  if(!advisorOn) advEvents=[];
+  renderTop(); advisorEval();
+});
 document.querySelector('.time').addEventListener('click', e=>{ const b=e.target.closest('button'); if(!b||over) return;
   const a=b.dataset.adv; const add=(a==='event')?24*(1+Math.floor(Math.random()*6)):parseInt(a,10);
-  hour+=add; economyTick(add); renderClock(); renderScreen(); tutorCheck();
+  hour+=add; economyTick(add); renderClock(); renderScreen(); tutorCheck(); advisorEval();
   if(over){ clearSave(); showEnd(); } else saveGame(); });
 document.getElementById('eBtn').addEventListener('click', ()=>{ showNewGame(); });
 
