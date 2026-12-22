@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Millennium Beyond</title>
+<style>
+  /* ===== token (vedi docs/STILE.md) ===== */
+  :root{
+    --bg:#05080c; --bg2:#0a1017; --panel:#0e1620; --edge:#1b2a3a;
+    --line:#24384d; --text:#dce8f2; --muted:#7d93a8;
+    --cyan:#58d3e6; --cyan-dim:#2f7f8c; --steel:#8aa2b8;
+    --amber:#ffb24d; --danger:#ff5f52; --ok:#5fe3a1;
+    --glow:rgba(88,211,230,.55);
+    --f-ui:"Segoe UI",system-ui,-apple-system,Roboto,"Helvetica Neue",Arial,sans-serif;
+  }
+  *{margin:0;padding:0;box-sizing:border-box}
+  html,body{height:100%;background:var(--bg);overflow:hidden;font-family:var(--f-ui);color:var(--text)}
+
+  /* ===== palco 16:9 scalato ===== */
+  #viewport{position:fixed;inset:0;display:grid;place-items:center;background:#000}
+  #stage{
+    position:absolute;top:50%;left:50%;width:1920px;height:1080px;
+    transform-origin:center center;
+    background:
+      radial-gradient(130% 90% at 50% 0%, #0b131d 0%, #070b11 55%, #04070b 100%);
+    overflow:hidden;
+  }
+  /* atmosfera sobria: griglia tenue, scanline impercettibili, vignetta */
+  #stage::before{content:"";position:absolute;inset:0;pointer-events:none;opacity:.5;
+    background-image:
+      linear-gradient(var(--line) 1px,transparent 1px),
+      linear-gradient(90deg,var(--line) 1px,transparent 1px);
+    background-size:60px 60px;mask-image:radial-gradient(120% 80% at 50% 40%,#000 55%,transparent 100%);
+    opacity:.06}
+  #stage::after{content:"";position:absolute;inset:0;pointer-events:none;
+    box-shadow:inset 0 0 260px 70px rgba(0,0,0,.85);
+    background:repeating-linear-gradient(0deg,rgba(0,0,0,.18) 0 1px,transparent 1px 3px);
+    opacity:.35;mix-blend-mode:multiply}
+
+  .layer{position:absolute;inset:0}
+
+  /* ===== barra superiore (stato) ===== */
+  .topbar{position:absolute;top:0;left:0;right:0;height:96px;display:flex;align-items:center;
+    padding:0 34px;gap:28px;
+    background:linear-gradient(180deg,rgba(14,22,32,.96),rgba(10,16,23,.82));
+    border-bottom:1px solid var(--edge)}
+  .topbar::after{content:"";position:absolute;left:0;right:0;bottom:-1px;height:1px;
+    background:linear-gradient(90deg,transparent,var(--cyan-dim) 20%,var(--cyan-dim) 80%,transparent)}
+  .brand{display:flex;align-items:center;gap:16px}
+  .sigil{width:52px;height:52px;display:grid;place-items:center;border:1px solid var(--cyan-dim);
+    border-radius:6px;color:var(--cyan);font-weight:700;letter-spacing:.06em;font-size:20px;
+    box-shadow:0 0 18px -4px var(--glow) inset;background:rgba(88,211,230,.04)}
+  .brand .t{line-height:1.25}
+  .brand .t b{font-size:17px;letter-spacing:.34em;color:#eaf4ff}
+  .brand .t span{display:block;font-size:12px;letter-spacing:.3em;color:var(--muted)}
+
+  .loc{margin-left:8px;padding-left:26px;border-left:1px solid var(--edge)}
+  .loc .k{font-size:11px;letter-spacing:.34em;color:var(--muted)}
+  .loc .v{font-size:19px;letter-spacing:.14em;color:var(--text);margin-top:3px}
+
+  .clock{margin-left:auto;text-align:center;min-width:280px}
+  .clock .k{font-size:11px;letter-spacing:.46em;color:var(--muted)}
+  .clock .v{font-variant-numeric:tabular-nums;font-size:30px;letter-spacing:.12em;color:var(--cyan);
+    margin-top:2px;text-shadow:0 0 18px -4px var(--glow)}
+
+  .stats{display:flex;gap:14px;margin-left:auto}
+  .chip{min-width:132px;padding:10px 16px;border:1px solid var(--edge);border-radius:6px;
+    background:linear-gradient(180deg,rgba(18,28,40,.7),rgba(10,16,23,.5))}
+  .chip .k{font-size:10.5px;letter-spacing:.3em;color:var(--muted)}
+  .chip .v{font-variant-numeric:tabular-nums;font-size:22px;margin-top:4px;letter-spacing:.04em}
+  .chip .v u{font-style:normal;text-decoration:none;font-size:12px;color:var(--muted);margin-left:5px}
+  .chip.energy .v{color:var(--cyan)} .chip.pop .v{color:var(--text)}
+  .alert{display:flex;align-items:center;gap:10px;padding:10px 16px;border:1px solid var(--edge);
+    border-radius:6px}
+  .lamp{width:13px;height:13px;border-radius:50%;background:var(--ok);
+    box-shadow:0 0 12px var(--ok);animation:pulse 2.6s ease-in-out infinite}
+  .alert .s{font-size:12px;letter-spacing:.26em;color:var(--muted)}
+  @keyframes pulse{0%,100%{opacity:.55}50%{opacity:1}}
+
+  /* ===== area centrale (dove monta la schermata) ===== */
+  .content{position:absolute;top:116px;left:34px;right:34px;bottom:116px}
+  .frame{position:absolute;inset:0;border:1px solid var(--edge);border-radius:8px;
+    background:
+      radial-gradient(120% 120% at 50% 20%,rgba(16,26,38,.5),rgba(6,10,15,.2));
+    overflow:hidden}
+  /* registration brackets agli angoli */
+  .brk{position:absolute;width:26px;height:26px;border:2px solid var(--cyan);opacity:.8}
+  .brk.tl{top:10px;left:10px;border-right:0;border-bottom:0}
+  .brk.tr{top:10px;right:10px;border-left:0;border-bottom:0}
+  .brk.bl{bottom:10px;left:10px;border-right:0;border-top:0}
+  .brk.br{bottom:10px;right:10px;border-left:0;border-top:0}
+
+  .slot{position:absolute;inset:0;display:grid;place-items:center;text-align:center}
+  .slot .big{font-size:40px;letter-spacing:.3em;color:#9fb6cc}
+  .slot .sub{margin-top:14px;font-size:14px;letter-spacing:.3em;color:var(--muted)}
+  .slot .tag{margin-top:26px;font-size:12px;letter-spacing:.34em;color:var(--cyan-dim);
+    border:1px solid var(--edge);padding:8px 16px;border-radius:5px}
+  .crosshair{position:absolute;top:50%;left:50%;width:1px;height:1px}
+  .crosshair::before,.crosshair::after{content:"";position:absolute;background:var(--line)}
+  .crosshair::before{left:-120px;width:240px;height:1px;top:0}
+  .crosshair::after{top:-120px;height:240px;width:1px;left:0}
+
+  /* ===== barra inferiore (navigazione + tempo) ===== */
+  .botbar{position:absolute;left:0;right:0;bottom:0;height:96px;display:flex;align-items:center;
+    gap:12px;padding:0 30px;
+    background:linear-gradient(0deg,rgba(14,22,32,.96),rgba(10,16,23,.82));
+    border-top:1px solid var(--edge)}
+  .botbar::before{content:"";position:absolute;left:0;right:0;top:-1px;height:1px;
+    background:linear-gradient(90deg,transparent,var(--cyan-dim) 20%,var(--cyan-dim) 80%,transparent)}
+  .nav{display:flex;gap:10px;flex-wrap:nowrap}
+  .nav button, .time button{font-family:var(--f-ui);cursor:pointer;color:var(--steel);
+    background:linear-gradient(180deg,rgba(18,28,40,.65),rgba(10,16,23,.5));
+    border:1px solid var(--edge);border-radius:6px}
+  .nav button{min-width:120px;padding:12px 10px;display:flex;flex-direction:column;align-items:center;gap:6px;
+    letter-spacing:.2em;font-size:12px;transition:.15s}
+  .nav button .ic{font-size:19px;color:var(--cyan-dim);transition:.15s}
+  .nav button:hover{color:var(--text);border-color:var(--cyan-dim)}
+  .nav button:hover .ic{color:var(--cyan)}
+  .nav button.active{color:#eaf4ff;border-color:var(--cyan);
+    box-shadow:0 0 22px -8px var(--glow),0 0 0 1px rgba(88,211,230,.25) inset;
+    background:linear-gradient(180deg,rgba(26,42,58,.9),rgba(12,20,28,.7))}
+  .nav button.active .ic{color:var(--cyan)}
+
+  .time{margin-left:auto;display:flex;align-items:center;gap:10px}
+  .time .k{font-size:11px;letter-spacing:.3em;color:var(--muted);margin-right:4px}
+  .time button{min-width:92px;padding:13px 12px;letter-spacing:.14em;font-size:13px;color:var(--text)}
+  .time button:hover{border-color:var(--cyan-dim);color:#fff}
+  .time button.go{color:#04121a;border-color:var(--cyan);
+    background:linear-gradient(180deg,#7fe6f4,#46c6da);font-weight:600;
+    box-shadow:0 0 24px -6px var(--glow)}
+
+  /* fit note (solo per schermi piccolissimi) */
+  .hint{position:fixed;bottom:8px;left:10px;color:#2b3a49;font-size:11px;letter-spacing:.2em;z-index:5}
+</style>
+</head>
+<body>
+<div id="viewport">
+  <div id="stage">
+
+    <!-- STATO -->
+    <div class="topbar">
+      <div class="brand">
+        <div class="sigil">MB</div>
+        <div class="t"><b>MILLENNIUM&nbsp;BEYOND</b><span>COMANDO COLONIALE</span></div>
+      </div>
+      <div class="loc">
+        <div class="k">POSIZIONE</div>
+        <div class="v" id="loc">BASE LUNARE · LUNA</div>
+      </div>
+      <div class="clock">
+        <div class="k">TEMPO DI MISSIONE</div>
+        <div class="v" id="clock">GIORNO 000 · 00:00</div>
+      </div>
+      <div class="stats">
+        <div class="chip energy"><div class="k">ENERGIA</div><div class="v" id="pw">100<u>kW</u></div></div>
+        <div class="chip pop"><div class="k">POPOLAZIONE</div><div class="v" id="pp">100</div></div>
+        <div class="alert"><span class="lamp" id="lamp"></span><span class="s" id="alert">NOMINALE</span></div>
+      </div>
+    </div>
+
+    <!-- CONTENUTO (slot della schermata) -->
+    <div class="content">
+      <div class="frame">
+        <span class="brk tl"></span><span class="brk tr"></span>
+        <span class="brk bl"></span><span class="brk br"></span>
+        <div class="crosshair"></div>
+        <div class="slot">
+          <div>
+            <div class="big" id="screenTitle">BASE LUNARE</div>
+            <div class="sub">SCHELETRO INTERFACCIA · AREA DI VISUALIZZAZIONE</div>
+            <div class="tag">qui monta il render fotorealistico + UI della schermata</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- NAVIGAZIONE + TEMPO -->
+    <div class="botbar">
+      <div class="nav" id="nav">
+        <button data-screen="BASE LUNARE" class="active"><span class="ic">▣</span>BASE</button>
+        <button data-screen="ENERGIA"><span class="ic">⚡</span>ENERGIA</button>
+        <button data-screen="RISORSE"><span class="ic">⛏</span>RISORSE</button>
+        <button data-screen="PRODUZIONE"><span class="ic">⚙</span>PRODUZIONE</button>
+        <button data-screen="RICERCA"><span class="ic">🔬</span>RICERCA</button>
+        <button data-screen="SUPPORTO VITALE"><span class="ic">❤</span>VITALE</button>
+        <button data-screen="DIFESA"><span class="ic">⛨</span>DIFESA</button>
+        <button data-screen="SISTEMA SOLARE"><span class="ic">✶</span>SPAZIO</button>
+      </div>
+      <div class="time">
+        <span class="k">TEMPO</span>
+        <button data-adv="1">+1 H</button>
+        <button data-adv="6">+6 H</button>
+        <button data-adv="24">+1 GG</button>
+        <button class="go" data-adv="event">▶▶ EVENTO</button>
+      </div>
+    </div>
+
+  </div>
+</div>
+<div class="hint">Millennium Beyond — scheletro UI · 1920×1080 (16:9)</div>
+
+<script>
+  // --- scala del palco mantenendo 16:9 ---
+  const stage = document.getElementById('stage');
+  function fit(){
+    const s = Math.min(innerWidth/1920, innerHeight/1080);
+    stage.style.transform = `translate(-50%,-50%) scale(${s})`;
+  }
+  addEventListener('resize', fit); fit();
+
+  // --- navigazione tra schermate (per ora cambia solo etichetta/stato) ---
+  const nav = document.getElementById('nav');
+  const title = document.getElementById('screenTitle');
+  const loc = document.getElementById('loc');
+  nav.addEventListener('click', e=>{
+    const b = e.target.closest('button'); if(!b) return;
+    [...nav.children].forEach(x=>x.classList.remove('active'));
+    b.classList.add('active');
+    title.textContent = b.dataset.screen;
+  });
+
+  // --- orologio di gioco (dimostra l'avanzamento del tempo nell'HUD) ---
+  let hour = 0;
+  const clock = document.getElementById('clock');
+  function render(){
+    const d = Math.floor(hour/24), h = hour%24;
+    clock.textContent = `GIORNO ${String(d).padStart(3,'0')} · ${String(h).padStart(2,'0')}:00`;
+  }
+  render();
+  document.querySelector('.time').addEventListener('click', e=>{
+    const b = e.target.closest('button'); if(!b) return;
+    const a = b.dataset.adv;
+    hour += (a==='event') ? 24*(1+Math.floor(Math.random()*6)) : parseInt(a,10);
+    render();
+  });
+</script>
+</body>
+</html>
