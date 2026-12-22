@@ -84,3 +84,31 @@ meglio come clip/spritesheet generata · **—** = statico.
   molto leggero (preferibile SVG, o raster compressi/base64) per non appesantire `index.html`.
 - **Formato:** riferimento **1920×1080 (16:9)**; i Macro a piena scena, i Micro come set
   coerenti (stessa palette/illuminazione) per uniformità visiva.
+
+---
+
+## Cosa posso generare in autonomia (da qui)
+
+**Sì, in autonomia:**
+- **Icone/sprite vettoriali (SVG)**: minerali, settori/nav, generatori SolaGen, navi,
+  strutture, ricerche, indicatori, cornici e decori UI. Nitidi a ogni scala, pesano poco.
+- **Animazioni minime in CSS/SVG**: pulsazioni di luce, glow, scanline/flicker CRT,
+  orbite rotanti, Sole pulsante, sonde in movimento, barre con riempimento animato,
+  transizione colore della Terra (vittoria). Zero file esterni.
+- **Immagini raster tramite i tool di generazione** a mia disposizione (Magnific/SpriteCook):
+  i **Macro** fotorealistici (hub, settori, vittoria/sconfitta) e gli **sprite** di
+  pianeti/navi; poi le ottimizzo (compressione/ridimensionamento) e le **inlino** nel
+  single-file in base64.
+- **GIF/spritesheet leggere** per fumi, scintille, fiamme, esplosioni, nuvole, rotazioni
+  pianeti — generate e poi integrate.
+- **Elaborazione immagini** (ricolorazione, duotone, rimozione sfondo, ritaglio, come già
+  fatto per il pianeta rosso dell'intro).
+
+**No / serve il tuo contributo:**
+- **Scelte artistiche definitive** (direzione stilistica, stile dei ritratti delle razze,
+  identità visiva finale): te le propongo in varianti, ma la scelta è tua.
+- **Asset/licenze di terzi specifici** (HDRI, kit 3D Kenney/NASA, texture PBR particolari):
+  vanno reperiti e attribuiti; posso predisporre l'integrazione, non "crearli".
+- **Vedere girare il 3D** (quando ci arriveremo): richiede GPU/editor sul tuo PC.
+- **Approvazione di peso/stile** sul risultato inlinato nel single-file: decidi tu il
+  compromesso qualità/peso.
