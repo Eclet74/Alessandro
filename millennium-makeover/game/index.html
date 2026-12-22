@@ -218,6 +218,30 @@
   .min .f .v{font-variant-numeric:tabular-nums;font-size:14px;color:var(--text)}
   .min .f .v.cy{color:var(--cyan)} .min .f .v.dim{color:var(--muted)}
 
+  /* coda + catalogo (settore Produzione) */
+  .qidle{display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;height:100%;min-height:220px;gap:8px}
+  .qidle .qic{font-size:48px;color:var(--edge)}
+  .qidle .qt{font-size:14px;letter-spacing:.2em;color:var(--steel)} .qidle .qs{font-size:12px;color:var(--muted)}
+  .qbuild{border:1px solid var(--cyan-dim);border-radius:8px;padding:14px 15px;background:rgba(88,211,230,.06)}
+  .qbuild .qhead{display:flex;flex-direction:column;gap:3px;margin-bottom:11px}
+  .qbuild .qhead .l{font-size:10px;letter-spacing:.24em;color:var(--cyan-dim)} .qbuild .qhead .nm{font-size:17px;color:#eaf6ff}
+  .qbar{height:10px;border-radius:5px;background:rgba(88,211,230,.08);border:1px solid var(--edge);overflow:hidden}
+  .qfill{height:100%;background:linear-gradient(90deg,#46c6da,#7fe6f4);box-shadow:0 0 12px -2px var(--glow)}
+  .qmeta{display:flex;justify-content:space-between;font-variant-numeric:tabular-nums;font-size:12px;color:var(--muted);margin-top:7px}
+  .qwait{display:flex;justify-content:space-between;align-items:center;padding:11px 13px;margin-top:8px;border:1px solid var(--edge);
+    border-radius:7px;background:rgba(14,22,32,.45);font-size:13px;color:var(--text)}
+  .qwait .t{font-variant-numeric:tabular-nums;color:var(--muted);font-size:12px}
+  .pgroup{font-size:10.5px;letter-spacing:.24em;color:var(--steel);margin:14px 2px 9px;padding-bottom:6px;border-bottom:1px solid var(--edge)}
+  .pgroup:first-child{margin-top:0}
+  .prow{display:grid;grid-template-columns:1fr 1fr 150px;align-items:center;gap:12px;padding:11px 12px;border:1px solid var(--edge);
+    border-radius:7px;margin-bottom:7px;background:rgba(14,22,32,.45)}
+  .prow.lock{opacity:.6}
+  .prow .pn{font-size:14px;color:#dfeaf4;display:flex;flex-direction:column;gap:3px}
+  .prow .pn small{color:var(--muted);letter-spacing:.04em;font-size:11px;font-variant-numeric:tabular-nums}
+  .prow .pc{display:flex;flex-direction:column;gap:3px}
+  .prow .pc .l{font-size:9px;letter-spacing:.18em;color:var(--muted)} .prow .pc .cv{font-size:13px;color:var(--text);font-variant-numeric:tabular-nums}
+  .prow .pa{justify-self:end}
+
   /* ===== tooltip ===== */
   #tip{position:fixed;z-index:50;max-width:320px;pointer-events:none;opacity:0;transform:translateY(4px);transition:opacity .12s,transform .12s;
     background:linear-gradient(180deg,rgba(16,26,38,.98),rgba(9,14,20,.98));border:1px solid var(--cyan-dim);border-radius:7px;padding:11px 13px;
@@ -318,6 +342,12 @@ const I18N = {
       stock:"MINERAL STOCKPILES", stored:"STORED", rate:"RATE", notHere:"not here", perDay:"/day",
       note:"The Moon lacks the rarest minerals — explore the outer system to find them.",
       min:["Hydrogen","Oxygen","Water","Nitrogen","Methane","Sulphur","Titanium","Aluminium","Copper","Silica","Iron","Silver","Chromium","Platinum","Uranium"]},
+    prod:{sub:"SHIP & TECHNOLOGY ASSEMBLY", queue:"BUILD QUEUE", idle:"NO ACTIVE PRODUCTION", idleSub:"pick an item from the catalog to begin",
+      building:"BUILDING", remaining:"remaining", clear:"CLEAR QUEUE", catalog:"BUILD CATALOG", cost:"COST", build:"BUILD",
+      reqRes:"requires research", req:"requires", note:"Production consumes stored minerals and power; items build over time.",
+      groups:{struct:"STRUCTURES",ships:"SHIPS",special:"SPECIAL"},
+      items:{nodule:"Nodule · Habitat",bunker:"Bunker",probe:"Probe",grazer:"Grazer",carrack:"Carrack",waverider:"Waverider",fighter:"Fighter",carrier:"Fleet Carrier",laser:"Orbital Laser",terra:"Terraformer",sios:"S.I.O.S."},
+      reqs:{carrier:"Fleet Carrier research",uranium:"a Uranium colony",mars:"Mars conquered",mkix:"SolaGen Mark IX"}},
     phSub:"SCREEN NOT BUILT YET", phTag:"the photorealistic render + screen UI mounts here",
     tips:{
       base:"Lunar Base — overview and access to every base sector",
@@ -334,7 +364,8 @@ const I18N = {
       al:"Base status: NOMINAL, WARNING or CRITICAL", lang:"Interface language",
       gBuild:"Build and install this generator (consumes minerals)",
       gLock:"Install the previous Mark first to unlock this one",
-      resAct:"Start the mines (needs ≥30 kW and ≥50 colonists)"
+      resAct:"Start the mines (needs ≥30 kW and ≥50 colonists)",
+      pBuild:"Add this item to the build queue"
     }
   },
   it:{
@@ -358,6 +389,12 @@ const I18N = {
       stock:"SCORTE MINERALI", stored:"STOCCATO", rate:"RITMO", notHere:"assente", perDay:"/gg",
       note:"La Luna è priva dei minerali più rari — esplora il sistema esterno per trovarli.",
       min:["Idrogeno","Ossigeno","Acqua","Azoto","Metano","Zolfo","Titanio","Alluminio","Rame","Silice","Ferro","Argento","Cromo","Platino","Uranio"]},
+    prod:{sub:"ASSEMBLAGGIO NAVI E TECNOLOGIA", queue:"CODA DI PRODUZIONE", idle:"NESSUNA PRODUZIONE ATTIVA", idleSub:"scegli un elemento dal catalogo per iniziare",
+      building:"IN COSTRUZIONE", remaining:"rimanenti", clear:"SVUOTA CODA", catalog:"CATALOGO", cost:"COSTO", build:"COSTRUISCI",
+      reqRes:"richiede ricerca", req:"richiede", note:"La produzione consuma minerali ed energia; gli elementi si costruiscono nel tempo.",
+      groups:{struct:"STRUTTURE",ships:"NAVI",special:"SPECIALE"},
+      items:{nodule:"Nodulo · Alloggio",bunker:"Bunker",probe:"Sonda",grazer:"Grazer",carrack:"Carrack",waverider:"Waverider",fighter:"Caccia",carrier:"Fleet Carrier",laser:"Laser Orbitale",terra:"Terraformer",sios:"S.I.O.S."},
+      reqs:{carrier:"ricerca Fleet Carrier",uranium:"una colonia con Uranio",mars:"conquista di Marte",mkix:"SolaGen Mark IX"}},
     phSub:"SCHERMATA NON ANCORA REALIZZATA", phTag:"qui monta il render fotorealistico + UI della schermata",
     tips:{
       base:"Base Lunare — panoramica e accesso a tutti i settori della base",
@@ -374,7 +411,8 @@ const I18N = {
       al:"Stato della base: NOMINALE, AVVISO o CRITICO", lang:"Lingua dell'interfaccia",
       gBuild:"Costruisci e installa questo generatore (consuma minerali)",
       gLock:"Installa prima il Mark precedente per sbloccare questo",
-      resAct:"Avvia le miniere (richiede ≥30 kW e ≥50 coloni)"
+      resAct:"Avvia le miniere (richiede ≥30 kW e ≥50 coloni)",
+      pBuild:"Aggiungi questo elemento alla coda di produzione"
     }
   }
 };
@@ -415,9 +453,26 @@ const MINERALS = [
 ];
 const mrate = r => Math.round(r*0.004);   // ritmo/giorno (MINING_RATE del simulatore)
 
+/* catalogo di produzione: costi/tempi indicativi (da docs/originale/produzione.csv) */
+const PRODITEMS = [
+  {id:"nodule",   g:"struct", cost:"Al 200 · Si 150",          h:60,   pw:40,    st:"build"},
+  {id:"bunker",   g:"struct", cost:"Fe 180 · Ti 100",          h:48,   pw:40,    st:"build"},
+  {id:"probe",    g:"ships",  cost:"Ti 2 · Al 2 · Si 1 · Fe 1",h:111,  pw:50,    st:"research"},
+  {id:"grazer",   g:"ships",  cost:"O 2 · Ti 10 · Al 5 · Fe 4",h:179,  pw:200,   st:"research"},
+  {id:"carrack",  g:"ships",  cost:"Fe 250 · Al 150",          h:168,  pw:300,   st:"research"},
+  {id:"waverider",g:"ships",  cost:"Ti 120 · Al 90",           h:120,  pw:260,   st:"research"},
+  {id:"fighter",  g:"ships",  cost:"Ti 40 · Al 30",            h:72,   pw:180,   st:"research"},
+  {id:"carrier",  g:"ships",  cost:"Ag 1205 · Fe 9850 · Ti 4750",h:1440,pw:35000,st:"milestone", req:"carrier"},
+  {id:"laser",    g:"special",cost:"U 120 · Ti 60",            h:96,   pw:400,   st:"milestone", req:"uranium"},
+  {id:"terra",    g:"special",cost:"Cr 220",                   h:1080, pw:5000,  st:"milestone", req:"mars"},
+  {id:"sios",     g:"special",cost:"Ti 500 · U 200",           h:720,  pw:20000, st:"milestone", req:"mkix"},
+];
+const hoursFmt = h => { const d=Math.floor(h/24), r=h%24; return (d?d+"d ":"")+(r||!d?r+"h":"").trim()||"0h"; };
+
 let lang = localStorage.getItem('mb_lang') || 'en';
 let current = 'base';
-let mining = false;   // stato miniere (settore Risorse)
+let mining = false;        // stato miniere (settore Risorse)
+let prodQueue = [];        // coda di produzione: {id,total,hLeft}
 
 function renderScreen(){
   const d = I18N[lang], s = document.getElementById('screen');
@@ -524,6 +579,48 @@ function renderScreen(){
           </div>
         </div>
       </div>`;
+  } else if(current === 'prod'){
+    const p = d.prod;
+    // coda (colonna sinistra)
+    let queueHtml;
+    if(prodQueue.length===0){
+      queueHtml = `<div class="qidle"><div class="qic">◴</div><div class="qt">${p.idle}</div><div class="qs">${p.idleSub}</div></div>`;
+    } else {
+      const q0 = prodQueue[0], pct = Math.round((1 - q0.hLeft/q0.total)*100);
+      const wait = prodQueue.slice(1).map(q=>`<div class="qwait"><span>${p.items[q.id]}</span><span class="t">${hoursFmt(q.total)}</span></div>`).join('');
+      queueHtml = `
+        <div class="qbuild">
+          <div class="qhead"><span class="l">${p.building}</span><span class="nm">${p.items[q0.id]}</span></div>
+          <div class="qbar"><div class="qfill" style="width:${pct}%"></div></div>
+          <div class="qmeta"><span>${pct}%</span><span>${hoursFmt(q0.hLeft)} ${p.remaining}</span></div>
+        </div>${wait}
+        <div style="margin-top:14px"><button class="btn warnbtn" data-act="clearQueue">${p.clear}</button></div>`;
+    }
+    // catalogo (colonna destra)
+    const grp = {struct:[],ships:[],special:[]};
+    PRODITEMS.forEach(it=>grp[it.g].push(it));
+    const groupHtml = Object.keys(grp).map(g=>{
+      const rows = grp[g].map(it=>{
+        let act;
+        if(it.st==='build') act = `<button class="btn" data-act="buildItem" data-id="${it.id}" data-tip="pBuild">${p.build}</button>`;
+        else if(it.st==='research') act = `<span class="badge">${p.reqRes}</span>`;
+        else act = `<span class="badge">${p.req}: ${p.reqs[it.req]}</span>`;
+        return `<div class="prow ${it.st!=='build'?'lock':''}">
+          <div class="pn">${p.items[it.id]}<small>${hoursFmt(it.h)} · ${fmt(it.pw)} kW</small></div>
+          <div class="pc"><span class="l">${p.cost}</span><span class="cv">${it.cost}</span></div>
+          <div class="pa">${act}</div>
+        </div>`;
+      }).join('');
+      return `<div class="pgroup">${p.groups[g]}</div>${rows}`;
+    }).join('');
+    s.innerHTML = `
+      <div class="panel">
+        <div class="phead"><h2>${d.titles.prod}</h2><span class="psub">${p.sub}</span><span class="pnote">${p.note}</span></div>
+        <div class="pbody">
+          <div class="col"><h3>${p.queue}</h3><div class="scroll">${queueHtml}</div></div>
+          <div class="col"><h3>${p.catalog}</h3><div class="scroll">${groupHtml}</div></div>
+        </div>
+      </div>`;
   } else {
     s.innerHTML = `
       <div class="ph">
@@ -560,7 +657,13 @@ function go(id){
 nav.addEventListener('click', e=>{ const b=e.target.closest('button'); if(b) go(b.dataset.screen); });
 document.getElementById('screen').addEventListener('click', e=>{
   const act=e.target.closest('[data-act]');
-  if(act){ if(act.dataset.act==='mine'){ mining=!mining; renderScreen(); } return; }
+  if(act){
+    const a=act.dataset.act;
+    if(a==='mine') mining=!mining;
+    else if(a==='buildItem'){ const it=PRODITEMS.find(x=>x.id===act.dataset.id); if(it) prodQueue.push({id:it.id,total:it.h,hLeft:it.h}); }
+    else if(a==='clearQueue') prodQueue=[];
+    renderScreen(); return;
+  }
   const n=e.target.closest('[data-screen]'); if(n) go(n.dataset.screen);
 });
 
@@ -571,8 +674,10 @@ document.getElementById('lang').addEventListener('click', e=>{ const b=e.target.
 let hour=0; const clock=document.getElementById('clock');
 function renderClock(){ const d=Math.floor(hour/24),h=hour%24; const w=(lang==='it')?'GIORNO':'DAY';
   clock.textContent=`${w} ${String(d).padStart(3,'0')} · ${String(h).padStart(2,'0')}:00`; }
+function advanceQueue(h){ while(h>0 && prodQueue.length){ const it=prodQueue[0]; const dec=Math.min(h,it.hLeft); it.hLeft-=dec; h-=dec; if(it.hLeft<=0) prodQueue.shift(); } }
 document.querySelector('.time').addEventListener('click', e=>{ const b=e.target.closest('button'); if(!b) return;
-  const a=b.dataset.adv; hour+=(a==='event')?24*(1+Math.floor(Math.random()*6)):parseInt(a,10); renderClock(); });
+  const a=b.dataset.adv; const add=(a==='event')?24*(1+Math.floor(Math.random()*6)):parseInt(a,10);
+  hour+=add; advanceQueue(add); renderClock(); if(current==='prod') renderScreen(); });
 
 /* ===== tooltip (delegato: funziona anche sul contenuto dinamico) ===== */
 const tip=document.getElementById('tip'), tipT=tip.querySelector('.tt'), tipK=tip.querySelector('.kk'),
