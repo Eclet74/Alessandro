@@ -5,7 +5,13 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Millennium Beyond</title>
 <style>
+  /* font futuristico per le scritte grandi (Orbitron, self-hosted) */
+  @font-face{font-family:"Orbitron";font-style:normal;font-weight:400;font-display:swap;src:url("fonts/orbitron-400.woff2") format("woff2")}
+  @font-face{font-family:"Orbitron";font-style:normal;font-weight:500;font-display:swap;src:url("fonts/orbitron-500.woff2") format("woff2")}
+  @font-face{font-family:"Orbitron";font-style:normal;font-weight:600;font-display:swap;src:url("fonts/orbitron-600.woff2") format("woff2")}
+  @font-face{font-family:"Orbitron";font-style:normal;font-weight:700;font-display:swap;src:url("fonts/orbitron-700.woff2") format("woff2")}
   :root{
+    --f-display:"Orbitron","Segoe UI",system-ui,sans-serif;
     --bg:#05080c; --bg2:#0a1017; --panel:#0e1620; --edge:#1b2a3a;
     --line:#24384d; --text:#dce8f2; --muted:#7d93a8;
     --cyan:#58d3e6; --cyan-dim:#2f7f8c; --steel:#8aa2b8;
@@ -278,21 +284,30 @@
   #intro .iseq{position:absolute;inset:0;z-index:2;display:grid;place-items:center}
   #intro .icard{position:absolute;width:min(900px,86vw);text-align:center;opacity:0;will-change:opacity,transform}
   #intro .icard p{font-weight:300;font-size:clamp(20px,3.4vw,40px);line-height:1.4;letter-spacing:.02em;text-shadow:0 0 24px rgba(0,0,0,.8)}
-  #intro .iyear{color:#6fb0ff;font-weight:400!important;font-size:clamp(16px,2.6vw,30px)!important;letter-spacing:.5em!important}
+  #intro .iyear{font-family:var(--f-display);color:#6fb0ff;font-weight:500!important;font-size:clamp(15px,2.3vw,26px)!important;letter-spacing:.42em!important}
   #intro .iem{color:#cfe2ff;letter-spacing:.04em}
   #intro .icard.anim{animation:mbCard 9s linear both}
   @keyframes mbCard{0%{opacity:0;transform:scale(1.12)}15%{opacity:1}70%{opacity:1}100%{opacity:0;transform:scale(.90)}}
-  #intro .ilogo{position:absolute;text-align:center;opacity:0}
-  #intro .ilogo h1{font-weight:200;letter-spacing:.22em;line-height:1;font-size:clamp(34px,9vw,104px);color:#f2f7ff;text-shadow:0 0 40px rgba(90,150,255,.4)}
-  #intro .isub{display:block;font-size:.34em;letter-spacing:.62em;color:#8fb8ef;font-weight:300;margin-top:.7em;padding-left:.62em}
-  #intro .ilogo.anim{animation:mbLogo 7s ease-in-out both}
-  @keyframes mbLogo{0%{opacity:0;transform:scale(1.12);filter:blur(6px)}22%,80%{opacity:1;transform:scale(1);filter:blur(0)}100%{opacity:0;transform:scale(1.02);filter:blur(2px)}}
-  #intro .ifinal{position:absolute;text-align:center;opacity:0;cursor:pointer}
-  #intro .ifinal p{font-weight:300;font-size:clamp(20px,3.6vw,42px);letter-spacing:.06em;color:#eaf2ff;text-shadow:0 0 30px rgba(90,150,255,.35)}
-  #intro .ipress{display:block;margin-top:1.6em;font-size:.42em;letter-spacing:.4em;color:#7f98b8;animation:mbBlink 2.2s ease-in-out infinite}
-  #intro .ifinal.anim{animation:mbFinalIn 3s ease-out both}
-  @keyframes mbFinalIn{0%{opacity:0;transform:translateY(10px)}100%{opacity:1;transform:none}}
-  @keyframes mbBlink{0%,100%{opacity:.35}50%{opacity:.9}}
+
+  /* frase finale: entra, resta un attimo, poi SFUMA (lascia il campo al titolo) */
+  #intro .iphrase{position:absolute;text-align:center;width:min(1000px,88vw);opacity:0}
+  #intro .iphrase p{font-family:var(--f-display);font-weight:400;font-size:clamp(18px,3vw,36px);line-height:1.5;letter-spacing:.06em;
+    color:#eaf2ff;text-shadow:0 0 34px rgba(90,150,255,.4)}
+  #intro .iphrase.anim{animation:mbPhrase 6.4s ease-in-out both}
+  @keyframes mbPhrase{0%{opacity:0;transform:translateY(10px)}16%{opacity:1;transform:none}60%{opacity:1}100%{opacity:0;transform:translateY(-6px)}}
+
+  /* titolo: MILLENNIUM poi BEYOND, si rivelano e RESTANO */
+  #intro .ilogo{position:absolute;text-align:center;display:flex;flex-direction:column;align-items:center;gap:.28em}
+  #intro .iword{font-family:var(--f-display);line-height:1;opacity:0;will-change:opacity,filter,transform}
+  #intro .iword1{font-weight:500;letter-spacing:.2em;font-size:clamp(30px,8vw,92px);color:#f2f7ff;text-shadow:0 0 42px rgba(90,150,255,.42)}
+  #intro .iword2{font-weight:400;letter-spacing:.56em;font-size:clamp(14px,2.9vw,33px);color:#8fb8ef;padding-left:.56em;text-shadow:0 0 28px rgba(90,150,255,.3)}
+  #intro .iword.anim{animation:mbReveal 2.4s cubic-bezier(.2,.7,.2,1) both}
+  @keyframes mbReveal{0%{opacity:0;filter:blur(12px);transform:scale(1.08)}100%{opacity:1;filter:blur(0);transform:none}}
+  #intro .ipress{margin-top:1.9em;text-align:center;font-family:var(--f-display);font-weight:400;font-size:clamp(11px,1.5vw,15px);
+    letter-spacing:.42em;color:#7f98b8;cursor:pointer;opacity:0}
+  #intro .ipress.anim{animation:mbPressIn 1s ease-out both,mbBlink 2.4s 1s ease-in-out infinite}
+  @keyframes mbPressIn{0%{opacity:0}100%{opacity:.75}}
+  @keyframes mbBlink{0%,100%{opacity:.35}50%{opacity:.85}}
   #intro .ictrl{position:absolute;bottom:16px;right:18px;z-index:6;display:flex;gap:8px;align-items:center}
   #intro .ictrl button{font:13px/1 "Helvetica Neue",Arial,sans-serif;letter-spacing:.1em;color:#bcd0ef;
     background:rgba(18,30,52,.5);border:1px solid rgba(120,160,220,.4);padding:8px 14px;border-radius:4px;cursor:pointer;backdrop-filter:blur(3px)}
@@ -1052,14 +1067,18 @@ function buildIntro(){
     <div class="icard" data-at="7.4"><p>${t.p1}</p></div>
     <div class="icard" data-at="14.4"><p>${t.p2}</p></div>
     <div class="icard" data-at="21.4"><p>${t.p3}</p></div>
-    <div class="ilogo" data-at="28.4"><h1>MILLENNIUM<span class="isub">BEYOND</span></h1></div>
-    <div class="ifinal" data-at="34.8"><p>${t.final}<span class="ipress">${t.press}</span></p></div>`;
+    <div class="iphrase" data-at="32.4"><p>${t.final}</p></div>
+    <div class="ilogo">
+      <span class="iword iword1" data-at="39.4">MILLENNIUM</span>
+      <span class="iword iword2" data-at="41.2">BEYOND</span>
+      <span class="ipress" data-at="43.8">${t.press}</span>
+    </div>`;
   document.getElementById('iReplay').textContent=t.replay;
   document.getElementById('iEnter').textContent=t.enter;
   document.querySelectorAll('#intro [data-ilang]').forEach(b=>b.classList.toggle('on',b.dataset.ilang===lang));
 }
 function runIntro(){
-  iseq.querySelectorAll('.icard,.ilogo,.ifinal').forEach(el=>{
+  iseq.querySelectorAll('[data-at]').forEach(el=>{
     el.classList.remove('anim'); el.style.opacity=0;
     const at=parseFloat(el.dataset.at)*1000; void el.offsetWidth;
     setTimeout(()=>el.classList.add('anim'), at);
@@ -1074,12 +1093,12 @@ function enterGame(){
 buildIntro(); runIntro();
 document.getElementById('iEnter').addEventListener('click', enterGame);
 document.getElementById('iReplay').addEventListener('click', ()=>{ buildIntro(); runIntro(); });
-iseq.addEventListener('click', e=>{ if(e.target.closest('.ifinal')) enterGame(); });
+iseq.addEventListener('click', e=>{ if(e.target.closest('.ilogo')) enterGame(); });
 document.querySelector('#intro .ilang').addEventListener('click', e=>{ const b=e.target.closest('[data-ilang]');
   if(b){ lang=b.dataset.ilang; localStorage.setItem('mb_lang',lang); applyLang(); buildIntro(); runIntro(); } });
 if(matchMedia('(prefers-reduced-motion: reduce)').matches){
-  iseq.querySelectorAll('.icard,.ilogo').forEach(e=>e.style.opacity=0);
-  const f=iseq.querySelector('.ifinal'); if(f){ f.style.opacity=1; f.classList.add('anim'); }
+  iseq.querySelectorAll('.icard,.iphrase').forEach(e=>e.style.opacity=0);
+  iseq.querySelectorAll('.iword,.ipress').forEach(e=>e.style.opacity=1);
 }
 </script>
 </body>
