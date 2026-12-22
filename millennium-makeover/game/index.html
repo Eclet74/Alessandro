@@ -331,11 +331,15 @@
   #newgame .ngtut:hover{border-color:rgba(120,150,180,.5);color:#dceaf2}
   #newgame .ngtut.on{color:#8fe9ff;border-color:rgba(88,211,230,.5);background:rgba(88,211,230,.1)}
   /* tutorial */
-  #tutor{position:fixed;left:50%;bottom:104px;transform:translateX(-50%);z-index:260;width:min(540px,92vw);transition:opacity .3s ease}
+  #tutor{position:fixed;left:50%;bottom:104px;transform:translateX(-50%);z-index:260;width:min(600px,93vw);transition:opacity .3s ease}
   #tutor.chidden{opacity:0;pointer-events:none}
   #tutor .tutinner{background:linear-gradient(180deg,rgba(13,22,28,.98),rgba(9,14,18,.98));border:1px solid rgba(88,211,230,.45);border-radius:12px;padding:16px 18px;box-shadow:0 14px 48px rgba(0,0,0,.55),0 0 0 1px rgba(88,211,230,.12)}
-  #tutor .tuthd{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
-  #tutor .tutstep{font-family:var(--f-display);font-size:11px;letter-spacing:.14em;color:#58d3e6}
+  #tutor .tuthd{display:flex;align-items:center;gap:9px;margin-bottom:9px}
+  #tutor .tutav{width:26px;height:26px;color:#58d3e6;flex:0 0 auto;filter:drop-shadow(0 0 6px rgba(88,211,230,.6));animation:tutPulse 2.2s ease-in-out infinite}
+  #tutor .tutav svg{width:100%;height:100%;display:block}
+  #tutor .tutname{font-family:var(--f-display);font-weight:600;font-size:13px;letter-spacing:.16em;color:#8fe9ff}
+  #tutor .tutrole{font:11px/1 "Helvetica Neue",Arial,sans-serif;color:#6f8696;letter-spacing:.03em}
+  #tutor .tutstep{font-family:var(--f-display);font-size:11px;letter-spacing:.14em;color:#58d3e6;margin-left:auto}
   #tutor .tutskip{font:11px/1 "Helvetica Neue",Arial,sans-serif;color:#7d8c98;background:none;border:0;cursor:pointer;text-decoration:underline}
   #tutor .tutskip:hover{color:#c9d6de}
   #tutor .tuttxt{font:14px/1.6 "Helvetica Neue",Arial,sans-serif;color:#e4edf2}
@@ -457,7 +461,13 @@
 </div>
 <div id="tutor" class="chidden">
   <div class="tutinner">
-    <div class="tuthd"><span class="tutstep" id="tutStep">1 / 10</span><button class="tutskip" id="tutSkip">—</button></div>
+    <div class="tuthd">
+      <span class="tutav" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.2" fill="none" stroke="currentColor" stroke-width="1.4" opacity=".45"/><circle cx="12" cy="12" r="5.4" fill="none" stroke="currentColor" stroke-width="1.4" opacity=".8"/><circle cx="12" cy="12" r="2.2" fill="currentColor"/></svg></span>
+      <span class="tutname">SOLACORE</span>
+      <span class="tutrole" id="tutRole">—</span>
+      <span class="tutstep" id="tutStep">1 / 18</span>
+      <button class="tutskip" id="tutSkip">—</button>
+    </div>
     <div class="tuttxt" id="tutTxt">—</div>
     <div class="tutfoot"><span class="tuthint" id="tutHint"></span><button class="tutnext" id="tutNext">—</button></div>
   </div>
@@ -1311,15 +1321,24 @@ document.getElementById('ngTut').addEventListener('click', ()=>{ tutorChoice=!tu
 
 /* ===== tutorial Apprendimento ===== */
 const TUT=[
- {txt:{it:'Benvenuto, Comandante. Questa è la base lunare: l\'ultimo avamposto dell\'umanità. Ti guido nelle prime mosse.',en:'Welcome, Commander. This lunar base is humanity\'s last outpost. Let me guide your first moves.'}},
- {txt:{it:'Apri RISORSE: è qui che estrai i minerali dalla Luna.',en:'Open RESOURCES: this is where you extract minerals from the Moon.'}, target:'#nav [data-screen="res"]', cond:()=>current==='res'},
- {txt:{it:'Attiva le miniere per cominciare a estrarre.',en:'Switch the mines on to start extracting.'}, target:'[data-act="mine"]', cond:()=>mining},
- {txt:{it:'Avanza il tempo di +1 GIORNO: le scorte si accumulano ora dopo ora.',en:'Advance time by +1 DAY: stockpiles build up hour by hour.'}, target:'.time [data-adv="24"]', cond:()=>hour>=24},
- {txt:{it:'Apri ENERGIA: ogni attività consuma potenza. Qui vedi capacità, consumo e saldo netto.',en:'Open ENERGY: every activity draws power. Here you see capacity, draw and net balance.'}, target:'#nav [data-screen="energy"]', cond:()=>current==='energy'},
- {txt:{it:'Costruisci un generatore per aumentare la capacità energetica.',en:'Build a generator to raise your power capacity.'}, target:'[data-act="buildGen"]', cond:()=>gensInstalled.length>1},
- {txt:{it:'Apri PRODUZIONE: qui costruisci strutture spendendo minerali.',en:'Open PRODUCTION: here you build structures by spending minerals.'}, target:'#nav [data-screen="prod"]', cond:()=>current==='prod'},
- {txt:{it:'Apri RICERCA: le tecnologie sbloccano nuove capacità. La via per la vittoria passa da Reattore → Terraformazione.',en:'Open RESEARCH: technologies unlock new capabilities. The path to victory runs through Reactor → Terraforming.'}, target:'#nav [data-screen="research"]', cond:()=>current==='research'},
- {txt:{it:'Obiettivo: terraformare la TERRA. Ricerca la Terraformazione, costruisci energia, poi vai in SISTEMA SOLARE, seleziona la Terra e avvia il programma fino al 100%. In alto trovi sempre l\'indicatore TERRAFORM. Buona fortuna.',en:'Goal: terraform EARTH. Research Terraforming, build up power, then open the SOLAR SYSTEM, select Earth and run the programme to 100%. The TERRAFORM readout is always in the top bar. Good luck.'}, target:'#nav [data-screen="space"]'},
+ {txt:{it:'Sono SOLACORE, l\'intelligenza di questa base. Benvenuto, Comandante. Qui ogni cosa è collegata: l\'energia alimenta tutto, le miniere danno minerali, con i minerali costruiamo e ricerchiamo, e ogni processo matura solo col passare del tempo. Ti guido fino a completare qualcosa in ogni settore.',en:'I am SOLACORE, this base\'s intelligence. Welcome, Commander. Everything here is connected: power drives all, mines yield minerals, with minerals we build and research, and every process matures only as time passes. I\'ll guide you until you complete something in each sector.'}},
+ {txt:{it:'Il tempo non scorre da solo: lo fai avanzare tu con i comandi +1H, +6H e +1G in basso a destra. Ricerche, costruzioni ed estrazione progrediscono solo quando avanzi l\'orologio.',en:'Time does not pass on its own: you advance it with +1H, +6H and +1D at the bottom right. Research, construction and mining only progress when you move the clock.'}, target:'.time'},
+ {txt:{it:'Cominciamo dalle risorse. Apri il settore RISORSE.',en:'Let\'s start with resources. Open the RESOURCES sector.'}, target:'#nav [data-screen="res"]', cond:()=>current==='res'},
+ {txt:{it:'Attiva le miniere. Attenzione: estrarre consuma energia e richiede popolazione — fa parte della catena, non è gratis.',en:'Switch the mines on. Note: mining draws power and needs population — it\'s part of the chain, not free.'}, target:'[data-act="mine"]', cond:()=>mining},
+ {txt:{it:'Ora avanza di un giorno e osserva le scorte salire. Le miniere accumulano ora dopo ora: più tempo lasci passare, più minerali raccogli.',en:'Now advance one day and watch stock rise. Mines accumulate hour by hour: the more time passes, the more minerals you gather.'}, target:'.time [data-adv="24"]', cond:()=>hour>=24},
+ {txt:{it:'In alto tieni d\'occhio l\'indicatore ENERGIA: è il saldo netto, produzione meno consumi. Se diventa negativo (rosso), le attività si fermano e la colonia soffre. Regola: il netto resta ≥ 0.',en:'Keep an eye on the ENERGY readout up top: it\'s the net balance, output minus draw. If it turns negative (red), activities stall and the colony suffers. Rule: keep net ≥ 0.'}, target:'.chip.energy'},
+ {txt:{it:'Apri il settore ENERGIA per gestire la potenza.',en:'Open the ENERGY sector to manage power.'}, target:'#nav [data-screen="energy"]', cond:()=>current==='energy'},
+ {txt:{it:'Qui leggi CAPACITÀ (quanta potenza produci) meno CONSUMO (vita, miniere, cantiere, terraformazione) uguale NETTO. Per crescere servono più generatori.',en:'Here you read CAPACITY (power you produce) minus DRAW (life, mines, yard, terraforming) equals NET. To grow you need more generators.'}},
+ {txt:{it:'Costruisci il SolaGen Mark II: la capacità sale all\'istante. I generatori si installano subito, ma costano minerali — ecco perché prima abbiamo estratto.',en:'Build the SolaGen Mark II: capacity rises at once. Generators install immediately, but cost minerals — that\'s why we mined first.'}, target:'[data-act="buildGen"]', cond:()=>gensInstalled.length>1},
+ {txt:{it:'Regola d\'oro, Comandante: non avviare mai un processo prima di avere TUTTE le risorse. Un costo in rosso significa che non puoi permettertelo: prima accumula, poi avvia. Partire in anticipo blocca la coda inutilmente.',en:'Golden rule, Commander: never start a process before you have ALL the resources. A cost in red means you can\'t afford it: accumulate first, then start. Starting early just jams the queue.'}},
+ {txt:{it:'Apri la RICERCA: le tecnologie sbloccano navi e capacità. La via per la vittoria passa da Reattore → Terraformazione.',en:'Open RESEARCH: technologies unlock ships and capabilities. The road to victory runs Reactor → Terraforming.'}, target:'#nav [data-screen="research"]', cond:()=>current==='research'},
+ {txt:{it:'Avvia la ricerca del REATTORE: è il primo anello della catena verso la Terraformazione.',en:'Start REACTOR research: it is the first link in the chain toward Terraforming.'}, target:'[data-act="startResearch"][data-id="reactor"]', cond:()=>researchDone.includes('reactor')||researchQueue.some(q=>q.id==='reactor')},
+ {txt:{it:'La ricerca richiede tempo: il Reattore circa 200 ore. Avanza l\'orologio per completarla — ma non saltare sempre al +1 GIORNO: con balzi lunghi rischi di non accorgerti dell\'energia che va in rosso o della salute che cala. Alterna +6H e +1G e controlla sempre lo stato in alto.',en:'Research takes time: the Reactor about 200 hours. Advance the clock to finish it — but don\'t always jump +1 DAY: long leaps can hide power going red or health dropping. Alternate +6H and +1D and always watch the top bar.'}, target:'.time'},
+ {txt:{it:'Fai passare alcuni giorni finché la ricerca del Reattore è completata: comparirà la spunta ✓.',en:'Let a few days pass until Reactor research is complete: a ✓ will appear.'}, target:'.time', cond:()=>researchDone.includes('reactor')},
+ {txt:{it:'Apri il cantiere di PRODUZIONE: qui costruisci strutture e navi spendendo minerali e tempo.',en:'Open the PRODUCTION yard: here you build structures and ships, spending minerals and time.'}, target:'#nav [data-screen="prod"]', cond:()=>current==='prod'},
+ {txt:{it:'Esempio concreto: il MODULO ABITATIVO costa Al 200 · Si 150 e richiede circa 60 ore. Se il costo è in rosso non hai abbastanza minerali: continua a estrarre e avanzare finché diventa disponibile, poi costruiscilo — aumenterà la popolazione ospitabile.',en:'A concrete example: the HABITAT MODULE costs Al 200 · Si 150 and takes about 60 hours. If the cost is red you lack minerals: keep mining and advancing until it becomes available, then build it — it raises your population cap.'}, target:'[data-act="buildItem"][data-id="nodule"]', cond:()=>built.nodule||prodQueue.some(q=>q.id==='nodule')},
+ {txt:{it:'Apri il SUPPORTO VITALE: qui vedi popolazione, salute e morale. Ricorda: se l\'energia va in deficit, salute e morale calano fino alla sconfitta.',en:'Open LIFE SUPPORT: here you see population, health and morale. Remember: if power goes into deficit, health and morale fall toward defeat.'}, target:'#nav [data-screen="life"]', cond:()=>current==='life'},
+ {txt:{it:'Ora conosci il ciclo, Comandante. L\'obiettivo finale è terraformare la TERRA: completa la ricerca Terraformazione, assicurati potenza abbondante (il programma assorbe circa 500 kW) e volatili O/H₂O/N dalle miniere, poi apri il SISTEMA SOLARE, seleziona la Terra e avvia il programma fino al 100%. Riporta a casa l\'umanità. SOLACORE è con te.',en:'Now you know the cycle, Commander. The final goal is to terraform EARTH: complete Terraforming research, secure ample power (the programme draws ~500 kW) and O/H₂O/N volatiles from the mines, then open the SOLAR SYSTEM, select Earth and run the programme to 100%. Bring humanity home. SOLACORE is with you.'}, target:'#nav [data-screen="space"]'},
 ];
 let tutorOn=false, tutStep=0;
 const tutEl=document.getElementById('tutor');
@@ -1327,6 +1346,7 @@ function clearTutHl(){ document.querySelectorAll('.tut-hl').forEach(e=>e.classLi
 function tutorRender(){
   if(!tutorOn){ tutEl.classList.add('chidden'); clearTutHl(); return; }
   const IT=lang==='it', st=TUT[tutStep];
+  document.getElementById('tutRole').textContent=IT?'· IA di Comando':'· Command AI';
   document.getElementById('tutStep').textContent=`${tutStep+1} / ${TUT.length}`;
   document.getElementById('tutTxt').textContent=st.txt[IT?'it':'en'];
   document.getElementById('tutSkip').textContent=IT?'Salta tutorial':'Skip tutorial';
