@@ -293,8 +293,13 @@
   #intro .iphrase{position:absolute;text-align:center;width:min(1000px,88vw);opacity:0}
   #intro .iphrase p{font-family:var(--f-display);font-weight:400;font-size:clamp(18px,3vw,36px);line-height:1.5;letter-spacing:.06em;
     color:#eaf2ff;text-shadow:0 0 34px rgba(90,150,255,.4)}
-  #intro .iphrase.anim{animation:mbPhrase 6.4s ease-in-out both}
-  @keyframes mbPhrase{0%{opacity:0;transform:translateY(10px)}16%{opacity:1;transform:none}60%{opacity:1}100%{opacity:0;transform:translateY(-6px)}}
+  #intro .iphrase.anim{animation:mbPhraseZoom 7.8s cubic-bezier(.35,0,.5,1) both}
+  @keyframes mbPhraseZoom{
+    0%{opacity:0;transform:scale(.42)}
+    24%{opacity:1}
+    50%{opacity:1;transform:scale(1)}
+    66%{opacity:.9;transform:scale(1.22)}
+    100%{opacity:0;transform:scale(2.3)}}
 
   /* titolo: MILLENNIUM poi BEYOND, si rivelano e RESTANO */
   #intro .ilogo{position:absolute;text-align:center;display:flex;flex-direction:column;align-items:center;gap:.28em}
@@ -1069,9 +1074,9 @@ function buildIntro(){
     <div class="icard" data-at="21.4"><p>${t.p3}</p></div>
     <div class="iphrase" data-at="32.4"><p>${t.final}</p></div>
     <div class="ilogo">
-      <span class="iword iword1" data-at="39.4">MILLENNIUM</span>
-      <span class="iword iword2" data-at="41.2">BEYOND</span>
-      <span class="ipress" data-at="43.8">${t.press}</span>
+      <span class="iword iword1" data-at="37.8">MILLENNIUM</span>
+      <span class="iword iword2" data-at="39.6">BEYOND</span>
+      <span class="ipress" data-at="42.2">${t.press}</span>
     </div>`;
   document.getElementById('iReplay').textContent=t.replay;
   document.getElementById('iEnter').textContent=t.enter;
