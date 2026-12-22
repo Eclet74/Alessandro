@@ -311,6 +311,9 @@
   #newgame .ngbox{width:min(880px,94vw);text-align:center;padding:40px 36px}
   #newgame .ngtitle{font-family:var(--f-display);font-weight:700;font-size:30px;letter-spacing:.16em;color:#eaf2ff;text-shadow:0 0 44px rgba(120,170,255,.4)}
   #newgame .ngsub{font:14px/1.6 "Helvetica Neue",Arial,sans-serif;color:#9fb0bd;margin:10px 0 28px}
+  #newgame .ngresume{display:block;width:100%;max-width:420px;margin:0 auto 22px;font-family:var(--f-display);font-size:13px;letter-spacing:.1em;text-transform:uppercase;color:#031613;background:linear-gradient(180deg,#8ff0c0,#4ecf98);border:0;border-radius:8px;padding:13px 20px;cursor:pointer;box-shadow:0 8px 26px rgba(78,207,152,.3)}
+  #newgame .ngresume:hover{filter:brightness(1.07)}
+  #newgame .ngresume.chidden{display:none}
   #newgame .ngcards{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-bottom:28px}
   #newgame .ngcard{text-align:left;padding:20px 18px;border-radius:12px;background:linear-gradient(180deg,#0e1419,#0a0e12);border:1px solid rgba(120,150,180,.22);cursor:pointer;transition:border-color .2s,transform .15s,background .2s;color:inherit}
   #newgame .ngcard:hover{transform:translateY(-3px);border-color:rgba(120,150,180,.5)}
@@ -435,6 +438,7 @@
   <div class="ngbox">
     <div class="ngtitle">—</div>
     <div class="ngsub">—</div>
+    <button class="ngresume chidden" id="ngResume">—</button>
     <div class="ngcards">
       <button class="ngcard" data-mode="easy"></button>
       <button class="ngcard" data-mode="normal"></button>
@@ -1198,7 +1202,7 @@ document.getElementById('screen').addEventListener('click', e=>{
     else if(a==='selBody') spaceSel=act.dataset.id;
     else if(a==='terraform'){ if(terraReady() && goalTerraform<100) terraforming=!terraforming; }
     else if(a==='probe'){ explored[act.dataset.id]=true; }
-    renderScreen(); tutorCheck(); return;
+    renderScreen(); tutorCheck(); saveGame(); return;
   }
   const n=e.target.closest('[data-screen]'); if(n) go(n.dataset.screen);
 });
@@ -1262,6 +1266,11 @@ function renderNewGame(){
   const tg=document.getElementById('ngTut');
   tg.textContent=`${IT?'Tutorial guidato':'Guided tutorial'}: ${tutorChoice?(IT?'ATTIVO':'ON'):(IT?'DISATTIVO':'OFF')}`;
   tg.classList.toggle('on', tutorChoice);
+  const rs=document.getElementById('ngResume'), sv=readSave();
+  if(sv){ const dd=Math.floor((sv.hour||0)/24);
+    rs.textContent=`▸ ${IT?'Riprendi partita':'Continue'} · ${IT?'Giorno':'Day'} ${dd} · ${modeName(sv.mode,IT)} · ${IT?'Terra':'Earth'} ${Math.round(sv.goalTerraform||0)}%`;
+    rs.classList.remove('chidden'); }
+  else rs.classList.add('chidden');
 }
 function showNewGame(){ renderNewGame(); document.getElementById('newgame').classList.remove('chidden'); }
 function startGame(){
@@ -1270,8 +1279,31 @@ function startGame(){
   document.getElementById('newgame').classList.add('chidden');
   document.getElementById('endgame').classList.add('chidden');
   tutorOn=tutorChoice; tutStep=0;
-  renderClock(); go('base');
+  renderClock(); go('base'); saveGame();
 }
+/* ===== salvataggio / caricamento ===== */
+function saveGame(){
+  try{ localStorage.setItem('mb_save', JSON.stringify({v:1,mode,current,hour,mining,terraforming,
+    goalTerraform,stock,gensInstalled,researchDone,built,pop,prodQueue,researchQueue,explored,spaceSel})); }catch(e){}
+}
+function readSave(){ try{ const r=JSON.parse(localStorage.getItem('mb_save')||'null'); return (r&&r.v===1&&r.stock&&r.mode)?r:null; }catch(e){ return null; } }
+function hasSave(){ return !!readSave(); }
+function clearSave(){ try{ localStorage.removeItem('mb_save'); }catch(e){} }
+function loadGame(){
+  const r=readSave(); if(!r) return false;
+  mode=r.mode; hour=r.hour||0; mining=!!r.mining; terraforming=!!r.terraforming;
+  goalTerraform=r.goalTerraform||0; over=null;
+  stock=r.stock; gensInstalled=r.gensInstalled||['I']; researchDone=r.researchDone||[];
+  built=r.built||{}; pop=r.pop||{total:100,cap:100,health:94,morale:88};
+  prodQueue=r.prodQueue||[]; researchQueue=r.researchQueue||[];
+  explored=r.explored||{}; spaceSel=r.spaceSel||'mars';
+  tutorOn=false; clearTutHl(); tutEl.classList.add('chidden');
+  document.getElementById('newgame').classList.add('chidden');
+  document.getElementById('endgame').classList.add('chidden');
+  renderClock(); go(r.current||'base');
+  return true;
+}
+document.getElementById('ngResume').addEventListener('click', loadGame);
 document.querySelectorAll('#newgame .ngcard').forEach(c=>c.addEventListener('click',()=>{ chosenMode=c.dataset.mode; renderNewGame(); }));
 document.getElementById('ngStart').addEventListener('click', startGame);
 let tutorChoice = (localStorage.getItem('mb_tutorial')!=='off');
@@ -1312,7 +1344,8 @@ document.getElementById('tutNext').addEventListener('click', tutorAdvance);
 document.getElementById('tutSkip').addEventListener('click', tutorEnd);
 document.querySelector('.time').addEventListener('click', e=>{ const b=e.target.closest('button'); if(!b||over) return;
   const a=b.dataset.adv; const add=(a==='event')?24*(1+Math.floor(Math.random()*6)):parseInt(a,10);
-  hour+=add; economyTick(add); renderClock(); renderScreen(); tutorCheck(); if(over) showEnd(); });
+  hour+=add; economyTick(add); renderClock(); renderScreen(); tutorCheck();
+  if(over){ clearSave(); showEnd(); } else saveGame(); });
 document.getElementById('eBtn').addEventListener('click', ()=>{ showNewGame(); });
 
 /* ===== tooltip (delegato: funziona anche sul contenuto dinamico) ===== */
