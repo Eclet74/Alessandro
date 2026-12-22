@@ -324,6 +324,24 @@
   #newgame .ngcard[data-mode="hard"]{--sel:#ff8a5c}
   #newgame .ngstart{font-family:var(--f-display);font-size:14px;letter-spacing:.16em;text-transform:uppercase;color:#031016;background:linear-gradient(180deg,#8fe9ff,#49c7e6);border:0;border-radius:7px;padding:14px 40px;cursor:pointer;box-shadow:0 8px 28px rgba(73,199,230,.35)}
   #newgame .ngstart:hover{filter:brightness(1.08)}
+  #newgame .ngtut{display:block;margin:0 auto 18px;font:12px/1 "Helvetica Neue",Arial,sans-serif;letter-spacing:.04em;color:#aebcc7;background:rgba(120,150,180,.1);border:1px solid rgba(120,150,180,.28);border-radius:20px;padding:9px 18px;cursor:pointer}
+  #newgame .ngtut:hover{border-color:rgba(120,150,180,.5);color:#dceaf2}
+  #newgame .ngtut.on{color:#8fe9ff;border-color:rgba(88,211,230,.5);background:rgba(88,211,230,.1)}
+  /* tutorial */
+  #tutor{position:fixed;left:50%;bottom:104px;transform:translateX(-50%);z-index:260;width:min(540px,92vw);transition:opacity .3s ease}
+  #tutor.chidden{opacity:0;pointer-events:none}
+  #tutor .tutinner{background:linear-gradient(180deg,rgba(13,22,28,.98),rgba(9,14,18,.98));border:1px solid rgba(88,211,230,.45);border-radius:12px;padding:16px 18px;box-shadow:0 14px 48px rgba(0,0,0,.55),0 0 0 1px rgba(88,211,230,.12)}
+  #tutor .tuthd{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
+  #tutor .tutstep{font-family:var(--f-display);font-size:11px;letter-spacing:.14em;color:#58d3e6}
+  #tutor .tutskip{font:11px/1 "Helvetica Neue",Arial,sans-serif;color:#7d8c98;background:none;border:0;cursor:pointer;text-decoration:underline}
+  #tutor .tutskip:hover{color:#c9d6de}
+  #tutor .tuttxt{font:14px/1.6 "Helvetica Neue",Arial,sans-serif;color:#e4edf2}
+  #tutor .tutfoot{display:flex;justify-content:space-between;align-items:center;margin-top:12px;gap:12px}
+  #tutor .tuthint{font:11px/1.4 "Helvetica Neue",Arial,sans-serif;color:#7f93a0;font-style:italic}
+  #tutor .tutnext{font-family:var(--f-display);font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:#031016;background:linear-gradient(180deg,#8fe9ff,#49c7e6);border:0;border-radius:6px;padding:9px 20px;cursor:pointer;white-space:nowrap}
+  #tutor .tutnext:hover{filter:brightness(1.08)}
+  .tut-hl{outline:2px solid #58d3e6 !important;outline-offset:2px;border-radius:8px;animation:tutPulse 1.4s ease-in-out infinite;position:relative;z-index:5}
+  @keyframes tutPulse{0%,100%{box-shadow:0 0 0 3px rgba(88,211,230,.3),0 0 16px rgba(88,211,230,.4)}50%{box-shadow:0 0 0 6px rgba(88,211,230,.12),0 0 26px rgba(88,211,230,.65)}}
   @keyframes mbEmber{0%,100%{opacity:.92;filter:saturate(1)}50%{opacity:1;filter:saturate(1.1)}}
   #intro .ivig{position:absolute;inset:0;z-index:1;pointer-events:none;box-shadow:inset 0 0 220px 60px rgba(0,0,0,.9)}
   #intro .iseq{position:absolute;inset:0;z-index:2;display:grid;place-items:center}
@@ -422,6 +440,7 @@
       <button class="ngcard" data-mode="normal"></button>
       <button class="ngcard" data-mode="hard"></button>
     </div>
+    <button class="ngtut" id="ngTut">—</button>
     <button class="ngstart" id="ngStart">—</button>
   </div>
 </div>
@@ -430,6 +449,13 @@
     <div class="etitle">—</div>
     <div class="emsg">—</div>
     <button class="ebtn" id="eBtn">—</button>
+  </div>
+</div>
+<div id="tutor" class="chidden">
+  <div class="tutinner">
+    <div class="tuthd"><span class="tutstep" id="tutStep">1 / 10</span><button class="tutskip" id="tutSkip">—</button></div>
+    <div class="tuttxt" id="tutTxt">—</div>
+    <div class="tutfoot"><span class="tuthint" id="tutHint"></span><button class="tutnext" id="tutNext">—</button></div>
   </div>
 </div>
 <div id="viewport">
@@ -1142,7 +1168,7 @@ function applyLang(){
   document.documentElement.lang = lang;
   document.querySelectorAll('[data-i18n]').forEach(el=>{ const v=d[el.dataset.i18n]; if(v!==undefined) el.textContent=v; });
   document.querySelectorAll('#lang button').forEach(b=>b.classList.toggle('on', b.dataset.lang===lang));
-  renderClock(); renderScreen();
+  renderClock(); renderScreen(); tutorRender();
 }
 
 /* ===== scala 16:9 ===== */
@@ -1156,6 +1182,7 @@ function go(id){
   current=id;
   [...nav.children].forEach(x=>x.classList.toggle('active', x.dataset.screen===id));
   renderScreen();
+  tutorCheck();
 }
 nav.addEventListener('click', e=>{ const b=e.target.closest('button'); if(b) go(b.dataset.screen); });
 document.getElementById('screen').addEventListener('click', e=>{
@@ -1171,7 +1198,7 @@ document.getElementById('screen').addEventListener('click', e=>{
     else if(a==='selBody') spaceSel=act.dataset.id;
     else if(a==='terraform'){ if(terraReady() && goalTerraform<100) terraforming=!terraforming; }
     else if(a==='probe'){ explored[act.dataset.id]=true; }
-    renderScreen(); return;
+    renderScreen(); tutorCheck(); return;
   }
   const n=e.target.closest('[data-screen]'); if(n) go(n.dataset.screen);
 });
@@ -1232,6 +1259,9 @@ function renderNewGame(){
       nf.rows.map(r=>`<div class="ngl"><span>${r[0]}</span><b>${r[1]}</b></div>`).join('');
   });
   el.querySelector('.ngstart').textContent = IT?'INIZIA LA MISSIONE':'BEGIN MISSION';
+  const tg=document.getElementById('ngTut');
+  tg.textContent=`${IT?'Tutorial guidato':'Guided tutorial'}: ${tutorChoice?(IT?'ATTIVO':'ON'):(IT?'DISATTIVO':'OFF')}`;
+  tg.classList.toggle('on', tutorChoice);
 }
 function showNewGame(){ renderNewGame(); document.getElementById('newgame').classList.remove('chidden'); }
 function startGame(){
@@ -1239,13 +1269,50 @@ function startGame(){
   resetGame();
   document.getElementById('newgame').classList.add('chidden');
   document.getElementById('endgame').classList.add('chidden');
+  tutorOn=tutorChoice; tutStep=0;
   renderClock(); go('base');
 }
 document.querySelectorAll('#newgame .ngcard').forEach(c=>c.addEventListener('click',()=>{ chosenMode=c.dataset.mode; renderNewGame(); }));
 document.getElementById('ngStart').addEventListener('click', startGame);
+let tutorChoice = (localStorage.getItem('mb_tutorial')!=='off');
+document.getElementById('ngTut').addEventListener('click', ()=>{ tutorChoice=!tutorChoice; localStorage.setItem('mb_tutorial', tutorChoice?'on':'off'); renderNewGame(); });
+
+/* ===== tutorial Apprendimento ===== */
+const TUT=[
+ {txt:{it:'Benvenuto, Comandante. Questa è la base lunare: l\'ultimo avamposto dell\'umanità. Ti guido nelle prime mosse.',en:'Welcome, Commander. This lunar base is humanity\'s last outpost. Let me guide your first moves.'}},
+ {txt:{it:'Apri RISORSE: è qui che estrai i minerali dalla Luna.',en:'Open RESOURCES: this is where you extract minerals from the Moon.'}, target:'#nav [data-screen="res"]', cond:()=>current==='res'},
+ {txt:{it:'Attiva le miniere per cominciare a estrarre.',en:'Switch the mines on to start extracting.'}, target:'[data-act="mine"]', cond:()=>mining},
+ {txt:{it:'Avanza il tempo di +1 GIORNO: le scorte si accumulano ora dopo ora.',en:'Advance time by +1 DAY: stockpiles build up hour by hour.'}, target:'.time [data-adv="24"]', cond:()=>hour>=24},
+ {txt:{it:'Apri ENERGIA: ogni attività consuma potenza. Qui vedi capacità, consumo e saldo netto.',en:'Open ENERGY: every activity draws power. Here you see capacity, draw and net balance.'}, target:'#nav [data-screen="energy"]', cond:()=>current==='energy'},
+ {txt:{it:'Costruisci un generatore per aumentare la capacità energetica.',en:'Build a generator to raise your power capacity.'}, target:'[data-act="buildGen"]', cond:()=>gensInstalled.length>1},
+ {txt:{it:'Apri PRODUZIONE: qui costruisci strutture spendendo minerali.',en:'Open PRODUCTION: here you build structures by spending minerals.'}, target:'#nav [data-screen="prod"]', cond:()=>current==='prod'},
+ {txt:{it:'Apri RICERCA: le tecnologie sbloccano nuove capacità. La via per la vittoria passa da Reattore → Terraformazione.',en:'Open RESEARCH: technologies unlock new capabilities. The path to victory runs through Reactor → Terraforming.'}, target:'#nav [data-screen="research"]', cond:()=>current==='research'},
+ {txt:{it:'Obiettivo: terraformare la TERRA. Ricerca la Terraformazione, costruisci energia, poi vai in SISTEMA SOLARE, seleziona la Terra e avvia il programma fino al 100%. In alto trovi sempre l\'indicatore TERRAFORM. Buona fortuna.',en:'Goal: terraform EARTH. Research Terraforming, build up power, then open the SOLAR SYSTEM, select Earth and run the programme to 100%. The TERRAFORM readout is always in the top bar. Good luck.'}, target:'#nav [data-screen="space"]'},
+];
+let tutorOn=false, tutStep=0;
+const tutEl=document.getElementById('tutor');
+function clearTutHl(){ document.querySelectorAll('.tut-hl').forEach(e=>e.classList.remove('tut-hl')); }
+function tutorRender(){
+  if(!tutorOn){ tutEl.classList.add('chidden'); clearTutHl(); return; }
+  const IT=lang==='it', st=TUT[tutStep];
+  document.getElementById('tutStep').textContent=`${tutStep+1} / ${TUT.length}`;
+  document.getElementById('tutTxt').textContent=st.txt[IT?'it':'en'];
+  document.getElementById('tutSkip').textContent=IT?'Salta tutorial':'Skip tutorial';
+  const last=tutStep===TUT.length-1;
+  document.getElementById('tutNext').textContent=last?(IT?'FINE':'DONE'):(IT?'AVANTI':'NEXT');
+  document.getElementById('tutHint').textContent=(st.target&&!last)?(IT?'↳ oppure esegui l\'azione evidenziata':'↳ or do the highlighted action'):'';
+  tutEl.classList.remove('chidden');
+  clearTutHl();
+  if(st.target){ const t=document.querySelector(st.target); if(t) t.classList.add('tut-hl'); }
+}
+function tutorAdvance(){ tutStep++; if(tutStep>=TUT.length){ tutorEnd(); } else tutorRender(); }
+function tutorCheck(){ if(!tutorOn) return; const st=TUT[tutStep]; if(st.cond && st.cond()){ tutorAdvance(); } else tutorRender(); }
+function tutorEnd(){ tutorOn=false; tutEl.classList.add('chidden'); clearTutHl(); }
+document.getElementById('tutNext').addEventListener('click', tutorAdvance);
+document.getElementById('tutSkip').addEventListener('click', tutorEnd);
 document.querySelector('.time').addEventListener('click', e=>{ const b=e.target.closest('button'); if(!b||over) return;
   const a=b.dataset.adv; const add=(a==='event')?24*(1+Math.floor(Math.random()*6)):parseInt(a,10);
-  hour+=add; economyTick(add); renderClock(); renderScreen(); if(over) showEnd(); });
+  hour+=add; economyTick(add); renderClock(); renderScreen(); tutorCheck(); if(over) showEnd(); });
 document.getElementById('eBtn').addEventListener('click', ()=>{ showNewGame(); });
 
 /* ===== tooltip (delegato: funziona anche sul contenuto dinamico) ===== */
