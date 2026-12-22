@@ -5,7 +5,6 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Millennium Beyond</title>
 <style>
-  /* ===== token (vedi docs/STILE.md) ===== */
   :root{
     --bg:#05080c; --bg2:#0a1017; --panel:#0e1620; --edge:#1b2a3a;
     --line:#24384d; --text:#dce8f2; --muted:#7d93a8;
@@ -17,7 +16,6 @@
   *{margin:0;padding:0;box-sizing:border-box}
   html,body{height:100%;background:var(--bg);overflow:hidden;font-family:var(--f-ui);color:var(--text)}
 
-  /* ===== palco 16:9 scalato ===== */
   #viewport{position:fixed;inset:0;display:grid;place-items:center;background:#000}
   #stage{position:absolute;top:50%;left:50%;width:1920px;height:1080px;transform-origin:center center;
     background:radial-gradient(130% 90% at 50% 0%,#0b131d 0%,#070b11 55%,#04070b 100%);overflow:hidden}
@@ -30,8 +28,7 @@
 
   /* ===== barra superiore ===== */
   .topbar{position:absolute;top:0;left:0;right:0;height:96px;display:flex;align-items:center;
-    padding:0 30px;gap:24px;background:linear-gradient(180deg,rgba(14,22,32,.96),rgba(10,16,23,.82));
-    border-bottom:1px solid var(--edge)}
+    padding:0 30px;gap:24px;background:linear-gradient(180deg,rgba(14,22,32,.96),rgba(10,16,23,.82));border-bottom:1px solid var(--edge)}
   .topbar::after{content:"";position:absolute;left:0;right:0;bottom:-1px;height:1px;
     background:linear-gradient(90deg,transparent,var(--cyan-dim) 20%,var(--cyan-dim) 80%,transparent)}
   .brand{display:flex;align-items:center;gap:14px}
@@ -55,10 +52,8 @@
   .lamp{width:12px;height:12px;border-radius:50%;background:var(--ok);box-shadow:0 0 12px var(--ok);animation:pulse 2.6s ease-in-out infinite}
   .alert .s{font-size:11.5px;letter-spacing:.24em;color:var(--muted)}
   @keyframes pulse{0%,100%{opacity:.55}50%{opacity:1}}
-  /* selettore lingua */
   .lang{display:flex;border:1px solid var(--edge);border-radius:6px;overflow:hidden}
-  .lang button{font-family:var(--f-ui);cursor:pointer;padding:11px 13px;font-size:12px;letter-spacing:.14em;
-    color:var(--muted);background:rgba(10,16,23,.5);border:0;border-left:1px solid var(--edge)}
+  .lang button{font-family:var(--f-ui);cursor:pointer;padding:11px 13px;font-size:12px;letter-spacing:.14em;color:var(--muted);background:rgba(10,16,23,.5);border:0;border-left:1px solid var(--edge)}
   .lang button:first-child{border-left:0}
   .lang button:hover{color:var(--text)}
   .lang button.on{color:#04121a;background:linear-gradient(180deg,#7fe6f4,#46c6da);font-weight:600}
@@ -67,22 +62,76 @@
   .content{position:absolute;top:116px;left:34px;right:34px;bottom:116px}
   .frame{position:absolute;inset:0;border:1px solid var(--edge);border-radius:8px;
     background:radial-gradient(120% 120% at 50% 20%,rgba(16,26,38,.5),rgba(6,10,15,.2));overflow:hidden}
-  .brk{position:absolute;width:26px;height:26px;border:2px solid var(--cyan);opacity:.8}
+  .brk{position:absolute;width:26px;height:26px;border:2px solid var(--cyan);opacity:.8;z-index:6;pointer-events:none}
   .brk.tl{top:10px;left:10px;border-right:0;border-bottom:0}.brk.tr{top:10px;right:10px;border-left:0;border-bottom:0}
   .brk.bl{bottom:10px;left:10px;border-right:0;border-top:0}.brk.br{bottom:10px;right:10px;border-left:0;border-top:0}
-  .slot{position:absolute;inset:0;display:grid;place-items:center;text-align:center}
-  .slot .big{font-size:40px;letter-spacing:.3em;color:#9fb6cc}
-  .slot .sub{margin-top:14px;font-size:14px;letter-spacing:.3em;color:var(--muted)}
-  .slot .tag{margin-top:26px;font-size:12px;letter-spacing:.3em;color:var(--cyan-dim);border:1px solid var(--edge);padding:8px 16px;border-radius:5px;display:inline-block}
-  .crosshair{position:absolute;top:50%;left:50%;width:1px;height:1px}
-  .crosshair::before,.crosshair::after{content:"";position:absolute;background:var(--line)}
-  .crosshair::before{left:-120px;width:240px;height:1px;top:0}.crosshair::after{top:-120px;height:240px;width:1px;left:0}
+  #screen{position:absolute;inset:0}
+
+  /* --- schermata segnaposto (settori non ancora costruiti) --- */
+  .ph{position:absolute;inset:0;display:grid;place-items:center;text-align:center}
+  .ph .big{font-size:40px;letter-spacing:.3em;color:#9fb6cc}
+  .ph .sub{margin-top:14px;font-size:14px;letter-spacing:.3em;color:var(--muted)}
+  .ph .tag{margin-top:26px;font-size:12px;letter-spacing:.3em;color:var(--cyan-dim);border:1px solid var(--edge);padding:8px 16px;border-radius:5px;display:inline-block}
+  .ph .ch{position:absolute;top:50%;left:50%}
+  .ph .ch::before,.ph .ch::after{content:"";position:absolute;background:var(--line)}
+  .ph .ch::before{left:-120px;width:240px;height:1px;top:0}.ph .ch::after{top:-120px;height:240px;width:1px;left:0}
+
+  /* ===== HUB: mappa della base (vista dall'alto) ===== */
+  .hub{position:absolute;inset:0;overflow:hidden}
+  /* regolite lunare + crateri appena accennati */
+  .hub .ground{position:absolute;inset:0;
+    background:
+      radial-gradient(60% 45% at 50% 55%,rgba(40,52,66,.22),transparent 70%),
+      radial-gradient(circle at 22% 30%,rgba(255,255,255,.03) 0 2px,transparent 3px),
+      radial-gradient(circle at 78% 68%,rgba(0,0,0,.25) 0 26px,transparent 28px),
+      radial-gradient(circle at 30% 78%,rgba(0,0,0,.2) 0 40px,transparent 42px),
+      radial-gradient(circle at 70% 22%,rgba(0,0,0,.18) 0 54px,transparent 56px);
+    filter:saturate(.7)}
+  .hub .title{position:absolute;top:20px;left:24px;z-index:4}
+  .hub .title b{font-size:15px;letter-spacing:.3em;color:#cfe2f2}
+  .hub .title span{display:block;margin-top:5px;font-size:11px;letter-spacing:.26em;color:var(--muted)}
+  .hub svg.links{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+  .hub svg.links line{stroke:var(--cyan-dim);stroke-width:2;vector-effect:non-scaling-stroke;opacity:.5;
+    stroke-dasharray:3 6;animation:flow 14s linear infinite}
+  @keyframes flow{to{stroke-dashoffset:-180}}
+
+  .node{position:absolute;transform:translate(-50%,-50%);cursor:pointer;z-index:3}
+  .mod{width:166px;padding:13px 14px 12px;border:1px solid var(--edge);border-radius:9px;
+    background:linear-gradient(180deg,rgba(18,30,42,.92),rgba(9,15,22,.9));
+    box-shadow:0 10px 30px -14px #000;transition:.16s;position:relative}
+  .mod::before{content:"";position:absolute;left:12px;right:12px;top:-1px;height:1px;background:linear-gradient(90deg,transparent,var(--cyan-dim),transparent);opacity:.6}
+  .node:hover .mod{border-color:var(--cyan);box-shadow:0 0 26px -8px var(--glow),0 10px 30px -14px #000;transform:translateY(-2px)}
+  .node.active .mod{border-color:var(--cyan);box-shadow:0 0 26px -8px var(--glow),0 0 0 1px rgba(88,211,230,.25) inset}
+  .mod .hd{display:flex;align-items:center;gap:9px}
+  .mod .ic{width:30px;height:30px;display:grid;place-items:center;border:1px solid var(--cyan-dim);border-radius:6px;
+    color:var(--cyan);font-size:16px;background:rgba(88,211,230,.05);flex:none}
+  .mod .nm{font-size:12px;letter-spacing:.14em;color:#dfeaf4;line-height:1.1}
+  .mod .dot{width:8px;height:8px;border-radius:50%;margin-left:auto;background:var(--ok);box-shadow:0 0 8px var(--ok)}
+  .mod .dot.idle{background:var(--steel);box-shadow:none;opacity:.5}
+  .mod .dot.warn{background:var(--amber);box-shadow:0 0 8px var(--amber)}
+  .mod .rd{margin-top:11px;display:flex;justify-content:space-between;align-items:baseline;
+    border-top:1px solid var(--edge);padding-top:9px}
+  .mod .rd .l{font-size:9.5px;letter-spacing:.2em;color:var(--muted)}
+  .mod .rd .v{font-variant-numeric:tabular-nums;font-size:16px;letter-spacing:.03em;color:var(--text)}
+  .mod .rd .v.cy{color:var(--cyan)}
+
+  /* nucleo di comando */
+  .core{width:184px;height:184px;border-radius:50%;transform:translate(-50%,-50%);
+    display:grid;place-items:center;text-align:center;cursor:pointer;z-index:3;position:absolute;
+    border:1px solid var(--cyan-dim);
+    background:radial-gradient(circle at 50% 40%,rgba(88,211,230,.12),rgba(12,20,28,.95) 70%);
+    box-shadow:0 0 50px -16px var(--glow),0 0 0 1px rgba(88,211,230,.15) inset;transition:.16s}
+  .core:hover{border-color:var(--cyan);box-shadow:0 0 60px -12px var(--glow),0 0 0 1px rgba(88,211,230,.3) inset}
+  .core .ring{position:absolute;inset:14px;border:1px dashed rgba(88,211,230,.3);border-radius:50%;animation:spin 48s linear infinite}
+  @keyframes spin{to{transform:rotate(360deg)}}
+  .core b{font-size:13px;letter-spacing:.2em;color:#eaf6ff}
+  .core .cs{display:block;margin-top:6px;font-size:10px;letter-spacing:.24em;color:var(--muted)}
+  .core .ok{display:block;margin-top:9px;font-size:10px;letter-spacing:.24em;color:var(--ok)}
 
   /* ===== barra inferiore ===== */
   .botbar{position:absolute;left:0;right:0;bottom:0;height:96px;display:flex;align-items:center;gap:12px;padding:0 28px;
     background:linear-gradient(0deg,rgba(14,22,32,.96),rgba(10,16,23,.82));border-top:1px solid var(--edge)}
-  .botbar::before{content:"";position:absolute;left:0;right:0;top:-1px;height:1px;
-    background:linear-gradient(90deg,transparent,var(--cyan-dim) 20%,var(--cyan-dim) 80%,transparent)}
+  .botbar::before{content:"";position:absolute;left:0;right:0;top:-1px;height:1px;background:linear-gradient(90deg,transparent,var(--cyan-dim) 20%,var(--cyan-dim) 80%,transparent)}
   .nav{display:flex;gap:9px}
   .nav button,.time button{font-family:var(--f-ui);cursor:pointer;color:var(--steel);
     background:linear-gradient(180deg,rgba(18,28,40,.65),rgba(10,16,23,.5));border:1px solid var(--edge);border-radius:6px}
@@ -90,8 +139,7 @@
   .nav button .ic{font-size:18px;color:var(--cyan-dim);transition:.15s}
   .nav button:hover{color:var(--text);border-color:var(--cyan-dim)}
   .nav button:hover .ic{color:var(--cyan)}
-  .nav button.active{color:#eaf4ff;border-color:var(--cyan);box-shadow:0 0 22px -8px var(--glow),0 0 0 1px rgba(88,211,230,.25) inset;
-    background:linear-gradient(180deg,rgba(26,42,58,.9),rgba(12,20,28,.7))}
+  .nav button.active{color:#eaf4ff;border-color:var(--cyan);box-shadow:0 0 22px -8px var(--glow),0 0 0 1px rgba(88,211,230,.25) inset;background:linear-gradient(180deg,rgba(26,42,58,.9),rgba(12,20,28,.7))}
   .nav button.active .ic{color:var(--cyan)}
   .time{margin-left:auto;display:flex;align-items:center;gap:9px}
   .time .k{font-size:10.5px;letter-spacing:.3em;color:var(--muted);margin-right:3px}
@@ -100,19 +148,16 @@
   .time button.go{color:#04121a;border-color:var(--cyan);background:linear-gradient(180deg,#7fe6f4,#46c6da);font-weight:600;box-shadow:0 0 24px -6px var(--glow)}
 
   /* ===== tooltip ===== */
-  #tip{position:fixed;z-index:50;max-width:320px;pointer-events:none;opacity:0;transform:translateY(4px);
-    transition:opacity .12s,transform .12s;
-    background:linear-gradient(180deg,rgba(16,26,38,.98),rgba(9,14,20,.98));border:1px solid var(--cyan-dim);
-    border-radius:7px;padding:11px 13px;box-shadow:0 8px 30px -8px #000,0 0 22px -10px var(--glow)}
+  #tip{position:fixed;z-index:50;max-width:320px;pointer-events:none;opacity:0;transform:translateY(4px);transition:opacity .12s,transform .12s;
+    background:linear-gradient(180deg,rgba(16,26,38,.98),rgba(9,14,20,.98));border:1px solid var(--cyan-dim);border-radius:7px;padding:11px 13px;
+    box-shadow:0 8px 30px -8px #000,0 0 22px -10px var(--glow)}
   #tip.show{opacity:1;transform:translateY(0)}
   #tip .tt{font-size:13px;letter-spacing:.02em;color:var(--text);line-height:1.45}
   #tip .kk{display:none;margin-top:9px;padding-top:9px;border-top:1px solid var(--edge);align-items:center;gap:8px}
   #tip .kk.on{display:flex}
   #tip .kk .lab{font-size:10px;letter-spacing:.24em;color:var(--muted)}
-  #tip .kk kbd{font-family:var(--f-ui);font-size:12px;color:var(--cyan);background:rgba(88,211,230,.08);
-    border:1px solid var(--cyan-dim);border-radius:4px;padding:3px 8px;letter-spacing:.06em}
-  #tip::after{content:"";position:absolute;top:100%;left:var(--ax,50%);transform:translateX(-50%);
-    border:7px solid transparent;border-top-color:var(--cyan-dim)}
+  #tip .kk kbd{font-family:var(--f-ui);font-size:12px;color:var(--cyan);background:rgba(88,211,230,.08);border:1px solid var(--cyan-dim);border-radius:4px;padding:3px 8px;letter-spacing:.06em}
+  #tip::after{content:"";position:absolute;top:100%;left:var(--ax,50%);transform:translateX(-50%);border:7px solid transparent;border-top-color:var(--cyan-dim)}
 
   .hint{position:fixed;bottom:8px;left:10px;color:#2b3a49;font-size:11px;letter-spacing:.2em;z-index:5}
 </style>
@@ -137,7 +182,7 @@
       <div class="stats">
         <div class="chip energy" data-tip="pw"><div class="k" data-i18n="pwK">POWER</div><div class="v">100<u>kW</u></div></div>
         <div class="chip" data-tip="pp"><div class="k" data-i18n="ppK">POPULATION</div><div class="v">100</div></div>
-        <div class="alert" data-tip="al"><span class="lamp"></span><span class="s" id="alert" data-i18n="alNom">NOMINAL</span></div>
+        <div class="alert" data-tip="al"><span class="lamp"></span><span class="s" data-i18n="alNom">NOMINAL</span></div>
         <div class="lang" id="lang" data-tip="lang">
           <button data-lang="en" class="on">EN</button>
           <button data-lang="it">IT</button>
@@ -148,20 +193,13 @@
     <div class="content">
       <div class="frame">
         <span class="brk tl"></span><span class="brk tr"></span><span class="brk bl"></span><span class="brk br"></span>
-        <div class="crosshair"></div>
-        <div class="slot">
-          <div>
-            <div class="big" id="screenTitle">LUNAR BASE</div>
-            <div class="sub" data-i18n="slotSub">UI SKELETON · DISPLAY AREA</div>
-            <div class="tag" data-i18n="slotTag">the photorealistic render + screen UI mounts here</div>
-          </div>
-        </div>
+        <div id="screen"></div>
       </div>
     </div>
 
     <div class="botbar">
       <div class="nav" id="nav">
-        <button data-screen="base"   data-tip="base"   class="active"><span class="ic">▣</span><span data-i18n="n_base">BASE</span></button>
+        <button data-screen="base"   data-tip="base" class="active"><span class="ic">▣</span><span data-i18n="n_base">BASE</span></button>
         <button data-screen="energy" data-tip="energy"><span class="ic">⚡</span><span data-i18n="n_energy">ENERGY</span></button>
         <button data-screen="res"    data-tip="res"><span class="ic">⛏</span><span data-i18n="n_res">RESOURCES</span></button>
         <button data-screen="prod"   data-tip="prod"><span class="ic">⚙</span><span data-i18n="n_prod">PRODUCTION</span></button>
@@ -183,7 +221,7 @@
 </div>
 
 <div id="tip"><div class="tt"></div><div class="kk"><span class="lab"></span><kbd></kbd></div></div>
-<div class="hint">Millennium Beyond — UI skeleton · 1920×1080 (16:9)</div>
+<div class="hint">Millennium Beyond — Lunar Base (hub) · 1920×1080 (16:9)</div>
 
 <script>
 /* ===================== i18n ===================== */
@@ -191,13 +229,15 @@ const I18N = {
   en:{
     brandSub:"COLONIAL COMMAND", locK:"LOCATION", locV:"LUNAR BASE · MOON",
     clockK:"MISSION TIME", pwK:"POWER", ppK:"POPULATION", alNom:"NOMINAL",
-    slotSub:"UI SKELETON · DISPLAY AREA", slotTag:"the photorealistic render + screen UI mounts here",
     timeK:"TIME", t1d:"+1 D", tevL:"EVENT",
     n_base:"BASE", n_energy:"ENERGY", n_res:"RESOURCES", n_prod:"PRODUCTION",
     n_research:"RESEARCH", n_life:"LIFE", n_defence:"DEFENCE", n_space:"SPACE",
-    titles:{base:"LUNAR BASE",energy:"ENERGY",res:"RESOURCES",prod:"PRODUCTION",
-      research:"RESEARCH",life:"LIFE SUPPORT",defence:"DEFENCE",space:"SOLAR SYSTEM"},
+    titles:{base:"LUNAR BASE",energy:"ENERGY",res:"RESOURCES",prod:"PRODUCTION",research:"RESEARCH",life:"LIFE SUPPORT",defence:"DEFENCE",space:"SOLAR SYSTEM"},
     shortcutLabel:"SHORTCUT",
+    hub:{sub:"BASE OVERVIEW · SELECT A MODULE", core:"COMMAND CORE", coreSub:"LUNAR BASE 1", status:"ALL SYSTEMS NOMINAL",
+      labels:{energy:"OUTPUT",res:"STORED",prod:"QUEUE",research:"PROJECT",life:"CREW",defence:"SYSTEMS",space:"CRAFT"},
+      vals:{energy:"100 kW",res:"0 t",prod:"IDLE",research:"IDLE",life:"100 / 100",defence:"NONE",space:"0"}},
+    phSub:"SCREEN NOT BUILT YET", phTag:"the photorealistic render + screen UI mounts here",
     tips:{
       base:"Lunar Base — overview and access to every base sector",
       energy:"Energy — research, build and install power generators",
@@ -209,22 +249,22 @@ const I18N = {
       space:"Solar System — navigation, probes and exploration",
       t1:"Advance time by one hour", t6:"Advance time by six hours",
       t24:"Advance time by one day", tev:"Run time until the next significant event",
-      pw:"Power output available to the base (kW)",
-      pp:"Colonists currently living in this base",
-      al:"Base status: NOMINAL, WARNING or CRITICAL",
-      lang:"Interface language"
+      pw:"Power output available to the base (kW)", pp:"Colonists currently living in this base",
+      al:"Base status: NOMINAL, WARNING or CRITICAL", lang:"Interface language"
     }
   },
   it:{
     brandSub:"COMANDO COLONIALE", locK:"POSIZIONE", locV:"BASE LUNARE · LUNA",
     clockK:"TEMPO DI MISSIONE", pwK:"ENERGIA", ppK:"POPOLAZIONE", alNom:"NOMINALE",
-    slotSub:"SCHELETRO UI · AREA DI VISUALIZZAZIONE", slotTag:"qui monta il render fotorealistico + UI della schermata",
     timeK:"TEMPO", t1d:"+1 GG", tevL:"EVENTO",
     n_base:"BASE", n_energy:"ENERGIA", n_res:"RISORSE", n_prod:"PRODUZIONE",
     n_research:"RICERCA", n_life:"VITALE", n_defence:"DIFESA", n_space:"SPAZIO",
-    titles:{base:"BASE LUNARE",energy:"ENERGIA",res:"RISORSE",prod:"PRODUZIONE",
-      research:"RICERCA",life:"SUPPORTO VITALE",defence:"DIFESA",space:"SISTEMA SOLARE"},
+    titles:{base:"BASE LUNARE",energy:"ENERGIA",res:"RISORSE",prod:"PRODUZIONE",research:"RICERCA",life:"SUPPORTO VITALE",defence:"DIFESA",space:"SISTEMA SOLARE"},
     shortcutLabel:"SCORCIATOIA",
+    hub:{sub:"PANORAMICA BASE · SELEZIONA UN MODULO", core:"NUCLEO DI COMANDO", coreSub:"BASE LUNARE 1", status:"TUTTI I SISTEMI NOMINALI",
+      labels:{energy:"EROGAZIONE",res:"STOCCATO",prod:"CODA",research:"PROGETTO",life:"EQUIPAGGIO",defence:"SISTEMI",space:"VELIVOLI"},
+      vals:{energy:"100 kW",res:"0 t",prod:"INATTIVO",research:"INATTIVO",life:"100 / 100",defence:"ASSENTE",space:"0"}},
+    phSub:"SCHERMATA NON ANCORA REALIZZATA", phTag:"qui monta il render fotorealistico + UI della schermata",
     tips:{
       base:"Base Lunare — panoramica e accesso a tutti i settori della base",
       energy:"Energia — ricerca, costruisci e installa i generatori",
@@ -236,83 +276,116 @@ const I18N = {
       space:"Sistema solare — navigazione, sonde ed esplorazione",
       t1:"Avanza il tempo di un'ora", t6:"Avanza il tempo di sei ore",
       t24:"Avanza il tempo di un giorno", tev:"Avanza fino al prossimo evento rilevante",
-      pw:"Energia disponibile per la base (kW)",
-      pp:"Coloni attualmente presenti in questa base",
-      al:"Stato della base: NOMINALE, AVVISO o CRITICO",
-      lang:"Lingua dell'interfaccia"
+      pw:"Energia disponibile per la base (kW)", pp:"Coloni attualmente presenti in questa base",
+      al:"Stato della base: NOMINALE, AVVISO o CRITICO", lang:"Lingua dell'interfaccia"
     }
   }
 };
-/* scorciatoie (vuote per ora: si popoleranno quando le definiremo) */
-const SHORTCUTS = { /* es. base:"B", energy:"E", t1:"1" */ };
+const SHORTCUTS = {};  /* vuoto: si popolera' quando definiremo gli shortcut */
+
+/* moduli dell'hub: id, icona, posizione (% nel riquadro), stato del pallino */
+const HUBMODS = [
+  {id:"space",   ic:"✶", x:50, y:14, dot:"idle"},
+  {id:"energy",  ic:"⚡", x:19, y:34, dot:"ok"},
+  {id:"research",ic:"🔬", x:81, y:34, dot:"idle"},
+  {id:"res",     ic:"⛏", x:12, y:63, dot:"idle"},
+  {id:"prod",    ic:"⚙", x:88, y:63, dot:"idle"},
+  {id:"life",    ic:"❤", x:31, y:87, dot:"ok"},
+  {id:"defence", ic:"⛨", x:69, y:87, dot:"warn"},
+];
+const CORE = {x:50, y:55};
 
 let lang = localStorage.getItem('mb_lang') || 'en';
 let current = 'base';
 
+function renderScreen(){
+  const d = I18N[lang], s = document.getElementById('screen');
+  if(current === 'base'){
+    const links = HUBMODS.map(m=>`<line x1="${CORE.x}" y1="${CORE.y}" x2="${m.x}" y2="${m.y}"/>`).join('');
+    const mods = HUBMODS.map(m=>`
+      <div class="node" data-screen="${m.id}" data-tip="${m.id}" style="left:${m.x}%;top:${m.y}%">
+        <div class="mod">
+          <div class="hd"><span class="ic">${m.ic}</span><span class="nm">${d.titles[m.id]}</span><span class="dot ${m.dot}"></span></div>
+          <div class="rd"><span class="l">${d.hub.labels[m.id]}</span><span class="v ${m.id==='energy'?'cy':''}">${d.hub.vals[m.id]}</span></div>
+        </div>
+      </div>`).join('');
+    s.innerHTML = `
+      <div class="hub">
+        <div class="ground"></div>
+        <div class="title"><b>${d.titles.base}</b><span>${d.hub.sub}</span></div>
+        <svg class="links" viewBox="0 0 100 100" preserveAspectRatio="none">${links}</svg>
+        ${mods}
+        <div class="core" data-screen="base" data-tip="base" style="left:${CORE.x}%;top:${CORE.y}%">
+          <div class="ring"></div>
+          <div><b>${d.hub.core}</b><span class="cs">${d.hub.coreSub}</span><span class="ok">● ${d.hub.status}</span></div>
+        </div>
+      </div>`;
+  } else {
+    s.innerHTML = `
+      <div class="ph">
+        <div class="ch"></div>
+        <div>
+          <div class="big">${d.titles[current]}</div>
+          <div class="sub">${d.phSub}</div>
+          <div class="tag">${d.phTag}</div>
+        </div>
+      </div>`;
+  }
+}
+
 function applyLang(){
   const d = I18N[lang];
   document.documentElement.lang = lang;
-  document.querySelectorAll('[data-i18n]').forEach(el=>{
-    const v = d[el.dataset.i18n]; if(v!==undefined) el.textContent = v;
-  });
-  document.getElementById('screenTitle').textContent = d.titles[current];
+  document.querySelectorAll('[data-i18n]').forEach(el=>{ const v=d[el.dataset.i18n]; if(v!==undefined) el.textContent=v; });
   document.querySelectorAll('#lang button').forEach(b=>b.classList.toggle('on', b.dataset.lang===lang));
+  renderClock(); renderScreen();
 }
 
-/* ===================== scala 16:9 ===================== */
-const stage = document.getElementById('stage');
+/* ===== scala 16:9 ===== */
+const stage=document.getElementById('stage');
 function fit(){ const s=Math.min(innerWidth/1920,innerHeight/1080); stage.style.transform=`translate(-50%,-50%) scale(${s})`; }
 addEventListener('resize', fit); fit();
 
-/* ===================== navigazione ===================== */
-const nav = document.getElementById('nav');
-nav.addEventListener('click', e=>{
-  const b=e.target.closest('button'); if(!b) return;
-  [...nav.children].forEach(x=>x.classList.remove('active')); b.classList.add('active');
-  current = b.dataset.screen;
-  document.getElementById('screenTitle').textContent = I18N[lang].titles[current];
+/* ===== navigazione (nav in basso + moduli dell'hub) ===== */
+const nav=document.getElementById('nav');
+function go(id){
+  current=id;
+  [...nav.children].forEach(x=>x.classList.toggle('active', x.dataset.screen===id));
+  renderScreen();
+}
+nav.addEventListener('click', e=>{ const b=e.target.closest('button'); if(b) go(b.dataset.screen); });
+document.getElementById('screen').addEventListener('click', e=>{
+  const n=e.target.closest('[data-screen]'); if(n) go(n.dataset.screen);
 });
 
-/* ===================== lingua ===================== */
-document.getElementById('lang').addEventListener('click', e=>{
-  const b=e.target.closest('button'); if(!b) return;
-  lang=b.dataset.lang; localStorage.setItem('mb_lang',lang); applyLang();
-});
+/* ===== lingua ===== */
+document.getElementById('lang').addEventListener('click', e=>{ const b=e.target.closest('button'); if(b){ lang=b.dataset.lang; localStorage.setItem('mb_lang',lang); applyLang(); } });
 
-/* ===================== orologio di gioco ===================== */
+/* ===== orologio ===== */
 let hour=0; const clock=document.getElementById('clock');
-function renderClock(){ const d=Math.floor(hour/24),h=hour%24;
-  const w = (lang==='it')?'GIORNO':'DAY';
+function renderClock(){ const d=Math.floor(hour/24),h=hour%24; const w=(lang==='it')?'GIORNO':'DAY';
   clock.textContent=`${w} ${String(d).padStart(3,'0')} · ${String(h).padStart(2,'0')}:00`; }
-document.querySelector('.time').addEventListener('click', e=>{
-  const b=e.target.closest('button'); if(!b) return;
-  const a=b.dataset.adv; hour += (a==='event')?24*(1+Math.floor(Math.random()*6)):parseInt(a,10); renderClock();
-});
+document.querySelector('.time').addEventListener('click', e=>{ const b=e.target.closest('button'); if(!b) return;
+  const a=b.dataset.adv; hour+=(a==='event')?24*(1+Math.floor(Math.random()*6)):parseInt(a,10); renderClock(); });
 
-/* ===================== tooltip ===================== */
-const tip=document.getElementById('tip'), tipT=tip.querySelector('.tt'),
-      tipK=tip.querySelector('.kk'), tipLab=tip.querySelector('.lab'), tipKbd=tip.querySelector('kbd');
+/* ===== tooltip (delegato: funziona anche sul contenuto dinamico) ===== */
+const tip=document.getElementById('tip'), tipT=tip.querySelector('.tt'), tipK=tip.querySelector('.kk'),
+      tipLab=tip.querySelector('.lab'), tipKbd=tip.querySelector('kbd');
 function showTip(el){
-  const key=el.dataset.tip; const txt=I18N[lang].tips[key]; if(!txt) return;
+  const key=el.dataset.tip, txt=I18N[lang].tips[key]; if(!txt) return;
   tipT.textContent=txt;
-  const sc = SHORTCUTS[el.dataset.screen] || SHORTCUTS[el.dataset.tip];
-  if(sc){ tipLab.textContent=I18N[lang].shortcutLabel; tipKbd.textContent=sc; tipK.classList.add('on'); }
-  else tipK.classList.remove('on');
+  const sc=SHORTCUTS[el.dataset.screen]||SHORTCUTS[key];
+  if(sc){ tipLab.textContent=I18N[lang].shortcutLabel; tipKbd.textContent=sc; tipK.classList.add('on'); } else tipK.classList.remove('on');
   tip.classList.add('show');
-  const r=el.getBoundingClientRect(); tip.style.left='0px'; tip.style.top='0px';
-  const tr=tip.getBoundingClientRect();
+  tip.style.left='0px'; tip.style.top='0px'; const r=el.getBoundingClientRect(), tr=tip.getBoundingClientRect();
   let x=r.left+r.width/2-tr.width/2; x=Math.max(8,Math.min(x,innerWidth-tr.width-8));
-  const y=r.top-tr.height-12;
-  tip.style.left=x+'px'; tip.style.top=Math.max(8,y)+'px';
+  tip.style.left=x+'px'; tip.style.top=Math.max(8,r.top-tr.height-12)+'px';
   tip.style.setProperty('--ax',(r.left+r.width/2-x)+'px');
 }
-function hideTip(){ tip.classList.remove('show'); }
-document.querySelectorAll('[data-tip]').forEach(el=>{
-  el.addEventListener('mouseenter',()=>showTip(el));
-  el.addEventListener('mouseleave',hideTip);
-});
+document.addEventListener('mouseover', e=>{ const el=e.target.closest('[data-tip]'); if(el) showTip(el); });
+document.addEventListener('mouseout', e=>{ const el=e.target.closest('[data-tip]'); if(el) tip.classList.remove('show'); });
 
-applyLang(); renderClock();
+applyLang();
 </script>
 </body>
 </html>
