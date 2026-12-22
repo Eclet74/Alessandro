@@ -61,6 +61,30 @@ Tutto comincia da qui, da questa base, da questo istante.
 
 ---
 
+## Versione "title crawl" cinematografico
+
+Testo che scorre in prospettiva (stile Star Wars). Anteprima animata e autonoma
+in [`crawl.html`](crawl.html).
+
+> **2200 d.C.**
+>
+> **MILLENNIUM BEYOND**
+>
+> Un asteroide ha ferito la Terra nel profondo. I vulcani si sono risvegliati
+> tutti insieme e un respiro velenoso ha chiuso il cielo. Della civiltà umana non
+> resta più nulla sulla superficie del pianeta.
+>
+> Gli unici sopravvissuti sono i coloni di un piccolo avamposto scientifico sulla
+> Luna, costruito per cercare nuovi mondi da plasmare a immagine della Terra.
+>
+> Ora quell'arte — la terraformazione — avrà un solo scopo: riportare la vita sul
+> pianeta che fu la nostra culla. Ma la base è fragile, le risorse scarse, e i
+> Marziani già rivendicano ciò che resta della Terra…
+>
+> *Comandante, la Terra aspetta.*
+
+---
+
 ## Note per l'implementazione
 
 - La versione estesa può scorrere su fondo nero con l'immagine della Luna/Terra, a
