@@ -252,6 +252,14 @@
   .vulnbar{display:flex;align-items:center;gap:10px;padding:10px 13px;margin-bottom:14px;border:1px solid var(--amber);border-radius:7px;
     background:rgba(255,178,77,.08);color:var(--amber);font-size:12px;letter-spacing:.18em}
   .vulnbar .dot{width:10px;height:10px;border-radius:50%;background:var(--amber);box-shadow:0 0 10px var(--amber)}
+  .statusbig .sdot{width:14px;height:14px;border-radius:50%}
+
+  /* mappa del sistema (settore Space) */
+  .scrollx{overflow-x:auto;overflow-y:hidden;display:flex;align-items:center;height:100%}
+  .sysmap{display:block}
+  .sysmap .bname{fill:var(--muted);font-size:12px;font-family:var(--f-ui);letter-spacing:.06em;text-transform:uppercase}
+  .sysmap .bname.on{fill:#eaf6ff} .sysmap .bau{fill:var(--muted);font-size:10.5px;font-family:var(--f-ui);font-variant-numeric:tabular-nums}
+  .sysmap .bnode:hover .bname{fill:var(--cyan)} .sysmap .bnode:hover circle{opacity:1}
 
   /* ===== tooltip ===== */
   #tip{position:fixed;z-index:50;max-width:320px;pointer-events:none;opacity:0;transform:translateY(4px);transition:opacity .12s,transform .12s;
@@ -373,6 +381,13 @@ const I18N = {
       shield:"Shield status", offline:"OFFLINE", warning:"Early warning", garrison:"GARRISON & DEFENCES",
       bunkers:"Bunkers", lasers:"Orbital Lasers", fighters:"Fighters", units:"units", vuln:"VULNERABLE",
       note:"The base has no active defences. Research weapons, then build garrison units in Production."},
+    space:{sub:"SOLAR SYSTEM NAVIGATION", map:"SYSTEM MAP", detail:"DESTINATION", distance:"DISTANCE", travel:"TRAVEL TIME",
+      status:"STATUS", lifeform:"LIFEFORM", unknown:"unknown", sendProbe:"SEND PROBE", enroute:"PROBE EN ROUTE", colonise:"COLONISE",
+      days:"days", au:"AU", sun:"SUN", probeNote:"Asteroids destroy probes — mine them with Grazers",
+      st:{home:"HOME BASE",dead:"DEAD WORLD",unexplored:"UNEXPLORED",minable:"MINING FIELD",explored:"EXPLORED",colonised:"COLONISED"},
+      note:"Probes reveal a world's resources and lifeforms; the asteroid belt destroys probes.",
+      bodies:{mercury:"Mercury",venus:"Venus",earth:"Earth",moon:"Moon",mars:"Mars",asteroids:"Asteroid Belt",jupiter:"Jupiter",saturn:"Saturn",uranus:"Uranus",neptune:"Neptune",pluto:"Pluto"},
+      life:{mercury:"none",venus:"none",earth:"extinct",moon:"Human",mars:"Martian",asteroids:"none",jupiter:"Hydrogoid",saturn:"Hydrogoid",uranus:"Methanoid",neptune:"Methanoid",pluto:"none"}},
     phSub:"SCREEN NOT BUILT YET", phTag:"the photorealistic render + screen UI mounts here",
     tips:{
       base:"Lunar Base — overview and access to every base sector",
@@ -391,7 +406,9 @@ const I18N = {
       gLock:"Install the previous Mark first to unlock this one",
       resAct:"Start the mines (needs ≥30 kW and ≥50 colonists)",
       pBuild:"Add this item to the build queue",
-      rStart:"Begin researching this technology"
+      rStart:"Begin researching this technology",
+      sProbe:"Send a probe to survey this world",
+      sBody:"Select this body to view its details"
     }
   },
   it:{
@@ -435,6 +452,13 @@ const I18N = {
       shield:"Stato scudo", offline:"SPENTO", warning:"Allerta precoce", garrison:"GUARNIGIONE E DIFESE",
       bunkers:"Bunker", lasers:"Laser Orbitali", fighters:"Caccia", units:"unità", vuln:"VULNERABILE",
       note:"La base non ha difese attive. Ricerca le armi, poi costruisci unità di guarnigione in Produzione."},
+    space:{sub:"NAVIGAZIONE NEL SISTEMA SOLARE", map:"MAPPA DEL SISTEMA", detail:"DESTINAZIONE", distance:"DISTANZA", travel:"TEMPO DI VIAGGIO",
+      status:"STATO", lifeform:"FORMA DI VITA", unknown:"sconosciuta", sendProbe:"INVIA SONDA", enroute:"SONDA IN VIAGGIO", colonise:"COLONIZZA",
+      days:"giorni", au:"UA", sun:"SOLE", probeNote:"Gli asteroidi distruggono le sonde — minali con i Grazer",
+      st:{home:"BASE MADRE",dead:"MONDO MORTO",unexplored:"INESPLORATO",minable:"CAMPO MINERARIO",explored:"ESPLORATO",colonised:"COLONIZZATO"},
+      note:"Le sonde rivelano risorse e forme di vita di un mondo; la fascia di asteroidi distrugge le sonde.",
+      bodies:{mercury:"Mercurio",venus:"Venere",earth:"Terra",moon:"Luna",mars:"Marte",asteroids:"Fascia di Asteroidi",jupiter:"Giove",saturn:"Saturno",uranus:"Urano",neptune:"Nettuno",pluto:"Plutone"},
+      life:{mercury:"nessuna",venus:"nessuna",earth:"estinta",moon:"Umana",mars:"Marziana",asteroids:"nessuna",jupiter:"Idrogoide",saturn:"Idrogoide",uranus:"Metanoide",neptune:"Metanoide",pluto:"nessuna"}},
     phSub:"SCHERMATA NON ANCORA REALIZZATA", phTag:"qui monta il render fotorealistico + UI della schermata",
     tips:{
       base:"Base Lunare — panoramica e accesso a tutti i settori della base",
@@ -453,7 +477,9 @@ const I18N = {
       gLock:"Installa prima il Mark precedente per sbloccare questo",
       resAct:"Avvia le miniere (richiede ≥30 kW e ≥50 coloni)",
       pBuild:"Aggiungi questo elemento alla coda di produzione",
-      rStart:"Avvia la ricerca di questa tecnologia"
+      rStart:"Avvia la ricerca di questa tecnologia",
+      sProbe:"Invia una sonda a esplorare questo mondo",
+      sBody:"Seleziona questo corpo per vederne i dettagli"
     }
   }
 };
@@ -524,11 +550,29 @@ const RESEARCH = [
   {id:"terra",  g:"colony",  h:720, st:"lock", req:"reactor"},
 ];
 
+/* sistema solare (settore Space): distanza media (UA), viaggio dalla Luna (gg), stato, dimensione del disco */
+const SYSTEM = [
+  {id:"mercury",  au:0.39, days:6,   st:"unexplored", sz:7},
+  {id:"venus",    au:0.72, days:5,   st:"unexplored", sz:11},
+  {id:"earth",    au:1.00, days:3,   st:"dead",       sz:12},
+  {id:"moon",     au:1.00, days:0,   st:"home",       sz:5},
+  {id:"mars",     au:1.52, days:8,   st:"unexplored", sz:9},
+  {id:"asteroids",au:2.70, days:14,  st:"minable",    sz:4},
+  {id:"jupiter",  au:5.20, days:28,  st:"unexplored", sz:22},
+  {id:"saturn",   au:9.54, days:48,  st:"unexplored", sz:19},
+  {id:"uranus",   au:19.2, days:96,  st:"unexplored", sz:14},
+  {id:"neptune",  au:30.1, days:150, st:"unexplored", sz:14},
+  {id:"pluto",    au:39.5, days:210, st:"unexplored", sz:4},
+];
+const SPCOL = {home:"#58d3e6",dead:"#ff5f52",unexplored:"#4a6176",minable:"#ffb24d",explored:"#5fe3a1",colonised:"#5fe3a1"};
+
 let lang = localStorage.getItem('mb_lang') || 'en';
 let current = 'base';
 let mining = false;        // stato miniere (settore Risorse)
 let prodQueue = [];        // coda di produzione: {id,total,hLeft}
 let researchQueue = [];    // coda di ricerca: {id,total,hLeft}
+let spaceSel = 'mars';     // corpo selezionato (settore Space)
+let explored = {};         // {id:true} corpi esplorati da sonda
 
 function renderScreen(){
   const d = I18N[lang], s = document.getElementById('screen');
@@ -768,6 +812,55 @@ function renderScreen(){
           </div>
         </div>
       </div>`;
+  } else if(current === 'space'){
+    const sp = d.space;
+    const sel = SYSTEM.find(b=>b.id===spaceSel) || SYSTEM[4];
+    const selSt = (explored[sel.id] && sel.st==='unexplored') ? 'explored' : sel.st;
+    const lifeKnown = (selSt==='home'||selSt==='dead'||selSt==='explored'||selSt==='colonised');
+    // mappa SVG orizzontale
+    const gap=128, x0=120, W=x0+SYSTEM.length*gap+40, H=300, yb=150;
+    let nodes='', rail=`<line x1="40" y1="${yb}" x2="${W-20}" y2="${yb}" stroke="#1b2a3a" stroke-width="1"/>`;
+    SYSTEM.forEach((b,i)=>{
+      const x=x0+i*gap, st=(explored[b.id]&&b.st==='unexplored')?'explored':b.st, col=SPCOL[st];
+      const r=Math.max(5,Math.min(22,b.sz)), on=(b.id===spaceSel);
+      nodes += `<g class="bnode ${on?'sel':''}" data-act="selBody" data-id="${b.id}" data-tip="sBody" style="cursor:pointer">
+        <line x1="${x}" y1="${yb-28}" x2="${x}" y2="${yb}" stroke="#24384d" stroke-width="1"/>
+        ${on?`<circle cx="${x}" cy="${yb-54}" r="${r+9}" fill="none" stroke="${col}" stroke-width="1.5" opacity="0.8"/>`:''}
+        <circle cx="${x}" cy="${yb-54}" r="${r}" fill="${col}" opacity="${st==='unexplored'?0.65:1}"/>
+        <text x="${x}" y="${yb+18}" text-anchor="middle" class="bname ${on?'on':''}">${sp.bodies[b.id]}</text>
+        <text x="${x}" y="${yb+34}" text-anchor="middle" class="bau">${b.au} ${sp.au}</text>
+      </g>`;
+    });
+    const sunG = `<g><circle cx="60" cy="${yb-54}" r="26" fill="url(#sun)"/><text x="60" y="${yb+18}" text-anchor="middle" class="bau">${sp.sun}</text></g>`;
+    const svg = `<svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" class="sysmap">
+      <defs><radialGradient id="sun"><stop offset="0%" stop-color="#fff6d8"/><stop offset="55%" stop-color="#ffcf6a"/><stop offset="100%" stop-color="#d98b2a"/></radialGradient></defs>
+      ${rail}${sunG}${nodes}</svg>`;
+    // azione dettaglio
+    let action;
+    if(sel.id==='asteroids') action = `<div class="vulnbar"><span class="dot warn"></span>${sp.probeNote}</div>`;
+    else if(selSt==='explored') action = `<button class="btn" data-tip="sBody">${sp.colonise}</button>`;
+    else if(selSt==='unexplored') action = `<button class="btn" data-act="probe" data-id="${sel.id}" data-tip="sProbe">${sp.sendProbe}</button>`;
+    else action = '';
+    s.innerHTML = `
+      <div class="panel">
+        <div class="phead"><h2>${d.titles.space}</h2><span class="psub">${sp.sub}</span><span class="pnote">${sp.note}</span></div>
+        <div class="pbody">
+          <div class="col">
+            <h3>${sp.detail}</h3>
+            <div class="statusbig"><span class="sdot" style="background:${SPCOL[selSt]};box-shadow:0 0 12px ${SPCOL[selSt]}"></span>
+              <div><span class="l">${sp.st[selSt]}</span><span class="v">${sp.bodies[sel.id]}</span></div></div>
+            <div class="divz"></div>
+            <div class="crow"><span class="l">${sp.distance}</span><span class="v">${sel.au} ${sp.au}</span></div>
+            <div class="crow"><span class="l">${sp.travel}</span><span class="v">${sel.days} ${sp.days}</span></div>
+            <div class="crow"><span class="l">${sp.lifeform}</span><span class="v ${lifeKnown?'cy':'dim'}">${lifeKnown?sp.life[sel.id]:sp.unknown}</span></div>
+            <div style="margin-top:18px">${action}</div>
+          </div>
+          <div class="col">
+            <h3>${sp.map}</h3>
+            <div class="scroll scrollx">${svg}</div>
+          </div>
+        </div>
+      </div>`;
   } else {
     s.innerHTML = `
       <div class="ph">
@@ -811,6 +904,8 @@ document.getElementById('screen').addEventListener('click', e=>{
     else if(a==='clearQueue') prodQueue=[];
     else if(a==='startResearch'){ const it=RESEARCH.find(x=>x.id===act.dataset.id); if(it) researchQueue.push({id:it.id,total:it.h,hLeft:it.h}); }
     else if(a==='clearResearch') researchQueue=[];
+    else if(a==='selBody') spaceSel=act.dataset.id;
+    else if(a==='probe'){ explored[act.dataset.id]=true; }
     renderScreen(); return;
   }
   const n=e.target.closest('[data-screen]'); if(n) go(n.dataset.screen);
