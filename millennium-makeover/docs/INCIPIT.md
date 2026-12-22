@@ -98,4 +98,16 @@ Testo delle schermate:
 - L'ultima riga ("Benvenuto al comando") introduce la schermata della Base Lunare.
 - La versione breve va bene come sottotitolo del menu principale o come caption del
   logo.
-- Tono: sobrio, epico ma non enfatico; la posta in gioco (la Terra stessa) basta da sola.
+- Tono: sobrio, epico ma non enfatico; la posta in gioco basta da sola.
+
+---
+
+## Note aperte (da rivedere)
+
+- **Meta narrativa da decidere**: la Terra come traguardo (terraformarla e tornarci, come
+  nell'originale) *oppure* trovare/colonizzare un nuovo mondo. La lore dell'intro va riallineata
+  di conseguenza: oggi il testo dice ancora «riportare la vita sul pianeta che fu la nostra culla».
+- **«Arte della terraformazione»**: la terraformazione non è un'arte — trovare una definizione
+  migliore (p. es. «processo», «tecnica», «scienza del rimodellare i mondi»). Compare nella versione
+  estesa e nel paragrafo dell'intro animata.
+- Font e grafica più elaborati (logo, titoli) da definire in un secondo momento.
