@@ -7,6 +7,8 @@ La versione Godot/C# ricalchera' questa stessa logica.
 uso: python3 engine.py [--days N] [--seed S] [--difficulty normal|easy|expert]
 """
 import os
+import csv
+import re
 import sqlite3
 import random
 import argparse
@@ -14,7 +16,29 @@ from dataclasses import dataclass, field
 
 import balance as B
 
-SCHEMA_DIR = os.path.join(os.path.dirname(__file__), '..', 'docs', 'schema')
+HERE = os.path.dirname(__file__)
+SCHEMA_DIR = os.path.join(HERE, '..', 'docs', 'schema')
+ORIG_DIR = os.path.join(HERE, '..', 'docs', 'originale')
+
+# minerali nell'ordine della lista di produzione originale (no Methane)
+PROD_MINERALS = ['Hydrogen', 'Oxygen', 'Water', 'Nitrogen', 'Sulphur', 'Titanium',
+                 'Aluminium', 'Copper', 'Silica', 'Iron', 'Silver', 'Chromium',
+                 'Platinum', 'Uranium']
+# nome minerale -> id nello schema
+MIN_ID = {'Hydrogen': 1, 'Oxygen': 2, 'Water': 3, 'Nitrogen': 4, 'Methane': 5,
+          'Sulphur': 6, 'Titanium': 7, 'Aluminium': 8, 'Copper': 9, 'Silica': 10,
+          'Iron': 11, 'Silver': 12, 'Chromium': 13, 'Platinum': 14, 'Uranium': 15}
+# corpo/pianeta -> sistema della tabella di potenza SolaGen
+SYSTEM_OF_PLANET = {'Earth': 'Moon', 'Moon': 'Moon', 'Mars': 'Mars', 'Jupiter': 'Jupiter',
+                    'Saturn': 'Saturn', 'Uranus': 'Uranus', 'Neptune': 'Neptune', 'Pluto': 'Pluto'}
+
+
+def _hours(t):
+    """'4d15h'/'~60d'/'30d' -> ore."""
+    t = t.replace('~', '')
+    d = re.search(r'(\d+)d', t)
+    h = re.search(r'(\d+)h', t)
+    return (int(d.group(1)) if d else 0) * 24 + (int(h.group(1)) if h else 0)
 
 
 # --------------------------------------------------------------------- dati
@@ -36,6 +60,22 @@ def load_catalog():
     for r in con.execute('SELECT * FROM body_resource'):
         cat['resources'].setdefault(r['body_id'], {})[r['mineral_id']] = r['amount']
     con.close()
+    # potenza SolaGen per sistema (dati originale Atari ST)
+    cat['solagen'] = {}
+    cat['trip_days'] = {}
+    with open(os.path.join(ORIG_DIR, 'solagen_potenza.csv'), encoding='utf-8') as f:
+        for row in csv.DictReader(f):
+            cat['solagen'][row['System']] = [int(row[f'Mk{i}']) for i in range(1, 11)]
+            cat['trip_days'][row['System']] = float(row['TripDays']) if row['TripDays'].strip() else 0.0
+    # costi e tempi di produzione reali
+    cat['production'] = {}
+    with open(os.path.join(ORIG_DIR, 'produzione.csv'), encoding='utf-8') as f:
+        for row in csv.DictReader(f):
+            cost = {MIN_ID[m]: int(row[m]) for m in PROD_MINERALS if row[m].strip()}
+            cat['production'][row['Item']] = {
+                'hours': _hours(row['Time']) or 24,
+                'power': int(row['Power']) if row['Power'].strip() else 0,
+                'cost': cost}
     return cat
 
 
@@ -95,6 +135,8 @@ class Game:
         self.has_vaccine = False
         self.has_bunker = False
         self.hostile = False
+        self.mk3_explode_day = None
+        self.mk3_exploded = False
 
     # -- utilita' -----------------------------------------------------------
     def day(self):
@@ -104,11 +146,32 @@ class Game:
         d = self.day()
         self.log.append((d, msg))
 
+    def system_of(self, body_id):
+        b = self.cat['bodies'][body_id]
+        if b['kind'] == 'moon' and b['parent_id']:
+            name = self.cat['bodies'][b['parent_id']]['name']
+        else:
+            name = b['name']
+        return SYSTEM_OF_PLANET.get(name, 'Moon')
+
     def gen_output(self, col):
-        base = B.GENERATOR_KW.get(col.generator, 0)
-        au = self.cat['bodies'][col.body_id]['distance_au'] or 1.0
-        fall = 1.0 / (max(au, 0.3) ** B.SOLAR_FALLOFF_EXP)
-        return base * fall * (1 + self.bonus['power_output'])
+        if col.generator <= 0:
+            return B.BATTERY_KW
+        table = self.cat['solagen'].get(self.system_of(col.body_id), self.cat['solagen']['Moon'])
+        base = table[col.generator - 1]
+        return base * (1 + self.bonus['power_output'])
+
+    def build_spec(self, kind, ref):
+        """(ore, {mineral_id: kg}) dai dati reali di produzione."""
+        if kind == 'generator':
+            name = 'SolaGen_Mk' + self.cat['generators'][ref]['mark']
+        elif kind == 'ship':
+            name = {1: 'Probe', 2: 'Grazer', 3: 'Waverider', 4: 'Carrack',
+                    5: 'Fleet_Carrier', 6: 'Fighter', 7: 'Orbital_Laser', 8: 'S.I.O.S.'}[ref]
+        else:
+            name = {7: 'Nodule', 8: 'Bunker'}[ref]
+        p = self.cat['production'][name]
+        return p['hours'], p['cost']
 
     # -- un'ora di simulazione ---------------------------------------------
     def tick_hour(self):
@@ -180,6 +243,8 @@ class Game:
             self.colonies[0].generator = ref
             self.known_generator = max(self.known_generator, ref)
             self.note(f"Costruito generatore Mark {self.cat['generators'][ref]['mark']}")
+            if ref == 3 and self.mk3_explode_day is None and not self.mk3_exploded:
+                self.mk3_explode_day = self.day() + 5   # bollettino: difetto del MkIII
         elif kind == 'ship':
             name = {1: 'Sonda', 2: 'Grazer'}.get(ref, 'Nave')
             self.ships.append(Ship(ref, f"{name}-{len(self.ships)+1}"))
@@ -214,7 +279,7 @@ class Game:
             self.colonies[0].stock[m] -= q
 
     def enqueue(self, kind, ref):
-        hours, cost = B.BUILD[(kind, ref)]
+        hours, cost = self.build_spec(kind, ref)
         if self.can_afford(cost):
             self.pay(cost)
             self.queue.append((kind, ref, hours))
@@ -230,11 +295,10 @@ class Game:
     def launch_probe_to(self, body_id):
         for s in self.ships:
             if s.kind == 1 and s.location == 'docked':
-                au = abs((self.cat['bodies'][body_id]['distance_au'] or 0) -
-                         (self.cat['bodies'][4]['distance_au'] or 0)) or 0.5
+                days = self.cat['trip_days'].get(self.system_of(body_id), 30)
                 s.location = 'transit'
                 s.dest_body = body_id
-                s.eta = int(au * B.TRAVEL_HOURS_PER_AU)
+                s.eta = int(days * 24)              # tempi di viaggio reali (Waverider: meta')
                 self.body_state[body_id] = 'enroute'
                 self.note(f"{s.name} lanciata verso {self.cat['bodies'][body_id]['name']} "
                           f"(arrivo ~{s.eta//24} giorni)")
@@ -244,6 +308,11 @@ class Game:
     # -- eventi giornalieri -------------------------------------------------
     def daily_events(self):
         d = self.day()
+        # bollettino speciale: il MkIII esplode e distrugge tutti i SolaGen
+        if self.mk3_explode_day is not None and d >= self.mk3_explode_day:
+            self.colonies[0].generator = 0
+            self.mk3_explode_day, self.mk3_exploded = None, True
+            self.note("BOLLETTINO: difetto del MkIII — esplosione, tutti i SolaGen distrutti!")
         if d >= B.HOSTILITIES_START_DAY and not self.hostile:
             self.hostile = True
             self.note("I Marziani hanno iniziato le ostilita'.")

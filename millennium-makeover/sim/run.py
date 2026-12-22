@@ -24,14 +24,13 @@ def policy(g):
                 g.start_research(tid)
                 break
 
-    # 2) generatori: ricostruisci se distrutto, altrimenti sali di livello
+    # 2) generatori: ricostruisci se distrutto, altrimenti sali fino al MkX
     if not g.queue:
-        if col.generator == 0:                      # distrutto da un attacco
-            g.enqueue('generator', max(1, g.known_generator if g.known_generator <= 5 else 5))
-        elif g.known_generator < 2:
-            g.enqueue('generator', 2)
-        elif g.known_generator < 3:
-            g.enqueue('generator', 3)
+        if col.generator == 0:                      # distrutto (attacco o esplosione MkIII)
+            if not g.enqueue('generator', g.known_generator):
+                g.enqueue('generator', 1)           # ripiego: rimetti almeno il MkI
+        elif g.known_generator < 10:
+            g.enqueue('generator', g.known_generator + 1)
 
     # 3) sonda: quando il Mark II c'e' e la tecnologia Probe e' pronta
     have_probe = any(s.kind == 1 for s in g.ships)
@@ -66,8 +65,8 @@ def policy(g):
     if not g.queue:
         if not getattr(g, '_bunker', False) and g.enqueue('building', 8):
             g._bunker = True
-        elif g.enqueue('building', 7):
-            pass
+        elif col.habitats < 6:                      # la Luna ammette max 6 noduli
+            g.enqueue('building', 7)
 
 
 def main():

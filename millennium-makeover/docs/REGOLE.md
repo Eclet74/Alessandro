@@ -48,7 +48,9 @@ Normal è la modalità "fedele all'originale".
 
 Le colonie estraggono minerali dal suolo. Regole di estrazione:
 
-- servono **almeno 70 Kw di energia** e **almeno 7 addetti** per far funzionare le miniere;
+- per far funzionare le miniere servono energia e personale: **30 Kw e 50 colonisti**
+  nell'originale Atari ST (guida di Ben Hill); il remake Blitz3D 2006 ha alzato le soglie a
+  **70 Kw e 7 addetti**. Se una delle due scende sotto, la raccolta si ferma da sola;
 - ogni minerale ha una resa in **kg/giorno** (dipende dal sito) e una **scorta** accumulata;
 - **15 minerali** (dalla tabella originale): Idrogeno, Ossigeno, Acqua, Azoto, Metano, Zolfo,
   Titanio, Alluminio, Rame, Silice, Ferro, Argento, Cromo, Platino, Uranio;
@@ -270,18 +272,47 @@ hangar 8 navi · Grazer auto-mine 5 carichi · Mark V ×2 potenza · e le percen
 
 ---
 
-## 12. Cosa resta da determinare per un remake fedele
+## 12. Dati esatti dell'originale (Atari ST)
 
-Questi valori **non** sono nel testo dell'exe e andrebbero misurati giocando o facendo reverse
-engineering del codice compilato:
+La guida di **Ben Hill** (GameFAQs, 2011) fornisce le tabelle di bilanciamento dell'originale, che
+risolvono quasi tutte le incognite. Dati estratti in `docs/originale/`:
 
-- costi esatti in minerali e tempi di ogni costruzione e ricerca;
-- resa kg/giorno per minerale e per corpo celeste (la **dotazione totale** per corpo è nota, vedi
-  `risorse_pianeti.csv`; resta da misurare il ritmo di estrazione giornaliero);
-- curva energia/distanza dei generatori (numeri precisi);
-- frequenza, forza e bersagli degli attacchi marziani; bilanciamento della battaglia;
-- tempi di viaggio esatti per ogni tratta;
-- condizioni precise di abitabilità e durata della terraformazione.
+- [`solagen_potenza.csv`](originale/solagen_potenza.csv) – **potenza dei SolaGen MkI–X per sistema**
+  (Luna, Marte, Giove, Saturno, Urano, Nettuno, Plutone) e **tempo medio di viaggio** in giorni.
+  Conferma MkI Luna = 100 kW; la potenza crolla con la distanza (MkIV: Luna 940, Giove 69, Plutone 3).
+- [`produzione.csv`](originale/produzione.csv) – per ogni oggetto: **massa, energia, tempo e costo
+  in minerali** (14 minerali, il Metano non si usa). Es.: Fleet Carrier = 35000 kW, ~60 giorni,
+  1205 Argento; Terraformer = 220 Cromo, 45 giorni; S.I.O.S. = 20000 kW.
+- [`corpi_lifeform.csv`](originale/corpi_lifeform.csv) – i 20 corpi abitabili con **tipo di vita/atmosfera**
+  (Human, Martian, Hydrogoid, Nitroid, Sulphuroid, Methanoid) e i minerali disponibili.
 
-Con §1–11 si ricostruisce un **Millennium-like** completo e coerente; il §12 è la rifinitura per
-avvicinarsi al bilanciamento dell'originale.
+### Meccaniche esatte (dalla guida)
+
+- **Energia**: base 7 kW/colonia, +30 kW per minare, batteria 10 kW. Una nuova colonia richiede un
+  SolaGen da ≥37 kW; più è lontana dal Sole, meno rende (vedi tabella).
+- **Catena generatori**: costruire e installare un SolaGen abilita il successivo. **Il MkIII ha un
+  difetto**: pochi giorni dopo l'installazione esplode e distrugge *tutti* i SolaGen → si ricostruisce
+  MkI→II→III. Serve **MkIX+** per costruire la S.I.O.S. (nuove colonie).
+- **Popolazione**: la Luna ha 1 nodulo espandibile a **6** (×100 colonisti, atmosfera a ossigeno); le
+  altre colonie 1 nodulo fisso; su atmosfere non-ossigeno la popolazione non è limitata e arriva a 2000.
+  Una nuova colonia parte da **16** e impiega ~46 giorni per arrivare a 50 (soglia mineraria).
+- **Attacchi**: iniziano qualche mese dopo l'avviso del comandante marziano (scatta lanciando navi
+  dalla Luna). Primo attacco 1 nemico, +1 a ondata fino a **10**; ~15 s per reagire; un nemico regge
+  ~20 colpi. Il **Laser orbitale** ne elimina 3–10 (media 6,5) e si consuma; richiede **Uranio**.
+- **Esplorazione**: le sonde negli **asteroidi vengono distrutte**; i Grazer minano gli asteroidi per
+  **Rame e Platino**. Prima colonia consigliata **Leda** (Uranio più vicino per i laser).
+- **Epidemia**: la "febbre marziana" parte da Leda, porta la popolazione a 0 se non curata e blocca gli
+  atterraggi; il **Vaccino** (scorte mediche) la ferma; si diffonde alle colonie visitate da navi
+  provenienti da Leda; una colonia guarita non la riprende.
+- **Cromo**: solo su **Tritone**. Serve 220 t per il Terraformer.
+- **Finale**: conquistato Marte (Fleet Carrier, fino a 30 Fighter), si scopre il Terraformer; serve un
+  **Juggernaut** per portarlo sulla Terra. Poi un'**armata di 240 Fighter** attacca la Luna (distrugge
+  il MkX e la popolazione), le colonie dichiarano **indipendenza** una a una, e a terraformazione
+  completata si fonda una S.I.O.S. sulla Terra: **vittoria**.
+- **Punteggio** (C.T.R.): navi in servizio + numero colonie + popolazione totale; 100% con una colonia
+  su ogni mondo abitabile.
+- La **Waverider** viaggia a velocità doppia.
+
+> Resta da misurare solo il **ritmo di estrazione giornaliero** per minerale/corpo (kg/giorno) e la
+> frequenza fine degli eventi; tutto il resto (costi, tempi, potenze, viaggi) è ora noto e cablato nel
+> motore di simulazione (`sim/`).

@@ -5,24 +5,18 @@ Sono stime ragionevoli per far girare la simulazione; si tarano qui senza toccar
 la logica. Unita': energia in kW, tempo in ore, minerali in kg.
 """
 
-# --- energia ---------------------------------------------------------------
-LIFE_SUPPORT_KW = 20            # domanda fissa di supporto vitale per colonia
-MINING_KW = 70                  # soglia minima per far girare le miniere (REGOLE)
-PRODUCTION_KW = 40              # domanda mentre si costruisce
-MINING_MIN_STAFF = 7            # addetti minimi per le miniere (REGOLE)
-
-# Potenza base dei generatori Mark I..X (kW) sulla Luna (distanza 1 UA).
-# Mark V = x2 rispetto a Mark IV (REGOLE); il resto e' una curva crescente stimata.
-# Mark I regge la raffineria da solo (primer originale) ma non insieme alla produzione.
-GENERATOR_KW = {1: 100, 2: 150, 3: 220, 4: 300, 5: 600,
-                6: 760, 7: 950, 8: 1150, 9: 1450, 10: 1800}
-
-# La resa solare cala con la distanza dal Sole: fattore = 1/distanza_au**EXP.
-SOLAR_FALLOFF_EXP = 0.6
+# --- energia (valori reali Atari ST, dalla guida) --------------------------
+LIFE_SUPPORT_KW = 7            # domanda base per colonia
+MINING_KW = 30                # energia extra per attivare le miniere
+PRODUCTION_KW = 40            # domanda mentre si costruisce (approssimata)
+MINING_MIN_STAFF = 50         # popolazione minima per attivare le miniere
+BATTERY_KW = 10              # output a batteria (senza generatore)
+# La potenza dei SolaGen per sistema viene dai dati reali:
+# docs/originale/solagen_potenza.csv (il motore la carica in cat['solagen']).
 
 # --- miniere ---------------------------------------------------------------
 # Frazione della dotazione del giacimento estratta al giorno, per minerale.
-MINING_DAILY_FRACTION = 0.004   # ~0.4%/giorno -> un giacimento dura ~mesi/anni
+MINING_DAILY_FRACTION = 0.006   # tarabile: ritmo di svuotamento dei giacimenti
 
 # --- ricerca ---------------------------------------------------------------
 RESEARCH_POINTS_PER_HOUR = 1.0  # progresso base per ora con 1 team
