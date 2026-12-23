@@ -1032,6 +1032,7 @@ GEN.forEach(g=>g.c=parseCost(g.cost));
 
 let stock = {}; MINERALS.forEach(m=>stock[m.id]=0);
 let gensInstalled = ['I'];      // Mark dei generatori installati
+let mk3Day = null, mk3Failed = false;  // difetto del SolaGen Mark III (§12): cede una volta e distrugge la rete
 let researchDone = [];          // id ricerche completate
 let built = {};                 // {id:conteggio} costruito
 let pop = {total:100, cap:100, health:94, morale:88};
@@ -1172,7 +1173,20 @@ function economyTick(h){
   // produzione
   let hp=h; while(hp>0 && prodQueue.length){ const it=prodQueue[0]; const dec=Math.min(hp,it.hLeft); it.hLeft-=dec; hp-=dec; if(it.hLeft<=0){ applyProdEffect(it.id); logEvent('prod-done',{id:it.id}); advNote({it:'Costruzione completata: una nuova unità è pronta.',en:'Construction complete: a new unit is ready.'}); prodQueue.shift(); } }
   // costruzione generatori (uno alla volta; consuma potenza mentre è in cantiere)
-  let hg=h; while(hg>0 && genQueue.length){ const g=genQueue[0]; const dec=Math.min(hg,g.hLeft); g.hLeft-=dec; hg-=dec; if(g.hLeft<=0){ if(!gensInstalled.includes(g.mk)) gensInstalled.push(g.mk); logEvent('gen-done',{id:'Mk'+g.mk, out:g.out}); advNote({it:'Generatore SolaGen Mk'+g.mk+' online: capacità aumentata.',en:'SolaGen Mk'+g.mk+' online: capacity increased.'}); genQueue.shift(); } }
+  let hg=h; while(hg>0 && genQueue.length){ const g=genQueue[0]; const dec=Math.min(hg,g.hLeft); g.hLeft-=dec; hg-=dec; if(g.hLeft<=0){ if(!gensInstalled.includes(g.mk)) gensInstalled.push(g.mk); logEvent('gen-done',{id:'Mk'+g.mk, out:g.out}); advNote({it:'Generatore SolaGen Mk'+g.mk+' online: capacità aumentata.',en:'SolaGen Mk'+g.mk+' online: capacity increased.'});
+      if(g.mk==='III' && !mk3Failed && mk3Day==null){ mk3Day = hour/24 + 3 + Math.random()*3;
+        comms({kind:'info', title:{it:'SOLAGEN MARK III · INSTABILE',en:'SOLAGEN MARK III · UNSTABLE'},
+          body:{it:'Il nuovo SolaGen Mark III mostra l\'instabilità nota dei primi reattori a fissione: potrebbe cedere entro pochi giorni, trascinando con sé l\'intera rete di generatori.',en:'The new SolaGen Mark III shows the known instability of early fission reactors: it may fail within days, taking the whole generator network down with it.'},
+          advice:{it:'Tieni una riserva di Alluminio e Silice per ricostruire in fretta Mark I→II→III dopo l\'eventuale cedimento. Una volta ricostruito, il Mark III sarà stabile.',en:'Keep an Aluminium and Silicon reserve to quickly rebuild Mark I→II→III after a possible failure. Once rebuilt, the Mark III will be stable.'}}); }
+      genQueue.shift(); } }
+  // difetto del SolaGen Mark III (§12): cede una volta sola e distrugge l'intera rete
+  if(!over && !tutorOn && mk3Day!=null && !mk3Failed && (hour/24)>=mk3Day){
+    mk3Failed=true; mk3Day=null; gensInstalled=['I']; genQueue=[];
+    logEvent('mk3-cede');
+    comms({kind:'alert', title:{it:'CEDIMENTO MARK III',en:'MARK III FAILURE'},
+      body:{it:'Il SolaGen Mark III è esploso trascinando con sé l\'intera rete di generatori: resta solo la batteria Mark I. L\'energia è crollata.',en:'The SolaGen Mark III has exploded, taking the whole generator network with it: only the Mark I battery remains. Power has collapsed.'},
+      advice:{it:'Ricostruisci subito Mark I→II→III: questa volta reggerà. Intanto spegni le miniere per non andare in deficit di energia.',en:'Rebuild Mark I→II→III now: this time it will hold. Meanwhile switch off the mines to avoid a power deficit.'}});
+  }
   // ricerca
   let hr=h; while(hr>0 && researchQueue.length){ const it=researchQueue[0]; const dec=Math.min(hr,it.hLeft); it.hLeft-=dec; hr-=dec; if(it.hLeft<=0){ if(!researchDone.includes(it.id)){ researchDone.push(it.id); logEvent('research-done',{id:it.id}); advNote(it.id==='terra'?{it:'Terraformazione sbloccata! Ora costruisci il Terraformer (serve Cromo: colonizza un mondo esterno come Urano o Nettuno), poi avvialo sulla Terra.',en:'Terraforming unlocked! Now build the Terraformer (needs Chromium: colonise an outer world like Uranus or Neptune), then start it on Earth.'}:{it:'Ricerca completata: una nuova tecnologia è disponibile.',en:'Research complete: a new technology is available.'}); } researchQueue.shift(); } }
   // terraformazione della Terra
@@ -1219,7 +1233,7 @@ function logEvent(ev, extra){ try{ gameLog.push(Object.assign({h:+(+hour).toFixe
 
 function resetGame(){
   stock={}; MINERALS.forEach(m=>stock[m.id]=0); seedStock();
-  gensInstalled=['I']; researchDone=[]; built={};
+  gensInstalled=['I']; mk3Day=null; mk3Failed=false; researchDone=[]; built={};
   pop={total:100, cap:100, health:94, morale:88};
   goalTerraform=0; terraforming=false; over=null; overReason=null; seen={};
   warned=false; attackNo=0; nextAtkDay=null; lastAtk=null;
@@ -1658,7 +1672,8 @@ document.getElementById('screen').addEventListener('click', e=>{
       if(body && (built.probe||0)>0 && !explored[id] && !probesFlight.find(p=>p.id===id)){
         built.probe--;
         if(id==='asteroids'){ logEvent('probe-persa',{id}); advNote({it:'Sonda persa: la fascia di asteroidi l\'ha distrutta. Gli asteroidi si minano con i Grazer.',en:'Probe lost: the asteroid belt destroyed it. Asteroids are mined with Grazers.'},'alert'); }
-        else { probesFlight.push({id, arrive: hour + Math.max(1,Math.round(body.days*24*DIF().time))}); logEvent('probe-lancio',{id}); }
+        else { const wr=(built.waverider||0)>0?0.5:1;   // la Waverider viaggia a velocità doppia (§12)
+          probesFlight.push({id, arrive: hour + Math.max(1,Math.round(body.days*24*DIF().time*wr))}); logEvent('probe-lancio',{id,wr}); }
       } }
     else if(a==='colonise'){ const id=act.dataset.id;
       if(explored[id] && !colonies[id] && id!=='earth' && id!=='asteroids' && (built.sios||0)>0){
@@ -1761,7 +1776,7 @@ function startGame(){
 function saveGame(){
   try{ localStorage.setItem('mb_save', JSON.stringify({v:1,mode,current,hour,mining,terraforming,
     goalTerraform,stock,gensInstalled,researchDone,built,pop,prodQueue,genQueue,researchQueue,explored,spaceSel,seen,
-    warned,attackNo,nextAtkDay,lastAtk,colonies,probesFlight,epidemic,hadEpidemic,nextEventDay,assistOn})); }catch(e){}
+    warned,attackNo,nextAtkDay,lastAtk,colonies,probesFlight,epidemic,hadEpidemic,nextEventDay,assistOn,mk3Day,mk3Failed})); }catch(e){}
 }
 function readSave(){ try{ const r=JSON.parse(localStorage.getItem('mb_save')||'null'); return (r&&r.v===1&&r.stock&&r.mode)?r:null; }catch(e){ return null; } }
 function hasSave(){ return !!readSave(); }
@@ -1770,7 +1785,7 @@ function loadGame(){
   const r=readSave(); if(!r) return false;
   mode=r.mode; hour=r.hour||0; mining=!!r.mining; terraforming=!!r.terraforming;
   goalTerraform=r.goalTerraform||0; over=null;
-  stock=r.stock; gensInstalled=r.gensInstalled||['I']; researchDone=r.researchDone||[];
+  stock=r.stock; gensInstalled=r.gensInstalled||['I']; mk3Day=(r.mk3Day!=null?r.mk3Day:null); mk3Failed=!!r.mk3Failed; researchDone=r.researchDone||[];
   built=r.built||{}; pop=r.pop||{total:100,cap:100,health:94,morale:88};
   prodQueue=r.prodQueue||[]; genQueue=r.genQueue||[]; researchQueue=r.researchQueue||[];
   explored=r.explored||{}; spaceSel=r.spaceSel||'mars'; seen=r.seen||{};
