@@ -364,6 +364,7 @@
   .advtoggle.on{color:#58d3e6;border-color:rgba(88,211,230,.55);background:rgba(88,211,230,.1);filter:drop-shadow(0 0 5px rgba(88,211,230,.4))}
   .logdl{font-family:var(--f-display);font-size:10px;letter-spacing:.14em;color:#7d8c98;background:rgba(120,150,180,.06);border:1px solid rgba(120,150,180,.22);border-radius:6px;padding:6px 10px;cursor:pointer;transition:color .2s,border-color .2s}
   .logdl:hover{color:#9fb6c4;border-color:rgba(120,150,180,.5)}
+  .gen.bld{border-color:rgba(88,211,230,.5);box-shadow:inset 0 0 0 1px rgba(88,211,230,.25)}
   .tut-hl{outline:2px solid #58d3e6 !important;outline-offset:2px;border-radius:8px;animation:tutPulse 1.4s ease-in-out infinite;position:relative;z-index:5}
   @keyframes tutPulse{0%,100%{box-shadow:0 0 0 3px rgba(88,211,230,.3),0 0 16px rgba(88,211,230,.4)}50%{box-shadow:0 0 0 6px rgba(88,211,230,.12),0 0 26px rgba(88,211,230,.65)}}
   @keyframes mbEmber{0%,100%{opacity:.92;filter:saturate(1)}50%{opacity:1;filter:saturate(1.1)}}
@@ -721,17 +722,19 @@ const HUBMODS = [
 const CORE = {x:50, y:55};
 
 /* scala dei generatori SolaGen: potenza reale sulla Luna (docs/originale), costi indicativi */
+/* generatori: output (solagen_potenza.csv) + costo/potenza-di-costruzione/tempo (produzione.csv originale).
+   Costruirli richiede TEMPO e CONSUMA potenza mentre sono in cantiere: la potenza è un vincolo reale. */
 const GEN = [
-  {mk:"I",   out:100,  cost:"Si 1 · Fe 1",          st:"installed"},
-  {mk:"II",  out:230,  cost:"Si 6 · Fe 4",          st:"build"},
-  {mk:"III", out:460,  cost:"Si 20 · Fe 10",        st:"lock", req:"II"},
-  {mk:"IV",  out:940,  cost:"Fe 40 · Ti 15 · Al 20",st:"lock", req:"III"},
-  {mk:"V",   out:1875, cost:"Ti 60 · U 25",         st:"lock", req:"IV"},
-  {mk:"VI",  out:3750, cost:"Ti 120 · U 60",        st:"lock", req:"V"},
-  {mk:"VII", out:7500, cost:"U 150 · Pt 40",        st:"lock", req:"VI"},
-  {mk:"VIII",out:15000,cost:"U 300 · Pt 90",        st:"lock", req:"VII"},
-  {mk:"IX",  out:35000,cost:"U 600 · Pt 200",       st:"lock", req:"VIII"},
-  {mk:"X",   out:35010,cost:"U 1200 · Pt 400",      st:"lock", req:"IX"},
+  {mk:"I",   out:100,  cost:"Al 1 · Si 1",    pw:3,    h:96,  st:"installed"},
+  {mk:"II",  out:230,  cost:"Al 8 · Si 4",    pw:80,   h:111, st:"build"},
+  {mk:"III", out:460,  cost:"Al 20 · Si 10",  pw:160,  h:131, st:"lock", req:"II"},
+  {mk:"IV",  out:940,  cost:"Al 34 · Si 16",  pw:320,  h:159, st:"lock", req:"III"},
+  {mk:"V",   out:1875, cost:"Al 47 · Si 23",  pw:650,  h:220, st:"lock", req:"IV"},
+  {mk:"VI",  out:3750, cost:"Al 64 · Si 32",  pw:1000, h:288, st:"lock", req:"V"},
+  {mk:"VII", out:7500, cost:"Al 80 · Si 40",  pw:1500, h:333, st:"lock", req:"VI"},
+  {mk:"VIII",out:15000,cost:"Al 120 · Si 60", pw:2100, h:479, st:"lock", req:"VII"},
+  {mk:"IX",  out:35000,cost:"Al 160 · Si 80", pw:3200, h:574, st:"lock", req:"VIII"},
+  {mk:"X",   out:35010,cost:"Al 160 · Si 90", pw:4000, h:720, st:"lock", req:"IX"},
 ];
 const fmt = n => n.toLocaleString('en-US');
 
@@ -745,8 +748,8 @@ const mrate = r => Math.round(r*0.004);   // ritmo/giorno (MINING_RATE del simul
 
 /* catalogo di produzione: costi/tempi indicativi (da docs/originale/produzione.csv) */
 const PRODITEMS = [
-  {id:"nodule",   g:"struct", cost:"Al 200 · Si 150",          h:60,   pw:40,    st:"build"},
-  {id:"bunker",   g:"struct", cost:"Fe 180 · Ti 100",          h:48,   pw:40,    st:"build"},
+  {id:"nodule",   g:"struct", cost:"O 20 · N 40 · Ti 100 · Al 20 · Si 10 · Fe 10", h:720, pw:410, st:"build"},
+  {id:"bunker",   g:"struct", cost:"Ti 350 · Fe 50",           h:240,  pw:200,   st:"build"},
   {id:"probe",    g:"ships",  cost:"Ti 2 · Al 2 · Si 1 · Fe 1",h:111,  pw:50,    st:"research"},
   {id:"grazer",   g:"ships",  cost:"O 2 · Ti 10 · Al 5 · Fe 4",h:179,  pw:200,   st:"research"},
   {id:"carrack",  g:"ships",  cost:"Fe 250 · Al 150",          h:168,  pw:300,   st:"research"},
@@ -793,6 +796,7 @@ let lang = localStorage.getItem('mb_lang') || 'en';
 let current = 'base';
 let mining = false;        // stato miniere (settore Risorse)
 let prodQueue = [];        // coda di produzione: {id,total,hLeft}
+let genQueue = [];         // coda costruzione generatori: {mk,out,pw,total,hLeft} (uno alla volta)
 let researchQueue = [];    // coda di ricerca: {id,total,hLeft}
 let spaceSel = 'mars';     // corpo selezionato (settore Space)
 let explored = {};         // {id:true} corpi esplorati da sonda
@@ -824,16 +828,16 @@ let seen = {};                  // avvisi "prima volta" di SOLACORE già mostrat
 let gameLog = [];               // log di gioco (eventi + snapshot stato), esportabile
 
 const MINE_DRAW = 30, LIFE_DRAW = 7;
-const TERRA_DRAW = 500;         // kW richiesti dalla terraformazione
+const TERRA_DRAW = 5000;        // kW richiesti dalla terraformazione: serve una rete fino al Mk VI
 const TERRA_RATE = 3;           // % / giorno a pieno regime
 const TERRA_UP = {O:8, H2O:1, N:1};    // volatili consumati / giorno (sostenibile dall'estrazione)
 const EFFECTS = { nodule:{popCap:40}, bunker:{defense:1} };
 
-function seedStock(){ const base={Al:120,Si:120,Fe:100,Ti:80}, k=DIF().seed; MINERALS.forEach(m=>stock[m.id]=0); for(const id in base) stock[id]=Math.round(base[id]*k); }
+function seedStock(){ const base={Al:30,Si:30,Fe:20,Ti:12}, k=DIF().seed; MINERALS.forEach(m=>stock[m.id]=0); for(const id in base) stock[id]=Math.round(base[id]*k); }
 seedStock();
 
 function energyCapacity(){ return gensInstalled.reduce((a,mk)=>{ const g=GEN.find(x=>x.mk===mk); return a+(g?g.out:0); },0); }
-function energyDraw(){ let d=LIFE_DRAW; if(mining) d+=MINE_DRAW; if(terraforming) d+=TERRA_DRAW; if(prodQueue.length){ const it=PRODITEMS.find(x=>x.id===prodQueue[0].id); if(it) d+=it.pw; } return d; }
+function energyDraw(){ let d=LIFE_DRAW; if(mining) d+=MINE_DRAW; if(terraforming) d+=TERRA_DRAW; if(prodQueue.length){ const it=PRODITEMS.find(x=>x.id===prodQueue[0].id); if(it) d+=it.pw; } if(genQueue.length) d+=genQueue[0].pw; return d; }
 function terraReady(){ return researchDone.includes('terra'); }
 function terraUpkeepOk(h){ for(const id in TERRA_UP){ if((stock[id]||0) < TERRA_UP[id]/24*h) return false; } return true; }
 function energyNet(){ return energyCapacity()-energyDraw(); }
@@ -854,6 +858,8 @@ function economyTick(h){
   if(mining && energyNet()>=0){ MINERALS.forEach(m=>{ if(m.moon>0) stock[m.id]+=(mrate(m.moon)/24)*h*dif.yield; }); }
   // produzione
   let hp=h; while(hp>0 && prodQueue.length){ const it=prodQueue[0]; const dec=Math.min(hp,it.hLeft); it.hLeft-=dec; hp-=dec; if(it.hLeft<=0){ applyProdEffect(it.id); logEvent('prod-done',{id:it.id}); advNote({it:'Costruzione completata: una nuova unità è pronta.',en:'Construction complete: a new unit is ready.'}); prodQueue.shift(); } }
+  // costruzione generatori (uno alla volta; consuma potenza mentre è in cantiere)
+  let hg=h; while(hg>0 && genQueue.length){ const g=genQueue[0]; const dec=Math.min(hg,g.hLeft); g.hLeft-=dec; hg-=dec; if(g.hLeft<=0){ if(!gensInstalled.includes(g.mk)) gensInstalled.push(g.mk); logEvent('gen-done',{id:'Mk'+g.mk, out:g.out}); advNote({it:'Generatore SolaGen Mk'+g.mk+' online: capacità aumentata.',en:'SolaGen Mk'+g.mk+' online: capacity increased.'}); genQueue.shift(); } }
   // ricerca
   let hr=h; while(hr>0 && researchQueue.length){ const it=researchQueue[0]; const dec=Math.min(hr,it.hLeft); it.hLeft-=dec; hr-=dec; if(it.hLeft<=0){ if(!researchDone.includes(it.id)){ researchDone.push(it.id); logEvent('research-done',{id:it.id}); advNote(it.id==='terra'?{it:'Terraformazione sbloccata! Vai in Sistema Solare, seleziona la Terra e avvia il programma.',en:'Terraforming unlocked! Open the Solar System, select Earth and start the programme.'}:{it:'Ricerca completata: una nuova tecnologia è disponibile.',en:'Research complete: a new technology is available.'}); } researchQueue.shift(); } }
   // terraformazione della Terra
@@ -881,7 +887,7 @@ function resetGame(){
   gensInstalled=['I']; researchDone=[]; built={};
   pop={total:100, cap:100, health:94, morale:88};
   goalTerraform=0; terraforming=false; over=null; seen={};
-  mining=false; prodQueue=[]; researchQueue=[]; hour=0; explored={}; spaceSel='mars';
+  mining=false; prodQueue=[]; genQueue=[]; researchQueue=[]; hour=0; explored={}; spaceSel='mars';
 }
 
 function renderScreen(){
@@ -918,18 +924,23 @@ function renderScreen(){
     const e = d.energy;
     const cap=energyCapacity(), draw=energyDraw(), net=energyNet(), load=Math.max(0,Math.round(draw/cap*100));
     const prodDraw = prodQueue.length ? (PRODITEMS.find(x=>x.id===prodQueue[0].id)?.pw||0) : 0;
+    const genDraw = genQueue.length ? genQueue[0].pw : 0;
+    const bmk = genQueue.length ? genQueue[0].mk : null, busy = !!bmk;
+    const IT = lang==='it';
     const rows = GEN.map(g=>{
-      const gs = genStateOf(g);
+      const gs = genStateOf(g), building = (g.mk===bmk);
       let act;
-      if(gs==='installed') act = `<span class="badge on">${e.installed}</span>`;
-      else if(gs==='build') act = canAfford(g.c)
+      if(building){ const q=genQueue[0], pct=Math.round((1-q.hLeft/q.total)*100); act = `<span class="badge on">⏳ ${pct}% · ${hoursFmt(q.hLeft)}</span>`; }
+      else if(gs==='installed') act = `<span class="badge on">${e.installed}</span>`;
+      else if(gs==='build') act = (!busy && canAfford(g.c))
         ? `<button class="btn" data-act="buildGen" data-mk="${g.mk}" data-tip="gBuild">${e.build}</button>`
         : `<button class="btn" disabled style="opacity:.4;cursor:not-allowed" data-tip="gBuild">${e.build}</button>`;
       else act = `<span class="badge" data-tip="gLock">▮ ${e.req} ${g.req}</span>`;
-      return `<div class="gen ${gs==='lock'?'lock':''}">
+      return `<div class="gen ${gs==='lock'?'lock':''} ${building?'bld':''}">
         <div class="mk">MARK ${g.mk}</div>
         <div class="f"><span class="l">${e.outMoon}</span><span class="v">${fmt(g.out)} kW</span></div>
         <div class="f"><span class="l">${e.cost}</span><span class="v">${g.cost}</span></div>
+        <div class="f"><span class="l">${IT?'Cantiere':'Build'}</span><span class="v">${hoursFmt(g.h)} · ${fmt(g.pw)} kW</span></div>
         <div class="act">${act}</div>
       </div>`;
     }).join('');
@@ -951,6 +962,8 @@ function renderScreen(){
             <div class="crow"><span class="l">${e.life}</span><span class="v">${LIFE_DRAW} kW</span></div>
             <div class="crow"><span class="l">${e.mining} <small>(${mining?'':e.miningOff})</small></span><span class="v ${mining?'cy':'dim'}">${mining?'+'+MINE_DRAW:'—'} / ${MINE_DRAW} kW</span></div>
             <div class="crow"><span class="l">${e.production}</span><span class="v ${prodDraw?'cy':'dim'}">${fmt(prodDraw)} kW</span></div>
+            <div class="crow"><span class="l">${IT?'Costruzione generatore':'Generator build'}</span><span class="v ${genDraw?'cy':'dim'}">${genDraw?'+'+fmt(genDraw):'—'} kW</span></div>
+            ${terraforming?`<div class="crow"><span class="l">${IT?'Terraformazione':'Terraforming'}</span><span class="v cy">+${fmt(TERRA_DRAW)} kW</span></div>`:''}
             <div class="crow"><span class="l">${e.battery}</span><span class="v">10 kW</span></div>
           </div>
           <div class="col">
@@ -1241,7 +1254,8 @@ document.getElementById('screen').addEventListener('click', e=>{
     const a=act.dataset.act;
     if(a==='mine'){ mining=!mining; logEvent('mine-'+(mining?'on':'off')); }
     else if(a==='buildItem'){ const it=PRODITEMS.find(x=>x.id===act.dataset.id); if(it && prodState(it)==='build' && canAfford(it.c)){ spend(it.c); const t=Math.max(1,Math.round(it.h*DIF().time)); prodQueue.push({id:it.id,total:t,hLeft:t}); logEvent('prod-start',{id:it.id, ore:t}); } }
-    else if(a==='buildGen'){ const g=GEN.find(x=>x.mk===act.dataset.mk); if(g && genStateOf(g)==='build' && canAfford(g.c)){ spend(g.c); gensInstalled.push(g.mk); logEvent('gen-build',{id:'Mk'+g.mk, out:g.out}); } }
+    else if(a==='buildGen'){ const g=GEN.find(x=>x.mk===act.dataset.mk); if(g && genStateOf(g)==='build' && !genQueue.length && canAfford(g.c)){ spend(g.c); const t=Math.max(1,Math.round(g.h*DIF().time)); genQueue.push({mk:g.mk,out:g.out,pw:g.pw,total:t,hLeft:t}); logEvent('gen-start',{id:'Mk'+g.mk, ore:t}); } }
+    else if(a==='clearGen') genQueue=[];
     else if(a==='clearQueue') prodQueue=[];
     else if(a==='startResearch'){ const it=RESEARCH.find(x=>x.id===act.dataset.id); if(it && researchState(it)==='avail'){ const t=Math.max(1,Math.round(it.h*DIF().time)); researchQueue.push({id:it.id,total:t,hLeft:t}); logEvent('research-start',{id:it.id, ore:t}); } }
     else if(a==='clearResearch') researchQueue=[];
@@ -1332,7 +1346,7 @@ function startGame(){
 /* ===== salvataggio / caricamento ===== */
 function saveGame(){
   try{ localStorage.setItem('mb_save', JSON.stringify({v:1,mode,current,hour,mining,terraforming,
-    goalTerraform,stock,gensInstalled,researchDone,built,pop,prodQueue,researchQueue,explored,spaceSel,seen})); }catch(e){}
+    goalTerraform,stock,gensInstalled,researchDone,built,pop,prodQueue,genQueue,researchQueue,explored,spaceSel,seen})); }catch(e){}
 }
 function readSave(){ try{ const r=JSON.parse(localStorage.getItem('mb_save')||'null'); return (r&&r.v===1&&r.stock&&r.mode)?r:null; }catch(e){ return null; } }
 function hasSave(){ return !!readSave(); }
@@ -1343,7 +1357,7 @@ function loadGame(){
   goalTerraform=r.goalTerraform||0; over=null;
   stock=r.stock; gensInstalled=r.gensInstalled||['I']; researchDone=r.researchDone||[];
   built=r.built||{}; pop=r.pop||{total:100,cap:100,health:94,morale:88};
-  prodQueue=r.prodQueue||[]; researchQueue=r.researchQueue||[];
+  prodQueue=r.prodQueue||[]; genQueue=r.genQueue||[]; researchQueue=r.researchQueue||[];
   explored=r.explored||{}; spaceSel=r.spaceSel||'mars'; seen=r.seen||{};
   tutorOn=false; clearTutHl(); tutEl.classList.add('chidden');
   document.getElementById('newgame').classList.add('chidden');
@@ -1367,7 +1381,7 @@ const TUT=[
  {txt:{it:'In alto tieni d\'occhio l\'indicatore ENERGIA: è il saldo netto, produzione meno consumi. Se diventa negativo (rosso), le attività si fermano e la colonia soffre. Regola: il netto resta ≥ 0.',en:'Keep an eye on the ENERGY readout up top: it\'s the net balance, output minus draw. If it turns negative (red), activities stall and the colony suffers. Rule: keep net ≥ 0.'}, target:'.chip.energy'},
  {txt:{it:'Apri il settore ENERGIA per gestire la potenza.',en:'Open the ENERGY sector to manage power.'}, target:'#nav [data-screen="energy"]', cond:()=>current==='energy'},
  {txt:{it:'Qui leggi CAPACITÀ (quanta potenza produci) meno CONSUMO (vita, miniere, cantiere, terraformazione) uguale NETTO. Per crescere servono più generatori.',en:'Here you read CAPACITY (power you produce) minus DRAW (life, mines, yard, terraforming) equals NET. To grow you need more generators.'}},
- {txt:{it:'Costruisci il SolaGen Mark II: la capacità sale all\'istante. I generatori si installano subito, ma costano minerali — ecco perché prima abbiamo estratto.',en:'Build the SolaGen Mark II: capacity rises at once. Generators install immediately, but cost minerals — that\'s why we mined first.'}, target:'[data-act="buildGen"]', cond:()=>gensInstalled.length>1},
+ {txt:{it:'Costruisci il SolaGen Mark II. Attenzione: i generatori richiedono TEMPO e CONSUMANO potenza mentre sono in cantiere — la potenza è il vincolo centrale, non è gratis. Costano anche minerali, ecco perché prima abbiamo estratto.',en:'Build the SolaGen Mark II. Note: generators take TIME and DRAW power while under construction — power is the central constraint, not free. They also cost minerals, that\'s why we mined first.'}, target:'[data-act="buildGen"]', cond:()=>gensInstalled.length>1||genQueue.length>0},
  {txt:{it:'Regola d\'oro, Comandante: non avviare mai un processo prima di avere TUTTE le risorse. Un costo in rosso significa che non puoi permettertelo: prima accumula, poi avvia. Partire in anticipo blocca la coda inutilmente.',en:'Golden rule, Commander: never start a process before you have ALL the resources. A cost in red means you can\'t afford it: accumulate first, then start. Starting early just jams the queue.'}},
  {txt:{it:'Apri la RICERCA: le tecnologie sbloccano navi e capacità. La via per la vittoria passa da Reattore → Terraformazione.',en:'Open RESEARCH: technologies unlock ships and capabilities. The road to victory runs Reactor → Terraforming.'}, target:'#nav [data-screen="research"]', cond:()=>current==='research'},
  {txt:{it:'Avvia la ricerca del REATTORE: è il primo anello della catena verso la Terraformazione.',en:'Start REACTOR research: it is the first link in the chain toward Terraforming.'}, target:'[data-act="startResearch"][data-id="reactor"]', cond:()=>researchDone.includes('reactor')||researchQueue.some(q=>q.id==='reactor')},
