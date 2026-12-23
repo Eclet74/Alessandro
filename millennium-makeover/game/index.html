@@ -396,6 +396,18 @@
   #advisor .advclose:hover{color:#eaf2ff}
   #advisor.alert{border-color:rgba(255,120,90,.6)} #advisor.alert .advav,#advisor.alert .advname{color:#ff8a5c}
   #advisor.good{border-color:rgba(95,227,161,.55)} #advisor.good .advav,#advisor.good .advname{color:#7df0b0}
+  /* barra guida "prossimo passo" (modalità assistita) */
+  #guide{position:absolute;top:126px;left:50%;transform:translateX(-50%);z-index:30;display:flex;align-items:center;gap:10px;max-width:86%;padding:8px 16px;border-radius:22px;background:linear-gradient(180deg,rgba(11,24,30,.96),rgba(7,14,19,.94));border:1px solid rgba(88,211,230,.45);box-shadow:0 6px 22px rgba(0,0,0,.45);cursor:pointer;transition:opacity .3s ease,transform .3s ease,border-color .25s;backdrop-filter:blur(3px)}
+  #guide.chidden{opacity:0;transform:translateX(-50%) translateY(-8px);pointer-events:none}
+  #guide:hover{border-color:rgba(88,211,230,.7)}
+  #guide .gdlamp{width:8px;height:8px;border-radius:50%;background:#58d3e6;box-shadow:0 0 8px #58d3e6;flex:0 0 auto;animation:tutPulse 2s ease-in-out infinite}
+  #guide .gdlab{font-family:var(--f-display);font-size:9px;letter-spacing:.16em;color:#8fe9ff;flex:0 0 auto}
+  #guide .gdtxt{font:12.5px/1.4 "Helvetica Neue",Arial,sans-serif;color:#e4edf2;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  #guide .gdgo{font-size:14px;color:#58d3e6;flex:0 0 auto}
+  #guide.gd-alert{border-color:rgba(255,120,90,.6);background:linear-gradient(180deg,rgba(28,15,12,.97),rgba(18,9,7,.97))}
+  #guide.gd-alert .gdlamp{background:#ff8a5c;box-shadow:0 0 8px #ff8a5c} #guide.gd-alert .gdlab,#guide.gd-alert .gdgo{color:#ff9d73}
+  body.mob #guide{position:fixed;top:auto;bottom:140px;max-width:94vw;z-index:210}
+  body.mob #guide .gdtxt{white-space:normal}
   /* terminale comunicazioni SOLACORE (eventi di gioco) */
   #comms{position:fixed;inset:0;z-index:320;display:grid;place-items:center;background:radial-gradient(circle at 50% 42%,rgba(8,16,22,.74),rgba(3,6,9,.92));transition:opacity .25s ease}
   #comms.chidden{opacity:0;pointer-events:none}
@@ -747,6 +759,13 @@
         <button data-adv="24" data-tip="t24" data-i18n="t1d">+1 D</button>
         <button class="go" data-adv="event" data-tip="tev">▶▶ <span data-i18n="tevL">EVENT</span></button>
       </div>
+    </div>
+
+    <div id="guide" class="chidden" role="button" tabindex="0">
+      <span class="gdlamp"></span>
+      <span class="gdlab" id="gdLabel">PROSSIMO PASSO</span>
+      <span class="gdtxt" id="gdText">—</span>
+      <span class="gdgo">▸</span>
     </div>
 
   </div>
@@ -1943,7 +1962,44 @@ function gameLive(){
   if(rl && !rl.classList.contains('chidden')) return false;
   return true;
 }
+/* ===== guida passo-passo (modalità assistita): indica sempre il prossimo obiettivo ===== */
+const GUIDE=[
+ {w:'res',     t:{it:'Attiva le miniere nel settore RISORSE per accumulare minerali.',en:'Switch the mines on in RESOURCES to stockpile minerals.'}, done:()=>mining},
+ {w:'energy',  t:{it:'Costruisci il SolaGen Mark II nel settore ENERGIA per più potenza.',en:'Build the SolaGen Mark II in ENERGY for more power.'}, done:()=>gensInstalled.length>1},
+ {w:'research',t:{it:'Completa la ricerca del REATTORE: è la via verso la Terraformazione.',en:'Complete REACTOR research: it is the road to Terraforming.'}, done:()=>researchDone.includes('reactor')},
+ {w:'prod',    t:{it:'Costruisci una SONDA nel cantiere per esplorare il Sistema Solare.',en:'Build a PROBE in the yard to explore the Solar System.'}, done:()=>(built.probe||0)>0 || probesFlight.length>0 || Object.keys(explored).length>0},
+ {w:'space',   t:{it:'Lancia la Sonda verso un mondo esterno con Cromo (Urano o Nettuno).',en:'Send the Probe to an outer world with Chromium (Uranus or Neptune).'}, done:()=>['uranus','neptune'].some(id=>explored[id])},
+ {w:'research',t:{it:'Completa la ricerca della TERRAFORMAZIONE.',en:'Complete TERRAFORMING research.'}, done:()=>researchDone.includes('terra')},
+ {w:'prod',    t:{it:'Costruisci una S.I.O.S. per fondare una colonia.',en:'Build a S.I.O.S. to found a colony.'}, done:()=>(built.sios||0)>0 || Object.keys(colonies).length>0},
+ {w:'space',   t:{it:'Colonizza un mondo con Cromo: serve per il Terraformer.',en:'Colonise a Chromium world: it is needed for the Terraformer.'}, done:()=>Object.keys(colonies).some(id=>BODYDATA[id]&&BODYDATA[id].res&&BODYDATA[id].res.Cr)},
+ {w:'res',     t:{it:'Accumula 220 di Cromo per poter costruire il Terraformer.',en:'Stockpile 220 Chromium to build the Terraformer.'}, done:()=>(stock.Cr||0)>=220 || (built.terra||0)>0},
+ {w:'prod',    t:{it:'Costruisci il TERRAFORMER nel cantiere di Produzione.',en:'Build the TERRAFORMER in the Production yard.'}, done:()=>(built.terra||0)>0},
+ {w:'space',   t:{it:'Apri il SISTEMA SOLARE, seleziona la Terra e avvia la terraformazione.',en:'Open the SOLAR SYSTEM, select Earth and start terraforming.'}, done:()=>terraforming || goalTerraform>0},
+ {w:'space',   t:{it:'Fai avanzare il tempo fino al 100%: la Terra rinasce e hai vinto.',en:'Advance time to 100%: Earth is reborn and you win.'}, done:()=>goalTerraform>=100},
+];
+function currentObjective(){
+  if(epidemic && !researchDone.includes('vaccine')) return {w:'research', alert:true, t:{it:'EMERGENZA: ricerca il VACCINO per fermare l\'epidemia.',en:'EMERGENCY: research the VACCINE to stop the epidemic.'}};
+  if(energyNet()<0) return {w:'energy', alert:true, t:{it:'EMERGENZA: energia in deficit. Spegni le miniere o costruisci un generatore.',en:'EMERGENCY: power deficit. Switch off the mines or build a generator.'}};
+  if(warned && defenceStrength()<nextWave()) return {w:'defence', alert:true, t:{it:'PRIORITÀ: rinforza le difese (Fighter + Bunker) prima della prossima ondata.',en:'PRIORITY: reinforce defences (Fighters + Bunker) before the next wave.'}};
+  for(const o of GUIDE){ if(!o.done()) return o; }
+  return null;
+}
+const guideEl=document.getElementById('guide');
+function renderGuide(){
+  if(!assistOn || tutorOn || over || !gameLive()){ guideEl.classList.add('chidden'); return; }
+  const o=currentObjective(); if(!o){ guideEl.classList.add('chidden'); return; }
+  const IT=lang==='it';
+  document.getElementById('gdLabel').textContent=IT?'PROSSIMO PASSO':'NEXT STEP';
+  document.getElementById('gdText').textContent=o.t[IT?'it':'en'];
+  guideEl.classList.toggle('gd-alert', !!o.alert);
+  guideEl.dataset.where=o.w||'';
+  guideEl.classList.remove('chidden');
+}
+function guideGo(){ const w=guideEl.dataset.where; if(w && gameLive() && !over) go(w); }
+guideEl.addEventListener('click', guideGo);
+guideEl.addEventListener('keydown', e=>{ if(e.key==='Enter'||e.key===' '){ e.preventDefault(); guideGo(); } });
 function advisorEval(){
+  renderGuide();
   if(!advisorOn || tutorOn || over || !gameLive()){ advEl.classList.add('chidden'); advCurrent=null; return; }
   const IT=lang==='it';
   if(advEvents.length){ advCurrent={event:true}; showAdv(advEvents[0].kind, advEvents[0].msg[IT?'it':'en']); advEl.classList.remove('chidden'); return; }
