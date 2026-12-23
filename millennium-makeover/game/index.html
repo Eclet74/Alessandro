@@ -404,8 +404,12 @@
   #guide .gdgo{font-size:14px;color:#58d3e6;flex:0 0 auto}
   #guide.gd-alert{border-color:rgba(255,120,90,.6);background:linear-gradient(180deg,rgba(28,15,12,.97),rgba(18,9,7,.97))}
   #guide.gd-alert .gdlamp{background:#ff8a5c;box-shadow:0 0 8px #ff8a5c} #guide.gd-alert .gdlab,#guide.gd-alert .gdgo{color:#ff9d73}
-  body.mob #guide{position:fixed;top:auto;bottom:140px;max-width:94vw;z-index:210}
-  body.mob #guide .gdtxt{white-space:normal}
+  body.mob #guide{position:fixed;top:auto;bottom:132px;left:50%;transform:translateX(-50%);width:92vw;max-width:92vw;box-sizing:border-box;flex-wrap:wrap;row-gap:3px;padding:9px 15px;z-index:210}
+  body.mob #guide .gdlamp{order:1}
+  body.mob #guide .gdlab{order:2}
+  body.mob #guide .gdgo{order:3;margin-left:auto}
+  body.mob #guide .gdtxt{order:4;flex:1 1 100%;min-width:0;white-space:normal;overflow:visible}
+  body.mob:has(#advisor:not(.chidden)) #guide{bottom:220px}
   /* terminale comunicazioni SOLACORE (eventi di gioco) */
   #comms{position:fixed;inset:0;z-index:320;display:grid;place-items:center;background:radial-gradient(circle at 50% 42%,rgba(8,16,22,.74),rgba(3,6,9,.92));transition:opacity .25s ease}
   #comms.chidden{opacity:0;pointer-events:none}
