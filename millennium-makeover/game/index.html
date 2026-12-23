@@ -485,8 +485,8 @@
   #intro .icard p{font-family:var(--f-display);font-weight:400;font-size:clamp(16px,2.6vw,30px);line-height:1.55;letter-spacing:.03em;text-shadow:0 0 24px rgba(0,0,0,.85)}
   #intro .iyear{font-family:var(--f-display);color:#6fb0ff;font-weight:500!important;font-size:clamp(15px,2.3vw,26px)!important;letter-spacing:.42em!important}
   #intro .iem{color:#cfe2ff;letter-spacing:.04em}
-  #intro .icard.anim{animation:mbCard 9s linear both}
-  @keyframes mbCard{0%{opacity:0;transform:scale(1.12)}15%{opacity:1}70%{opacity:1}100%{opacity:0;transform:scale(.90)}}
+  #intro .icard.anim{animation:mbCard 10.5s linear both}
+  @keyframes mbCard{0%{opacity:0;transform:scale(1.12)}13%{opacity:1}76%{opacity:1}100%{opacity:0;transform:scale(.90)}}
 
   /* frase finale: entra, resta un attimo, poi SFUMA (lascia il campo al titolo) */
   #intro .iphrase{position:absolute;text-align:center;width:min(1000px,88vw);opacity:0}
@@ -1827,14 +1827,14 @@ function buildIntro(){
   const t=INTRO[lang];
   iseq.innerHTML = `
     <div class="icard" data-at="0.4"><p class="iyear">${t.year}</p></div>
-    <div class="icard" data-at="7.4"><p>${t.p1}</p></div>
-    <div class="icard" data-at="14.4"><p>${t.p2}</p></div>
-    <div class="icard" data-at="21.4"><p>${t.p3}</p></div>
-    <div class="iphrase" data-at="32.4"><p>${t.final}</p></div>
+    <div class="icard" data-at="9.0"><p>${t.p1}</p></div>
+    <div class="icard" data-at="17.6"><p>${t.p2}</p></div>
+    <div class="icard" data-at="26.2"><p>${t.p3}</p></div>
+    <div class="iphrase" data-at="35.8"><p>${t.final}</p></div>
     <div class="ilogo">
-      <span class="iword iword1" data-at="37.8">MILLENNIUM</span>
-      <span class="iword iword2" data-at="39.6">BEYOND</span>
-      <span class="ipress" data-at="42.2">${t.press}</span>
+      <span class="iword iword1" data-at="41.6">MILLENNIUM</span>
+      <span class="iword iword2" data-at="43.4">BEYOND</span>
+      <span class="ipress" data-at="45.8">${t.press}</span>
     </div>`;
   document.getElementById('iReplay').textContent=t.replay;
   document.getElementById('iEnter').textContent=t.enter;
@@ -1850,6 +1850,7 @@ function runIntro(){
 let introGone=false;
 function enterGame(){
   if(introGone) return; introGone=true;
+  clearTimeout(introFadeTimer);
   stopBgm(2600);                               // dissolvenza lenta dell'audio fino alla selezione
   intro.classList.add('gone');
   setTimeout(()=>{ intro.style.display='none'; }, 900);
@@ -1861,7 +1862,9 @@ function fadeTo(target,ms){ clearInterval(fadeTimer); const s=bgm.volume,t0=Date
 function playBgm(from){ try{ bgm.muted=false; bgm.volume=0; bgm.currentTime=from||0; const pr=bgm.play(); if(pr&&pr.then) pr.then(()=>fadeTo(BGM_VOL,1600)).catch(()=>{}); else fadeTo(BGM_VOL,1600); }catch(e){} }
 function stopBgm(ms){ fadeTo(0, ms||800); }
 /* gate iniziale: schermo nero + musica, poi sfondo in dissolvenza e titoli */
-function beginIntro(){ if(!intro.classList.contains('preroll')) return; intro.classList.remove('preroll'); playBgm(0); setTimeout(()=>{ buildIntro(); runIntro(); }, 750); }
+let introFadeTimer=null;
+function scheduleIntroFade(){ clearTimeout(introFadeTimer); introFadeTimer=setTimeout(()=>{ if(!introGone) stopBgm(6500); }, 46000); } // la musica sfuma quando i titoli si posano
+function beginIntro(){ if(!intro.classList.contains('preroll')) return; intro.classList.remove('preroll'); playBgm(0); scheduleIntroFade(); setTimeout(()=>{ buildIntro(); runIntro(); }, 750); }
 /* il clic su "Avvio" e' il gesto che il browser richiede per l'audio: fa partire musica, dissolvenza e titoli */
 document.getElementById('iBegin').addEventListener('click', beginIntro);
 /* ===== titoli di coda cinematografici (rullo) ===== */
@@ -1898,7 +1901,7 @@ document.getElementById('rNew').addEventListener('click', ()=>{ closeRoll(); sho
 document.getElementById('rMute').addEventListener('click', e=>{ bgm.muted=!bgm.muted; e.currentTarget.classList.toggle('off', bgm.muted); });
 buildIntro();                                  // testi pronti; i titoli partono dopo "Inizia"
 document.getElementById('iEnter').addEventListener('click', enterGame);
-document.getElementById('iReplay').addEventListener('click', ()=>{ buildIntro(); runIntro(); });
+document.getElementById('iReplay').addEventListener('click', ()=>{ buildIntro(); runIntro(); playBgm(0); scheduleIntroFade(); });
 const creditsEl=document.getElementById('credits');
 document.getElementById('iCredits').addEventListener('click', ()=>openRoll('intro'));
 document.getElementById('cClose').addEventListener('click', ()=>creditsEl.classList.add('chidden'));
@@ -1906,7 +1909,7 @@ creditsEl.addEventListener('click', e=>{ if(e.target===creditsEl) creditsEl.clas
 document.addEventListener('keydown', e=>{ if(e.key==='Escape') creditsEl.classList.add('chidden'); });
 iseq.addEventListener('click', e=>{ if(e.target.closest('.ilogo')) enterGame(); });
 document.querySelector('#intro .ilang').addEventListener('click', e=>{ const b=e.target.closest('[data-ilang]');
-  if(b){ lang=b.dataset.ilang; localStorage.setItem('mb_lang',lang); applyLang(); buildIntro(); runIntro(); } });
+  if(b){ lang=b.dataset.ilang; localStorage.setItem('mb_lang',lang); applyLang(); buildIntro(); runIntro(); if(!introGone){ playBgm(0); scheduleIntroFade(); } } });
 if(matchMedia('(prefers-reduced-motion: reduce)').matches){
   iseq.querySelectorAll('.icard,.iphrase').forEach(e=>e.style.opacity=0);
   iseq.querySelectorAll('.iword,.ipress').forEach(e=>e.style.opacity=1);
