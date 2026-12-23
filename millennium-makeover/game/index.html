@@ -293,6 +293,40 @@
   #credits a:hover{color:#ffb38c}
   #credits .cclose{position:absolute;top:10px;right:14px;background:none;border:0;color:#c9a99f;font-size:18px;cursor:pointer;line-height:1}
   #credits .cclose:hover{color:#fff}
+  /* titoli di coda cinematografici (rullo) */
+  #roll{position:fixed;inset:0;z-index:340;background:radial-gradient(130% 90% at 50% 40%,#0a1420 0%,#05080d 60%,#020406 100%);overflow:hidden;transition:opacity .6s ease}
+  #roll.chidden{opacity:0;pointer-events:none}
+  #roll .rollscroll{position:absolute;left:0;right:0;top:0;display:flex;flex-direction:column;align-items:center;gap:0;padding:0 24px;text-align:center;will-change:transform;animation:rollUp 66s linear forwards}
+  @keyframes rollUp{from{transform:translateY(100vh)}to{transform:translateY(-100%)}}
+  #roll .rblk{margin:30px 0;max-width:680px}
+  #roll .rrole{font-family:var(--f-display);font-weight:500;font-size:12px;letter-spacing:.3em;text-transform:uppercase;color:#6fb9d6;margin:0 0 8px}
+  #roll .rname{font-family:var(--f-display);font-weight:600;font-size:26px;letter-spacing:.08em;color:#eaf4ff;margin:0 0 4px}
+  #roll .rsub{font:14px/1.6 "Helvetica Neue",Arial,sans-serif;color:#aebfd0;margin:2px 0}
+  #roll .rbig{font-family:var(--f-display);font-weight:700;font-size:44px;letter-spacing:.14em;color:#eaf4ff;text-shadow:0 0 50px rgba(88,211,230,.45);margin:8px 0}
+  #roll .rtag{font:italic 15px/1.6 "Helvetica Neue",Arial,sans-serif;color:#8ea4b8}
+  #roll .rdiv{width:46px;height:1px;background:linear-gradient(90deg,transparent,#3a5570,transparent);margin:16px 0}
+  #roll .rollend{position:absolute;inset:0;z-index:4;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:28px;background:radial-gradient(130% 90% at 50% 45%,#0a1420 0%,#05080d 55%,#020406 100%);transition:opacity 1s ease}
+  #roll .rollend.chidden{opacity:0;pointer-events:none}
+  #roll .rthanks{font-family:var(--f-display);font-weight:700;font-size:min(52px,8vw);letter-spacing:.12em;color:#fff;text-shadow:0 0 60px rgba(88,211,230,.55);text-align:center;padding:0 20px}
+  #roll .rbtn{font-family:var(--f-display);font-size:13px;letter-spacing:.14em;text-transform:uppercase;color:#eaf2ff;background:rgba(120,160,220,.16);border:1px solid rgba(160,200,255,.5);border-radius:6px;padding:12px 28px;cursor:pointer}
+  #roll .rbtn:hover{background:rgba(120,160,220,.28)}
+  #roll .rskip,#roll .rmute{position:absolute;top:16px;background:rgba(10,20,30,.5);border:1px solid rgba(120,160,200,.3);color:#cfe0ef;border-radius:6px;padding:7px 12px;font-size:12px;letter-spacing:.1em;cursor:pointer}
+  #roll .rskip{right:16px}
+  #roll .rmute{right:92px;width:38px;text-align:center;padding:7px 0}
+  #roll .rskip:hover,#roll .rmute:hover{background:rgba(20,36,52,.8)}
+  #roll .rmute.off{color:#6a7a88;text-decoration:line-through}
+  /* gate iniziale: schermo nero + musica, poi dissolvenza dello sfondo e titoli */
+  #intro .iblack{position:absolute;inset:0;z-index:6;background:#000;opacity:0;pointer-events:none;transition:opacity 2.4s ease}
+  #intro.preroll .iblack{opacity:1;pointer-events:auto}
+  #intro.preroll .iseq{opacity:0!important;pointer-events:none}
+  #intro.preroll .ictrl{opacity:0;pointer-events:none}
+  #intro .ibegin{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:8;
+    font-family:var(--f-display);font-weight:500;font-size:15px;letter-spacing:.24em;text-transform:uppercase;
+    color:#dfe9f5;background:rgba(14,22,32,.4);border:1px solid rgba(140,180,220,.45);border-radius:8px;
+    padding:16px 34px;cursor:pointer;opacity:0;animation:begFade 1.1s ease .5s forwards}
+  #intro .ibegin:hover{background:rgba(26,42,60,.7);color:#fff}
+  #intro:not(.preroll) .ibegin{display:none}
+  @keyframes begFade{to{opacity:1}}
   /* fine partita */
   #endgame{position:fixed;inset:0;z-index:320;display:grid;place-items:center;background:rgba(2,1,3,.86);backdrop-filter:blur(4px);transition:opacity .4s ease}
   #endgame.chidden{opacity:0;pointer-events:none}
@@ -505,10 +539,12 @@
 </style>
 </head>
 <body>
-<div id="intro">
+<div id="intro" class="preroll">
   <div class="ibg"></div>
   <div class="iearth iphoto" aria-hidden="true"></div>
   <div class="ivig"></div>
+  <div class="iblack" id="iBlack"></div>
+  <button class="ibegin" id="iBegin">▶&ensp;Inizia · Begin</button>
   <div class="iseq" id="iseq"></div>
   <div class="ictrl">
     <div class="ilang"><button data-ilang="en">EN</button><button data-ilang="it">IT</button></div>
@@ -532,6 +568,16 @@
       <p>Millennium 2.2 — Ian Bird, 1989</p>
     </div>
   </div>
+</div>
+<audio id="bgm" src="orizzonti.mp3" preload="auto"></audio>
+<div id="roll" class="chidden">
+  <div class="rollscroll" id="rollScroll"></div>
+  <div class="rollend chidden" id="rollEnd">
+    <div class="rthanks" id="rThanks">GRAZIE PER AVER GIOCATO</div>
+    <button class="rbtn" id="rNew">Nuova partita</button>
+  </div>
+  <button class="rmute" id="rMute" aria-label="Audio">♪</button>
+  <button class="rskip" id="rSkip">Salta ▸</button>
 </div>
 <div id="newgame" class="chidden">
   <div class="ngbox">
@@ -1523,7 +1569,7 @@ function showEnd(){
     : (overReason==='mars'
         ? (IT?'I Marziani hanno travolto la base lunare. La colonia è perduta.':'The Martians have overrun the lunar base. The colony is lost.')
         : (IT?'La colonia lunare non è sopravvissuta.':'The lunar colony did not survive.'));
-  el.querySelector('.ebtn').textContent = IT?'Nuova partita':'New game';
+  el.querySelector('.ebtn').textContent = win ? (IT?'▶  Titoli di coda':'▶  View credits') : (IT?'Nuova partita':'New game');
   el.classList.remove('chidden');
 }
 /* ===== nuova partita / difficoltà ===== */
@@ -1680,8 +1726,16 @@ function firstTime(id, msg){ if(seen[id]) return; seen[id]=true; saveGame(); if(
 function sectorIntro(id){ const m=SECTOR_INTRO[id]; if(m) firstTime('open_'+id, m); }
 const advEl=document.getElementById('advisor');
 function showAdv(kind,text){ advEl.className=(kind==='good'?'good':kind==='alert'?'alert':''); document.getElementById('advMsg').textContent=text; }
+function gameLive(){
+  const iv=document.getElementById('intro');
+  if(iv && !iv.classList.contains('gone') && iv.style.display!=='none') return false;
+  const ng=document.getElementById('newgame'), rl=document.getElementById('roll');
+  if(ng && !ng.classList.contains('chidden')) return false;
+  if(rl && !rl.classList.contains('chidden')) return false;
+  return true;
+}
 function advisorEval(){
-  if(!advisorOn || tutorOn || over){ advEl.classList.add('chidden'); advCurrent=null; return; }
+  if(!advisorOn || tutorOn || over || !gameLive()){ advEl.classList.add('chidden'); advCurrent=null; return; }
   const IT=lang==='it';
   if(advEvents.length){ advCurrent={event:true}; showAdv(advEvents[0].kind, advEvents[0].msg[IT?'it':'en']); advEl.classList.remove('chidden'); return; }
   for(const r of ADVRULES){
@@ -1731,7 +1785,7 @@ document.querySelector('.time').addEventListener('click', e=>{ const b=e.target.
   } else add=parseInt(a,10);
   hour+=add; economyTick(add); logEvent('tempo+'+add+'h'); renderClock(); renderScreen(); tutorCheck(); advisorEval();
   if(over){ clearSave(); showEnd(); } else saveGame(); });
-document.getElementById('eBtn').addEventListener('click', ()=>{ showNewGame(); });
+document.getElementById('eBtn').addEventListener('click', ()=>{ if(over==='win'){ document.getElementById('endgame').classList.add('chidden'); openRoll('finale'); } else showNewGame(); });
 
 /* ===== tooltip (delegato: funziona anche sul contenuto dinamico) ===== */
 const tip=document.getElementById('tip'), tipT=tip.querySelector('.tt'), tipK=tip.querySelector('.kk'),
@@ -1796,15 +1850,57 @@ function runIntro(){
 let introGone=false;
 function enterGame(){
   if(introGone) return; introGone=true;
+  stopBgm(2600);                               // dissolvenza lenta dell'audio fino alla selezione
   intro.classList.add('gone');
   setTimeout(()=>{ intro.style.display='none'; }, 900);
   showNewGame();
 }
-buildIntro(); runIntro();
+/* ===== colonna sonora: apertura e titoli di coda ("Orizzonti di Ferro") ===== */
+const bgm=document.getElementById('bgm'); const CREDITS_START=70, BGM_VOL=0.82; let fadeTimer=null;
+function fadeTo(target,ms){ clearInterval(fadeTimer); const s=bgm.volume,t0=Date.now(); fadeTimer=setInterval(()=>{ const k=ms<=0?1:Math.min(1,(Date.now()-t0)/ms); bgm.volume=Math.max(0,Math.min(1,s+(target-s)*k)); if(k>=1){ clearInterval(fadeTimer); if(target===0){ try{bgm.pause();}catch(e){} } } },40); }
+function playBgm(from){ try{ bgm.muted=false; bgm.volume=0; bgm.currentTime=from||0; const pr=bgm.play(); if(pr&&pr.then) pr.then(()=>fadeTo(BGM_VOL,1600)).catch(()=>{}); else fadeTo(BGM_VOL,1600); }catch(e){} }
+function stopBgm(ms){ fadeTo(0, ms||800); }
+/* gate iniziale: schermo nero + musica, poi sfondo in dissolvenza e titoli */
+function beginIntro(){ if(!intro.classList.contains('preroll')) return; intro.classList.remove('preroll'); playBgm(0); setTimeout(()=>{ buildIntro(); runIntro(); }, 1900); }
+document.getElementById('iBegin').addEventListener('click', beginIntro);
+document.getElementById('iBlack').addEventListener('click', beginIntro);
+/* ===== titoli di coda cinematografici (rullo) ===== */
+const roll=document.getElementById('roll'), rollScroll=document.getElementById('rollScroll'), rollEnd=document.getElementById('rollEnd');
+function buildRollHTML(IT){
+  const blk=i=>`<div class="rblk">${i}</div>`, dv=`<div class="rdiv"></div>`;
+  return [
+    blk(`<div class="rbig">MILLENNIUM BEYOND</div><div class="rtag">${IT?'un remake moderno di':'a modern remake of'}</div><div class="rsub">MILLENNIUM 2.2 · 1989</div>`),
+    dv,
+    blk(`<div class="rrole">${IT?'Gioco originale':'Original game'}</div><div class="rname">IAN BIRD</div><div class="rsub">${IT?'Ideato e programmato da Ian Bird':'Designed and programmed by Ian Bird'}</div><div class="rsub">Electric Dreams Software · 1989</div>`),
+    dv,
+    blk(`<div class="rrole">Remake — Millennium Beyond</div><div class="rname">ALESSANDRO</div><div class="rsub">${IT?'Design e sviluppo':'Design and development'}</div><div class="rsub">${IT?'con l’assistenza di Claude Code':'with the assistance of Claude Code'}</div>`),
+    dv,
+    blk(`<div class="rrole">${IT?'Colonna sonora':'Original soundtrack'}</div><div class="rname">«Orizzonti di Ferro»</div><div class="rsub">${IT?'composta da Alessandro con Suno':'composed by Alessandro with Suno'}</div>`),
+    dv,
+    blk(`<div class="rrole">${IT?'Immagini · Font':'Images · Font'}</div><div class="rsub">Yuliya Pauliukevich — Vecteezy</div><div class="rsub">Orbitron — Matt McInerney</div>`),
+    dv,
+    blk(`<div class="rrole">${IT?'Ringraziamenti':'Acknowledgements'}</div><div class="rtag">${IT?'A Ian Bird, per aver immaginato un intero sistema solare da esplorare.':'To Ian Bird, for imagining a whole solar system to explore.'}</div><div class="rtag">${IT?'A chi giocò l’originale nel 1989, e a chi lo scopre oggi.':'To those who played the original in 1989, and those who discover it today.'}</div>`),
+    dv,
+  ].join('');
+}
+function openRoll(mode){ const IT=lang==='it';
+  document.getElementById('rThanks').textContent=IT?'GRAZIE PER AVER GIOCATO':'THANKS FOR PLAYING';
+  document.getElementById('rNew').textContent=IT?'Nuova partita':'New game';
+  document.getElementById('rSkip').textContent=IT?'Salta ▸':'Skip ▸';
+  rollScroll.innerHTML=buildRollHTML(IT); rollEnd.classList.add('chidden'); roll.classList.remove('chidden');
+  rollScroll.style.animation='none'; void rollScroll.offsetWidth; rollScroll.style.animation='';
+  playBgm(mode==='finale'?CREDITS_START:0);
+}
+function closeRoll(){ roll.classList.add('chidden'); stopBgm(1600); }
+rollScroll.addEventListener('animationend', ()=>rollEnd.classList.remove('chidden'));
+document.getElementById('rSkip').addEventListener('click', ()=>{ rollScroll.style.animationPlayState='paused'; rollEnd.classList.remove('chidden'); });
+document.getElementById('rNew').addEventListener('click', ()=>{ closeRoll(); showNewGame(); });
+document.getElementById('rMute').addEventListener('click', e=>{ bgm.muted=!bgm.muted; e.currentTarget.classList.toggle('off', bgm.muted); });
+buildIntro();                                  // testi pronti; i titoli partono dopo "Inizia"
 document.getElementById('iEnter').addEventListener('click', enterGame);
 document.getElementById('iReplay').addEventListener('click', ()=>{ buildIntro(); runIntro(); });
 const creditsEl=document.getElementById('credits');
-document.getElementById('iCredits').addEventListener('click', ()=>creditsEl.classList.remove('chidden'));
+document.getElementById('iCredits').addEventListener('click', ()=>openRoll('intro'));
 document.getElementById('cClose').addEventListener('click', ()=>creditsEl.classList.add('chidden'));
 creditsEl.addEventListener('click', e=>{ if(e.target===creditsEl) creditsEl.classList.add('chidden'); });
 document.addEventListener('keydown', e=>{ if(e.key==='Escape') creditsEl.classList.add('chidden'); });
