@@ -367,6 +367,83 @@
   .gen.bld{border-color:rgba(88,211,230,.5);box-shadow:inset 0 0 0 1px rgba(88,211,230,.25)}
   .tut-hl{outline:2px solid #58d3e6 !important;outline-offset:2px;border-radius:8px;animation:tutPulse 1.4s ease-in-out infinite;position:relative;z-index:5}
   @keyframes tutPulse{0%,100%{box-shadow:0 0 0 3px rgba(88,211,230,.3),0 0 16px rgba(88,211,230,.4)}50%{box-shadow:0 0 0 6px rgba(88,211,230,.12),0 0 26px rgba(88,211,230,.65)}}
+
+  /* ============ LAYOUT VERTICALE · SMARTPHONE (portrait) ============ */
+  body.mob{overflow-x:hidden;overflow-y:auto;background:#04070b}
+  body.mob #viewport{position:static;display:block;height:auto;min-height:100dvh;place-items:stretch;overflow:visible}
+  body.mob #stage{position:static;top:auto;left:auto;transform:none!important;width:100%;height:auto;min-height:100dvh;overflow:visible;display:block}
+  body.mob #stage::before,body.mob #stage::after{display:none}
+  /* barra superiore compatta e sticky */
+  body.mob .topbar{position:sticky;top:0;height:auto;flex-wrap:wrap;gap:8px 10px;padding:9px 11px 10px;z-index:60}
+  body.mob .brand{gap:9px}
+  body.mob .sigil{width:34px;height:34px;font-size:14px;border-radius:5px}
+  body.mob .brand .t b{font-size:12px;letter-spacing:.14em}
+  body.mob .brand .t span{display:none}
+  body.mob .loc{display:none}
+  body.mob .clock{margin-left:auto;min-width:0;text-align:right}
+  body.mob .clock .k{font-size:8.5px;letter-spacing:.22em}
+  body.mob .clock .v{font-size:17px}
+  body.mob .stats{order:3;margin-left:0;width:100%;gap:7px;overflow-x:auto;overflow-y:hidden;flex-wrap:nowrap;padding-bottom:3px;-webkit-overflow-scrolling:touch;scrollbar-width:none}
+  body.mob .stats::-webkit-scrollbar{display:none}
+  body.mob .chip{min-width:0;flex:0 0 auto;padding:6px 10px}
+  body.mob .chip .k{font-size:8.5px}
+  body.mob .chip .v{font-size:15px;margin-top:2px}
+  body.mob .chip .v u{font-size:9px}
+  body.mob .alert{flex:0 0 auto;padding:6px 10px}
+  body.mob .alert .s{font-size:10px}
+  body.mob .advtoggle{flex:0 0 auto;width:32px;height:32px}
+  body.mob .lang{flex:0 0 auto}
+  body.mob .lang button{padding:8px 11px}
+  /* area centrale scorrevole (spazio per la barra inferiore fissa) */
+  body.mob .content{position:static;inset:auto;padding:10px 10px 132px}
+  body.mob .frame{position:static;inset:auto;border-radius:10px;min-height:auto;overflow:visible}
+  body.mob .brk{display:none}
+  body.mob #screen{position:static;inset:auto}
+  /* pannelli a colonna singola */
+  body.mob .panel{position:static;inset:auto;padding:14px 13px}
+  body.mob .phead{flex-wrap:wrap;gap:4px 12px}
+  body.mob .phead h2{font-size:16px;letter-spacing:.16em}
+  body.mob .phead .psub{font-size:10px}
+  body.mob .phead .pnote{display:none}
+  body.mob .pbody{grid-template-columns:1fr;gap:12px;margin-top:14px}
+  body.mob .col{padding:14px 13px}
+  body.mob .scroll{overflow:visible;margin:0;padding:0;flex:none}
+  /* HUB come elenco verticale di moduli */
+  body.mob .hub{position:static;inset:auto;display:block;padding:12px 11px;overflow:visible;min-height:auto}
+  body.mob .hub .ground,body.mob .hub svg.links{display:none}
+  body.mob .hub .title{position:static;margin:0 2px 12px}
+  body.mob .hub .node{position:static!important;transform:none!important;left:auto!important;top:auto!important;display:block;margin:0 0 10px;width:auto;z-index:auto}
+  body.mob .hub .mod{width:auto}
+  body.mob .hub .core{position:static!important;transform:none!important;width:auto;height:auto;border-radius:12px;padding:16px 18px;margin:2px 0 14px;display:flex;align-items:center;gap:14px;text-align:left;justify-content:flex-start}
+  body.mob .hub .core .ring{display:none}
+  /* barra inferiore fissa: navigazione (scroll orizzontale) + tempo */
+  body.mob .botbar{position:fixed;left:0;right:0;bottom:0;height:auto;flex-wrap:wrap;gap:7px;padding:8px 9px;z-index:60}
+  body.mob .nav{width:100%;overflow-x:auto;overflow-y:hidden;flex-wrap:nowrap;gap:6px;-webkit-overflow-scrolling:touch;scrollbar-width:none}
+  body.mob .nav::-webkit-scrollbar{display:none}
+  body.mob .nav button{min-width:60px;flex:0 0 auto;padding:7px 8px;font-size:9.5px;gap:4px}
+  body.mob .nav button .ic{font-size:16px}
+  body.mob .time{width:100%;margin-left:0;gap:6px}
+  body.mob .time .k{display:none}
+  body.mob .logdl{flex:0 0 auto;padding:10px 11px}
+  body.mob .time button[data-adv]{flex:1;min-width:0;padding:11px 4px;font-size:12px}
+  /* liste a piena larghezza */
+  body.mob .gen{grid-template-columns:1fr 1fr;gap:7px 12px;padding:12px}
+  body.mob .gen .mk,body.mob .gen .act{grid-column:1/-1}
+  body.mob .min{grid-template-columns:1fr auto;gap:5px 12px}
+  body.mob .min .mn{grid-column:1/-1}
+  body.mob .prow{grid-template-columns:1fr auto;gap:7px 12px}
+  body.mob .prow .pn,body.mob .prow .pa{grid-column:1/-1}
+  body.mob .prow.rtech{grid-template-columns:1fr auto}
+  body.mob .installed{flex-wrap:wrap;gap:10px}
+  /* overlay adattati */
+  body.mob #advisor{right:9px;left:9px;bottom:136px;width:auto}
+  body.mob #tutor{bottom:136px;width:calc(100vw - 18px)}
+  body.mob #newgame{place-items:start center;overflow-y:auto;padding:22px 0}
+  body.mob #newgame .ngbox{width:calc(100vw - 24px);padding:26px 16px}
+  body.mob #newgame .ngtitle{font-size:22px}
+  body.mob #newgame .ngcards{grid-template-columns:1fr;gap:12px}
+  body.mob #endgame .ebox{padding:34px 22px}
+  body.mob #endgame .etitle{font-size:30px}
   @keyframes mbEmber{0%,100%{opacity:.92;filter:saturate(1)}50%{opacity:1;filter:saturate(1.1)}}
   #intro .ivig{position:absolute;inset:0;z-index:1;pointer-events:none;box-shadow:inset 0 0 220px 60px rgba(0,0,0,.9)}
   #intro .iseq{position:absolute;inset:0;z-index:2;display:grid;place-items:center}
@@ -1232,10 +1309,14 @@ function applyLang(){
   renderClock(); renderScreen(); tutorRender(); advisorEval();
 }
 
-/* ===== scala 16:9 ===== */
+/* ===== scala 16:9 (desktop) / layout verticale (smartphone) ===== */
 const stage=document.getElementById('stage');
-function fit(){ const s=Math.min(innerWidth/1920,innerHeight/1080); stage.style.transform=`translate(-50%,-50%) scale(${s})`; }
-addEventListener('resize', fit); fit();
+function isPortraitPhone(){ return innerHeight>innerWidth && innerWidth<=900; }
+function fit(){
+  if(isPortraitPhone()){ document.body.classList.add('mob'); stage.style.transform='none'; }
+  else { document.body.classList.remove('mob'); const s=Math.min(innerWidth/1920,innerHeight/1080); stage.style.transform=`translate(-50%,-50%) scale(${s})`; }
+}
+addEventListener('resize', fit); addEventListener('orientationchange', fit); fit();
 
 /* ===== navigazione (nav in basso + moduli dell'hub) ===== */
 const nav=document.getElementById('nav');
