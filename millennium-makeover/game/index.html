@@ -1989,7 +1989,7 @@ function currentObjective(){
 }
 const guideEl=document.getElementById('guide');
 function renderGuide(){
-  if(!assistOn || tutorOn || over || !gameLive()){ guideEl.classList.add('chidden'); return; }
+  if((!assistOn && mode!=='normal') || tutorOn || over || !gameLive()){ guideEl.classList.add('chidden'); return; }
   const o=currentObjective(); if(!o){ guideEl.classList.add('chidden'); return; }
   const IT=lang==='it';
   document.getElementById('gdLabel').textContent=IT?'PROSSIMO PASSO':'NEXT STEP';
