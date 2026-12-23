@@ -316,7 +316,7 @@
   #roll .rskip:hover,#roll .rmute:hover{background:rgba(20,36,52,.8)}
   #roll .rmute.off{color:#6a7a88;text-decoration:line-through}
   /* gate iniziale: schermo nero + musica, poi dissolvenza dello sfondo e titoli */
-  #intro .iblack{position:absolute;inset:0;z-index:6;background:#000;opacity:0;pointer-events:none;transition:opacity 2.4s ease}
+  #intro .iblack{position:absolute;inset:0;z-index:6;background:#000;opacity:0;pointer-events:none;transition:opacity 1.2s ease}
   #intro.preroll .iblack{opacity:1;pointer-events:auto}
   #intro.preroll .iseq{opacity:0!important;pointer-events:none}
   #intro.preroll .ictrl{opacity:0;pointer-events:none}
@@ -1861,7 +1861,7 @@ function fadeTo(target,ms){ clearInterval(fadeTimer); const s=bgm.volume,t0=Date
 function playBgm(from){ try{ bgm.muted=false; bgm.volume=0; bgm.currentTime=from||0; const pr=bgm.play(); if(pr&&pr.then) pr.then(()=>fadeTo(BGM_VOL,1600)).catch(()=>{}); else fadeTo(BGM_VOL,1600); }catch(e){} }
 function stopBgm(ms){ fadeTo(0, ms||800); }
 /* gate iniziale: schermo nero + musica, poi sfondo in dissolvenza e titoli */
-function beginIntro(){ if(!intro.classList.contains('preroll')) return; intro.classList.remove('preroll'); playBgm(0); setTimeout(()=>{ buildIntro(); runIntro(); }, 1900); }
+function beginIntro(){ if(!intro.classList.contains('preroll')) return; intro.classList.remove('preroll'); playBgm(0); setTimeout(()=>{ buildIntro(); runIntro(); }, 750); }
 document.getElementById('iBegin').addEventListener('click', beginIntro);
 document.getElementById('iBlack').addEventListener('click', beginIntro);
 /* ===== titoli di coda cinematografici (rullo) ===== */
