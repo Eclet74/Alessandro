@@ -831,7 +831,7 @@ const PRODITEMS = [
   {id:"grazer",   g:"ships",  cost:"O 2 · Ti 10 · Al 5 · Fe 4",h:179,  pw:200,   st:"research"},
   {id:"carrack",  g:"ships",  cost:"Fe 250 · Al 150",          h:168,  pw:300,   st:"research"},
   {id:"waverider",g:"ships",  cost:"Ti 120 · Al 90",           h:120,  pw:260,   st:"research"},
-  {id:"fighter",  g:"ships",  cost:"Ti 40 · Al 30",            h:72,   pw:180,   st:"research"},
+  {id:"fighter",  g:"ships",  cost:"Ti 40 · Al 30",            h:72,   pw:180,   st:"research", gate:"laser"},
   {id:"carrier",  g:"ships",  cost:"Ag 1205 · Fe 9850 · Ti 4750",h:1440,pw:35000,st:"milestone", req:"carrier"},
   {id:"laser",    g:"special",cost:"U 120 · Ti 60",            h:96,   pw:400,   st:"milestone", req:"uranium"},
   {id:"terra",    g:"special",cost:"Cr 220",                   h:1080, pw:5000,  st:"milestone", req:"mars"},
@@ -901,6 +901,11 @@ let pop = {total:100, cap:100, health:94, morale:88};
 let goalTerraform = 0;          // 0..100 %  (terraformazione della Terra)
 let terraforming = false;       // programma di terraformazione attivo
 let over = null;                // null | 'win' | 'lose'
+let overReason = null;          // 'mars' se la base è stata travolta dai Marziani
+let warned = false;             // avviso marziano ricevuto
+let attackNo = 0;               // numero di ondate già lanciate
+let nextAtkDay = null;          // giorno della prossima ondata
+let lastAtk = null;             // esito ultima ondata {day,wave,through,blocked,genLost}
 let seen = {};                  // avvisi "prima volta" di SOLACORE già mostrati
 let gameLog = [];               // log di gioco (eventi + snapshot stato), esportabile
 
@@ -909,6 +914,19 @@ const TERRA_DRAW = 5000;        // kW richiesti dalla terraformazione: serve una
 const TERRA_RATE = 3;           // % / giorno a pieno regime
 const TERRA_UP = {O:8, H2O:1, N:1};    // volatili consumati / giorno (sostenibile dall'estrazione)
 const EFFECTS = { nodule:{popCap:40}, bunker:{defense:1} };
+
+/* ===== minaccia marziana (docs/REGOLE.md §8) =====
+   Avviso del comando marziano, poi ondate che crescono (1, +1 per ondata, max 10).
+   Gli attacchi non fermati colpiscono la colonia e spesso distruggono i generatori;
+   il Bunker mette al riparo l'equipaggiamento, i Fighter neutralizzano gli incursori. */
+const THREAT = {
+  easy:  {warnDay:42, firstDelay:24, interval:15, startFighters:5},
+  normal:{warnDay:28, firstDelay:16, interval:10, startFighters:0},
+  hard:  {warnDay:18, firstDelay:10, interval:7,  startFighters:0},
+};
+const ATK_DMG = 5;          // danno alla salute per incursore non fermato
+const ATK_MOR = 4;          // danno al morale per incursore non fermato
+const GEN_DESTROY_P = 0.5;  // probabilità che un incursore distrugga un generatore (senza Bunker)
 
 function seedStock(){ const base={Al:30,Si:30,Fe:20,Ti:12}, k=DIF().seed; MINERALS.forEach(m=>stock[m.id]=0); for(const id in base) stock[id]=Math.round(base[id]*k); }
 seedStock();
@@ -925,11 +943,41 @@ function effCost(c){ const k=DIF().cost, o={}; for(const id in c) o[id]=c[id]*k;
 function canAfford(c){ const e=effCost(c); for(const id in e){ if((stock[id]||0) < e[id]-1e-6) return false; } return true; }
 function spend(c){ const e=effCost(c); for(const id in e) stock[id]=(stock[id]||0)-e[id]; }
 
-function prodState(it){ if(it.st==='build') return 'build'; if(it.st==='research') return researchDone.includes(it.id)?'build':'research'; return 'milestone'; }
+function prodState(it){ if(it.st==='build') return 'build'; if(it.st==='research'){ const key=it.gate||it.id; return researchDone.includes(key)?'build':'research'; } return 'milestone'; }
 function researchState(it){ if(researchDone.includes(it.id)) return 'done'; if(!it.req || researchDone.includes(it.req)) return 'avail'; return 'lock'; }
 function genStateOf(g){ if(gensInstalled.includes(g.mk)) return 'installed'; if(!g.req || gensInstalled.includes(g.req)) return 'build'; return 'lock'; }
 
 function applyProdEffect(id){ built[id]=(built[id]||0)+1; const e=EFFECTS[id]; if(e){ if(e.popCap) pop.cap+=e.popCap; if(e.terra) goalTerraform=Math.min(100,goalTerraform+e.terra); } }
+
+/* ===== difesa / minaccia marziana ===== */
+function defenceStrength(){ return (built.fighter||0) + (built.laser||0)*2; }   // incursori neutralizzabili per ondata
+function hasBunker(){ return (built.bunker||0)>0; }
+function nextWave(){ return Math.min(10, attackNo+1); }
+function daysToAttack(){ return (warned && nextAtkDay!=null) ? Math.max(0, nextAtkDay - hour/24) : null; }
+function resolveAttack(wave){
+  const def=defenceStrength();
+  const through=Math.max(0, wave-def);
+  let genLost=0;
+  if(through>0){
+    pop.health=Math.max(0, pop.health - through*ATK_DMG);
+    pop.morale=Math.max(0, pop.morale - through*ATK_MOR);
+    if(!hasBunker()){
+      for(let i=0;i<through;i++){
+        if(Math.random()<GEN_DESTROY_P && gensInstalled.length>1){ gensInstalled.pop(); genLost++; }
+      }
+    }
+  }
+  lastAtk={day:Math.floor(hour/24), wave, through, blocked:Math.min(wave,def), genLost};
+  logEvent('marte-attacco',{id:'ondata'+wave});
+  const IT=lang==='it';
+  if(through===0){
+    advNote({it:'Attacco marziano respinto: ondata di '+wave+' neutralizzata dalle difese.',en:'Martian attack repelled: wave of '+wave+' neutralised by defences.'});
+  } else {
+    const g = genLost ? (IT?(' '+genLost+' generatore/i distrutto/i!'):(' '+genLost+' generator(s) destroyed!')) : '';
+    advNote({it:'ATTACCO MARZIANO: '+through+' incursori hanno colpito la colonia.'+g,en:'MARTIAN ATTACK: '+through+' raiders struck the colony.'+g}, 'alert');
+  }
+  if(def===0 && wave>=5 && !over){ over='lose'; overReason='mars'; logEvent('lose',{id:'mars'}); }
+}
 function economyTick(h){
   const dif=DIF();
   if(mining && energyNet()>=0){ MINERALS.forEach(m=>{ if(m.moon>0) stock[m.id]+=(mrate(m.moon)/24)*h*dif.yield; }); }
@@ -949,9 +997,18 @@ function economyTick(h){
   const deficit = energyNet()<0;
   if(deficit){ pop.health=Math.max(0, pop.health-(2/24)*h); pop.morale=Math.max(0, pop.morale-(1.5/24)*h); }
   else { pop.health=Math.min(100, pop.health+(0.15/24)*h); pop.morale=Math.min(100, pop.morale+(0.1/24)*h); }
+  // minaccia marziana (ondate crescenti; gli attacchi distruggono i generatori)
+  if(!over && !tutorOn){
+    const T=THREAT[mode], day=hour/24;
+    if(!warned && day>=T.warnDay){ warned=true; nextAtkDay=Math.ceil(day)+T.firstDelay;
+      logEvent('marte-avviso');
+      advNote({it:'AVVISO: il comando marziano ha individuato la nostra base. Gli attacchi inizieranno a breve. Prepara le difese: Fighter (richiedono la ricerca Laser) e un Bunker per proteggere i generatori.',en:'WARNING: Martian command has located our base. Attacks will begin soon. Prepare defences: Fighters (need Laser research) and a Bunker to protect the generators.'}, 'alert'); }
+    let guard=0;
+    while(warned && nextAtkDay!=null && day>=nextAtkDay && !over && guard++<40){ resolveAttack(nextWave()); attackNo++; nextAtkDay+=T.interval; }
+  }
   // fine partita
   if(goalTerraform>=100){ over='win'; logEvent('win'); }
-  else if(pop.health<=0 || pop.morale<=0){ over='lose'; logEvent('lose'); }
+  else if(pop.health<=0 || pop.morale<=0){ over='lose'; if(!overReason) logEvent('lose'); }
 }
 
 /* ===== log di gioco ===== */
@@ -963,7 +1020,8 @@ function resetGame(){
   stock={}; MINERALS.forEach(m=>stock[m.id]=0); seedStock();
   gensInstalled=['I']; researchDone=[]; built={};
   pop={total:100, cap:100, health:94, morale:88};
-  goalTerraform=0; terraforming=false; over=null; seen={};
+  goalTerraform=0; terraforming=false; over=null; overReason=null; seen={};
+  warned=false; attackNo=0; nextAtkDay=null; lastAtk=null;
   mining=false; prodQueue=[]; genQueue=[]; researchQueue=[]; hour=0; explored={}; spaceSel='mars';
 }
 
@@ -973,12 +1031,16 @@ function renderScreen(){
   renderTop();
   if(current === 'base'){
     const links = HUBMODS.map(m=>`<line x1="${CORE.x}" y1="${CORE.y}" x2="${m.x}" y2="${m.y}"/>`).join('');
+    const IThub = lang==='it';
     const hubVal = id => id==='energy' ? `${energyNet()>=0?'+':''}${fmt(energyNet())} kW`
       : id==='res' ? `${Math.floor(totalStock())} t`
+      : id==='defence' ? (!warned ? (IThub?'DIF '+defenceStrength():'DEF '+defenceStrength())
+                          : (IThub?('DIF '+defenceStrength()+' · ~'+Math.ceil(daysToAttack())+'g'):('DEF '+defenceStrength()+' · ~'+Math.ceil(daysToAttack())+'d')))
       : d.hub.vals[id];
     const hubDot = id => id==='energy' ? (energyNet()>=0?'ok':'warn')
       : id==='res' ? (mining?'ok':'idle') : id==='prod' ? (prodQueue.length?'ok':'idle')
-      : id==='research' ? (researchQueue.length?'ok':'idle') : m0=>m0;
+      : id==='research' ? (researchQueue.length?'ok':'idle')
+      : id==='defence' ? (!warned?'ok':(defenceStrength()>=nextWave()?'warn':'bad')) : m0=>m0;
     const mods = HUBMODS.map(m=>`
       <div class="node" data-screen="${m.id}" data-tip="${m.id}" style="left:${m.x}%;top:${m.y}%">
         <div class="mod">
@@ -1208,26 +1270,49 @@ function renderScreen(){
         </div>
       </div>`;
   } else if(current === 'defence'){
-    const f = d.defence;
+    const f = d.defence, p = d.prod, IT = lang==='it';
+    const def=defenceStrength(), nb=built.bunker||0, nf=built.fighter||0, nl=built.laser||0, nw=nextWave();
+    // stato minaccia
+    let statDot, statLab, statVal;
+    if(over==='lose' && overReason==='mars'){ statDot='bad'; statLab=IT?'STATO':'STATUS'; statVal=IT?'BASE PERDUTA':'BASE LOST'; }
+    else if(!warned){ statDot='ok'; statLab=f.level; statVal=f.none; }
+    else { const dd=Math.ceil(daysToAttack()); statDot=(def>=nw?'warn':'bad'); statLab=IT?'PROSSIMO ATTACCO':'NEXT ATTACK'; statVal=(IT?('ondata '+nw+' · ~'+dd+'g'):('wave '+nw+' · ~'+dd+'d')); }
+    const defReady = def>=nw;
+    const lastTxt = lastAtk ? (lastAtk.through===0
+        ? (IT?('Giorno '+lastAtk.day+': ondata di '+lastAtk.wave+' respinta.'):('Day '+lastAtk.day+': wave of '+lastAtk.wave+' repelled.'))
+        : (IT?('Giorno '+lastAtk.day+': '+lastAtk.through+' incursori a segno'+(lastAtk.genLost?', '+lastAtk.genLost+' gen. distrutti':'')+'.'):('Day '+lastAtk.day+': '+lastAtk.through+' raiders hit'+(lastAtk.genLost?', '+lastAtk.genLost+' gen. lost':'')+'.')))
+      : (IT?'Nessun attacco finora.':'No attacks yet.');
+    const defRow = (id)=>{ const it=PRODITEMS.find(x=>x.id===id); const ps=prodState(it), aff=canAfford(it.c);
+      const act = ps==='build'
+        ? (aff?`<button class="btn" data-act="buildItem" data-id="${id}" data-tip="pBuild">${p.build}</button>`
+              :`<button class="btn" disabled style="opacity:.4;cursor:not-allowed">${p.build}</button>`)
+        : `<span class="badge">${p.reqRes}</span>`;
+      return `<div class="prow ${ps!=='build'?'lock':''}"><div class="pn">${p.items[id]}<small>${hoursFmt(it.h)} · ${fmt(it.pw)} kW${built[id]?' · ×'+built[id]:''}</small></div><div class="pc"><span class="l">${p.cost}</span><span class="cv ${aff?'':'neg'}">${it.cost}</span></div><div class="pa">${act}</div></div>`; };
     s.innerHTML = `
       <div class="panel">
-        <div class="phead"><h2>${d.titles.defence}</h2><span class="psub">${f.sub}</span><span class="pnote">${f.note}</span></div>
+        <div class="phead"><h2>${d.titles.defence}</h2><span class="psub">${f.sub}</span><span class="pnote">${IT?'I Marziani individuano la base e attaccano a ondate crescenti; gli attacchi non fermati colpiscono la colonia e distruggono i generatori. I Fighter (ricerca Laser) neutralizzano gli incursori, il Bunker mette al riparo i generatori.':'Martians locate the base and attack in growing waves; unblocked attacks hit the colony and destroy generators. Fighters (Laser research) neutralise raiders, a Bunker shelters the generators.'}</span></div>
         <div class="pbody">
           <div class="col">
             <h3>${f.threat}</h3>
-            <div class="statusbig"><span class="dot ok"></span><div><span class="l">${f.level}</span><span class="v">${f.none}</span></div></div>
+            <div class="statusbig"><span class="dot ${statDot}"></span><div><span class="l">${statLab}</span><span class="v">${statVal}</span></div></div>
             <div class="divz"></div>
-            <div class="crow"><span class="l">${f.contacts}</span><span class="v ok">0</span></div>
-            <div class="crow"><span class="l">${f.shield}</span><span class="v amber">${f.offline}</span></div>
-            <div class="crow"><span class="l">${f.warning}</span><span class="v ok">ONLINE</span></div>
+            <div class="crow"><span class="l">${IT?'Forza di difesa':'Defence strength'}</span><span class="v ${defReady?'ok':'amber'}">${def} ${IT?'intercettori/ondata':'intercept/wave'}</span></div>
+            <div class="crow"><span class="l">${IT?'Prossima ondata':'Next wave'}</span><span class="v ${defReady?'ok':'neg'}">${warned?nw:'—'}</span></div>
+            <div class="crow"><span class="l">${IT?'Generatori protetti':'Generators sheltered'}</span><span class="v ${nb?'ok':'amber'}">${nb?(IT?'SÌ (Bunker)':'YES (Bunker)'):(IT?'NO':'NO')}</span></div>
+            <div class="divz"></div>
+            <div class="crow"><span class="l">${IT?'Ultimo attacco':'Last attack'}</span></div>
+            <div class="pnote" style="margin-top:4px">${lastTxt}</div>
           </div>
           <div class="col">
             <h3>${f.garrison}</h3>
-            <div class="vulnbar"><span class="dot warn"></span>${f.vuln}</div>
-            <div class="crow"><span class="l">${f.bunkers}</span><span class="v dim">0 ${f.units}</span></div>
-            <div class="crow"><span class="l">${f.lasers}</span><span class="v dim">0 ${f.units}</span></div>
-            <div class="crow"><span class="l">${f.fighters}</span><span class="v dim">0 ${f.units}</span></div>
-            <div style="margin-top:18px"><button class="btn" data-screen="prod" data-tip="prod">${d.n_prod} →</button></div>
+            <div class="crow"><span class="l">${f.fighters}</span><span class="v ${nf?'ok':'dim'}">${nf} ${f.units}</span></div>
+            <div class="crow"><span class="l">${f.bunkers}</span><span class="v ${nb?'ok':'dim'}">${nb} ${f.units}</span></div>
+            <div class="crow"><span class="l">${f.lasers}</span><span class="v dim">${nl} ${f.units}</span></div>
+            <div class="divz"></div>
+            <div class="pgroup">${IT?'COSTRUISCI DIFESE':'BUILD DEFENCES'}</div>
+            ${defRow('fighter')}
+            ${defRow('bunker')}
+            <div class="pnote" style="margin-top:8px">${IT?'I Fighter richiedono la ricerca Laser (settore Ricerca). Costruisci in Produzione o qui; ogni unità richiede tempo e potenza.':'Fighters require Laser research (Research sector). Build in Production or here; each unit takes time and power.'}</div>
           </div>
         </div>
       </div>`;
@@ -1379,7 +1464,9 @@ function showEnd(){
   el.querySelector('.etitle').textContent = win?(IT?'VITTORIA':'VICTORY'):(IT?'SCONFITTA':'DEFEAT');
   el.querySelector('.emsg').textContent = win
     ? (IT?'La Terra è di nuovo viva. L\'umanità è tornata a casa.':'Earth lives again. Humanity has come home.')
-    : (IT?'La colonia lunare non è sopravvissuta.':'The lunar colony did not survive.');
+    : (overReason==='mars'
+        ? (IT?'I Marziani hanno travolto la base lunare. La colonia è perduta.':'The Martians have overrun the lunar base. The colony is lost.')
+        : (IT?'La colonia lunare non è sopravvissuta.':'The lunar colony did not survive.'));
   el.querySelector('.ebtn').textContent = IT?'Nuova partita':'New game';
   el.classList.remove('chidden');
 }
@@ -1421,13 +1508,15 @@ function startGame(){
   document.getElementById('newgame').classList.add('chidden');
   document.getElementById('endgame').classList.add('chidden');
   tutorOn=tutorChoice; tutStep=0;
+  built.fighter=(THREAT[mode]||THREAT.normal).startFighters||0;   // difese iniziali (Facile: 5 Fighter)
   gameLog=[]; logEvent('nuova-partita',{mode, tutorial:tutorChoice});
   renderClock(); go('base'); saveGame();
 }
 /* ===== salvataggio / caricamento ===== */
 function saveGame(){
   try{ localStorage.setItem('mb_save', JSON.stringify({v:1,mode,current,hour,mining,terraforming,
-    goalTerraform,stock,gensInstalled,researchDone,built,pop,prodQueue,genQueue,researchQueue,explored,spaceSel,seen})); }catch(e){}
+    goalTerraform,stock,gensInstalled,researchDone,built,pop,prodQueue,genQueue,researchQueue,explored,spaceSel,seen,
+    warned,attackNo,nextAtkDay,lastAtk})); }catch(e){}
 }
 function readSave(){ try{ const r=JSON.parse(localStorage.getItem('mb_save')||'null'); return (r&&r.v===1&&r.stock&&r.mode)?r:null; }catch(e){ return null; } }
 function hasSave(){ return !!readSave(); }
@@ -1440,6 +1529,7 @@ function loadGame(){
   built=r.built||{}; pop=r.pop||{total:100,cap:100,health:94,morale:88};
   prodQueue=r.prodQueue||[]; genQueue=r.genQueue||[]; researchQueue=r.researchQueue||[];
   explored=r.explored||{}; spaceSel=r.spaceSel||'mars'; seen=r.seen||{};
+  warned=!!r.warned; attackNo=r.attackNo||0; nextAtkDay=(r.nextAtkDay!=null?r.nextAtkDay:null); lastAtk=r.lastAtk||null; overReason=null;
   tutorOn=false; clearTutHl(); tutEl.classList.add('chidden');
   document.getElementById('newgame').classList.add('chidden');
   document.getElementById('endgame').classList.add('chidden');
@@ -1499,10 +1589,12 @@ document.getElementById('tutSkip').addEventListener('click', tutorEnd);
 /* ===== consigliere SOLACORE (dopo il tutorial) ===== */
 let advisorOn = (localStorage.getItem('mb_advisor')!=='off');
 let advDismissed={}, advEvents=[], justEndedTutorial=false, advCurrent=null;
-function advNote(msg){ if(advisorOn) advEvents.push({kind:'good', msg}); }
+function advNote(msg,kind){ if(advisorOn) advEvents.push({kind:kind||'good', msg}); }
 const ADVRULES=[
  {id:'energy', kind:'alert', test:()=>energyNet()<0,
   msg:{it:'Allerta: energia in DEFICIT. Le attività si fermano e la colonia soffre. Spegni le miniere o costruisci un generatore.',en:'Alert: power DEFICIT. Activities stall and the colony suffers. Switch mines off or build a generator.'}},
+ {id:'threat', kind:'alert', test:()=>warned && daysToAttack()!=null && daysToAttack()<=10 && defenceStrength()<nextWave(),
+  msg:{it:'Minaccia marziana: la prossima ondata supera le tue difese. Ricerca Laser e costruisci Fighter (o un Bunker per proteggere i generatori) nel settore Difesa.',en:'Martian threat: the next wave outnumbers your defences. Research Laser and build Fighters (or a Bunker to shield the generators) in the Defence sector.'}},
  {id:'terra', kind:'alert', test:()=>terraforming && energyNet()>=0 && !terraUpkeepOk(24),
   msg:{it:'Terraformazione rallentata: volatili insufficienti (O/H₂O/N). Tieni le miniere attive per rifornirli.',en:'Terraforming slowed: not enough volatiles (O/H₂O/N). Keep the mines running to resupply.'}},
  {id:'health', kind:'alert', test:()=>pop.health<40||pop.morale<40,
@@ -1522,7 +1614,7 @@ const SECTOR_INTRO={
  prod:{it:'Settore PRODUZIONE. Il cantiere dove costruisci strutture e navi spendendo minerali e tempo. Avvia un progetto solo quando puoi già permetterti il suo costo.',en:'PRODUCTION sector. The yard where you build structures and ships, spending minerals and time. Start a project only once you can already afford its cost.'},
  research:{it:'Settore RICERCA. Le tecnologie sbloccano navi e capacità e richiedono tempo. La catena chiave per vincere è Reattore → Terraformazione.',en:'RESEARCH sector. Technologies unlock ships and capabilities and take time. The key chain to win is Reactor → Terraforming.'},
  life:{it:'Settore SUPPORTO VITALE. Popolazione, salute e morale della colonia. La popolazione cresce fino al limite degli habitat; un deficit energetico fa calare salute e morale fino alla sconfitta.',en:'LIFE SUPPORT sector. Your colony\'s population, health and morale. Population grows up to the habitat cap; a power deficit drives health and morale down toward defeat.'},
- defence:{it:'Settore DIFESA. Sistemi automatici e navi per proteggere la colonia dalla minaccia marziana. Diventerà cruciale nelle fasi più avanzate della partita.',en:'DEFENCE sector. Automated systems and ships to protect the colony from the Martian threat. It becomes crucial in the later phases of the game.'},
+ defence:{it:'Settore DIFESA. I Marziani individueranno la base e attaccheranno a ondate crescenti; gli attacchi non fermati colpiscono la colonia e distruggono i generatori. Ricerca Laser e costruisci Fighter per neutralizzarli, e un Bunker per mettere al riparo i generatori.',en:'DEFENCE sector. The Martians will locate the base and attack in growing waves; unblocked attacks hit the colony and destroy generators. Research Laser and build Fighters to neutralise them, and a Bunker to shelter your generators.'},
  space:{it:'SISTEMA SOLARE. Esplora i corpi celesti con le sonde e, soprattutto, raggiungi la TERRA: è lì che avvii la terraformazione, il tuo obiettivo finale.',en:'SOLAR SYSTEM. Explore the planets with probes and, above all, reach EARTH: that\'s where you start terraforming, your ultimate goal.'},
 };
 function firstTime(id, msg){ if(seen[id]) return; seen[id]=true; saveGame(); if(advisorOn && !tutorOn && !over) advEvents.push({kind:'tip', msg}); }
@@ -1571,7 +1663,13 @@ function downloadLog(){
 document.getElementById('logDl').addEventListener('click', downloadLog);
 document.addEventListener('keydown', e=>{ if((e.key==='l'||e.key==='L') && !e.metaKey && !e.ctrlKey && !e.altKey){ const t=(e.target.tagName||''); if(t!=='INPUT'&&t!=='TEXTAREA') downloadLog(); } });
 document.querySelector('.time').addEventListener('click', e=>{ const b=e.target.closest('button'); if(!b||!b.dataset.adv||over) return;
-  const a=b.dataset.adv; const add=(a==='event')?24*(1+Math.floor(Math.random()*6)):parseInt(a,10);
+  const a=b.dataset.adv; let add;
+  if(a==='event'){            // avanza fino al prossimo evento (avviso o ondata marziana), 6h–30g
+    const day=hour/24; let target=null;
+    if(!tutorOn){ if(!warned) target=THREAT[mode].warnDay; else if(nextAtkDay!=null) target=nextAtkDay; }
+    if(target!=null && target>day) add=Math.max(6, Math.min(24*30, Math.round((target-day)*24)));
+    else add=24*(1+Math.floor(Math.random()*6));
+  } else add=parseInt(a,10);
   hour+=add; economyTick(add); logEvent('tempo+'+add+'h'); renderClock(); renderScreen(); tutorCheck(); advisorEval();
   if(over){ clearSave(); showEnd(); } else saveGame(); });
 document.getElementById('eBtn').addEventListener('click', ()=>{ showNewGame(); });
