@@ -718,7 +718,7 @@ const I18N = {
       researching:"RESEARCHING", remaining:"remaining", clear:"CANCEL", tree:"TECHNOLOGY TREE", start:"RESEARCH", req:"requires",
       note:"Research unlocks ships, weapons, reactors and colony technology; each project takes time.",
       groups:{ships:"PROPULSION & SHIPS",weapons:"WEAPONS & DEFENCE",energy:"ENERGY",colony:"COLONY & TERRAFORMING"},
-      items:{probe:"Probe Technology",grazer:"Grazer Freighter",carrack:"Carrack Cruiser",fighter:"Fighter Craft",laser:"Laser Weaponry",shield:"Deflector Shields",reactor:"Fusion Reactor",fusion:"Advanced Fusion",terra:"Terraforming",habitat:"Habitat Modules"}},
+      items:{probe:"Probe Technology",grazer:"Grazer Freighter",carrack:"Carrack Cruiser",fighter:"Fighter Craft",laser:"Laser Weaponry",shield:"Deflector Shields",reactor:"Fusion Reactor",fusion:"Advanced Fusion",terra:"Terraforming",habitat:"Habitat Modules",vaccine:"Vaccine · Med Bay"}},
     life:{sub:"POPULATION & LIFE SUPPORT", support:"LIFE SUPPORT", status:"STATUS", nominal:"NOMINAL",
       population:"POPULATION", capacity:"capacity", oxygen:"Oxygen reserve", water:"Water reserve", food:"Food reserve",
       recycling:"Air recycling", occupancy:"HABITAT OCCUPANCY", vitals:"COLONY VITALS", health:"HEALTH", morale:"MORALE",
@@ -790,7 +790,7 @@ const I18N = {
       researching:"IN STUDIO", remaining:"rimanenti", clear:"ANNULLA", tree:"ALBERO TECNOLOGICO", start:"RICERCA", req:"richiede",
       note:"La ricerca sblocca navi, armi, reattori e tecnologie coloniali; ogni progetto richiede tempo.",
       groups:{ships:"PROPULSIONE E NAVI",weapons:"ARMI E DIFESA",energy:"ENERGIA",colony:"COLONIA E TERRAFORMAZIONE"},
-      items:{probe:"Tecnologia Sonda",grazer:"Trasporto Grazer",carrack:"Incrociatore Carrack",fighter:"Caccia",laser:"Armi Laser",shield:"Scudi Deflettori",reactor:"Reattore a Fusione",fusion:"Fusione Avanzata",terra:"Terraformazione",habitat:"Moduli Alloggio"}},
+      items:{probe:"Tecnologia Sonda",grazer:"Trasporto Grazer",carrack:"Incrociatore Carrack",fighter:"Caccia",laser:"Armi Laser",shield:"Scudi Deflettori",reactor:"Reattore a Fusione",fusion:"Fusione Avanzata",terra:"Terraformazione",habitat:"Moduli Alloggio",vaccine:"Vaccino · Infermeria"}},
     life:{sub:"POPOLAZIONE E SUPPORTO VITALE", support:"SUPPORTO VITALE", status:"STATO", nominal:"NOMINALE",
       population:"POPOLAZIONE", capacity:"capienza", oxygen:"Riserva ossigeno", water:"Riserva acqua", food:"Riserva cibo",
       recycling:"Riciclo aria", occupancy:"OCCUPAZIONE ALLOGGI", vitals:"VITALITÀ COLONIA", health:"SALUTE", morale:"MORALE",
@@ -898,6 +898,7 @@ const RESEARCH = [
   {id:"reactor",g:"energy",  h:200, st:"avail"},
   {id:"fusion", g:"energy",  h:600, st:"lock", req:"reactor"},
   {id:"habitat",g:"colony",  h:180, st:"avail"},
+  {id:"vaccine",g:"colony",  h:200, st:"avail"},
   {id:"terra",  g:"colony",  h:720, st:"lock", req:"reactor"},
 ];
 
@@ -993,6 +994,40 @@ const ATK_DMG = 5;          // danno alla salute per incursore non fermato
 const ATK_MOR = 4;          // danno al morale per incursore non fermato
 const GEN_DESTROY_P = 0.5;  // probabilità che un incursore distrugga un generatore (senza Bunker)
 
+/* ===== eventi ricorrenti progressivi (docs/REGOLE.md §8/§12) =====
+   Partono dopo un certo giorno (prima a difficoltà alta), si infittiscono e si
+   aggravano col passare del tempo, scalati sul livello di difficoltà. */
+const EVENTS_CFG = {
+  easy:  {startDay:55, gap0:26, gapMin:16, chance:.30, sev:0.8},
+  normal:{startDay:40, gap0:20, gapMin:11, chance:.45, sev:1.0},
+  hard:  {startDay:26, gap0:14, gapMin:7,  chance:.60, sev:1.3},
+};
+const EPIDEMIC_DRAIN = 3.2; // salute/giorno base durante l'epidemia (scala con la progressione)
+let epidemic=null;          // null | {sinceDay} epidemia (febbre marziana) attiva
+let hadEpidemic=false;      // una colonia guarita non la riprende
+let nextEventDay=null;      // giorno del prossimo tiro evento
+function eventProgress(){ const E=EVENTS_CFG[mode]||EVENTS_CFG.normal, el=Math.max(0, hour/24-E.startDay); return (1+Math.min(1.3, el/110))*E.sev; } // 1 → ~2.3×, scalato per difficoltà
+function eventGap(){ const E=EVENTS_CFG[mode]||EVENTS_CFG.normal, el=Math.max(0, hour/24-E.startDay); return Math.max(E.gapMin, E.gap0 - Math.floor(el/22)*3); } // intervallo che si accorcia
+function fireRandomEvent(){
+  const day=hour/24, prog=eventProgress(), opts=[];
+  if(!epidemic && !hadEpidemic && !researchDone.includes('vaccine')) opts.push('epidemic');
+  if(probesFlight.length) opts.push('signal');
+  opts.push('sabotage'); opts.push('sabotage');
+  const pick=opts[Math.floor(Math.random()*opts.length)];
+  if(pick==='epidemic'){
+    epidemic={sinceDay:Math.floor(day)}; logEvent('epidemia-inizio');
+    advNote({it:'EPIDEMIA: la febbre marziana si diffonde nella colonia. Ricerca e distribuisci il VACCINO (settore Ricerca) prima che la salute crolli.',en:'EPIDEMIC: Martian fever spreads through the colony. Research and deploy the VACCINE (Research sector) before health collapses.'}, 'alert');
+  } else if(pick==='signal'){
+    const add=Math.round((4+Math.random()*8)*prog)*24; probesFlight.forEach(pf=>pf.arrive+=add);
+    logEvent('sonde-segnale'); advNote({it:'PERDITA SEGNALE: le sonde in viaggio hanno smesso di operare; i rientri dati sono ritardati.',en:'SIGNAL LOST: probes in flight have stopped operating; their data returns are delayed.'}, 'alert');
+  } else {
+    pop.morale=Math.max(0, pop.morale-Math.round(5*prog));
+    const ids=MINERALS.map(m=>m.id).filter(id=>(stock[id]||0)>8);
+    if(ids.length){ const t=ids[Math.floor(Math.random()*ids.length)]; stock[t]=Math.max(0, stock[t]*(1-Math.min(.6,.3*prog))); }
+    logEvent('sabotaggio'); advNote({it:'SABOTAGGIO: dei traditori hanno colpito la colonia (morale e scorte ridotti).',en:'SABOTAGE: traitors struck the colony (morale and stores reduced).'}, 'alert');
+  }
+}
+
 function seedStock(){ const base={Al:30,Si:30,Fe:20,Ti:12}, k=DIF().seed; MINERALS.forEach(m=>stock[m.id]=0); for(const id in base) stock[id]=Math.round(base[id]*k); }
 seedStock();
 
@@ -1076,9 +1111,20 @@ function economyTick(h){
     let guard=0;
     while(warned && nextAtkDay!=null && day>=nextAtkDay && !over && guard++<40){ resolveAttack(nextWave()); attackNo++; nextAtkDay+=T.interval; }
   }
+  // eventi ricorrenti progressivi (epidemia/vaccino, perdita segnale sonde, sabotaggio) — §8
+  if(!over && !tutorOn){
+    const day=hour/24, E=EVENTS_CFG[mode]||EVENTS_CFG.normal;
+    if(epidemic){
+      if(researchDone.includes('vaccine')){ epidemic=null; hadEpidemic=true; logEvent('epidemia-fine'); advNote({it:'Vaccino distribuito: l\'epidemia è stata debellata. La colonia si riprende.',en:'Vaccine distributed: the epidemic has been eradicated. The colony recovers.'}); }
+      else { pop.health=Math.max(0, pop.health-(EPIDEMIC_DRAIN*eventProgress()/24)*h); pop.morale=Math.max(0, pop.morale-(1*eventProgress()/24)*h); }
+    }
+    if(nextEventDay==null) nextEventDay=Math.ceil(day)+E.startDay;
+    let eg=0;
+    while(day>=nextEventDay && !over && eg++<20){ nextEventDay+=eventGap(); if(Math.random()<=E.chance) fireRandomEvent(); }
+  }
   // fine partita
   if(goalTerraform>=100){ over='win'; logEvent('win'); }
-  else if(pop.health<=0 || pop.morale<=0){ over='lose'; if(!overReason) logEvent('lose'); }
+  else if(pop.health<=0 || pop.morale<=0){ over='lose'; if(!overReason){ overReason = epidemic?'epidemic':null; logEvent('lose'); } }
 }
 
 /* ===== log di gioco ===== */
@@ -1092,6 +1138,7 @@ function resetGame(){
   pop={total:100, cap:100, health:94, morale:88};
   goalTerraform=0; terraforming=false; over=null; overReason=null; seen={};
   warned=false; attackNo=0; nextAtkDay=null; lastAtk=null;
+  epidemic=null; hadEpidemic=false; nextEventDay=null;
   mining=false; prodQueue=[]; genQueue=[]; researchQueue=[]; hour=0; explored={}; colonies={}; probesFlight=[]; spaceSel='mars';
 }
 
@@ -1570,6 +1617,8 @@ function showEnd(){
     ? (IT?'La Terra è di nuovo viva. L\'umanità è tornata a casa.':'Earth lives again. Humanity has come home.')
     : (overReason==='mars'
         ? (IT?'I Marziani hanno travolto la base lunare. La colonia è perduta.':'The Martians have overrun the lunar base. The colony is lost.')
+        : overReason==='epidemic'
+        ? (IT?'La febbre marziana ha spazzato via la colonia lunare. Serviva il Vaccino.':'Martian fever has wiped out the lunar colony. The Vaccine came too late.')
         : (IT?'La colonia lunare non è sopravvissuta.':'The lunar colony did not survive.'));
   el.querySelector('.ebtn').textContent = win ? (IT?'▶  Titoli di coda':'▶  View credits') : (IT?'Nuova partita':'New game');
   el.classList.remove('chidden');
@@ -1620,7 +1669,7 @@ function startGame(){
 function saveGame(){
   try{ localStorage.setItem('mb_save', JSON.stringify({v:1,mode,current,hour,mining,terraforming,
     goalTerraform,stock,gensInstalled,researchDone,built,pop,prodQueue,genQueue,researchQueue,explored,spaceSel,seen,
-    warned,attackNo,nextAtkDay,lastAtk,colonies,probesFlight})); }catch(e){}
+    warned,attackNo,nextAtkDay,lastAtk,colonies,probesFlight,epidemic,hadEpidemic,nextEventDay})); }catch(e){}
 }
 function readSave(){ try{ const r=JSON.parse(localStorage.getItem('mb_save')||'null'); return (r&&r.v===1&&r.stock&&r.mode)?r:null; }catch(e){ return null; } }
 function hasSave(){ return !!readSave(); }
@@ -1635,6 +1684,7 @@ function loadGame(){
   explored=r.explored||{}; spaceSel=r.spaceSel||'mars'; seen=r.seen||{};
   colonies=r.colonies||{}; probesFlight=r.probesFlight||[];
   warned=!!r.warned; attackNo=r.attackNo||0; nextAtkDay=(r.nextAtkDay!=null?r.nextAtkDay:null); lastAtk=r.lastAtk||null; overReason=null;
+  epidemic=r.epidemic||null; hadEpidemic=!!r.hadEpidemic; nextEventDay=(r.nextEventDay!=null?r.nextEventDay:null);
   tutorOn=false; clearTutHl(); tutEl.classList.add('chidden');
   document.getElementById('newgame').classList.add('chidden');
   document.getElementById('endgame').classList.add('chidden');
@@ -1696,6 +1746,8 @@ let advisorOn = (localStorage.getItem('mb_advisor')!=='off');
 let advDismissed={}, advEvents=[], justEndedTutorial=false, advCurrent=null;
 function advNote(msg,kind){ if(advisorOn) advEvents.push({kind:kind||'good', msg}); }
 const ADVRULES=[
+ {id:'epidemic', kind:'alert', test:()=>epidemic && !researchDone.includes('vaccine'),
+  msg:{it:'Epidemia in corso: ricerca subito il VACCINO (settore Ricerca) per fermarla, o la salute crollerà.',en:'Epidemic active: research the VACCINE now (Research sector) to stop it, or health will collapse.'}},
  {id:'energy', kind:'alert', test:()=>energyNet()<0,
   msg:{it:'Allerta: energia in DEFICIT. Le attività si fermano e la colonia soffre. Spegni le miniere o costruisci un generatore.',en:'Alert: power DEFICIT. Activities stall and the colony suffers. Switch mines off or build a generator.'}},
  {id:'threat', kind:'alert', test:()=>warned && daysToAttack()!=null && daysToAttack()<=10 && defenceStrength()<nextWave(),
@@ -1781,7 +1833,8 @@ document.querySelector('.time').addEventListener('click', e=>{ const b=e.target.
   const a=b.dataset.adv; let add;
   if(a==='event'){            // avanza fino al prossimo evento (avviso o ondata marziana), 6h–30g
     const day=hour/24; let target=null;
-    if(!tutorOn){ if(!warned) target=THREAT[mode].warnDay; else if(nextAtkDay!=null) target=nextAtkDay; }
+    if(!tutorOn){ if(!warned) target=THREAT[mode].warnDay; else if(nextAtkDay!=null) target=nextAtkDay;
+      if(nextEventDay!=null && (target==null || nextEventDay<target)) target=nextEventDay; }
     if(target!=null && target>day) add=Math.max(6, Math.min(24*30, Math.round((target-day)*24)));
     else add=24*(1+Math.floor(Math.random()*6));
   } else add=parseInt(a,10);
@@ -1895,11 +1948,13 @@ function buildRollHTML(IT){
     dv,
     blk(`<div class="rrole">${IT?'Gioco originale':'Original game'}</div><div class="rname">IAN BIRD</div><div class="rsub">${IT?'Ideato e programmato da Ian Bird':'Designed and programmed by Ian Bird'}</div><div class="rsub">Electric Dreams Software · 1989</div>`),
     dv,
-    blk(`<div class="rrole">Remake — Millennium Beyond</div><div class="rname">ALESSANDRO</div><div class="rsub">${IT?'Design e sviluppo':'Design and development'}</div><div class="rsub">${IT?'con l’assistenza di Claude Code':'with the assistance of Claude Code'}</div>`),
+    blk(`<div class="rrole">Remake — Millennium Beyond</div><div class="rname">ALESSANDRO OLIVIERI</div><div class="rsub">${IT?'Design e sviluppo':'Design and development'}</div><div class="rsub">${IT?'con l’assistenza di Claude Code':'with the assistance of Claude Code'}</div>`),
     dv,
-    blk(`<div class="rrole">${IT?'Colonna sonora':'Original soundtrack'}</div><div class="rname">«Orizzonti di Ferro»</div><div class="rsub">${IT?'composta da Alessandro con Suno':'composed by Alessandro with Suno'}</div>`),
+    blk(`<div class="rrole">${IT?'Colonna sonora':'Original soundtrack'}</div><div class="rname">«Orizzonti di Ferro»</div><div class="rsub">${IT?'composta da Alessandro Olivieri con Suno':'composed by Alessandro Olivieri with Suno'}</div>`),
     dv,
-    blk(`<div class="rrole">${IT?'Immagini · Font':'Images · Font'}</div><div class="rsub">Yuliya Pauliukevich — Vecteezy</div><div class="rsub">Orbitron — Matt McInerney</div>`),
+    blk(`<div class="rrole">${IT?'Immagini':'Images'}</div><div class="rname" style="font-size:20px">Yuliya Pauliukevich</div><div class="rsub">Vecteezy — «Earth or another planet edge in sunrise light»</div>`),
+    dv,
+    blk(`<div class="rrole">${IT?'Carattere tipografico':'Typeface'}</div><div class="rname" style="font-size:20px">Orbitron</div><div class="rsub">Matt McInerney — SIL Open Font License</div>`),
     dv,
     blk(`<div class="rrole">${IT?'Ringraziamenti':'Acknowledgements'}</div><div class="rtag">${IT?'A Ian Bird, per aver immaginato un intero sistema solare da esplorare.':'To Ian Bird, for imagining a whole solar system to explore.'}</div><div class="rtag">${IT?'A chi giocò l’originale nel 1989, e a chi lo scopre oggi.':'To those who played the original in 1989, and those who discover it today.'}</div>`),
     dv,
@@ -1922,7 +1977,7 @@ buildIntro();                                  // testi pronti; i titoli partono
 document.getElementById('iEnter').addEventListener('click', enterGame);
 document.getElementById('iReplay').addEventListener('click', ()=>{ buildIntro(); runIntro(); playBgm(0); scheduleIntroFade(); });
 const creditsEl=document.getElementById('credits');
-document.getElementById('iCredits').addEventListener('click', ()=>openRoll('intro'));
+document.getElementById('iCredits').addEventListener('click', ()=>creditsEl.classList.remove('chidden'));
 document.getElementById('cClose').addEventListener('click', ()=>creditsEl.classList.add('chidden'));
 creditsEl.addEventListener('click', e=>{ if(e.target===creditsEl) creditsEl.classList.add('chidden'); });
 document.addEventListener('keydown', e=>{ if(e.key==='Escape') creditsEl.classList.add('chidden'); });
