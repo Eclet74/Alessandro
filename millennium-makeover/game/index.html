@@ -366,6 +366,8 @@
   #newgame .ngtut{display:block;margin:0 auto 18px;font:12px/1 "Helvetica Neue",Arial,sans-serif;letter-spacing:.04em;color:#aebcc7;background:rgba(120,150,180,.1);border:1px solid rgba(120,150,180,.28);border-radius:20px;padding:9px 18px;cursor:pointer}
   #newgame .ngtut:hover{border-color:rgba(120,150,180,.5);color:#dceaf2}
   #newgame .ngtut.on{color:#8fe9ff;border-color:rgba(88,211,230,.5);background:rgba(88,211,230,.1)}
+  #newgame .ngtut.ngtut-dim{opacity:.5;cursor:not-allowed;color:#8595a1;background:rgba(120,150,180,.05);border-color:rgba(120,150,180,.18)}
+  #newgame .ngtut.ngtut-dim:hover{border-color:rgba(120,150,180,.18);color:#8595a1}
   /* tutorial */
   #tutor{position:fixed;left:50%;bottom:104px;transform:translateX(-50%);z-index:260;width:min(600px,93vw);transition:opacity .3s ease}
   #tutor.chidden{opacity:0;pointer-events:none}
@@ -394,6 +396,49 @@
   #advisor .advclose:hover{color:#eaf2ff}
   #advisor.alert{border-color:rgba(255,120,90,.6)} #advisor.alert .advav,#advisor.alert .advname{color:#ff8a5c}
   #advisor.good{border-color:rgba(95,227,161,.55)} #advisor.good .advav,#advisor.good .advname{color:#7df0b0}
+  /* terminale comunicazioni SOLACORE (eventi di gioco) */
+  #comms{position:fixed;inset:0;z-index:320;display:grid;place-items:center;background:radial-gradient(circle at 50% 42%,rgba(8,16,22,.74),rgba(3,6,9,.92));transition:opacity .25s ease}
+  #comms.chidden{opacity:0;pointer-events:none}
+  #comms .common{position:relative;width:min(560px,90vw);border-radius:12px;overflow:hidden;background:linear-gradient(180deg,rgba(10,20,26,.99),rgba(6,11,15,.99));border:1px solid rgba(88,211,230,.45);box-shadow:0 20px 70px rgba(0,0,0,.65),0 0 0 1px rgba(88,211,230,.12),inset 0 0 60px rgba(88,211,230,.05)}
+  #comms.commflash .common{animation:commIn .4s ease}
+  @keyframes commIn{0%{transform:scale(.97);opacity:.4}100%{transform:scale(1);opacity:1}}
+  #comms .common::after{content:"";position:absolute;inset:0;pointer-events:none;background:repeating-linear-gradient(0deg,rgba(88,211,230,.05) 0 1px,transparent 1px 3px);opacity:.5}
+  #comms .commhd{display:flex;align-items:center;gap:9px;padding:11px 15px;background:linear-gradient(180deg,rgba(88,211,230,.14),rgba(88,211,230,.04));border-bottom:1px solid rgba(88,211,230,.3)}
+  #comms .commlamp{width:9px;height:9px;border-radius:50%;background:#58d3e6;box-shadow:0 0 9px #58d3e6;animation:tutPulse 1.6s ease-in-out infinite;flex:0 0 auto}
+  #comms .commname{font-family:var(--f-display);font-weight:600;font-size:11px;letter-spacing:.18em;color:#8fe9ff}
+  #comms .commch{font-family:var(--f-display);font-size:9.5px;letter-spacing:.14em;color:#6f93a2}
+  #comms .commtime{margin-left:auto;font-family:var(--f-display);font-size:9.5px;letter-spacing:.1em;color:#6f93a2}
+  #comms .commscreen{padding:20px 20px 16px}
+  #comms .commtitle{font-family:var(--f-display);font-size:14px;letter-spacing:.14em;text-transform:uppercase;color:#8fe9ff;margin-bottom:11px;text-shadow:0 0 14px rgba(88,211,230,.4)}
+  #comms .commbody{font:14px/1.62 "Helvetica Neue",Arial,sans-serif;color:#e4edf2}
+  #comms .commadv{margin-top:15px;padding:12px 13px;border-radius:8px;background:rgba(88,211,230,.07);border:1px solid rgba(88,211,230,.22);font:13px/1.55 "Helvetica Neue",Arial,sans-serif;color:#cfe6ee}
+  #comms .commadvtag{font-family:var(--f-display);font-size:10px;letter-spacing:.12em;color:#8fe9ff;white-space:nowrap}
+  #comms .commfoot{display:flex;align-items:center;gap:12px;padding:13px 15px;border-top:1px solid rgba(88,211,230,.2);background:rgba(4,9,13,.6)}
+  #comms .commq{font-family:var(--f-display);font-size:10px;letter-spacing:.1em;color:#6f93a2}
+  #comms .commbtn{margin-left:auto;font-family:var(--f-display);font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:#031016;background:linear-gradient(180deg,#8fe9ff,#49c7e6);border:0;border-radius:6px;padding:9px 22px;cursor:pointer}
+  #comms .commbtn:hover{filter:brightness(1.08)}
+  #comms.alert .common{border-color:rgba(255,120,90,.55);box-shadow:0 20px 70px rgba(0,0,0,.65),inset 0 0 60px rgba(255,120,90,.05)}
+  #comms.alert .commhd{background:linear-gradient(180deg,rgba(255,120,90,.16),rgba(255,120,90,.04));border-bottom-color:rgba(255,120,90,.35)}
+  #comms.alert .commlamp{background:#ff8a5c;box-shadow:0 0 9px #ff8a5c}
+  #comms.alert .commname,#comms.alert .commtitle{color:#ff9d73;text-shadow:0 0 14px rgba(255,120,90,.4)}
+  #comms.alert .commbtn{background:linear-gradient(180deg,#ffb093,#ff7a52)}
+  /* pulsante e menu di sistema (salva/carica/nuova partita) */
+  .sysbtn{display:grid;place-items:center;width:30px;height:30px;padding:0;background:rgba(120,150,180,.08);border:1px solid rgba(120,150,180,.25);border-radius:7px;color:#8595a1;font-size:15px;line-height:1;cursor:pointer;transition:color .2s,border-color .2s,background .2s}
+  .sysbtn:hover{color:#dceaf2;border-color:rgba(120,150,180,.5)}
+  .sysbtn.on{color:#8fe9ff;border-color:rgba(88,211,230,.55);background:rgba(88,211,230,.1)}
+  #sysMenu{position:fixed;inset:0;z-index:300;background:rgba(3,6,9,.35)}
+  #sysMenu.chidden{display:none}
+  #sysMenu .symenu{position:absolute;top:60px;right:22px;width:230px;padding:8px;border-radius:11px;background:linear-gradient(180deg,rgba(13,22,28,.995),rgba(8,13,17,.995));border:1px solid rgba(88,211,230,.4);box-shadow:0 16px 48px rgba(0,0,0,.6)}
+  #sysMenu .syhd{font-family:var(--f-display);font-size:9.5px;letter-spacing:.18em;color:#6f93a2;padding:6px 10px 9px}
+  #sysMenu .syitem{display:flex;align-items:center;gap:11px;width:100%;text-align:left;font:13px/1 "Helvetica Neue",Arial,sans-serif;color:#dceaf2;background:none;border:0;border-radius:7px;padding:11px 10px;cursor:pointer;transition:background .18s}
+  #sysMenu .syitem:hover{background:rgba(88,211,230,.1)}
+  #sysMenu .syitem:disabled{opacity:.4;cursor:not-allowed}
+  #sysMenu .syitem:disabled:hover{background:none}
+  #sysMenu .syic{width:17px;text-align:center;color:#58d3e6;font-size:13px}
+  #sysMenu .syitem-sep{margin-top:4px;border-top:1px solid rgba(120,150,180,.18);border-radius:0 0 7px 7px}
+  #sysMenu .syitem-sep .syic{color:#ffb093}
+  #sysToast{position:fixed;top:60px;left:50%;transform:translateX(-50%) translateY(-8px);z-index:340;font:13px/1 "Helvetica Neue",Arial,sans-serif;color:#eafff4;background:linear-gradient(180deg,rgba(13,30,24,.98),rgba(8,20,16,.98));border:1px solid rgba(95,227,161,.5);border-radius:9px;padding:11px 18px;box-shadow:0 10px 32px rgba(0,0,0,.5);opacity:1;transition:opacity .4s ease,transform .4s ease}
+  #sysToast.chidden{opacity:0;transform:translateX(-50%) translateY(-18px);pointer-events:none}
   .advtoggle{display:grid;place-items:center;width:30px;height:30px;padding:0;background:rgba(120,150,180,.08);border:1px solid rgba(120,150,180,.25);border-radius:7px;color:#5b6b78;cursor:pointer;transition:color .2s,border-color .2s,background .2s}
   .advtoggle svg{width:19px;height:19px}
   .advtoggle:hover{color:#9fb6c4;border-color:rgba(120,150,180,.5)}
@@ -620,6 +665,31 @@
   <div class="advbody"><span class="advname">SOLACORE</span><div class="advmsg" id="advMsg">—</div></div>
   <button class="advclose" id="advClose" aria-label="chiudi">×</button>
 </div>
+<div id="comms" class="chidden">
+  <div class="common">
+    <div class="commhd">
+      <span class="commlamp"></span>
+      <span class="commname">SOLACORE</span>
+      <span class="commch" id="commCh">· COMMS CHANNEL</span>
+      <span class="commtime" id="commTime"></span>
+    </div>
+    <div class="commscreen">
+      <div class="commtitle" id="commTitle">—</div>
+      <div class="commbody" id="commBody">—</div>
+      <div class="commadv" id="commAdv"><span class="commadvtag">SOLACORE ▸</span> <span id="commAdvTxt">—</span></div>
+    </div>
+    <div class="commfoot"><span class="commq" id="commQ"></span><button class="commbtn" id="commBtn">—</button></div>
+  </div>
+</div>
+<div id="sysMenu" class="chidden">
+  <div class="symenu">
+    <div class="syhd" id="syHd">PARTITA</div>
+    <button class="syitem" id="sySave"><span class="syic">▣</span><span id="sySaveT">Salva partita</span></button>
+    <button class="syitem" id="syLoad"><span class="syic">↺</span><span id="syLoadT">Carica salvataggio</span></button>
+    <button class="syitem syitem-sep" id="syNew"><span class="syic">✦</span><span id="syNewT">Nuova partita</span></button>
+  </div>
+</div>
+<div id="sysToast" class="chidden"></div>
 <div id="viewport">
   <div id="stage">
 
@@ -642,6 +712,7 @@
         <div class="chip" data-tip="tf"><div class="k">TERRAFORM</div><div class="v" id="tbTerra">0%</div></div>
         <div class="chip" data-tip="md"><div class="k">MODE</div><div class="v" id="tbMode">—</div></div>
         <button class="advtoggle" id="advToggle" data-tip="adv" aria-label="SOLACORE"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.2" fill="none" stroke="currentColor" stroke-width="1.6" opacity=".5"/><circle cx="12" cy="12" r="5.2" fill="none" stroke="currentColor" stroke-width="1.6" opacity=".85"/><circle cx="12" cy="12" r="2.2" fill="currentColor"/></svg></button>
+        <button class="sysbtn" id="sysBtn" data-tip="menu" aria-label="Menu">☰</button>
         <div class="alert" id="tbAlert" data-tip="al"><span class="lamp"></span><span class="s" data-i18n="alNom">NOMINAL</span></div>
         <div class="lang" id="lang" data-tip="lang">
           <button data-lang="en" class="on">EN</button>
@@ -749,7 +820,7 @@ const I18N = {
       t24:"Advance time by one day", tev:"Run time until the next significant event",
       logdl:"Download the game log (events + state) — shortcut: L",
       pw:"Power output available to the base (kW)", pp:"Colonists currently living in this base",
-      al:"Base status: NOMINAL, WARNING or CRITICAL", lang:"Interface language",
+      al:"Base status: NOMINAL, WARNING or CRITICAL", lang:"Interface language", menu:"Game menu: save, load, new game",
       gBuild:"Build and install this generator (consumes minerals)",
       gLock:"Install the previous Mark first to unlock this one",
       resAct:"Start the mines (needs ≥30 kW and ≥50 colonists)",
@@ -821,7 +892,7 @@ const I18N = {
       t24:"Avanza il tempo di un giorno", tev:"Avanza fino al prossimo evento rilevante",
       logdl:"Scarica il log di gioco (eventi + stato) — scorciatoia: L",
       pw:"Energia disponibile per la base (kW)", pp:"Coloni attualmente presenti in questa base",
-      al:"Stato della base: NOMINALE, AVVISO o CRITICO", lang:"Lingua dell'interfaccia",
+      al:"Stato della base: NOMINALE, AVVISO o CRITICO", lang:"Lingua dell'interfaccia", menu:"Menu partita: salva, carica, nuova partita",
       gBuild:"Costruisci e installa questo generatore (consuma minerali)",
       gLock:"Installa prima il Mark precedente per sbloccare questo",
       resAct:"Avvia le miniere (richiede ≥30 kW e ≥50 coloni)",
@@ -1016,15 +1087,23 @@ function fireRandomEvent(){
   const pick=opts[Math.floor(Math.random()*opts.length)];
   if(pick==='epidemic'){
     epidemic={sinceDay:Math.floor(day)}; logEvent('epidemia-inizio');
-    advNote({it:'EPIDEMIA: la febbre marziana si diffonde nella colonia. Ricerca e distribuisci il VACCINO (settore Ricerca) prima che la salute crolli.',en:'EPIDEMIC: Martian fever spreads through the colony. Research and deploy the VACCINE (Research sector) before health collapses.'}, 'alert');
+    comms({kind:'alert', title:{it:'ALLARME BIOLOGICO',en:'BIO-ALARM'},
+      body:{it:'Focolaio di febbre marziana nella colonia lunare. Il contagio si diffonde: la salute della popolazione calerà finché non interverremo.',en:'Martian fever outbreak in the lunar colony. The contagion is spreading: population health will fall until we act.'},
+      advice:{it:'Apri il settore RICERCA e avvia subito il VACCINO. Finché non è pronto la salute continua a scendere; una volta distribuito l\'epidemia finisce e la colonia diventa immune.',en:'Open RESEARCH and start the VACCINE now. Until it\'s ready health keeps dropping; once deployed the epidemic ends and the colony becomes immune.'}});
   } else if(pick==='signal'){
     const add=Math.round((4+Math.random()*8)*prog)*24; probesFlight.forEach(pf=>pf.arrive+=add);
-    logEvent('sonde-segnale'); advNote({it:'PERDITA SEGNALE: le sonde in viaggio hanno smesso di operare; i rientri dati sono ritardati.',en:'SIGNAL LOST: probes in flight have stopped operating; their data returns are delayed.'}, 'alert');
+    logEvent('sonde-segnale');
+    comms({kind:'info', title:{it:'PERDITA DI SEGNALE',en:'SIGNAL LOST'},
+      body:{it:'Le sonde in volo hanno smesso di trasmettere per un\'anomalia di comunicazione. Il rientro dei dati è ritardato.',en:'Probes in flight have stopped transmitting due to a comms anomaly. Their data return is delayed.'},
+      advice:{it:'Nessuna azione immediata, Comandante: i contatti si ristabiliranno. Prosegui con gli altri settori nel frattempo.',en:'No immediate action, Commander: contact will re-establish. Carry on with the other sectors meanwhile.'}});
   } else {
     pop.morale=Math.max(0, pop.morale-Math.round(5*prog));
     const ids=MINERALS.map(m=>m.id).filter(id=>(stock[id]||0)>8);
     if(ids.length){ const t=ids[Math.floor(Math.random()*ids.length)]; stock[t]=Math.max(0, stock[t]*(1-Math.min(.6,.3*prog))); }
-    logEvent('sabotaggio'); advNote({it:'SABOTAGGIO: dei traditori hanno colpito la colonia (morale e scorte ridotti).',en:'SABOTAGE: traitors struck the colony (morale and stores reduced).'}, 'alert');
+    logEvent('sabotaggio');
+    comms({kind:'alert', title:{it:'SABOTAGGIO',en:'SABOTAGE'},
+      body:{it:'Alcuni traditori hanno colpito la colonia: scorte danneggiate e morale in calo.',en:'Traitors have struck the colony: stores damaged and morale falling.'},
+      advice:{it:'Controlla il morale nel SUPPORTO VITALE e ricostituisci le scorte colpite continuando a estrarre.',en:'Check morale in LIFE SUPPORT and rebuild the hit stores by keeping the mines running.'}});
   }
 }
 
@@ -1070,12 +1149,16 @@ function resolveAttack(wave){
   }
   lastAtk={day:Math.floor(hour/24), wave, through, blocked:Math.min(wave,def), genLost};
   logEvent('marte-attacco',{id:'ondata'+wave});
-  const IT=lang==='it';
   if(through===0){
-    advNote({it:'Attacco marziano respinto: ondata di '+wave+' neutralizzata dalle difese.',en:'Martian attack repelled: wave of '+wave+' neutralised by defences.'});
+    comms({kind:'info', title:{it:'ATTACCO RESPINTO',en:'ATTACK REPELLED'},
+      body:{it:'Ondata di '+wave+' incursori neutralizzata dalle difese. Nessun danno alla colonia.',en:'Wave of '+wave+' raiders neutralised by our defences. No damage to the colony.'},
+      advice:{it:'Difese efficaci. Le ondate crescono: mantieni Fighter e Bunker al passo.',en:'Defences held. Waves keep growing: keep Fighters and a Bunker ahead of them.'}});
   } else {
-    const g = genLost ? (IT?(' '+genLost+' generatore/i distrutto/i!'):(' '+genLost+' generator(s) destroyed!')) : '';
-    advNote({it:'ATTACCO MARZIANO: '+through+' incursori hanno colpito la colonia.'+g,en:'MARTIAN ATTACK: '+through+' raiders struck the colony.'+g}, 'alert');
+    const gIt = genLost ? (' '+genLost+' generatore/i distrutto/i.') : '';
+    const gEn = genLost ? (' '+genLost+' generator(s) destroyed.') : '';
+    comms({kind:'alert', title:{it:'ATTACCO MARZIANO',en:'MARTIAN ATTACK'},
+      body:{it:through+' incursori hanno sfondato le difese e colpito la colonia: salute e morale in calo.'+gIt,en:through+' raiders broke through and struck the colony: health and morale down.'+gEn},
+      advice:{it:'Rinforza le difese: più Fighter e un Bunker. Senza difese un\'ondata forte può essere fatale.',en:'Reinforce defences: more Fighters and a Bunker. With no defences a strong wave can be fatal.'}});
   }
   if(def===0 && wave>=5 && !over){ over='lose'; overReason='mars'; logEvent('lose',{id:'mars'}); }
 }
@@ -1107,7 +1190,9 @@ function economyTick(h){
     const T=THREAT[mode], day=hour/24;
     if(!warned && day>=T.warnDay){ warned=true; nextAtkDay=Math.ceil(day)+T.firstDelay;
       logEvent('marte-avviso');
-      advNote({it:'AVVISO: il comando marziano ha individuato la nostra base. Gli attacchi inizieranno a breve. Prepara le difese: Fighter (richiedono la ricerca Laser) e un Bunker per proteggere i generatori.',en:'WARNING: Martian command has located our base. Attacks will begin soon. Prepare defences: Fighters (need Laser research) and a Bunker to protect the generators.'}, 'alert'); }
+      comms({kind:'alert', title:{it:'AVVISO DI MINACCIA',en:'THREAT WARNING'},
+        body:{it:'Il comando marziano ha individuato la nostra base. Gli attacchi inizieranno a breve e cresceranno d\'intensità.',en:'Martian command has located our base. Attacks will begin soon and grow in intensity.'},
+        advice:{it:'Prepara le difese: costruisci Fighter (richiedono la ricerca Laser) e un Bunker per proteggere i generatori. Usa il tasto EVENTO per arrivare pronto alla prima ondata.',en:'Prepare defences: build Fighters (need Laser research) and a Bunker to protect the generators. Use the EVENT button to arrive ready for the first wave.'}}); }
     let guard=0;
     while(warned && nextAtkDay!=null && day>=nextAtkDay && !over && guard++<40){ resolveAttack(nextWave()); attackNo++; nextAtkDay+=T.interval; }
   }
@@ -1646,8 +1731,15 @@ function renderNewGame(){
   });
   el.querySelector('.ngstart').textContent = IT?'INIZIA LA MISSIONE':'BEGIN MISSION';
   const tg=document.getElementById('ngTut');
-  tg.textContent=`${IT?'Tutorial guidato':'Guided tutorial'}: ${tutorChoice?(IT?'ATTIVO':'ON'):(IT?'DISATTIVO':'OFF')}`;
-  tg.classList.toggle('on', tutorChoice);
+  if(chosenMode!=='easy'){                    // modalità assistita disponibile solo in Facile
+    tutorChoice=false;
+    tg.textContent = IT?'Modalità assistita: solo in Facile':'Assisted mode: Easy only';
+    tg.classList.remove('on'); tg.classList.add('ngtut-dim'); tg.disabled=true;
+  } else {
+    tg.disabled=false; tg.classList.remove('ngtut-dim');
+    tg.textContent=`${IT?'Modalità assistita':'Assisted mode'}: ${tutorChoice?(IT?'ATTIVA':'ON'):(IT?'DISATTIVA':'OFF')}`;
+    tg.classList.toggle('on', tutorChoice);
+  }
   const rs=document.getElementById('ngResume'), sv=readSave();
   if(sv){ const dd=Math.floor((sv.hour||0)/24);
     rs.textContent=`▸ ${IT?'Riprendi partita':'Continue'} · ${IT?'Giorno':'Day'} ${dd} · ${modeName(sv.mode,IT)} · ${IT?'Terra':'Earth'} ${Math.round(sv.goalTerraform||0)}%`;
@@ -1660,7 +1752,7 @@ function startGame(){
   resetGame();
   document.getElementById('newgame').classList.add('chidden');
   document.getElementById('endgame').classList.add('chidden');
-  tutorOn=tutorChoice; tutStep=0;
+  tutorOn=tutorChoice; assistOn=tutorChoice; tutStep=0; commReset();
   built.fighter=(THREAT[mode]||THREAT.normal).startFighters||0;   // difese iniziali (Facile: 5 Fighter)
   gameLog=[]; logEvent('nuova-partita',{mode, tutorial:tutorChoice});
   renderClock(); go('base'); saveGame();
@@ -1669,7 +1761,7 @@ function startGame(){
 function saveGame(){
   try{ localStorage.setItem('mb_save', JSON.stringify({v:1,mode,current,hour,mining,terraforming,
     goalTerraform,stock,gensInstalled,researchDone,built,pop,prodQueue,genQueue,researchQueue,explored,spaceSel,seen,
-    warned,attackNo,nextAtkDay,lastAtk,colonies,probesFlight,epidemic,hadEpidemic,nextEventDay})); }catch(e){}
+    warned,attackNo,nextAtkDay,lastAtk,colonies,probesFlight,epidemic,hadEpidemic,nextEventDay,assistOn})); }catch(e){}
 }
 function readSave(){ try{ const r=JSON.parse(localStorage.getItem('mb_save')||'null'); return (r&&r.v===1&&r.stock&&r.mode)?r:null; }catch(e){ return null; } }
 function hasSave(){ return !!readSave(); }
@@ -1685,7 +1777,7 @@ function loadGame(){
   colonies=r.colonies||{}; probesFlight=r.probesFlight||[];
   warned=!!r.warned; attackNo=r.attackNo||0; nextAtkDay=(r.nextAtkDay!=null?r.nextAtkDay:null); lastAtk=r.lastAtk||null; overReason=null;
   epidemic=r.epidemic||null; hadEpidemic=!!r.hadEpidemic; nextEventDay=(r.nextEventDay!=null?r.nextEventDay:null);
-  tutorOn=false; clearTutHl(); tutEl.classList.add('chidden');
+  tutorOn=false; assistOn=!!r.assistOn; clearTutHl(); tutEl.classList.add('chidden'); commReset();
   document.getElementById('newgame').classList.add('chidden');
   document.getElementById('endgame').classList.add('chidden');
   renderClock(); go(r.current||'base');
@@ -1695,7 +1787,7 @@ document.getElementById('ngResume').addEventListener('click', loadGame);
 document.querySelectorAll('#newgame .ngcard').forEach(c=>c.addEventListener('click',()=>{ chosenMode=c.dataset.mode; renderNewGame(); }));
 document.getElementById('ngStart').addEventListener('click', startGame);
 let tutorChoice = (localStorage.getItem('mb_tutorial')!=='off');
-document.getElementById('ngTut').addEventListener('click', ()=>{ tutorChoice=!tutorChoice; localStorage.setItem('mb_tutorial', tutorChoice?'on':'off'); renderNewGame(); });
+document.getElementById('ngTut').addEventListener('click', ()=>{ if(chosenMode!=='easy') return; tutorChoice=!tutorChoice; localStorage.setItem('mb_tutorial', tutorChoice?'on':'off'); renderNewGame(); });
 
 /* ===== tutorial Apprendimento ===== */
 const TUT=[
@@ -1718,8 +1810,56 @@ const TUT=[
  {txt:{it:'Apri il SUPPORTO VITALE: qui vedi popolazione, salute e morale. Ricorda: se l\'energia va in deficit, salute e morale calano fino alla sconfitta.',en:'Open LIFE SUPPORT: here you see population, health and morale. Remember: if power goes into deficit, health and morale fall toward defeat.'}, target:'#nav [data-screen="life"]', cond:()=>current==='life'},
  {txt:{it:'Ora conosci il ciclo, Comandante. L\'obiettivo finale è terraformare la TERRA: completa la ricerca Terraformazione, assicurati potenza abbondante (il programma assorbe circa 500 kW) e volatili O/H₂O/N dalle miniere, poi apri il SISTEMA SOLARE, seleziona la Terra e avvia il programma fino al 100%. Riporta a casa l\'umanità. SOLACORE è con te.',en:'Now you know the cycle, Commander. The final goal is to terraform EARTH: complete Terraforming research, secure ample power (the programme draws ~500 kW) and O/H₂O/N volatiles from the mines, then open the SOLAR SYSTEM, select Earth and run the programme to 100%. Bring humanity home. SOLACORE is with you.'}, target:'#nav [data-screen="space"]'},
 ];
-let tutorOn=false, tutStep=0;
+let tutorOn=false, tutStep=0, assistOn=false;
 const tutEl=document.getElementById('tutor');
+
+/* ===== terminale comunicazioni SOLACORE (eventi di gioco) =====
+   Ogni evento apre un monitor con la comunicazione; in modalità assistita
+   (scelta in Facile) SOLACORE aggiunge un commento con cosa fare. */
+let commQueue=[], commOpen=false;
+const commsEl=document.getElementById('comms');
+function comms(c){ commQueue.push(c); if(!commOpen) showComm(); }
+function showComm(){
+  const IT=lang==='it', c=commQueue[0];
+  if(!c){ commsEl.classList.add('chidden'); commOpen=false; return; }
+  commOpen=true;
+  const d=Math.floor(hour/24), hh=hour%24;
+  commsEl.classList.toggle('alert', c.kind==='alert');
+  document.getElementById('commCh').textContent = IT?'· CANALE COMUNICAZIONI':'· COMMS CHANNEL';
+  document.getElementById('commTime').textContent = `${IT?'GIORNO':'DAY'} ${d} · ${String(hh).padStart(2,'0')}:00`;
+  document.getElementById('commTitle').textContent = c.title ? c.title[IT?'it':'en'] : '';
+  document.getElementById('commBody').textContent = c.body[IT?'it':'en'];
+  const adv=document.getElementById('commAdv');
+  if(assistOn && c.advice){ document.getElementById('commAdvTxt').textContent=c.advice[IT?'it':'en']; adv.style.display=''; }
+  else adv.style.display='none';
+  const more=commQueue.length-1;
+  document.getElementById('commQ').textContent = more>0?(IT?`+${more} in coda`:`+${more} queued`):'';
+  document.getElementById('commBtn').textContent = more>0?(IT?'AVANTI ▸':'NEXT ▸'):(IT?'CHIUDI':'CLOSE');
+  commsEl.classList.remove('chidden');
+  commsEl.classList.remove('commflash'); void commsEl.offsetWidth; commsEl.classList.add('commflash');
+}
+function commNext(){ commQueue.shift(); if(commQueue.length) showComm(); else { commsEl.classList.add('chidden'); commOpen=false; } }
+function commReset(){ commQueue=[]; commOpen=false; commsEl.classList.add('chidden'); }
+document.getElementById('commBtn').addEventListener('click', commNext);
+
+/* ===== menu di sistema: salva / carica / nuova partita (espliciti) ===== */
+const sysMenuEl=document.getElementById('sysMenu'), sysBtn=document.getElementById('sysBtn'), sysToastEl=document.getElementById('sysToast');
+let sysToastT=null;
+function sysToast(msg){ const IT=lang==='it'; sysToastEl.textContent=msg[IT?'it':'en']; sysToastEl.classList.remove('chidden'); clearTimeout(sysToastT); sysToastT=setTimeout(()=>sysToastEl.classList.add('chidden'), 2200); }
+function renderSysMenu(){ const IT=lang==='it';
+  document.getElementById('syHd').textContent=IT?'PARTITA':'GAME';
+  document.getElementById('sySaveT').textContent=IT?'Salva partita':'Save game';
+  document.getElementById('syLoadT').textContent=IT?'Carica salvataggio':'Load save';
+  document.getElementById('syNewT').textContent=IT?'Nuova partita':'New game';
+  document.getElementById('syLoad').disabled=!hasSave();
+}
+function openSysMenu(){ renderSysMenu(); sysMenuEl.classList.remove('chidden'); sysBtn.classList.add('on'); }
+function closeSysMenu(){ sysMenuEl.classList.add('chidden'); sysBtn.classList.remove('on'); }
+sysBtn.addEventListener('click', ()=>{ sysMenuEl.classList.contains('chidden')?openSysMenu():closeSysMenu(); });
+sysMenuEl.addEventListener('click', e=>{ if(e.target===sysMenuEl) closeSysMenu(); });
+document.getElementById('sySave').addEventListener('click', ()=>{ saveGame(); closeSysMenu(); sysToast({it:'Partita salvata ✓',en:'Game saved ✓'}); });
+document.getElementById('syLoad').addEventListener('click', ()=>{ if(!hasSave()) return; closeSysMenu(); if(loadGame()){ advisorEval(); sysToast({it:'Salvataggio caricato ✓',en:'Save loaded ✓'}); } });
+document.getElementById('syNew').addEventListener('click', ()=>{ closeSysMenu(); showNewGame(); });
 function clearTutHl(){ document.querySelectorAll('.tut-hl').forEach(e=>e.classList.remove('tut-hl')); }
 function tutorRender(){
   if(!tutorOn){ tutEl.classList.add('chidden'); clearTutHl(); return; }
