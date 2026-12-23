@@ -544,7 +544,6 @@
   <div class="iearth iphoto" aria-hidden="true"></div>
   <div class="ivig"></div>
   <div class="iblack" id="iBlack"></div>
-  <button class="ibegin" id="iBegin">▶&ensp;Inizia · Begin</button>
   <div class="iseq" id="iseq"></div>
   <div class="ictrl">
     <div class="ilang"><button data-ilang="en">EN</button><button data-ilang="it">IT</button></div>
@@ -1862,8 +1861,11 @@ function playBgm(from){ try{ bgm.muted=false; bgm.volume=0; bgm.currentTime=from
 function stopBgm(ms){ fadeTo(0, ms||800); }
 /* gate iniziale: schermo nero + musica, poi sfondo in dissolvenza e titoli */
 function beginIntro(){ if(!intro.classList.contains('preroll')) return; intro.classList.remove('preroll'); playBgm(0); setTimeout(()=>{ buildIntro(); runIntro(); }, 750); }
-document.getElementById('iBegin').addEventListener('click', beginIntro);
-document.getElementById('iBlack').addEventListener('click', beginIntro);
+/* avvio automatico all'apertura: dissolvenza + musica subito */
+requestAnimationFrame(()=>requestAnimationFrame(beginIntro));
+/* fallback: se il browser blocca l'autoplay audio, la musica parte al primo gesto */
+function bgmKick(){ if(bgm && bgm.paused && !introGone) playBgm(bgm.currentTime||0); window.removeEventListener('pointerdown',bgmKick); window.removeEventListener('keydown',bgmKick); }
+window.addEventListener('pointerdown',bgmKick); window.addEventListener('keydown',bgmKick);
 /* ===== titoli di coda cinematografici (rullo) ===== */
 const roll=document.getElementById('roll'), rollScroll=document.getElementById('rollScroll'), rollEnd=document.getElementById('rollEnd');
 function buildRollHTML(IT){
