@@ -1,0 +1,13 @@
+/*
+ * Riferimento alle classi operative dell'SVG.
+ * Le regole di animazione effettive sono già incorporate in
+ * station_ai_avatar_v2.svg, così l'asset resta autonomo.
+ *
+ * Espressione: expr-neutral, expr-attentive, expr-positive,
+ * expr-confused, expr-concerned, expr-serious, expr-alarm,
+ * expr-satisfied.
+ *
+ * Modalità: mode-standby, mode-listening, mode-speaking.
+ *
+ * Le due famiglie di classi possono essere combinate.
+ */
