@@ -362,6 +362,8 @@
   .advtoggle svg{width:19px;height:19px}
   .advtoggle:hover{color:#9fb6c4;border-color:rgba(120,150,180,.5)}
   .advtoggle.on{color:#58d3e6;border-color:rgba(88,211,230,.55);background:rgba(88,211,230,.1);filter:drop-shadow(0 0 5px rgba(88,211,230,.4))}
+  .logdl{font-family:var(--f-display);font-size:10px;letter-spacing:.14em;color:#7d8c98;background:rgba(120,150,180,.06);border:1px solid rgba(120,150,180,.22);border-radius:6px;padding:6px 10px;cursor:pointer;transition:color .2s,border-color .2s}
+  .logdl:hover{color:#9fb6c4;border-color:rgba(120,150,180,.5)}
   .tut-hl{outline:2px solid #58d3e6 !important;outline-offset:2px;border-radius:8px;animation:tutPulse 1.4s ease-in-out infinite;position:relative;z-index:5}
   @keyframes tutPulse{0%,100%{box-shadow:0 0 0 3px rgba(88,211,230,.3),0 0 16px rgba(88,211,230,.4)}50%{box-shadow:0 0 0 6px rgba(88,211,230,.12),0 0 26px rgba(88,211,230,.65)}}
   @keyframes mbEmber{0%,100%{opacity:.92;filter:saturate(1)}50%{opacity:1;filter:saturate(1.1)}}
@@ -541,6 +543,7 @@
         <button data-screen="space"  data-tip="space"><span class="ic">✶</span><span data-i18n="n_space">SPACE</span></button>
       </div>
       <div class="time">
+        <button class="logdl" id="logDl" data-tip="logdl" aria-label="log">⬇ LOG</button>
         <span class="k" data-i18n="timeK">TIME</span>
         <button data-adv="1"  data-tip="t1">+1 H</button>
         <button data-adv="6"  data-tip="t6">+6 H</button>
@@ -618,6 +621,7 @@ const I18N = {
       space:"Solar System — navigation, probes and exploration",
       t1:"Advance time by one hour", t6:"Advance time by six hours",
       t24:"Advance time by one day", tev:"Run time until the next significant event",
+      logdl:"Download the game log (events + state) — shortcut: L",
       pw:"Power output available to the base (kW)", pp:"Colonists currently living in this base",
       al:"Base status: NOMINAL, WARNING or CRITICAL", lang:"Interface language",
       gBuild:"Build and install this generator (consumes minerals)",
@@ -689,6 +693,7 @@ const I18N = {
       space:"Sistema solare — navigazione, sonde ed esplorazione",
       t1:"Avanza il tempo di un'ora", t6:"Avanza il tempo di sei ore",
       t24:"Avanza il tempo di un giorno", tev:"Avanza fino al prossimo evento rilevante",
+      logdl:"Scarica il log di gioco (eventi + stato) — scorciatoia: L",
       pw:"Energia disponibile per la base (kW)", pp:"Coloni attualmente presenti in questa base",
       al:"Stato della base: NOMINALE, AVVISO o CRITICO", lang:"Lingua dell'interfaccia",
       gBuild:"Costruisci e installa questo generatore (consuma minerali)",
@@ -816,6 +821,7 @@ let goalTerraform = 0;          // 0..100 %  (terraformazione della Terra)
 let terraforming = false;       // programma di terraformazione attivo
 let over = null;                // null | 'win' | 'lose'
 let seen = {};                  // avvisi "prima volta" di SOLACORE già mostrati
+let gameLog = [];               // log di gioco (eventi + snapshot stato), esportabile
 
 const MINE_DRAW = 30, LIFE_DRAW = 7;
 const TERRA_DRAW = 500;         // kW richiesti dalla terraformazione
@@ -847,9 +853,9 @@ function economyTick(h){
   const dif=DIF();
   if(mining && energyNet()>=0){ MINERALS.forEach(m=>{ if(m.moon>0) stock[m.id]+=(mrate(m.moon)/24)*h*dif.yield; }); }
   // produzione
-  let hp=h; while(hp>0 && prodQueue.length){ const it=prodQueue[0]; const dec=Math.min(hp,it.hLeft); it.hLeft-=dec; hp-=dec; if(it.hLeft<=0){ applyProdEffect(it.id); advNote({it:'Costruzione completata: una nuova unità è pronta.',en:'Construction complete: a new unit is ready.'}); prodQueue.shift(); } }
+  let hp=h; while(hp>0 && prodQueue.length){ const it=prodQueue[0]; const dec=Math.min(hp,it.hLeft); it.hLeft-=dec; hp-=dec; if(it.hLeft<=0){ applyProdEffect(it.id); logEvent('prod-done',{id:it.id}); advNote({it:'Costruzione completata: una nuova unità è pronta.',en:'Construction complete: a new unit is ready.'}); prodQueue.shift(); } }
   // ricerca
-  let hr=h; while(hr>0 && researchQueue.length){ const it=researchQueue[0]; const dec=Math.min(hr,it.hLeft); it.hLeft-=dec; hr-=dec; if(it.hLeft<=0){ if(!researchDone.includes(it.id)){ researchDone.push(it.id); advNote(it.id==='terra'?{it:'Terraformazione sbloccata! Vai in Sistema Solare, seleziona la Terra e avvia il programma.',en:'Terraforming unlocked! Open the Solar System, select Earth and start the programme.'}:{it:'Ricerca completata: una nuova tecnologia è disponibile.',en:'Research complete: a new technology is available.'}); } researchQueue.shift(); } }
+  let hr=h; while(hr>0 && researchQueue.length){ const it=researchQueue[0]; const dec=Math.min(hr,it.hLeft); it.hLeft-=dec; hr-=dec; if(it.hLeft<=0){ if(!researchDone.includes(it.id)){ researchDone.push(it.id); logEvent('research-done',{id:it.id}); advNote(it.id==='terra'?{it:'Terraformazione sbloccata! Vai in Sistema Solare, seleziona la Terra e avvia il programma.',en:'Terraforming unlocked! Open the Solar System, select Earth and start the programme.'}:{it:'Ricerca completata: una nuova tecnologia è disponibile.',en:'Research complete: a new technology is available.'}); } researchQueue.shift(); } }
   // terraformazione della Terra
   if(terraforming && terraReady() && goalTerraform<100 && energyNet()>=0 && terraUpkeepOk(h)){
     for(const id in TERRA_UP) stock[id]=Math.max(0, stock[id]-TERRA_UP[id]/24*h);
@@ -861,9 +867,14 @@ function economyTick(h){
   if(deficit){ pop.health=Math.max(0, pop.health-(2/24)*h); pop.morale=Math.max(0, pop.morale-(1.5/24)*h); }
   else { pop.health=Math.min(100, pop.health+(0.15/24)*h); pop.morale=Math.min(100, pop.morale+(0.1/24)*h); }
   // fine partita
-  if(goalTerraform>=100) over='win';
-  else if(pop.health<=0 || pop.morale<=0) over='lose';
+  if(goalTerraform>=100){ over='win'; logEvent('win'); }
+  else if(pop.health<=0 || pop.morale<=0){ over='lose'; logEvent('lose'); }
 }
+
+/* ===== log di gioco ===== */
+function logSnap(){ return { giorno:+(hour/24).toFixed(2), capKW:energyCapacity(), drawKW:energyDraw(), nettoKW:energyNet(),
+  terra:+goalTerraform.toFixed(1), salute:+pop.health.toFixed(1), morale:+pop.morale.toFixed(1), pop:Math.floor(pop.total), scorteTot:Math.round(totalStock()) }; }
+function logEvent(ev, extra){ try{ gameLog.push(Object.assign({h:+(+hour).toFixed(1), ev}, extra||{}, logSnap())); }catch(e){} }
 
 function resetGame(){
   stock={}; MINERALS.forEach(m=>stock[m.id]=0); seedStock();
@@ -875,6 +886,7 @@ function resetGame(){
 
 function renderScreen(){
   const d = I18N[lang], s = document.getElementById('screen');
+  document.getElementById('tip').classList.remove('show');  // anti-freeze tooltip al ri-render
   renderTop();
   if(current === 'base'){
     const links = HUBMODS.map(m=>`<line x1="${CORE.x}" y1="${CORE.y}" x2="${m.x}" y2="${m.y}"/>`).join('');
@@ -1227,15 +1239,15 @@ document.getElementById('screen').addEventListener('click', e=>{
   const act=e.target.closest('[data-act]');
   if(act){
     const a=act.dataset.act;
-    if(a==='mine') mining=!mining;
-    else if(a==='buildItem'){ const it=PRODITEMS.find(x=>x.id===act.dataset.id); if(it && prodState(it)==='build' && canAfford(it.c)){ spend(it.c); const t=Math.max(1,Math.round(it.h*DIF().time)); prodQueue.push({id:it.id,total:t,hLeft:t}); } }
-    else if(a==='buildGen'){ const g=GEN.find(x=>x.mk===act.dataset.mk); if(g && genStateOf(g)==='build' && canAfford(g.c)){ spend(g.c); gensInstalled.push(g.mk); } }
+    if(a==='mine'){ mining=!mining; logEvent('mine-'+(mining?'on':'off')); }
+    else if(a==='buildItem'){ const it=PRODITEMS.find(x=>x.id===act.dataset.id); if(it && prodState(it)==='build' && canAfford(it.c)){ spend(it.c); const t=Math.max(1,Math.round(it.h*DIF().time)); prodQueue.push({id:it.id,total:t,hLeft:t}); logEvent('prod-start',{id:it.id, ore:t}); } }
+    else if(a==='buildGen'){ const g=GEN.find(x=>x.mk===act.dataset.mk); if(g && genStateOf(g)==='build' && canAfford(g.c)){ spend(g.c); gensInstalled.push(g.mk); logEvent('gen-build',{id:'Mk'+g.mk, out:g.out}); } }
     else if(a==='clearQueue') prodQueue=[];
-    else if(a==='startResearch'){ const it=RESEARCH.find(x=>x.id===act.dataset.id); if(it && researchState(it)==='avail'){ const t=Math.max(1,Math.round(it.h*DIF().time)); researchQueue.push({id:it.id,total:t,hLeft:t}); } }
+    else if(a==='startResearch'){ const it=RESEARCH.find(x=>x.id===act.dataset.id); if(it && researchState(it)==='avail'){ const t=Math.max(1,Math.round(it.h*DIF().time)); researchQueue.push({id:it.id,total:t,hLeft:t}); logEvent('research-start',{id:it.id, ore:t}); } }
     else if(a==='clearResearch') researchQueue=[];
     else if(a==='selBody') spaceSel=act.dataset.id;
-    else if(a==='terraform'){ if(terraReady() && goalTerraform<100) terraforming=!terraforming; }
-    else if(a==='probe'){ explored[act.dataset.id]=true; }
+    else if(a==='terraform'){ if(terraReady() && goalTerraform<100){ terraforming=!terraforming; logEvent('terra-'+(terraforming?'on':'off')); } }
+    else if(a==='probe'){ explored[act.dataset.id]=true; logEvent('probe',{id:act.dataset.id}); }
     renderScreen(); tutorCheck(); advisorEval(); saveGame(); return;
   }
   const n=e.target.closest('[data-screen]'); if(n) go(n.dataset.screen);
@@ -1314,6 +1326,7 @@ function startGame(){
   document.getElementById('newgame').classList.add('chidden');
   document.getElementById('endgame').classList.add('chidden');
   tutorOn=tutorChoice; tutStep=0;
+  gameLog=[]; logEvent('nuova-partita',{mode, tutorial:tutorChoice});
   renderClock(); go('base'); saveGame();
 }
 /* ===== salvataggio / caricamento ===== */
@@ -1442,9 +1455,29 @@ document.getElementById('advToggle').addEventListener('click', ()=>{
   if(!advisorOn) advEvents=[];
   renderTop(); advisorEval();
 });
-document.querySelector('.time').addEventListener('click', e=>{ const b=e.target.closest('button'); if(!b||over) return;
+
+/* ===== esportazione log di gioco ===== */
+function buildLogText(){
+  const L=[];
+  L.push('MILLENNIUM BEYOND — LOG DI GIOCO');
+  L.push('Generato: '+new Date().toISOString());
+  L.push('Difficolta: '+mode+'  ·  Giorno: '+(hour/24).toFixed(1)+'  ·  Terraform: '+Math.round(goalTerraform)+'%  ·  Eventi: '+gameLog.length);
+  L.push('');
+  L.push(['h','giorno','evento','id','nettoKW','capKW','drawKW','scorteTot','terra','salute','morale','pop'].join('\t'));
+  gameLog.forEach(e=>L.push([e.h,e.giorno,e.ev,(e.id||''),e.nettoKW,e.capKW,e.drawKW,e.scorteTot,e.terra,e.salute,e.morale,e.pop].join('\t')));
+  return L.join('\n');
+}
+function downloadLog(){
+  const txt=buildLogText()+'\n\n/* JSON */\n'+JSON.stringify(gameLog);
+  const a=document.createElement('a'); a.href='data:text/plain;charset=utf-8,'+encodeURIComponent(txt);
+  a.download='millennium-log-'+mode+'-g'+Math.round(hour/24)+'.txt';
+  document.body.appendChild(a); a.click(); a.remove();
+}
+document.getElementById('logDl').addEventListener('click', downloadLog);
+document.addEventListener('keydown', e=>{ if((e.key==='l'||e.key==='L') && !e.metaKey && !e.ctrlKey && !e.altKey){ const t=(e.target.tagName||''); if(t!=='INPUT'&&t!=='TEXTAREA') downloadLog(); } });
+document.querySelector('.time').addEventListener('click', e=>{ const b=e.target.closest('button'); if(!b||!b.dataset.adv||over) return;
   const a=b.dataset.adv; const add=(a==='event')?24*(1+Math.floor(Math.random()*6)):parseInt(a,10);
-  hour+=add; economyTick(add); renderClock(); renderScreen(); tutorCheck(); advisorEval();
+  hour+=add; economyTick(add); logEvent('tempo+'+add+'h'); renderClock(); renderScreen(); tutorCheck(); advisorEval();
   if(over){ clearSave(); showEnd(); } else saveGame(); });
 document.getElementById('eBtn').addEventListener('click', ()=>{ showNewGame(); });
 
@@ -1462,8 +1495,11 @@ function showTip(el){
   tip.style.left=x+'px'; tip.style.top=Math.max(8,r.top-tr.height-12)+'px';
   tip.style.setProperty('--ax',(r.left+r.width/2-x)+'px');
 }
+function hideTip(){ tip.classList.remove('show'); }
 document.addEventListener('mouseover', e=>{ const el=e.target.closest('[data-tip]'); if(el) showTip(el); });
-document.addEventListener('mouseout', e=>{ const el=e.target.closest('[data-tip]'); if(el) tip.classList.remove('show'); });
+document.addEventListener('mouseout', e=>{ const el=e.target.closest('[data-tip]'); if(el && !el.contains(e.relatedTarget)) hideTip(); });
+// anti-freeze: un click/tap o un ri-render nascondono subito il tooltip (l'elemento sorvolato può sparire dal DOM prima del mouseout)
+document.addEventListener('pointerdown', hideTip, true);
 
 applyLang();
 
