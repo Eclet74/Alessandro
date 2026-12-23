@@ -832,10 +832,10 @@ const PRODITEMS = [
   {id:"carrack",  g:"ships",  cost:"Fe 250 · Al 150",          h:168,  pw:300,   st:"research"},
   {id:"waverider",g:"ships",  cost:"Ti 120 · Al 90",           h:120,  pw:260,   st:"research"},
   {id:"fighter",  g:"ships",  cost:"Ti 40 · Al 30",            h:72,   pw:180,   st:"research", gate:"laser"},
-  {id:"carrier",  g:"ships",  cost:"Ag 1205 · Fe 9850 · Ti 4750",h:1440,pw:35000,st:"milestone", req:"carrier"},
-  {id:"laser",    g:"special",cost:"U 120 · Ti 60",            h:96,   pw:400,   st:"milestone", req:"uranium"},
-  {id:"terra",    g:"special",cost:"Cr 220",                   h:1080, pw:5000,  st:"milestone", req:"mars"},
-  {id:"sios",     g:"special",cost:"Ti 500 · U 200",           h:720,  pw:20000, st:"milestone", req:"mkix"},
+  {id:"carrier",  g:"ships",  cost:"Ag 400 · Fe 2000 · Ti 900",h:1440, pw:35000, st:"research", gate:"carrack"},
+  {id:"laser",    g:"special",cost:"U 120 · Ti 60",            h:96,   pw:400,   st:"research", gate:"laser"},
+  {id:"terra",    g:"special",cost:"Cr 220 · Ti 200 · Al 150", h:1080, pw:5000,  st:"research", gate:"terra"},
+  {id:"sios",     g:"special",cost:"Ti 300 · Al 200 · Si 100", h:720,  pw:20000, st:"research", gate:"carrack"},
 ];
 const hoursFmt = h => { const d=Math.floor(h/24), r=h%24; return (d?d+"d ":"")+(r||!d?r+"h":"").trim()||"0h"; };
 
@@ -867,7 +867,22 @@ const SYSTEM = [
   {id:"neptune",  au:30.1, days:150, st:"unexplored", sz:14},
   {id:"pluto",    au:39.5, days:210, st:"unexplored", sz:4},
 ];
-const SPCOL = {home:"#58d3e6",dead:"#ff5f52",unexplored:"#4a6176",minable:"#ffb24d",explored:"#5fe3a1",colonised:"#5fe3a1"};
+const SPCOL = {home:"#58d3e6",dead:"#ff5f52",unexplored:"#4a6176",minable:"#ffb24d",explored:"#5fe3a1",colonised:"#58d3e6"};
+
+/* Risorse e abitabilità dei corpi (da docs/originale/corpi_lifeform.csv, a livello planetario).
+   I minerali rari NON esistono sulla Luna: vanno colonizzati i mondi che li contengono.
+   res = kg/giorno che una colonia versa nelle scorte. Cromo (Terraformer) solo nel sistema esterno. */
+const BODYDATA = {
+  mercury:{hab:false, res:{Cu:14}},
+  venus:  {hab:false, res:{Cu:20, S:8}},
+  earth:  {hab:false, res:{}},
+  mars:   {hab:true,  res:{Ag:12, Fe:40}},
+  jupiter:{hab:false, res:{U:16, Cu:18}},
+  saturn: {hab:true,  res:{Pt:14, U:10}},
+  uranus: {hab:true,  res:{Cr:18, Ag:12}},
+  neptune:{hab:false, res:{Cr:16, Pt:12}},
+  pluto:  {hab:false, res:{U:12, S:10}},
+};
 
 let lang = localStorage.getItem('mb_lang') || 'en';
 let current = 'base';
@@ -876,7 +891,9 @@ let prodQueue = [];        // coda di produzione: {id,total,hLeft}
 let genQueue = [];         // coda costruzione generatori: {mk,out,pw,total,hLeft} (uno alla volta)
 let researchQueue = [];    // coda di ricerca: {id,total,hLeft}
 let spaceSel = 'mars';     // corpo selezionato (settore Space)
-let explored = {};         // {id:true} corpi esplorati da sonda
+let explored = {};         // {id:true} corpi scansionati da una sonda
+let colonies = {};         // {id:true} corpi con una colonia (producono minerali)
+let probesFlight = [];      // sonde in viaggio [{id, arrive(ore)}]
 
 /* ===== STATO DI GIOCO VIVO (M1: loop risorse) ===== */
 const DIFFICULTY = {
@@ -934,6 +951,7 @@ seedStock();
 function energyCapacity(){ return gensInstalled.reduce((a,mk)=>{ const g=GEN.find(x=>x.mk===mk); return a+(g?g.out:0); },0); }
 function energyDraw(){ let d=LIFE_DRAW; if(mining) d+=MINE_DRAW; if(terraforming) d+=TERRA_DRAW; if(prodQueue.length){ const it=PRODITEMS.find(x=>x.id===prodQueue[0].id); if(it) d+=it.pw; } if(genQueue.length) d+=genQueue[0].pw; return d; }
 function terraReady(){ return researchDone.includes('terra'); }
+function canTerraform(){ return terraReady() && (built.terra||0)>0; }   // serve il Terraformer costruito (richiede Cromo dalle colonie)
 function terraUpkeepOk(h){ for(const id in TERRA_UP){ if((stock[id]||0) < TERRA_UP[id]/24*h) return false; } return true; }
 function energyNet(){ return energyCapacity()-energyDraw(); }
 function totalStock(){ let t=0; for(const id in stock) t+=stock[id]; return t; }
@@ -981,14 +999,18 @@ function resolveAttack(wave){
 function economyTick(h){
   const dif=DIF();
   if(mining && energyNet()>=0){ MINERALS.forEach(m=>{ if(m.moon>0) stock[m.id]+=(mrate(m.moon)/24)*h*dif.yield; }); }
+  // colonie fuori dalla Luna: ogni colonia versa i suoi minerali (anche quelli rari) nelle scorte
+  for(const id in colonies){ const bd=BODYDATA[id]; if(bd&&bd.res){ for(const k in bd.res) stock[k]=(stock[k]||0)+(bd.res[k]/24)*h*dif.yield; } }
+  // sonde in viaggio: all'arrivo il corpo è scansionato (minerali e abitabilità rivelati)
+  if(probesFlight.length){ probesFlight = probesFlight.filter(pf=>{ if(hour>=pf.arrive){ explored[pf.id]=true; logEvent('probe-arrivo',{id:pf.id}); const nm=(I18N[lang].space.bodies[pf.id]||pf.id); advNote({it:'Sonda arrivata su '+nm+': risorse e abitabilità rivelate (Sistema Solare).',en:'Probe reached '+nm+': resources and habitability revealed (Solar System).'}); return false; } return true; }); }
   // produzione
   let hp=h; while(hp>0 && prodQueue.length){ const it=prodQueue[0]; const dec=Math.min(hp,it.hLeft); it.hLeft-=dec; hp-=dec; if(it.hLeft<=0){ applyProdEffect(it.id); logEvent('prod-done',{id:it.id}); advNote({it:'Costruzione completata: una nuova unità è pronta.',en:'Construction complete: a new unit is ready.'}); prodQueue.shift(); } }
   // costruzione generatori (uno alla volta; consuma potenza mentre è in cantiere)
   let hg=h; while(hg>0 && genQueue.length){ const g=genQueue[0]; const dec=Math.min(hg,g.hLeft); g.hLeft-=dec; hg-=dec; if(g.hLeft<=0){ if(!gensInstalled.includes(g.mk)) gensInstalled.push(g.mk); logEvent('gen-done',{id:'Mk'+g.mk, out:g.out}); advNote({it:'Generatore SolaGen Mk'+g.mk+' online: capacità aumentata.',en:'SolaGen Mk'+g.mk+' online: capacity increased.'}); genQueue.shift(); } }
   // ricerca
-  let hr=h; while(hr>0 && researchQueue.length){ const it=researchQueue[0]; const dec=Math.min(hr,it.hLeft); it.hLeft-=dec; hr-=dec; if(it.hLeft<=0){ if(!researchDone.includes(it.id)){ researchDone.push(it.id); logEvent('research-done',{id:it.id}); advNote(it.id==='terra'?{it:'Terraformazione sbloccata! Vai in Sistema Solare, seleziona la Terra e avvia il programma.',en:'Terraforming unlocked! Open the Solar System, select Earth and start the programme.'}:{it:'Ricerca completata: una nuova tecnologia è disponibile.',en:'Research complete: a new technology is available.'}); } researchQueue.shift(); } }
+  let hr=h; while(hr>0 && researchQueue.length){ const it=researchQueue[0]; const dec=Math.min(hr,it.hLeft); it.hLeft-=dec; hr-=dec; if(it.hLeft<=0){ if(!researchDone.includes(it.id)){ researchDone.push(it.id); logEvent('research-done',{id:it.id}); advNote(it.id==='terra'?{it:'Terraformazione sbloccata! Ora costruisci il Terraformer (serve Cromo: colonizza un mondo esterno come Urano o Nettuno), poi avvialo sulla Terra.',en:'Terraforming unlocked! Now build the Terraformer (needs Chromium: colonise an outer world like Uranus or Neptune), then start it on Earth.'}:{it:'Ricerca completata: una nuova tecnologia è disponibile.',en:'Research complete: a new technology is available.'}); } researchQueue.shift(); } }
   // terraformazione della Terra
-  if(terraforming && terraReady() && goalTerraform<100 && energyNet()>=0 && terraUpkeepOk(h)){
+  if(terraforming && canTerraform() && goalTerraform<100 && energyNet()>=0 && terraUpkeepOk(h)){
     for(const id in TERRA_UP) stock[id]=Math.max(0, stock[id]-TERRA_UP[id]/24*h);
     goalTerraform=Math.min(100, goalTerraform+(TERRA_RATE/24)*h*dif.yield);
   }
@@ -1022,7 +1044,7 @@ function resetGame(){
   pop={total:100, cap:100, health:94, morale:88};
   goalTerraform=0; terraforming=false; over=null; overReason=null; seen={};
   warned=false; attackNo=0; nextAtkDay=null; lastAtk=null;
-  mining=false; prodQueue=[]; genQueue=[]; researchQueue=[]; hour=0; explored={}; spaceSel='mars';
+  mining=false; prodQueue=[]; genQueue=[]; researchQueue=[]; hour=0; explored={}; colonies={}; probesFlight=[]; spaceSel='mars';
 }
 
 function renderScreen(){
@@ -1319,18 +1341,20 @@ function renderScreen(){
   } else if(current === 'space'){
     const sp = d.space;
     const sel = SYSTEM.find(b=>b.id===spaceSel) || SYSTEM[4];
-    const selSt = (explored[sel.id] && sel.st==='unexplored') ? 'explored' : sel.st;
+    const selSt = colonies[sel.id] ? 'colonised' : ((explored[sel.id] && sel.st==='unexplored') ? 'explored' : sel.st);
     const lifeKnown = (selSt==='home'||selSt==='dead'||selSt==='explored'||selSt==='colonised');
     // mappa SVG orizzontale
     const gap=128, x0=120, W=x0+SYSTEM.length*gap+40, H=300, yb=150;
     let nodes='', rail=`<line x1="40" y1="${yb}" x2="${W-20}" y2="${yb}" stroke="#1b2a3a" stroke-width="1"/>`;
     SYSTEM.forEach((b,i)=>{
-      const x=x0+i*gap, st=(explored[b.id]&&b.st==='unexplored')?'explored':b.st, col=SPCOL[st];
+      const x=x0+i*gap, st=colonies[b.id]?'colonised':((explored[b.id]&&b.st==='unexplored')?'explored':b.st), col=SPCOL[st];
       const r=Math.max(5,Math.min(22,b.sz)), on=(b.id===spaceSel);
       nodes += `<g class="bnode ${on?'sel':''}" data-act="selBody" data-id="${b.id}" data-tip="sBody" style="cursor:pointer">
         <line x1="${x}" y1="${yb-28}" x2="${x}" y2="${yb}" stroke="#24384d" stroke-width="1"/>
         ${on?`<circle cx="${x}" cy="${yb-54}" r="${r+9}" fill="none" stroke="${col}" stroke-width="1.5" opacity="0.8"/>`:''}
         <circle cx="${x}" cy="${yb-54}" r="${r}" fill="${col}" opacity="${st==='unexplored'?0.65:1}"/>
+        ${colonies[b.id]?`<circle cx="${x}" cy="${yb-54}" r="${r+4}" fill="none" stroke="#58d3e6" stroke-width="2" stroke-dasharray="3 3"/>`:''}
+        ${probesFlight.find(p=>p.id===b.id)?`<circle cx="${x}" cy="${yb-54}" r="${r+4}" fill="none" stroke="#ffb24d" stroke-width="1.5" stroke-dasharray="2 4"/>`:''}
         <text x="${x}" y="${yb+18}" text-anchor="middle" class="bname ${on?'on':''}">${sp.bodies[b.id]}</text>
         <text x="${x}" y="${yb+34}" text-anchor="middle" class="bau">${b.au} ${sp.au}</text>
       </g>`;
@@ -1341,17 +1365,38 @@ function renderScreen(){
       ${rail}${sunG}${nodes}</svg>`;
     // azione dettaglio
     const IT = lang==='it';
+    const nProbe=built.probe||0, nSios=built.sios||0, inFlight=probesFlight.find(p=>p.id===sel.id);
+    const bd=BODYDATA[sel.id]||{res:{}};
+    const mineralsKnown=(explored[sel.id]||selSt==='colonised');
+    const resKeys=Object.keys(bd.res||{});
+    const resHtml = (mineralsKnown && resKeys.length)
+      ? `<div class="crow"><span class="l">${IT?'Minerali':'Minerals'}</span><span class="v cy">${resKeys.map(k=>(MINERALS.find(m=>m.id===k)?.ab||k)).join(' · ')}</span></div>`
+      : (mineralsKnown ? `<div class="crow"><span class="l">${IT?'Minerali':'Minerals'}</span><span class="v dim">${IT?'nessuno rilevante':'none relevant'}</span></div>` : '');
+    const habHtml = mineralsKnown && sel.id!=='earth' && sel.id!=='asteroids'
+      ? `<div class="crow"><span class="l">${IT?'Abitabilità':'Habitability'}</span><span class="v ${bd.hab?'ok':'amber'}">${bd.hab?(IT?'abitabile':'habitable'):(IT?'solo avamposto':'outpost only')}</span></div>` : '';
     let action, extra='';
     if(sel.id==='earth'){
       extra = `<div class="load"><div class="lh"><span>${IT?'TERRAFORMAZIONE':'TERRAFORMING'}</span><span>${Math.round(goalTerraform)}%</span></div><div class="track"><div class="fill ok" style="width:${Math.round(goalTerraform)}%"></div></div></div>`;
       if(goalTerraform>=100) action = `<div class="vulnbar"><span class="dot ok"></span>${IT?'Terra terraformata — vittoria':'Earth terraformed — victory'}</div>`;
-      else if(!terraReady()) action = `<span class="badge">${IT?'Richiede: Terraformazione (Ricerca)':'Requires: Terraforming (Research)'}</span>`;
+      else if(!terraReady()) action = `<span class="badge">${IT?'Richiede: ricerca Terraformazione':'Requires: Terraforming research'}</span>`;
+      else if((built.terra||0)<1) action = `<span class="badge">${IT?'Richiede: Terraformer costruito (serve Cromo dalle colonie)':'Requires: Terraformer built (needs Chromium from colonies)'}</span>`;
       else action = `<button class="btn ${terraforming?'warnbtn':''}" data-act="terraform" data-tip="sBody">${terraforming?(IT?'ARRESTA TERRAFORMAZIONE':'STOP TERRAFORMING'):(IT?'AVVIA TERRAFORMAZIONE':'START TERRAFORMING')}</button>`;
     }
     else if(sel.id==='asteroids') action = `<div class="vulnbar"><span class="dot warn"></span>${sp.probeNote}</div>`;
-    else if(selSt==='explored') action = `<button class="btn" data-tip="sBody">${sp.colonise}</button>`;
-    else if(selSt==='unexplored') action = `<button class="btn" data-act="probe" data-id="${sel.id}" data-tip="sProbe">${sp.sendProbe}</button>`;
+    else if(selSt==='colonised') action = `<div class="vulnbar"><span class="dot ok"></span>${IT?'Colonia attiva — estrae e invia minerali':'Colony active — mining and shipping minerals'}</div>`;
+    else if(selSt==='explored'){
+      action = nSios>0
+        ? `<button class="btn" data-act="colonise" data-id="${sel.id}" data-tip="sBody">${sp.colonise} (S.I.O.S.)</button>`
+        : `<span class="badge">${IT?'Serve una S.I.O.S. (Produzione)':'Needs a S.I.O.S. (Production)'}</span>`;
+    }
+    else if(inFlight){ const dd=Math.ceil((inFlight.arrive-hour)/24); action = `<div class="vulnbar"><span class="dot warn"></span>${sp.enroute} · ~${dd} ${sp.days}</div>`; }
+    else if(selSt==='unexplored'){
+      action = nProbe>0
+        ? `<button class="btn" data-act="probe" data-id="${sel.id}" data-tip="sProbe">${sp.sendProbe}</button>`
+        : `<span class="badge">${IT?'Serve una Probe (Produzione)':'Needs a Probe (Production)'}</span>`;
+    }
     else action = '';
+    const fleetLine = `<div class="pnote" style="margin-top:10px">${IT?'Pronte':'Ready'}: ${nProbe} ${IT?'sonde':'probes'} · ${nSios} S.I.O.S.${probesFlight.length?' · '+probesFlight.length+(IT?' in viaggio':' in flight'):''}</div>`;
     s.innerHTML = `
       <div class="panel">
         <div class="phead"><h2>${d.titles.space}</h2><span class="psub">${sp.sub}</span><span class="pnote">${sp.note}</span></div>
@@ -1364,8 +1409,10 @@ function renderScreen(){
             <div class="crow"><span class="l">${sp.distance}</span><span class="v">${sel.au} ${sp.au}</span></div>
             <div class="crow"><span class="l">${sp.travel}</span><span class="v">${sel.days} ${sp.days}</span></div>
             <div class="crow"><span class="l">${sp.lifeform}</span><span class="v ${lifeKnown?'cy':'dim'}">${lifeKnown?sp.life[sel.id]:sp.unknown}</span></div>
+            ${habHtml}${resHtml}
             ${extra}
             <div style="margin-top:18px">${action}</div>
+            ${fleetLine}
           </div>
           <div class="col">
             <h3>${sp.map}</h3>
@@ -1426,8 +1473,17 @@ document.getElementById('screen').addEventListener('click', e=>{
     else if(a==='startResearch'){ const it=RESEARCH.find(x=>x.id===act.dataset.id); if(it && researchState(it)==='avail'){ const t=Math.max(1,Math.round(it.h*DIF().time)); researchQueue.push({id:it.id,total:t,hLeft:t}); logEvent('research-start',{id:it.id, ore:t}); } }
     else if(a==='clearResearch') researchQueue=[];
     else if(a==='selBody') spaceSel=act.dataset.id;
-    else if(a==='terraform'){ if(terraReady() && goalTerraform<100){ terraforming=!terraforming; logEvent('terra-'+(terraforming?'on':'off')); } }
-    else if(a==='probe'){ explored[act.dataset.id]=true; logEvent('probe',{id:act.dataset.id}); }
+    else if(a==='terraform'){ if(canTerraform() && goalTerraform<100){ terraforming=!terraforming; logEvent('terra-'+(terraforming?'on':'off')); } }
+    else if(a==='probe'){ const id=act.dataset.id, body=SYSTEM.find(x=>x.id===id);
+      if(body && (built.probe||0)>0 && !explored[id] && !probesFlight.find(p=>p.id===id)){
+        built.probe--;
+        if(id==='asteroids'){ logEvent('probe-persa',{id}); advNote({it:'Sonda persa: la fascia di asteroidi l\'ha distrutta. Gli asteroidi si minano con i Grazer.',en:'Probe lost: the asteroid belt destroyed it. Asteroids are mined with Grazers.'},'alert'); }
+        else { probesFlight.push({id, arrive: hour + Math.max(1,Math.round(body.days*24*DIF().time))}); logEvent('probe-lancio',{id}); }
+      } }
+    else if(a==='colonise'){ const id=act.dataset.id;
+      if(explored[id] && !colonies[id] && id!=='earth' && id!=='asteroids' && (built.sios||0)>0){
+        built.sios--; colonies[id]=true; logEvent('colonia',{id});
+        const nm=(I18N[lang].space.bodies[id]||id); advNote({it:'Colonia fondata su '+nm+': inizia a estrarre e inviare minerali.',en:'Colony founded on '+nm+': it starts mining and shipping minerals.'}); } }
     renderScreen(); tutorCheck(); advisorEval(); saveGame(); return;
   }
   const n=e.target.closest('[data-screen]'); if(n) go(n.dataset.screen);
@@ -1516,7 +1572,7 @@ function startGame(){
 function saveGame(){
   try{ localStorage.setItem('mb_save', JSON.stringify({v:1,mode,current,hour,mining,terraforming,
     goalTerraform,stock,gensInstalled,researchDone,built,pop,prodQueue,genQueue,researchQueue,explored,spaceSel,seen,
-    warned,attackNo,nextAtkDay,lastAtk})); }catch(e){}
+    warned,attackNo,nextAtkDay,lastAtk,colonies,probesFlight})); }catch(e){}
 }
 function readSave(){ try{ const r=JSON.parse(localStorage.getItem('mb_save')||'null'); return (r&&r.v===1&&r.stock&&r.mode)?r:null; }catch(e){ return null; } }
 function hasSave(){ return !!readSave(); }
@@ -1529,6 +1585,7 @@ function loadGame(){
   built=r.built||{}; pop=r.pop||{total:100,cap:100,health:94,morale:88};
   prodQueue=r.prodQueue||[]; genQueue=r.genQueue||[]; researchQueue=r.researchQueue||[];
   explored=r.explored||{}; spaceSel=r.spaceSel||'mars'; seen=r.seen||{};
+  colonies=r.colonies||{}; probesFlight=r.probesFlight||[];
   warned=!!r.warned; attackNo=r.attackNo||0; nextAtkDay=(r.nextAtkDay!=null?r.nextAtkDay:null); lastAtk=r.lastAtk||null; overReason=null;
   tutorOn=false; clearTutHl(); tutEl.classList.add('chidden');
   document.getElementById('newgame').classList.add('chidden');
@@ -1601,8 +1658,10 @@ const ADVRULES=[
   msg:{it:'La colonia è in sofferenza (salute o morale bassi). Risolvi il deficit energetico per farli risalire.',en:'The colony is suffering (low health or morale). Fix the power deficit to recover.'}},
  {id:'mining', kind:'tip', test:()=>!mining,
   msg:{it:'Le miniere sono spente: senza estrazione non accumuli minerali. Attivale dal settore Risorse.',en:'The mines are off: without extraction you gather no minerals. Switch them on in Resources.'}},
- {id:'canterra', kind:'tip', test:()=>terraReady() && goalTerraform<100 && !terraforming,
+ {id:'canterra', kind:'tip', test:()=>canTerraform() && goalTerraform<100 && !terraforming,
   msg:{it:'Puoi terraformare la Terra: apri Sistema Solare, seleziona la Terra e avvia il programma (serve molta energia).',en:'You can terraform Earth: open the Solar System, select Earth and start the programme (it needs lots of power).'}},
+ {id:'needcr', kind:'tip', test:()=>terraReady() && (built.terra||0)<1 && (stock.Cr||0)<220 && !Object.keys(colonies).some(id=>BODYDATA[id]&&BODYDATA[id].res&&BODYDATA[id].res.Cr),
+  msg:{it:'Per il Terraformer serve il Cromo, che non esiste sulla Luna: costruisci una Probe, esplora e colonizza un mondo esterno (Urano o Nettuno) con una S.I.O.S.',en:'The Terraformer needs Chromium, absent on the Moon: build a Probe, explore and colonise an outer world (Uranus or Neptune) with a S.I.O.S.'}},
  {id:'idle', kind:'tip', test:()=>!prodQueue.length && !researchQueue.length && !terraforming && !researchDone.includes('terra'),
   msg:{it:'Nessun progetto in corso: avvia una Ricerca (verso la Terraformazione) o una Costruzione per avanzare.',en:'No project under way: start a Research (toward Terraforming) or a Construction to progress.'}},
 ];
