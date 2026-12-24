@@ -198,7 +198,10 @@
   .btn{font-family:var(--f-ui);cursor:pointer;border:1px solid var(--cyan);border-radius:6px;padding:9px 16px;font-size:12px;letter-spacing:.12em;
     color:#04121a;background:linear-gradient(180deg,#7fe6f4,#46c6da);font-weight:600;box-shadow:0 0 18px -8px var(--glow)}
   .btn:hover{filter:brightness(1.08)}
+  .btn.btn-blocked{opacity:.4;cursor:help;filter:grayscale(.3)}       /* pulsante bloccato: cliccabile per sapere perché */
+  .btn.btn-blocked:hover{opacity:.6;filter:none}
   .badge{font-size:10.5px;letter-spacing:.14em;color:var(--muted);border:1px solid var(--edge);border-radius:6px;padding:8px 12px;display:inline-block;white-space:nowrap}
+  .badge.clk{cursor:help} .badge.clk:hover{color:var(--cyan);border-color:var(--cyan-dim)}
   .badge.on{color:var(--cyan);border-color:var(--cyan-dim)}
   .btn.warnbtn{background:linear-gradient(180deg,#ffd27a,#ffb24d);border-color:var(--amber);box-shadow:0 0 18px -8px var(--amber)}
 
@@ -2099,9 +2102,9 @@ function renderScreen(){
         let act;
         if(ps==='build') act = aff
           ? `<button class="btn" data-act="buildItem" data-id="${it.id}" data-tip="pBuild">${p.build}</button>`
-          : `<button class="btn" disabled style="opacity:.4;cursor:not-allowed" data-tip="pBuild">${p.build}</button>`;
-        else if(ps==='research') act = `<span class="badge">${p.reqRes}</span>`;
-        else act = `<span class="badge">${p.req}: ${p.reqs[it.req]||'—'}</span>`;
+          : `<button class="btn btn-blocked" data-act="whyBlocked" data-id="${it.id}">${p.build}</button>`;
+        else if(ps==='research') act = `<span class="badge clk" data-act="whyBlocked" data-id="${it.id}">${p.reqRes}</span>`;
+        else act = `<span class="badge clk" data-act="whyBlocked" data-id="${it.id}">${p.req}: ${p.reqs[it.req]||'—'}</span>`;
         return `<div class="prow ${ps!=='build'?'lock':''}">
           <div class="pn">${p.items[it.id]}<small>${hoursFmt(it.h)} · ${fmt(it.pw)} kW${built[it.id]?' · ×'+built[it.id]:''}</small></div>
           <div class="pc"><span class="l">${p.cost}</span><span class="cv ${aff?'':'neg'}">${it.cost}</span></div>
@@ -2212,8 +2215,8 @@ function renderScreen(){
     const defRow = (id)=>{ const it=PRODITEMS.find(x=>x.id===id); const ps=prodState(it), aff=canAfford(it.c);
       const act = ps==='build'
         ? (aff?`<button class="btn" data-act="buildItem" data-id="${id}" data-tip="pBuild">${p.build}</button>`
-              :`<button class="btn" disabled style="opacity:.4;cursor:not-allowed">${p.build}</button>`)
-        : `<span class="badge">${p.reqRes}</span>`;
+              :`<button class="btn btn-blocked" data-act="whyBlocked" data-id="${id}">${p.build}</button>`)
+        : `<span class="badge clk" data-act="whyBlocked" data-id="${id}">${p.reqRes}</span>`;
       return `<div class="prow ${ps!=='build'?'lock':''}"><div class="pn">${p.items[id]}<small>${hoursFmt(it.h)} · ${fmt(it.pw)} kW${built[id]?' · ×'+built[id]:''}</small></div><div class="pc"><span class="l">${p.cost}</span><span class="cv ${aff?'':'neg'}">${it.cost}</span></div><div class="pa">${act}</div></div>`; };
     s.innerHTML = `
       <div class="panel">
@@ -2398,6 +2401,15 @@ document.getElementById('screen').addEventListener('click', e=>{
       if(explored[id] && !colonies[id] && id!=='earth' && id!=='asteroids' && (built.sios||0)>0){
         built.sios--; colonies[id]=true; logEvent('colonia',{id});
         const nm=(I18N[lang].space.bodies[id]||id); advNote({it:'Colonia fondata su '+nm+': inizia a estrarre e inviare minerali.',en:'Colony founded on '+nm+': it starts mining and shipping minerals.'}); } }
+    else if(a==='whyBlocked'){ const it=PRODITEMS.find(x=>x.id===act.dataset.id);
+      if(it){ const dd=I18N[lang], pp=dd.prod, ps=prodState(it); let msg;
+        if(ps==='research'){ const key=it.gate||it.id, rn=dd.research.items[key]||key;
+          msg={it:'Serve prima la ricerca "'+rn+'": apri il pannello Ricerca e completala.', en:'Research "'+rn+'" required first: open the Research panel and complete it.'}; }
+        else if(ps==='milestone'){ const rq=pp.reqs[it.req]||'—';
+          msg={it:'Non ancora disponibile — richiede: '+rq+'.', en:'Not available yet — requires: '+rq+'.'}; }
+        else { const ec=effCost(it.c); const miss=Object.keys(ec).filter(k=>(stock[k]||0)<ec[k]-1e-6).map(k=>k+' '+Math.ceil(ec[k]-(stock[k]||0)));
+          msg={it:'Minerali insufficienti — manca: '+(miss.join(' · ')||'—')+'. Continua a estrarre dalle miniere.', en:'Not enough minerals — missing: '+(miss.join(' · ')||'—')+'. Keep mining.'}; }
+        sysToast(msg); } }
     renderScreen(); tutorCheck(); advisorEval(); saveGame(); return;
   }
   const n=e.target.closest('[data-screen]'); if(n) go(n.dataset.screen);
