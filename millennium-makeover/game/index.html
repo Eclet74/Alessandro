@@ -501,8 +501,10 @@
   body.mob .phead .psub{font-size:10px}
   body.mob .phead .pnote{display:none}
   body.mob .pbody{grid-template-columns:1fr;gap:12px;margin-top:14px}
-  body.mob .col{padding:14px 13px}
+  body.mob .col{padding:14px 13px;min-width:0}
   body.mob .scroll{overflow:visible;margin:0;padding:0;flex:none}
+  body.mob .scrollx{display:block;overflow-x:auto;overflow-y:hidden;-webkit-overflow-scrolling:touch;min-width:0;max-width:100%;width:100%;height:auto}
+  body.mob .scrollx>svg{display:block}
   /* HUB come elenco verticale di moduli */
   body.mob .hub{position:static;inset:auto;display:block;padding:12px 11px;overflow:visible;min-height:auto}
   body.mob .hub svg.links{display:none}
@@ -1616,6 +1618,7 @@ let terraforming = false;       // programma di terraformazione attivo
 let over = null;                // null | 'win' | 'lose'
 let overReason = null;          // 'mars' se la base è stata travolta dai Marziani
 let warned = false;             // avviso marziano ricevuto
+let preWarned = false;          // preavviso a lungo raggio mostrato
 let attackNo = 0;               // numero di ondate già lanciate
 let nextAtkDay = null;          // giorno della prossima ondata
 let lastAtk = null;             // esito ultima ondata {day,wave,through,blocked,genLost}
@@ -1777,6 +1780,11 @@ function economyTick(h){
   // minaccia marziana (ondate crescenti; gli attacchi distruggono i generatori)
   if(!over && !tutorOn){
     const T=THREAT[mode], day=hour/24;
+    const PRE=10; // preavviso: segnali a lungo raggio prima dell'allarme formale (non cambia il bilanciamento)
+    if(!preWarned && !warned && day>=T.warnDay-PRE){ preWarned=true; logEvent('marte-prerilevamento');
+      comms({kind:'event', title:{it:'SEGNALI A LUNGO RAGGIO',en:'LONG-RANGE SIGNALS'},
+        body:{it:'I sensori captano attività crescente proveniente da Marte. Non è ancora una minaccia diretta, ma conviene iniziare a predisporre le difese.',en:'Sensors detect growing activity from Mars. Not a direct threat yet, but it is wise to start preparing defences.'},
+        advice:{it:'Avvia la ricerca Laser e accumula risorse: potrai costruire i Fighter quando arriverà l\'avviso.',en:'Start Laser research and stockpile resources so you can build Fighters when the warning comes.'}}); }
     if(!warned && day>=T.warnDay){ warned=true; nextAtkDay=Math.ceil(day)+T.firstDelay;
       logEvent('marte-avviso');
       comms({kind:'alert', title:{it:'AVVISO DI MINACCIA',en:'THREAT WARNING'},
@@ -1811,7 +1819,7 @@ function resetGame(){
   gensInstalled=['I']; mk3Day=null; mk3Failed=false; researchDone=[]; built={};
   pop={total:100, cap:100, health:94, morale:88};
   goalTerraform=0; terraforming=false; over=null; overReason=null; seen={};
-  warned=false; attackNo=0; nextAtkDay=null; lastAtk=null;
+  warned=false; preWarned=false; attackNo=0; nextAtkDay=null; lastAtk=null;
   epidemic=null; hadEpidemic=false; nextEventDay=null;
   mining=false; prodQueue=[]; genQueue=[]; researchQueue=[]; hour=0; explored={}; colonies={}; probesFlight=[]; spaceSel='mars';
 }
@@ -2376,7 +2384,7 @@ function startGame(){
 function saveGame(){
   try{ localStorage.setItem('mb_save', JSON.stringify({v:1,mode,current,hour,mining,terraforming,
     goalTerraform,stock,gensInstalled,researchDone,built,pop,prodQueue,genQueue,researchQueue,explored,spaceSel,seen,
-    warned,attackNo,nextAtkDay,lastAtk,colonies,probesFlight,epidemic,hadEpidemic,nextEventDay,assistOn,mk3Day,mk3Failed})); }catch(e){}
+    warned,preWarned,attackNo,nextAtkDay,lastAtk,colonies,probesFlight,epidemic,hadEpidemic,nextEventDay,assistOn,mk3Day,mk3Failed})); }catch(e){}
 }
 function readSave(){ try{ const r=JSON.parse(localStorage.getItem('mb_save')||'null'); return (r&&r.v===1&&r.stock&&r.mode)?r:null; }catch(e){ return null; } }
 function hasSave(){ return !!readSave(); }
@@ -2390,7 +2398,7 @@ function loadGame(){
   prodQueue=r.prodQueue||[]; genQueue=r.genQueue||[]; researchQueue=r.researchQueue||[];
   explored=r.explored||{}; spaceSel=r.spaceSel||'mars'; seen=r.seen||{};
   colonies=r.colonies||{}; probesFlight=r.probesFlight||[];
-  warned=!!r.warned; attackNo=r.attackNo||0; nextAtkDay=(r.nextAtkDay!=null?r.nextAtkDay:null); lastAtk=r.lastAtk||null; overReason=null;
+  warned=!!r.warned; preWarned=!!r.warned||!!r.preWarned; attackNo=r.attackNo||0; nextAtkDay=(r.nextAtkDay!=null?r.nextAtkDay:null); lastAtk=r.lastAtk||null; overReason=null;
   epidemic=r.epidemic||null; hadEpidemic=!!r.hadEpidemic; nextEventDay=(r.nextEventDay!=null?r.nextEventDay:null);
   tutorOn=false; assistOn=!!r.assistOn; clearTutHl(); tutEl.classList.add('chidden'); commReset();
   document.getElementById('newgame').classList.add('chidden');
