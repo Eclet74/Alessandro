@@ -105,6 +105,18 @@ Riletta `REGOLE.md` a fronte dell'implementazione aggiornata, restano semplifica
 > fedele** (energia → miniere → produzione → ricerca → esplora → colonizza → difenditi → Marte →
 > Terraformer → Terra) è ora completo e aderente a REGOLE.md.
 
+### ✅ 10. Ricerca Caccia indipendente dal Laser  *(RISOLTO — era una divergenza)*
+Spec (§9, righe 235-236; §1 flotta iniziale): **Fighter** e **Satellite/Laser orbitale** sono due
+sblocchi **indipendenti**; in Normale si parte addirittura con 5 Fighter già pronti. Non esiste
+nessuna catena "Laser → Caccia".
+- **Prima**: la ricerca "Caccia" era vincolata (`req:"laser"`) e la descrizione di "Armi Laser"
+  affermava (erroneamente) di abilitare anche i Caccia, rendendo il pulsante "Caccia" apparentemente
+  senza scopo dopo aver ricercato il Laser.
+- **Ora**: "Caccia" e "Armi Laser" sono due ricerche **indipendenti**, entrambe disponibili da inizio
+  partita; descrizioni corrette (il Laser sblocca il Laser Orbitale, la ricerca Caccia sblocca i
+  Caccia). Fedele a REGOLE.md.
+- **Nota aperta** (non fatta): l'originale fornisce 5 Fighter iniziali in Normale; da noi si parte a 0.
+
 ---
 
 ## Proposta di priorità
