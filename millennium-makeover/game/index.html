@@ -1629,6 +1629,7 @@ const BODYDATA = {
   mercury:{hab:false, res:{Cu:14}},
   venus:  {hab:false, res:{Cu:20, S:8}},
   earth:  {hab:false, res:{}},
+  asteroids:{hab:false, res:{Cu:16, Pt:12}},   // Rame e Platino (REGOLE §12): estratti dai Grazer una volta neutralizzata la fascia
   mars:   {hab:true,  res:{Ag:12, Fe:40}},
   jupiter:{hab:false, res:{U:16, Cu:18}},
   saturn: {hab:true,  res:{Pt:14, U:10}},
@@ -1646,6 +1647,7 @@ let researchQueue = [];    // coda di ricerca: {id,total,hLeft}
 let spaceSel = 'mars';     // corpo selezionato (settore Space)
 let explored = {};         // {id:true} corpi scansionati da una sonda
 let colonies = {};         // {id:true} corpi con una colonia (producono minerali)
+let asteroidsMined = false; // fascia di asteroidi neutralizzata/minata da un Grazer (REGOLE §6,§12)
 let probesFlight = [];      // sonde in viaggio [{id, arrive(ore)}]
 
 /* ===== STATO DI GIOCO VIVO (M1: loop risorse) ===== */
@@ -1802,6 +1804,8 @@ function economyTick(h){
   if(mining && energyNet()>=0){ MINERALS.forEach(m=>{ if(m.moon>0) stock[m.id]+=(mrate(m.moon)/24)*h*dif.yield; }); }
   // colonie fuori dalla Luna: ogni colonia versa i suoi minerali (anche quelli rari) nelle scorte
   for(const id in colonies){ const bd=BODYDATA[id]; if(bd&&bd.res){ for(const k in bd.res) stock[k]=(stock[k]||0)+(bd.res[k]/24)*h*dif.yield; } }
+  // fascia di asteroidi minata da un Grazer: estrae Rame e Platino (REGOLE §12)
+  if(asteroidsMined){ const ab=BODYDATA.asteroids; if(ab&&ab.res){ for(const k in ab.res) stock[k]=(stock[k]||0)+(ab.res[k]/24)*h*dif.yield; } }
   // sonde in viaggio: all'arrivo il corpo è scansionato (minerali e abitabilità rivelati)
   if(probesFlight.length){ probesFlight = probesFlight.filter(pf=>{ if(hour>=pf.arrive){ explored[pf.id]=true; logEvent('probe-arrivo',{id:pf.id}); const nm=(I18N[lang].space.bodies[pf.id]||pf.id); advNote({it:'Sonda arrivata su '+nm+': risorse e abitabilità rivelate (Sistema Solare).',en:'Probe reached '+nm+': resources and habitability revealed (Solar System).'}); return false; } return true; }); }
   // produzione
@@ -1925,7 +1929,7 @@ function resetGame(){
   goalTerraform=0; terraforming=false; over=null; overReason=null; seen={};
   warned=false; preWarned=false; attackNo=0; nextAtkDay=null; lastAtk=null;
   epidemic=null; hadEpidemic=false; nextEventDay=null;
-  mining=false; prodQueue=[]; genQueue=[]; researchQueue=[]; hour=0; explored={}; colonies={}; probesFlight=[]; spaceSel='mars';
+  mining=false; prodQueue=[]; genQueue=[]; researchQueue=[]; hour=0; explored={}; colonies={}; asteroidsMined=false; probesFlight=[]; spaceSel='mars';
 }
 
 function solSet(r,expr,mode){
@@ -2268,7 +2272,7 @@ function renderScreen(){
         <line x1="${x}" y1="${yb-28}" x2="${x}" y2="${yb}" stroke="#24384d" stroke-width="1"/>
         ${on?`<circle cx="${x}" cy="${yb-54}" r="${r+9}" fill="none" stroke="${col}" stroke-width="1.5" opacity="0.8"/>`:''}
         <circle cx="${x}" cy="${yb-54}" r="${r}" fill="${col}" opacity="${st==='unexplored'?0.65:1}"/>
-        ${colonies[b.id]?`<circle cx="${x}" cy="${yb-54}" r="${r+4}" fill="none" stroke="#58d3e6" stroke-width="2" stroke-dasharray="3 3"/>`:''}
+        ${(colonies[b.id]||(b.id==='asteroids'&&asteroidsMined))?`<circle cx="${x}" cy="${yb-54}" r="${r+4}" fill="none" stroke="#58d3e6" stroke-width="2" stroke-dasharray="3 3"/>`:''}
         ${probesFlight.find(p=>p.id===b.id)?`<circle cx="${x}" cy="${yb-54}" r="${r+4}" fill="none" stroke="#ffb24d" stroke-width="1.5" stroke-dasharray="2 4"/>`:''}
         <text x="${x}" y="${yb+18}" text-anchor="middle" class="bname ${on?'on':''}">${sp.bodies[b.id]}</text>
         <text x="${x}" y="${yb+34}" text-anchor="middle" class="bau">${b.au} ${sp.au}</text>
@@ -2282,7 +2286,7 @@ function renderScreen(){
     const IT = lang==='it';
     const nProbe=built.probe||0, nSios=built.sios||0, inFlight=probesFlight.find(p=>p.id===sel.id);
     const bd=BODYDATA[sel.id]||{res:{}};
-    const mineralsKnown=(explored[sel.id]||selSt==='colonised');
+    const mineralsKnown=(explored[sel.id]||selSt==='colonised'||(sel.id==='asteroids'&&asteroidsMined));
     const resKeys=Object.keys(bd.res||{});
     const resHtml = (mineralsKnown && resKeys.length)
       ? `<div class="crow"><span class="l">${IT?'Minerali':'Minerals'}</span><span class="v cy">${resKeys.map(k=>(MINERALS.find(m=>m.id===k)?.ab||k)).join(' · ')}</span></div>`
@@ -2297,7 +2301,13 @@ function renderScreen(){
       else if((built.terra||0)<1) action = `<span class="badge">${IT?'Richiede: Terraformer costruito (serve Cromo dalle colonie)':'Requires: Terraformer built (needs Chromium from colonies)'}</span>`;
       else action = `<button class="btn ${terraforming?'warnbtn':''}" data-act="terraform" data-tip="sBody">${terraforming?(IT?'ARRESTA TERRAFORMAZIONE':'STOP TERRAFORMING'):(IT?'AVVIA TERRAFORMAZIONE':'START TERRAFORMING')}</button>`;
     }
-    else if(sel.id==='asteroids') action = `<div class="vulnbar"><span class="dot warn"></span>${sp.probeNote}</div>`;
+    else if(sel.id==='asteroids'){
+      action = asteroidsMined
+        ? `<div class="vulnbar"><span class="dot ok"></span>${IT?'Fascia neutralizzata — un Grazer estrae Rame e Platino':'Belt neutralised — a Grazer mines Copper and Platinum'}</div>`
+        : (built.grazer||0)>0
+          ? `<button class="btn" data-act="mineAsteroids" data-tip="sBody">${IT?'Dispiega un Grazer — mina la fascia':'Deploy a Grazer — mine the belt'}</button>`
+          : `<div class="vulnbar"><span class="dot warn"></span>${sp.probeNote}</div><div class="pnote" style="margin-top:8px">${IT?'Serve un Grazer (Produzione) per minarla.':'Needs a Grazer (Production) to mine it.'}</div>`;
+    }
     else if(selSt==='colonised') action = `<div class="vulnbar"><span class="dot ok"></span>${IT?'Colonia attiva — estrae e invia minerali':'Colony active — mining and shipping minerals'}</div>`;
     else if(selSt==='explored'){
       action = nSios>0
@@ -2408,6 +2418,8 @@ document.getElementById('screen').addEventListener('click', e=>{
       if(explored[id] && !colonies[id] && id!=='earth' && id!=='asteroids' && (built.sios||0)>0){
         built.sios--; colonies[id]=true; logEvent('colonia',{id});
         const nm=(I18N[lang].space.bodies[id]||id); advNote({it:'Colonia fondata su '+nm+': inizia a estrarre e inviare minerali.',en:'Colony founded on '+nm+': it starts mining and shipping minerals.'}); } }
+    else if(a==='mineAsteroids'){ if((built.grazer||0)>0 && !asteroidsMined){ built.grazer--; asteroidsMined=true; logEvent('asteroidi-minati');
+        advNote({it:'Grazer dispiegato sulla fascia di asteroidi: ora estrae Rame e Platino e li spedisce alla base. La fascia è neutralizzata — non minaccia più le sonde.',en:'Grazer deployed to the asteroid belt: it now mines Copper and Platinum and ships them to base. The belt is neutralised — it no longer threatens probes.'}); } }
     else if(a==='whyBlocked'){ const it=PRODITEMS.find(x=>x.id===act.dataset.id);
       if(it){ const dd=I18N[lang], pp=dd.prod, ps=prodState(it); let msg;
         if(ps==='research'){ const key=it.gate||it.id, rn=dd.research.items[key]||key;
@@ -2514,7 +2526,7 @@ function startGame(){
 function saveGame(){
   try{ localStorage.setItem('mb_save', JSON.stringify({v:1,mode,current,hour,mining,terraforming,
     goalTerraform,stock,gensInstalled,researchDone,built,pop,prodQueue,genQueue,researchQueue,explored,spaceSel,seen,
-    warned,preWarned,attackNo,nextAtkDay,lastAtk,colonies,probesFlight,epidemic,hadEpidemic,nextEventDay,assistOn,mk3Day,mk3Failed})); }catch(e){}
+    warned,preWarned,attackNo,nextAtkDay,lastAtk,colonies,asteroidsMined,probesFlight,epidemic,hadEpidemic,nextEventDay,assistOn,mk3Day,mk3Failed})); }catch(e){}
 }
 function readSave(){ try{ const r=JSON.parse(localStorage.getItem('mb_save')||'null'); return (r&&r.v===1&&r.stock&&r.mode)?r:null; }catch(e){ return null; } }
 function hasSave(){ return !!readSave(); }
@@ -2527,7 +2539,7 @@ function loadGame(){
   built=r.built||{}; pop=r.pop||{total:100,cap:100,health:94,morale:88};
   prodQueue=r.prodQueue||[]; genQueue=r.genQueue||[]; researchQueue=r.researchQueue||[];
   explored=r.explored||{}; spaceSel=r.spaceSel||'mars'; seen=r.seen||{};
-  colonies=r.colonies||{}; probesFlight=r.probesFlight||[];
+  colonies=r.colonies||{}; asteroidsMined=!!r.asteroidsMined; probesFlight=r.probesFlight||[];
   warned=!!r.warned; preWarned=!!r.warned||!!r.preWarned; attackNo=r.attackNo||0; nextAtkDay=(r.nextAtkDay!=null?r.nextAtkDay:null); lastAtk=r.lastAtk||null; overReason=null;
   epidemic=r.epidemic||null; hadEpidemic=!!r.hadEpidemic; nextEventDay=(r.nextEventDay!=null?r.nextEventDay:null);
   tutorOn=false; assistOn=!!r.assistOn; clearTutHl(); tutEl.classList.add('chidden'); commReset();
@@ -2563,6 +2575,9 @@ const TUT=[
  {txt:{it:'Apri il SUPPORTO VITALE: qui vedi popolazione, salute e morale. Ricorda: se l\'energia va in deficit, salute e morale calano fino alla sconfitta.',en:'Open LIFE SUPPORT: here you see population, health and morale. Remember: if power goes into deficit, health and morale fall toward defeat.'}, target:'#nav [data-screen="life"]', cond:()=>current==='life'},
  {txt:{it:'Apri il SISTEMA SOLARE. La Luna da sola non basta: per vincere servono minerali e volatili che qui non trovi — li ottieni esplorando e colonizzando gli altri mondi.',en:'Open the SOLAR SYSTEM. The Moon alone is not enough: victory needs minerals and volatiles you can\'t get here — you obtain them by exploring and colonising other worlds.'}, target:'#nav [data-screen="space"]', cond:()=>current==='space'},
  {txt:{it:'Ogni mondo parte "inesplorato". Per esplorarlo costruisci una SONDA (settore Produzione) e lanciala dal pannello del mondo selezionato: viaggia qualche giorno, poi rivela i minerali presenti e se è abitabile.',en:'Each world starts "unexplored". To explore it, build a PROBE (Production sector) and launch it from the selected world\'s panel: it travels for a few days, then reveals the world\'s minerals and whether it is habitable.'}, target:'.sysmap'},
+ {txt:{it:'Tra Marte e Giove c\'è la FASCIA DI ASTEROIDI: distrugge le sonde, ma è ricca di Rame e Platino. Per sfruttarla serve un GRAZER, la nave mineraria. Prima la tecnologia: apri la RICERCA e avvia il Trasporto Grazer (richiede la Tecnologia Sonda).',en:'Between Mars and Jupiter lies the ASTEROID BELT: it destroys probes, but it is rich in Copper and Platinum. To exploit it you need a GRAZER, the mining ship. First the tech: open RESEARCH and start the Grazer Freighter (requires Probe Technology).'}, target:'#nav [data-screen="research"]', cond:()=>researchDone.includes('grazer')||researchQueue.some(q=>q.id==='grazer')||(built.grazer||0)>0||asteroidsMined},
+ {txt:{it:'Completata la ricerca, costruisci un GRAZER nel cantiere di PRODUZIONE (sezione Navi).',en:'Once researched, build a GRAZER in the PRODUCTION yard (Ships section).'}, target:'#nav [data-screen="prod"]', cond:()=>(built.grazer||0)>0||prodQueue.some(q=>q.id==='grazer')||asteroidsMined},
+ {txt:{it:'Ora apri il SISTEMA SOLARE, seleziona la FASCIA DI ASTEROIDI e dispiega il Grazer: neutralizzi la fascia: smette di minacciare le sonde e inizia a fornirti Rame e Platino.',en:'Now open the SOLAR SYSTEM, select the ASTEROID BELT and deploy the Grazer: you neutralise the belt: it stops threatening probes and starts supplying you with Copper and Platinum.'}, target:'.sysmap', cond:()=>asteroidsMined},
  {txt:{it:'Un mondo esplorato e abitabile si colonizza con una S.I.O.S. (Produzione). La colonia poi estrae e spedisce minerali da sola — compreso il Cromo per il Terraformer e i volatili — che alimentano la Terraformazione.',en:'An explored, habitable world can be colonised with a S.I.O.S. (Production). The colony then mines and ships minerals on its own — including the Chromium for the Terraformer and the volatiles — that feed Terraforming.'}, target:'.sysmap'},
  {txt:{it:'Ora conosci il ciclo, Comandante. L\'obiettivo finale è terraformare la TERRA: completa la ricerca Terraformazione, assicurati potenza abbondante (il programma assorbe circa 500 kW) e volatili O/H₂O/N dalle miniere, poi apri il SISTEMA SOLARE, seleziona la Terra e avvia il programma fino al 100%. Riporta a casa l\'umanità. SOLACORE è con te.',en:'Now you know the cycle, Commander. The final goal is to terraform EARTH: complete Terraforming research, secure ample power (the programme draws ~500 kW) and O/H₂O/N volatiles from the mines, then open the SOLAR SYSTEM, select Earth and run the programme to 100%. Bring humanity home. SOLACORE is with you.'}, target:'#nav [data-screen="space"]'},
 ];

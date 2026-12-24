@@ -1,0 +1,85 @@
+# Audit meccaniche — fedeltà all'originale
+
+Confronto tra la spec `REGOLE.md` (ricostruita dall'originale) e l'implementazione in
+`game/index.html`. Obiettivo: elencare cosa manca o diverge, per decidere cosa integrare.
+Aggiornato dopo l'integrazione del Grazer/fascia di asteroidi.
+
+Legenda: ✅ fedele · ⚠️ semplificato/divergente · ❌ mancante.
+
+---
+
+## Già fedele (✅)
+
+- Ciclo Energia → Miniere → Produzione → Ricerca, avanzamento a ore/giorni, tasto EVENTO.
+- Generatori SolaGen Mark I–X con calo di potenza per distanza dal Sole; **difetto del Mark III**
+  (esplode e distrugge tutti i generatori) implementato (`mk3Day`/`mk3Failed`).
+- Probe → esplorazione → rivelazione minerali/abitabilità; gli asteroidi distruggono le sonde.
+- Colonie che estraggono minerali (incluso il Cromo per il Terraformer).
+- Minaccia marziana a ondate crescenti (1 → +1 per ondata, max 10); gli attacchi distruggono i
+  generatori; il Bunker li ripara; i Fighter/Laser neutralizzano gli incursori.
+- Epidemia (febbre marziana) fermata dal Vaccino.
+- Laser richiede Uranio. Waverider dimezza i tempi di viaggio. Terraformer costa Cromo.
+- **Grazer → fascia di asteroidi** (appena integrato): il Grazer neutralizza la fascia ed estrae
+  **Rame e Platino** (REGOLE §12). Guidato nel tutorial fino alla neutralizzazione.
+
+---
+
+## Divergenze / mancanze da valutare
+
+### ❌ 1. Fleet Carrier + conquista di Marte → sblocco del Terraformer  *(impatto alto)*
+Spec (§1, §6, §12): il **Fleet Carrier** porta i Fighter (fino a 30) a **conquistare Marte**; solo
+dopo la conquista **si scopre il Terraformer**. Nel finale una colonia/arma lo porta sulla Terra.
+- **Nel gioco**: il Fleet Carrier è costruibile ma **non ha alcun uso** (`built.carrier` non è mai
+  letto); non esiste un'azione "attacca/conquista Marte"; il Terraformer si sblocca con la sola
+  ricerca. Manca l'intero anello offensivo e il gate di conquista verso il finale.
+
+### ❌ 2. Trasporto del Terraformer sulla Terra  *(impatto alto)*
+Spec (§1, §12): il Terraformer va **trasportato sulla Terra** con un Carrier/Juggernaut (atterraggio
+di sola andata) prima di avviare la terraformazione.
+- **Nel gioco**: la terraformazione si avvia direttamente dal pannello Terra una volta costruito il
+  Terraformer; manca il passo di consegna.
+
+### ⚠️ 3. Innesco degli attacchi marziani  *(impatto medio)*
+Spec (§12): gli attacchi **scattano lanciando navi dalla Luna** (l'attività allerta i Marziani), poi
+iniziano qualche mese dopo l'avviso.
+- **Nel gioco**: l'avviso scatta su **timer fisso** (`T.warnDay`), indipendentemente dalle azioni del
+  giocatore. (È la causa del "l'attacco sembra repentino" segnalato in playtest.)
+
+### ⚠️ 4. Trasporto minerali dalle colonie (Carrack)  *(impatto medio)*
+Spec (§6, §11): le colonie **non producono**, estraggono soltanto; i minerali vanno **spediti alla
+Luna con navi da trasporto** (Carrack), hangar max 8 navi.
+- **Nel gioco**: le colonie **versano i minerali direttamente** nelle scorte a ogni tick, senza navi
+  da trasporto. Il Carrack è solo un prerequisito di ricerca (per S.I.O.S./Carrier), senza ruolo di
+  trasporto. Nessun limite di hangar.
+
+### ⚠️ 5. Laser orbitale "a consumo"  *(impatto medio)*
+Spec (§12): il Laser orbitale elimina 3–10 incursori (media 6,5) e **si consuma** (monouso).
+- **Nel gioco**: il Laser conta `+2` alla difesa in modo **permanente** (non si consuma).
+
+### ⚠️ 6. Prerequisiti / bilanciamento puntuali  *(impatto basso-medio)*
+- **S.I.O.S.**: spec (§12) richiede un generatore **Mark IX**; nel gioco è gated dalla ricerca Carrack.
+- **Cromo**: spec (§12) solo su **Tritone**; nel gioco è su Urano/Nettuno (modello senza lune).
+- **Popolazione colonie**: spec (§12) parte da 16, soglia mineraria a 50, noduli Luna espandibili a 6;
+  nel gioco il modello popolazione è semplificato.
+
+### ⚠️ 7. Finale drammatico  *(impatto medio, narrativo)*
+Spec (§12): dopo la conquista di Marte e il Terraformer, un'**armata di 240 Fighter** attacca la Luna,
+le colonie dichiarano **indipendenza** una a una, poi vittoria. Esiste già l'SFX `Independance.mp3`
+inutilizzato.
+- **Nel gioco**: vittoria = terraformazione al 100%, senza la sequenza finale.
+
+### ⚠️ 8. Combattimento interattivo  *(scelta di design)*
+Spec (§8): i combattimenti avvengono su una **griglia di battaglia** con Fighter autonomi (il
+giocatore guarda, non pilota).
+- **Nel gioco**: gli attacchi sono **risolti in automatico** (`resolveAttack` su `defenceStrength`),
+  senza schermata di battaglia. Scelta coerente con un gestionale, ma è una semplificazione.
+
+---
+
+## Proposta di priorità
+
+1. **Innesco attacchi al lancio navi** (#3) — correzione mirata, alta resa di fedeltà.
+2. **Fleet Carrier → conquista Marte → sblocca Terraformer** (#1) + **consegna Terraformer** (#2) —
+   l'anello endgame più importante e oggi del tutto assente.
+3. **Trasporto colonie via Carrack** (#4) e **Laser a consumo** (#5) — danno peso a navi/difese.
+4. Rifiniture di prerequisiti/bilanciamento (#6), finale narrativo (#7), battaglia interattiva (#8).
