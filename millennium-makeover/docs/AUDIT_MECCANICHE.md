@@ -2,7 +2,7 @@
 
 Confronto tra la spec `REGOLE.md` (ricostruita dall'originale) e l'implementazione in
 `game/index.html`. Obiettivo: elencare cosa manca o diverge, per decidere cosa integrare.
-Aggiornato dopo l'integrazione del Grazer/fascia di asteroidi.
+Aggiornato dopo l'integrazione dell'arco endgame (conquista di Marte + consegna del Terraformer).
 
 Legenda: ✅ fedele · ⚠️ semplificato/divergente · ❌ mancante.
 
@@ -26,18 +26,20 @@ Legenda: ✅ fedele · ⚠️ semplificato/divergente · ❌ mancante.
 
 ## Divergenze / mancanze da valutare
 
-### ❌ 1. Fleet Carrier + conquista di Marte → sblocco del Terraformer  *(impatto alto)*
+### ✅ 1. Fleet Carrier + conquista di Marte → sblocco del Terraformer  *(RISOLTO)*
 Spec (§1, §6, §12): il **Fleet Carrier** porta i Fighter (fino a 30) a **conquistare Marte**; solo
 dopo la conquista **si scopre il Terraformer**. Nel finale una colonia/arma lo porta sulla Terra.
-- **Nel gioco**: il Fleet Carrier è costruibile ma **non ha alcun uso** (`built.carrier` non è mai
-  letto); non esiste un'azione "attacca/conquista Marte"; il Terraformer si sblocca con la sola
-  ricerca. Manca l'intero anello offensivo e il gate di conquista verso il finale.
+- **Integrato**: Marte non è più colonizzabile ma va conquistato con un Fleet Carrier + almeno 10
+  Caccia (azione `attackMars`); l'assalto consuma Carrier e Caccia e, alla conquista
+  (`marsConquered`), **ferma del tutto gli attacchi** e sblocca la terraformazione. Il Fleet Carrier
+  ha finalmente uno scopo. Guidato da tutorial, milestone e hint dell'advisor.
 
-### ❌ 2. Trasporto del Terraformer sulla Terra  *(impatto alto)*
+### ✅ 2. Trasporto del Terraformer sulla Terra  *(RISOLTO)*
 Spec (§1, §12): il Terraformer va **trasportato sulla Terra** con un Carrier/Juggernaut (atterraggio
 di sola andata) prima di avviare la terraformazione.
-- **Nel gioco**: la terraformazione si avvia direttamente dal pannello Terra una volta costruito il
-  Terraformer; manca il passo di consegna.
+- **Integrato**: costruito il Terraformer, va consegnato sulla Terra con un Carrier (azione
+  `deliverTerra`, sola andata, consuma un Carrier). Il gate finale è centralizzato in `canTerraform()`
+  = Terraformer costruito + Marte conquistato + Terraformer consegnato.
 
 ### ⚠️ 3. Innesco degli attacchi marziani  *(impatto medio)*
 Spec (§12): gli attacchi **scattano lanciando navi dalla Luna** (l'attività allerta i Marziani), poi
@@ -78,8 +80,8 @@ giocatore guarda, non pilota).
 
 ## Proposta di priorità
 
-1. **Innesco attacchi al lancio navi** (#3) — correzione mirata, alta resa di fedeltà.
-2. **Fleet Carrier → conquista Marte → sblocca Terraformer** (#1) + **consegna Terraformer** (#2) —
-   l'anello endgame più importante e oggi del tutto assente.
+1. ~~Fleet Carrier → conquista Marte → sblocca Terraformer (#1) + consegna Terraformer (#2)~~ — **FATTO**.
+2. **Innesco attacchi al lancio navi** (#3) — correzione mirata, alta resa di fedeltà; ora che Marte
+   è conquistabile, legare l'allerta al lancio di navi chiude bene il cerchio causa→minaccia→conquista.
 3. **Trasporto colonie via Carrack** (#4) e **Laser a consumo** (#5) — danno peso a navi/difese.
 4. Rifiniture di prerequisiti/bilanciamento (#6), finale narrativo (#7), battaglia interattiva (#8).
