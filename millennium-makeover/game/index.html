@@ -1660,6 +1660,8 @@ let spaceSel = 'mars';     // corpo selezionato (settore Space)
 let explored = {};         // {id:true} corpi scansionati da una sonda
 let colonies = {};         // {id:true} corpi con una colonia (producono minerali)
 let asteroidsMined = false; // fascia di asteroidi neutralizzata/minata da un Grazer (REGOLE §6,§12)
+let marsConquered = false;  // Marte conquistato con Fleet Carrier + Caccia: ferma gli attacchi e sblocca la terraformazione (REGOLE §1,§12)
+let terraDelivered = false; // Terraformer consegnato sulla Terra con un Carrier (sola andata, REGOLE §1,§6)
 let probesFlight = [];      // sonde in viaggio [{id, arrive(ore)}]
 
 /* ===== STATO DI GIOCO VIVO (M1: loop risorse) ===== */
@@ -1762,7 +1764,7 @@ seedStock();
 function energyCapacity(){ return gensInstalled.reduce((a,mk)=>{ const g=GEN.find(x=>x.mk===mk); return a+(g?g.out:0); },0); }
 function energyDraw(){ let d=LIFE_DRAW; if(mining) d+=MINE_DRAW; if(terraforming) d+=TERRA_DRAW; if(prodQueue.length){ const it=PRODITEMS.find(x=>x.id===prodQueue[0].id); if(it) d+=it.pw; } if(genQueue.length) d+=genQueue[0].pw; return d; }
 function terraReady(){ return researchDone.includes('terra'); }
-function canTerraform(){ return terraReady() && (built.terra||0)>0; }   // serve il Terraformer costruito (richiede Cromo dalle colonie)
+function canTerraform(){ return terraReady() && (built.terra||0)>0 && marsConquered && terraDelivered; }   // serve: Terraformer costruito (Cromo), Marte conquistato e Terraformer consegnato sulla Terra (REGOLE §1)
 function terraUpkeepOk(h){ for(const id in TERRA_UP){ if((stock[id]||0) < TERRA_UP[id]/24*h) return false; } return true; }
 function energyNet(){ return energyCapacity()-energyDraw(); }
 function totalStock(){ let t=0; for(const id in stock) t+=stock[id]; return t; }
@@ -1780,6 +1782,7 @@ function applyProdEffect(id){ built[id]=(built[id]||0)+1; const e=EFFECTS[id]; i
 
 /* ===== difesa / minaccia marziana ===== */
 function defenceStrength(){ return (built.fighter||0) + (built.laser||0)*2; }   // incursori neutralizzabili per ondata
+const FIGHTERS_FOR_MARS = 10;   // Caccia minimi per l'assalto a Marte col Fleet Carrier (REGOLE §12: fino a 30)
 function hasBunker(){ return (built.bunker||0)>0; }
 function nextWave(){ return Math.min(10, attackNo+1); }
 function daysToAttack(){ return (warned && nextAtkDay!=null) ? Math.max(0, nextAtkDay - hour/24) : null; }
@@ -1863,7 +1866,7 @@ function economyTick(h){
         body:{it:'Il comando marziano ha individuato la nostra base. Gli attacchi inizieranno a breve e cresceranno d\'intensità.',en:'Martian command has located our base. Attacks will begin soon and grow in intensity.'},
         advice:{it:'Prepara le difese: costruisci Fighter (richiedono la ricerca Laser) e un Bunker per proteggere i generatori. Usa il tasto EVENTO per arrivare pronto alla prima ondata.',en:'Prepare defences: build Fighters (need Laser research) and a Bunker to protect the generators. Use the EVENT button to arrive ready for the first wave.'}}); }
     let guard=0;
-    while(warned && nextAtkDay!=null && day>=nextAtkDay && !over && guard++<40){ resolveAttack(nextWave()); attackNo++; nextAtkDay+=T.interval; }
+    while(warned && !marsConquered && nextAtkDay!=null && day>=nextAtkDay && !over && guard++<40){ resolveAttack(nextWave()); attackNo++; nextAtkDay+=T.interval; }
   }
   // eventi ricorrenti progressivi (epidemia/vaccino, perdita segnale sonde, sabotaggio) — §8
   if(!over && !tutorOn){
@@ -1921,6 +1924,8 @@ function sfxEvent(ev){
   else if(ev==='marte-prerilevamento'){ n='martian'; v=.4; }
   else if(ev==='marte-avviso') n='alarm';
   else if(ev==='marte-attacco'){ n='battle'; v=.7; }
+  else if(ev==='marte-conquista'){ n='battle'; v=.8; }
+  else if(ev==='terraformer-consegnato') n='goodNews';
   else if(ev==='sabotaggio'||ev==='mk3-cede') n='grave';
   else if(ev==='research-done'||ev==='prod-done'||ev==='gen-done') n='completed';
   else if(ev==='research-start'||ev==='prod-start'||ev==='gen-start'||ev==='probe-lancio'){ n='confirm'; v=.45; }
@@ -1941,7 +1946,7 @@ function resetGame(){
   goalTerraform=0; terraforming=false; over=null; overReason=null; seen={};
   warned=false; preWarned=false; attackNo=0; nextAtkDay=null; lastAtk=null;
   epidemic=null; hadEpidemic=false; nextEventDay=null;
-  mining=false; prodQueue=[]; genQueue=[]; researchQueue=[]; hour=0; explored={}; colonies={}; asteroidsMined=false; probesFlight=[]; spaceSel='mars';
+  mining=false; prodQueue=[]; genQueue=[]; researchQueue=[]; hour=0; explored={}; colonies={}; asteroidsMined=false; marsConquered=false; terraDelivered=false; probesFlight=[]; spaceSel='mars';
 }
 
 function solSet(r,expr,mode){
@@ -1954,8 +1959,8 @@ function solMood(){
     var expr='neutral', mode='standby';
     if(over==='win') expr='satisfied';
     else if(over==='lose') expr='defeat';
-    else if(warned && defenceStrength()<nextWave()) expr='alarm';
-    else if(warned) expr='serious';
+    else if(warned && !marsConquered && defenceStrength()<nextWave()) expr='alarm';
+    else if(warned && !marsConquered) expr='serious';
     else if(epidemic || energyNet()<0 || pop.health<40 || pop.morale<40) expr='concerned';
     else if(pop.health>85 && pop.morale>85) expr='satisfied';
     else if(pop.health>70 && pop.morale>70) expr='positive';
@@ -2284,7 +2289,7 @@ function renderScreen(){
         <line x1="${x}" y1="${yb-28}" x2="${x}" y2="${yb}" stroke="#24384d" stroke-width="1"/>
         ${on?`<circle cx="${x}" cy="${yb-54}" r="${r+9}" fill="none" stroke="${col}" stroke-width="1.5" opacity="0.8"/>`:''}
         <circle cx="${x}" cy="${yb-54}" r="${r}" fill="${col}" opacity="${st==='unexplored'?0.65:1}"/>
-        ${(colonies[b.id]||(b.id==='asteroids'&&asteroidsMined))?`<circle cx="${x}" cy="${yb-54}" r="${r+4}" fill="none" stroke="#58d3e6" stroke-width="2" stroke-dasharray="3 3"/>`:''}
+        ${(colonies[b.id]||(b.id==='asteroids'&&asteroidsMined)||(b.id==='mars'&&marsConquered))?`<circle cx="${x}" cy="${yb-54}" r="${r+4}" fill="none" stroke="#58d3e6" stroke-width="2" stroke-dasharray="3 3"/>`:''}
         ${probesFlight.find(p=>p.id===b.id)?`<circle cx="${x}" cy="${yb-54}" r="${r+4}" fill="none" stroke="#ffb24d" stroke-width="1.5" stroke-dasharray="2 4"/>`:''}
         <text x="${x}" y="${yb+18}" text-anchor="middle" class="bname ${on?'on':''}">${sp.bodies[b.id]}</text>
         <text x="${x}" y="${yb+34}" text-anchor="middle" class="bau">${b.au} ${sp.au}</text>
@@ -2311,6 +2316,10 @@ function renderScreen(){
       if(goalTerraform>=100) action = `<div class="vulnbar"><span class="dot ok"></span>${IT?'Terra terraformata — vittoria':'Earth terraformed — victory'}</div>`;
       else if(!terraReady()) action = `<span class="badge">${IT?'Richiede: ricerca Terraformazione':'Requires: Terraforming research'}</span>`;
       else if((built.terra||0)<1) action = `<span class="badge">${IT?'Richiede: Terraformer costruito (serve Cromo dalle colonie)':'Requires: Terraformer built (needs Chromium from colonies)'}</span>`;
+      else if(!marsConquered) action = `<span class="badge">${IT?'Richiede: Marte conquistato — i Marziani impediscono la terraformazione':'Requires: Mars conquered — the Martians prevent terraforming'}</span>`;
+      else if(!terraDelivered) action = (built.carrier||0)>0
+        ? `<button class="btn" data-act="deliverTerra" data-tip="sBody">${IT?'Consegna il Terraformer sulla Terra (Carrier, sola andata)':'Deliver the Terraformer to Earth (Carrier, one-way)'}</button>`
+        : `<span class="badge">${IT?'Richiede un Carrier per portare il Terraformer sulla Terra':'Requires a Carrier to carry the Terraformer to Earth'}</span>`;
       else action = `<button class="btn ${terraforming?'warnbtn':''}" data-act="terraform" data-tip="sBody">${terraforming?(IT?'ARRESTA TERRAFORMAZIONE':'STOP TERRAFORMING'):(IT?'AVVIA TERRAFORMAZIONE':'START TERRAFORMING')}</button>`;
     }
     else if(sel.id==='asteroids'){
@@ -2319,6 +2328,18 @@ function renderScreen(){
         : (built.grazer||0)>0
           ? `<button class="btn" data-act="mineAsteroids" data-tip="sBody">${IT?'Dispiega un Grazer — mina la fascia':'Deploy a Grazer — mine the belt'}</button>`
           : `<div class="vulnbar"><span class="dot warn"></span>${sp.probeNote}</div><div class="pnote" style="margin-top:8px">${IT?'Serve un Grazer (Produzione) per minarla.':'Needs a Grazer (Production) to mine it.'}</div>`;
+    }
+    else if(sel.id==='mars'){
+      if(marsConquered){
+        action = `<div class="vulnbar"><span class="dot ok"></span>${IT?'Marte conquistato — minaccia marziana neutralizzata':'Mars conquered — Martian threat neutralised'}</div>`;
+      } else {
+        const nCarrier=(built.carrier||0), nFight=(built.fighter||0), ready=nCarrier>0 && nFight>=FIGHTERS_FOR_MARS;
+        extra = `<div class="pnote" style="margin-top:4px">${IT?'Mondo natale dei Marziani, fonte degli attacchi. Conquistarlo con un Fleet Carrier carico di Caccia ferma le ondate e apre la via alla Terraformazione.':'Martian homeworld, the source of the attacks. Conquering it with a Fleet Carrier full of Fighters stops the waves and opens the way to Terraforming.'}</div>`
+          + `<div class="crow"><span class="l">${IT?'Forze pronte':'Forces ready'}</span><span class="v ${ready?'cy':'dim'}">${nCarrier} Fleet Carrier · ${nFight} ${IT?'Caccia':'Fighters'}</span></div>`;
+        action = ready
+          ? `<button class="btn warnbtn" data-act="attackMars" data-tip="sBody">${IT?'Lancia l\'assalto a Marte':'Launch assault on Mars'}</button>`
+          : `<span class="badge">${IT?('Serve 1 Fleet Carrier e almeno '+FIGHTERS_FOR_MARS+' Caccia'):('Needs 1 Fleet Carrier and at least '+FIGHTERS_FOR_MARS+' Fighters')}</span>`;
+      }
     }
     else if(selSt==='colonised') action = `<div class="vulnbar"><span class="dot ok"></span>${IT?'Colonia attiva — estrae e invia minerali':'Colony active — mining and shipping minerals'}</div>`;
     else if(selSt==='explored'){
@@ -2427,9 +2448,17 @@ document.getElementById('screen').addEventListener('click', e=>{
           probesFlight.push({id, arrive: hour + Math.max(1,Math.round(body.days*24*DIF().time*wr))}); logEvent('probe-lancio',{id,wr}); }
       } }
     else if(a==='colonise'){ const id=act.dataset.id;
-      if(explored[id] && !colonies[id] && id!=='earth' && id!=='asteroids' && (built.sios||0)>0){
+      if(explored[id] && !colonies[id] && id!=='earth' && id!=='asteroids' && id!=='mars' && (built.sios||0)>0){
         built.sios--; colonies[id]=true; logEvent('colonia',{id});
         const nm=(I18N[lang].space.bodies[id]||id); advNote({it:'Colonia fondata su '+nm+': inizia a estrarre e inviare minerali.',en:'Colony founded on '+nm+': it starts mining and shipping minerals.'}); } }
+    else if(a==='attackMars'){ if((built.carrier||0)>0 && (built.fighter||0)>=FIGHTERS_FOR_MARS && !marsConquered){
+        built.carrier--; built.fighter=Math.max(0,(built.fighter||0)-FIGHTERS_FOR_MARS); marsConquered=true; logEvent('marte-conquista');
+        comms({kind:'event', title:{it:'MARTE CONQUISTATO',en:'MARS CONQUERED'},
+          body:{it:'Il Fleet Carrier e i Caccia hanno piegato le difese marziane: Marte è nostro. Gli attacchi sulla base cessano. Ora si può portare il Terraformer sulla Terra.',en:'The Fleet Carrier and Fighters have broken the Martian defences: Mars is ours. Attacks on the base cease. The Terraformer can now be taken to Earth.'},
+          advice:{it:'Costruisci il Terraformer (serve Cromo), poi consegnalo sulla Terra con un Carrier e avvia la terraformazione.',en:'Build the Terraformer (needs Chromium), then deliver it to Earth with a Carrier and start terraforming.'}}); } }
+    else if(a==='deliverTerra'){ if(marsConquered && (built.terra||0)>0 && (built.carrier||0)>0 && !terraDelivered){
+        built.carrier--; terraDelivered=true; logEvent('terraformer-consegnato');
+        advNote({it:'Terraformer consegnato sulla Terra con un Carrier (sola andata). Puoi avviare la terraformazione.',en:'Terraformer delivered to Earth by a Carrier (one-way). You can start terraforming.'}); } }
     else if(a==='mineAsteroids'){ if((built.grazer||0)>0 && !asteroidsMined){ built.grazer--; asteroidsMined=true; logEvent('asteroidi-minati');
         advNote({it:'Grazer dispiegato sulla fascia di asteroidi: ora estrae Rame e Platino e li spedisce alla base. La fascia è neutralizzata — non minaccia più le sonde.',en:'Grazer deployed to the asteroid belt: it now mines Copper and Platinum and ships them to base. The belt is neutralised — it no longer threatens probes.'}); } }
     else if(a==='whyBlocked'){ const it=PRODITEMS.find(x=>x.id===act.dataset.id);
@@ -2538,7 +2567,7 @@ function startGame(){
 function saveGame(){
   try{ localStorage.setItem('mb_save', JSON.stringify({v:1,mode,current,hour,mining,terraforming,
     goalTerraform,stock,gensInstalled,researchDone,built,pop,prodQueue,genQueue,researchQueue,explored,spaceSel,seen,
-    warned,preWarned,attackNo,nextAtkDay,lastAtk,colonies,asteroidsMined,probesFlight,epidemic,hadEpidemic,nextEventDay,assistOn,mk3Day,mk3Failed})); }catch(e){}
+    warned,preWarned,attackNo,nextAtkDay,lastAtk,colonies,asteroidsMined,marsConquered,terraDelivered,probesFlight,epidemic,hadEpidemic,nextEventDay,assistOn,mk3Day,mk3Failed})); }catch(e){}
 }
 function readSave(){ try{ const r=JSON.parse(localStorage.getItem('mb_save')||'null'); return (r&&r.v===1&&r.stock&&r.mode)?r:null; }catch(e){ return null; } }
 function hasSave(){ return !!readSave(); }
@@ -2551,7 +2580,7 @@ function loadGame(){
   built=r.built||{}; pop=r.pop||{total:100,cap:100,health:94,morale:88};
   prodQueue=r.prodQueue||[]; genQueue=r.genQueue||[]; researchQueue=r.researchQueue||[];
   explored=r.explored||{}; spaceSel=r.spaceSel||'mars'; seen=r.seen||{};
-  colonies=r.colonies||{}; asteroidsMined=!!r.asteroidsMined; probesFlight=r.probesFlight||[];
+  colonies=r.colonies||{}; asteroidsMined=!!r.asteroidsMined; marsConquered=!!r.marsConquered; terraDelivered=!!r.terraDelivered; probesFlight=r.probesFlight||[];
   warned=!!r.warned; preWarned=!!r.warned||!!r.preWarned; attackNo=r.attackNo||0; nextAtkDay=(r.nextAtkDay!=null?r.nextAtkDay:null); lastAtk=r.lastAtk||null; overReason=null;
   epidemic=r.epidemic||null; hadEpidemic=!!r.hadEpidemic; nextEventDay=(r.nextEventDay!=null?r.nextEventDay:null);
   tutorOn=false; assistOn=!!r.assistOn; clearTutHl(); tutEl.classList.add('chidden'); commReset();
@@ -2591,7 +2620,8 @@ const TUT=[
  {txt:{it:'Completata la ricerca, costruisci un GRAZER nel cantiere di PRODUZIONE (sezione Navi).',en:'Once researched, build a GRAZER in the PRODUCTION yard (Ships section).'}, target:'#nav [data-screen="prod"]', cond:()=>(built.grazer||0)>0||prodQueue.some(q=>q.id==='grazer')||asteroidsMined},
  {txt:{it:'Ora apri il SISTEMA SOLARE, seleziona la FASCIA DI ASTEROIDI e dispiega il Grazer: neutralizzi la fascia: smette di minacciare le sonde e inizia a fornirti Rame e Platino.',en:'Now open the SOLAR SYSTEM, select the ASTEROID BELT and deploy the Grazer: you neutralise the belt: it stops threatening probes and starts supplying you with Copper and Platinum.'}, target:'.sysmap', cond:()=>asteroidsMined},
  {txt:{it:'Un mondo esplorato e abitabile si colonizza con una S.I.O.S. (Produzione). La colonia poi estrae e spedisce minerali da sola — compreso il Cromo per il Terraformer e i volatili — che alimentano la Terraformazione.',en:'An explored, habitable world can be colonised with a S.I.O.S. (Production). The colony then mines and ships minerals on its own — including the Chromium for the Terraformer and the volatiles — that feed Terraforming.'}, target:'.sysmap'},
- {txt:{it:'Ora conosci il ciclo, Comandante. L\'obiettivo finale è terraformare la TERRA: completa la ricerca Terraformazione, assicurati potenza abbondante (il programma assorbe circa 500 kW) e volatili O/H₂O/N dalle miniere, poi apri il SISTEMA SOLARE, seleziona la Terra e avvia il programma fino al 100%. Riporta a casa l\'umanità. SOLACORE è con te.',en:'Now you know the cycle, Commander. The final goal is to terraform EARTH: complete Terraforming research, secure ample power (the programme draws ~500 kW) and O/H₂O/N volatiles from the mines, then open the SOLAR SYSTEM, select Earth and run the programme to 100%. Bring humanity home. SOLACORE is with you.'}, target:'#nav [data-screen="space"]'},
+ {txt:{it:'Ma la Terra non è libera: MARTE, il mondo dei Marziani, è la fonte degli attacchi. Per vincere devi conquistarlo con un FLEET CARRIER carico di CACCIA (ricerca Caccia e Carrack in Ricerca, poi costruiscili). Conquistato Marte, gli attacchi cessano e si apre la via alla Terraformazione.',en:'But Earth is not free: MARS, the Martian homeworld, is the source of the attacks. To win you must conquer it with a FLEET CARRIER full of FIGHTERS (research Fighter and Carrack, then build them). Once Mars falls the attacks cease and the road to Terraforming opens.'}, target:'#nav [data-screen="space"]'},
+ {txt:{it:'La sequenza finale, Comandante: 1) conquista Marte (Fleet Carrier + Caccia); 2) costruisci il TERRAFORMER (serve Cromo dalle colonie); 3) consegnalo sulla TERRA con un Carrier (sola andata); 4) con potenza abbondante (~500 kW) e volatili O/H₂O/N, avvia il programma fino al 100%. Riporta a casa l\'umanità. SOLACORE è con te.',en:'The final sequence, Commander: 1) conquer Mars (Fleet Carrier + Fighters); 2) build the TERRAFORMER (needs Chromium from colonies); 3) deliver it to EARTH with a Carrier (one-way); 4) with ample power (~500 kW) and O/H₂O/N volatiles, run the programme to 100%. Bring humanity home. SOLACORE is with you.'}, target:'#nav [data-screen="space"]'},
 ];
 let tutorOn=false, tutStep=0, assistOn=false, tutShownStep=-1;
 const tutEl=document.getElementById('tutor');
@@ -2693,6 +2723,10 @@ const ADVRULES=[
   msg:{it:'Puoi terraformare la Terra: apri Sistema Solare, seleziona la Terra e avvia il programma (serve molta energia).',en:'You can terraform Earth: open the Solar System, select Earth and start the programme (it needs lots of power).'}},
  {id:'needcr', kind:'tip', test:()=>terraReady() && (built.terra||0)<1 && (stock.Cr||0)<220 && !Object.keys(colonies).some(id=>BODYDATA[id]&&BODYDATA[id].res&&BODYDATA[id].res.Cr),
   msg:{it:'Per il Terraformer serve il Cromo, che non esiste sulla Luna: costruisci una Probe, esplora i mondi esterni e colonizza quello che lo contiene con una S.I.O.S.',en:'The Terraformer needs Chromium, absent on the Moon: build a Probe, explore the outer worlds and colonise the one that holds it with a S.I.O.S.'}},
+ {id:'conquermars', kind:'tip', test:()=>(built.terra||0)>0 && !marsConquered,
+  msg:{it:'Il Terraformer è pronto ma la Terra è ancora sotto minaccia: conquista MARTE con un Fleet Carrier carico di Caccia (almeno '+FIGHTERS_FOR_MARS+'). Fermerà gli attacchi e sbloccherà la terraformazione.',en:'The Terraformer is ready but Earth is still under threat: conquer MARS with a Fleet Carrier full of Fighters (at least '+FIGHTERS_FOR_MARS+'). It will stop the attacks and unlock terraforming.'}},
+ {id:'deliverterra', kind:'tip', test:()=>marsConquered && (built.terra||0)>0 && !terraDelivered,
+  msg:{it:'Marte è nostro: ora consegna il Terraformer sulla Terra con un Carrier (sola andata), poi avvia il programma dal Sistema Solare.',en:'Mars is ours: now deliver the Terraformer to Earth with a Carrier (one-way), then start the programme from the Solar System.'}},
  {id:'idle', kind:'tip', test:()=>!prodQueue.length && !researchQueue.length && !terraforming && !researchDone.includes('terra'),
   msg:{it:'Nessun progetto in corso: avvia una Ricerca (verso la Terraformazione) o una Costruzione per avanzare.',en:'No project under way: start a Research (toward Terraforming) or a Construction to progress.'}},
 ];
@@ -2731,6 +2765,9 @@ const GUIDE=[
  {w:'space',   t:{it:'Colonizza un mondo con Cromo: serve per il Terraformer.',en:'Colonise a Chromium world: it is needed for the Terraformer.'}, done:()=>Object.keys(colonies).some(id=>BODYDATA[id]&&BODYDATA[id].res&&BODYDATA[id].res.Cr)},
  {w:'res',     t:{it:'Accumula 220 di Cromo per poter costruire il Terraformer.',en:'Stockpile 220 Chromium to build the Terraformer.'}, done:()=>(stock.Cr||0)>=220 || (built.terra||0)>0},
  {w:'prod',    t:{it:'Costruisci il TERRAFORMER nel cantiere di Produzione.',en:'Build the TERRAFORMER in the Production yard.'}, done:()=>(built.terra||0)>0},
+ {w:'prod',    t:{it:'Prepara l\'assalto a Marte: ricerca e costruisci un FLEET CARRIER e almeno '+FIGHTERS_FOR_MARS+' CACCIA.',en:'Prepare the assault on Mars: research and build a FLEET CARRIER and at least '+FIGHTERS_FOR_MARS+' FIGHTERS.'}, done:()=>marsConquered || ((built.carrier||0)>0 && (built.fighter||0)>=FIGHTERS_FOR_MARS)},
+ {w:'space',   t:{it:'Conquista MARTE (Fleet Carrier + Caccia): ferma gli attacchi e apre la Terraformazione.',en:'Conquer MARS (Fleet Carrier + Fighters): it stops the attacks and opens Terraforming.'}, done:()=>marsConquered},
+ {w:'space',   t:{it:'Consegna il TERRAFORMER sulla Terra con un Carrier (sola andata).',en:'Deliver the TERRAFORMER to Earth with a Carrier (one-way).'}, done:()=>terraDelivered},
  {w:'space',   t:{it:'Apri il SISTEMA SOLARE, seleziona la Terra e avvia la terraformazione.',en:'Open the SOLAR SYSTEM, select Earth and start terraforming.'}, done:()=>terraforming || goalTerraform>0},
  {w:'space',   t:{it:'Fai avanzare il tempo fino al 100%: la Terra rinasce e hai vinto.',en:'Advance time to 100%: Earth is reborn and you win.'}, done:()=>goalTerraform>=100},
 ];
