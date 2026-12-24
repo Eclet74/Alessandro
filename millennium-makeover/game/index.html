@@ -388,14 +388,22 @@
   #tutor{position:fixed;left:50%;bottom:104px;transform:translateX(-50%);z-index:260;width:min(600px,93vw);transition:opacity .3s ease}
   #tutor.chidden{opacity:0;pointer-events:none}
   #tutor .tutinner{background:linear-gradient(180deg,rgba(13,22,28,.98),rgba(9,14,18,.98));border:1px solid rgba(88,211,230,.45);border-radius:12px;padding:16px 18px;box-shadow:0 14px 48px rgba(0,0,0,.55),0 0 0 1px rgba(88,211,230,.12)}
-  #tutor .tuthd{display:flex;align-items:center;gap:9px;margin-bottom:9px}
-  #tutor .tutav{width:26px;height:26px;color:#58d3e6;flex:0 0 auto;filter:drop-shadow(0 0 6px rgba(88,211,230,.6));animation:tutPulse 2.2s ease-in-out infinite}
+  #tutor .tuthd{display:flex;align-items:center;gap:10px;margin-bottom:11px}
+  /* volto SOLACORE come mini-monitor nel box tutorial */
+  #tutor .tutav{width:42px;height:42px;flex:0 0 auto;border-radius:8px;overflow:hidden;position:relative;
+    background:radial-gradient(120% 120% at 50% 20%,#0a2330,#05121b);border:1px solid rgba(88,211,230,.45);box-shadow:inset 0 0 14px rgba(0,0,0,.5),0 0 10px -4px var(--glow)}
   #tutor .tutav svg{width:100%;height:100%;display:block}
   #tutor .tutname{font-family:var(--f-display);font-weight:600;font-size:13px;letter-spacing:.16em;color:#8fe9ff}
   #tutor .tutrole{font:11px/1 "Helvetica Neue",Arial,sans-serif;color:#6f8696;letter-spacing:.03em}
   #tutor .tutstep{font-family:var(--f-display);font-size:11px;letter-spacing:.14em;color:#58d3e6;margin-left:auto}
+  #tutor .tutcoll{width:26px;height:24px;flex:0 0 auto;font-size:11px;line-height:1;color:#7d8c98;background:rgba(120,150,180,.08);border:1px solid var(--edge);border-radius:5px;cursor:pointer;transition:transform .2s,color .12s}
+  #tutor .tutcoll:hover{color:#c9d6de}
+  #tutor.collapsed .tutcoll{transform:rotate(-90deg)}
   #tutor .tutskip{font:11px/1 "Helvetica Neue",Arial,sans-serif;color:#7d8c98;background:none;border:0;cursor:pointer;text-decoration:underline}
   #tutor .tutskip:hover{color:#c9d6de}
+  #tutor .tutbody{overflow:hidden;max-height:420px;transition:max-height .32s ease,opacity .24s ease,margin .24s ease}
+  #tutor.collapsed .tutbody{max-height:0;opacity:0;margin:0}
+  #tutor.collapsed .tuthd{margin-bottom:0}
   #tutor .tuttxt{font:14px/1.6 "Helvetica Neue",Arial,sans-serif;color:#e4edf2}
   #tutor .tutfoot{display:flex;justify-content:space-between;align-items:center;margin-top:12px;gap:12px}
   #tutor .tuthint{font:11px/1.4 "Helvetica Neue",Arial,sans-serif;color:#7f93a0;font-style:italic}
@@ -645,6 +653,7 @@ body.mob .commav{width:112px;height:112px}
  border:1px solid rgba(88,211,230,.42);box-shadow:0 0 0 1px rgba(88,211,230,.1) inset,0 12px 30px -14px #000;
  filter:drop-shadow(0 0 16px rgba(88,211,230,.14))}
 body.onhub .solmon{display:block}
+body.tutoring .solmon{display:none}   /* durante il tutorial il volto vive nel box tutorial */
 body.mob .solmon{display:none!important}
 .solmon .shd{display:flex;align-items:center;gap:6px;padding:0 3px 6px;font-family:"Courier New",monospace;font-size:9px;letter-spacing:.1em;color:#8fe9ff}
 .solmon .shd b{font-weight:700}
@@ -734,14 +743,17 @@ body.mob .solmon{display:none!important}
 <div id="tutor" class="chidden">
   <div class="tutinner">
     <div class="tuthd">
-      <span class="tutav" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.2" fill="none" stroke="currentColor" stroke-width="1.4" opacity=".45"/><circle cx="12" cy="12" r="5.4" fill="none" stroke="currentColor" stroke-width="1.4" opacity=".8"/><circle cx="12" cy="12" r="2.2" fill="currentColor"/></svg></span>
+      <span class="tutav" id="tutAv" aria-hidden="true"></span>
       <span class="tutname">SOLACORE</span>
       <span class="tutrole" id="tutRole">—</span>
       <span class="tutstep" id="tutStep">1 / 18</span>
+      <button class="tutcoll" id="tutColl" aria-label="comprimi/espandi">▾</button>
       <button class="tutskip" id="tutSkip">—</button>
     </div>
-    <div class="tuttxt" id="tutTxt">—</div>
-    <div class="tutfoot"><span class="tuthint" id="tutHint"></span><button class="tutnext" id="tutNext">—</button></div>
+    <div class="tutbody" id="tutBody">
+      <div class="tuttxt" id="tutTxt">—</div>
+      <div class="tutfoot"><span class="tuthint" id="tutHint"></span><button class="tutnext" id="tutNext">—</button></div>
+    </div>
   </div>
 </div>
 <svg aria-hidden="true" class="sa-defs" style="position:absolute;width:0;height:0;overflow:hidden;pointer-events:none"><defs>
@@ -2581,8 +2593,12 @@ const TUT=[
  {txt:{it:'Un mondo esplorato e abitabile si colonizza con una S.I.O.S. (Produzione). La colonia poi estrae e spedisce minerali da sola — compreso il Cromo per il Terraformer e i volatili — che alimentano la Terraformazione.',en:'An explored, habitable world can be colonised with a S.I.O.S. (Production). The colony then mines and ships minerals on its own — including the Chromium for the Terraformer and the volatiles — that feed Terraforming.'}, target:'.sysmap'},
  {txt:{it:'Ora conosci il ciclo, Comandante. L\'obiettivo finale è terraformare la TERRA: completa la ricerca Terraformazione, assicurati potenza abbondante (il programma assorbe circa 500 kW) e volatili O/H₂O/N dalle miniere, poi apri il SISTEMA SOLARE, seleziona la Terra e avvia il programma fino al 100%. Riporta a casa l\'umanità. SOLACORE è con te.',en:'Now you know the cycle, Commander. The final goal is to terraform EARTH: complete Terraforming research, secure ample power (the programme draws ~500 kW) and O/H₂O/N volatiles from the mines, then open the SOLAR SYSTEM, select Earth and run the programme to 100%. Bring humanity home. SOLACORE is with you.'}, target:'#nav [data-screen="space"]'},
 ];
-let tutorOn=false, tutStep=0, assistOn=false;
+let tutorOn=false, tutStep=0, assistOn=false, tutShownStep=-1;
 const tutEl=document.getElementById('tutor');
+// volto SOLACORE animato dentro al box tutorial (clonato dal monitor hub, pilotato da solMood)
+(function(){ try{ const src=document.getElementById('sol-hub'), av=document.getElementById('tutAv');
+  if(src&&av){ const f=src.cloneNode(true); f.removeAttribute('id'); av.appendChild(f); } }catch(e){} })();
+document.getElementById('tutColl').addEventListener('click', ()=>{ tutEl.classList.toggle('collapsed'); });
 
 /* ===== terminale comunicazioni SOLACORE (eventi di gioco) =====
    Ogni evento apre un monitor con la comunicazione; in modalità assistita
@@ -2635,7 +2651,7 @@ document.getElementById('syLoad').addEventListener('click', ()=>{ if(!hasSave())
 document.getElementById('syNew').addEventListener('click', ()=>{ closeSysMenu(); showNewGame(); });
 function clearTutHl(){ document.querySelectorAll('.tut-hl').forEach(e=>e.classList.remove('tut-hl')); }
 function tutorRender(){
-  if(!tutorOn){ tutEl.classList.add('chidden'); clearTutHl(); return; }
+  if(!tutorOn){ tutEl.classList.add('chidden'); document.body.classList.remove('tutoring'); clearTutHl(); return; }
   const IT=lang==='it', st=TUT[tutStep];
   document.getElementById('tutRole').textContent=IT?'· IA di Comando':'· Command AI';
   document.getElementById('tutStep').textContent=`${tutStep+1} / ${TUT.length}`;
@@ -2645,12 +2661,14 @@ function tutorRender(){
   document.getElementById('tutNext').textContent=last?(IT?'FINE':'DONE'):(IT?'AVANTI':'NEXT');
   document.getElementById('tutHint').textContent=(st.target&&!last)?(IT?'↳ oppure esegui l\'azione evidenziata':'↳ or do the highlighted action'):'';
   tutEl.classList.remove('chidden');
+  document.body.classList.add('tutoring');
+  if(tutStep!==tutShownStep){ tutEl.classList.remove('collapsed'); tutShownStep=tutStep; }  // nuovo passo: la casella si apre da sola
   clearTutHl();
   if(st.target){ const t=document.querySelector(st.target); if(t) t.classList.add('tut-hl'); }
 }
 function tutorAdvance(){ tutStep++; if(tutStep>=TUT.length){ tutorEnd(); } else tutorRender(); }
 function tutorCheck(){ if(!tutorOn) return; const st=TUT[tutStep]; if(st.cond && st.cond()){ tutorAdvance(); } else tutorRender(); }
-function tutorEnd(){ tutorOn=false; tutEl.classList.add('chidden'); clearTutHl(); if(advisorOn) advEvents.push({kind:'tip', msg:HANDOVER}); advisorEval(); }
+function tutorEnd(){ tutorOn=false; tutShownStep=-1; tutEl.classList.add('chidden'); tutEl.classList.remove('collapsed'); document.body.classList.remove('tutoring'); clearTutHl(); if(advisorOn) advEvents.push({kind:'tip', msg:HANDOVER}); advisorEval(); }
 document.getElementById('tutNext').addEventListener('click', tutorAdvance);
 document.getElementById('tutSkip').addEventListener('click', tutorEnd);
 
