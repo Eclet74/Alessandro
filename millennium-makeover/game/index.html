@@ -550,19 +550,19 @@
   #intro .icard p{font-family:var(--f-display);font-weight:400;font-size:clamp(16px,2.6vw,30px);line-height:1.55;letter-spacing:.03em;text-shadow:0 0 24px rgba(0,0,0,.85)}
   #intro .iyear{font-family:var(--f-display);color:#6fb0ff;font-weight:500!important;font-size:clamp(15px,2.3vw,26px)!important;letter-spacing:.42em!important}
   #intro .iem{color:#cfe2ff;letter-spacing:.04em}
-  #intro .icard.anim{animation:mbCard 11.5s linear both}
+  #intro .icard.anim{animation:mbCard 12.5s linear both}
   @keyframes mbCard{0%{opacity:0;transform:scale(1.12)}12%{opacity:1}78%{opacity:1}100%{opacity:0;transform:scale(.90)}}
 
   /* frase finale: entra, resta un attimo, poi SFUMA (lascia il campo al titolo) */
   #intro .iphrase{position:absolute;text-align:center;width:min(1000px,88vw);opacity:0}
   #intro .iphrase p{font-family:var(--f-display);font-weight:400;font-size:clamp(18px,3vw,36px);line-height:1.5;letter-spacing:.06em;
     color:#eaf2ff;text-shadow:0 0 34px rgba(90,150,255,.4)}
-  #intro .iphrase.anim{animation:mbPhraseZoom 7.8s linear both}
+  #intro .iphrase.anim{animation:mbPhraseZoom 10s linear both}
   @keyframes mbPhraseZoom{
-    0%{opacity:0;transform:scale(.82)}
-    16%{opacity:1}
-    84%{opacity:1}
-    100%{opacity:0;transform:scale(1.5)}}
+    0%{opacity:0;transform:scale(.84)}
+    13%{opacity:1}
+    56%{opacity:1}
+    100%{opacity:0;transform:scale(1.42)}}
 
   /* titolo: MILLENNIUM poi BEYOND, si rivelano e RESTANO */
   #intro .ilogo{position:absolute;text-align:center;display:flex;flex-direction:column;align-items:center;gap:.28em}
@@ -573,7 +573,7 @@
   #intro .iword.anim{animation:mbReveal 2.4s cubic-bezier(.2,.7,.2,1) both}
   @keyframes mbReveal{0%{opacity:0;filter:blur(12px);transform:scale(1.08)}100%{opacity:1;filter:blur(0);transform:none}}
   /* MILLENNIUM: emerge enorme dall'opacità zero, cresce fino a occupare lo spazio, con bagliore */
-  #intro .iword1.anim{animation:mbTitleIn 3.2s cubic-bezier(.16,.72,.24,1) both}
+  #intro .iword1.anim{animation:mbTitleIn 4.8s cubic-bezier(.2,.6,.2,1) both}
   @keyframes mbTitleIn{
     0%{opacity:0;transform:scale(.55);filter:blur(26px) brightness(2.6)}
     38%{opacity:1;filter:blur(8px) brightness(2.1)}
@@ -2693,14 +2693,14 @@ function buildIntro(){
   const t=INTRO[lang];
   iseq.innerHTML = `
     <div class="icard" data-at="0.4"><p class="iyear">${t.year}</p></div>
-    <div class="icard" data-at="9.6"><p>${t.p1}</p></div>
-    <div class="icard" data-at="18.8"><p>${t.p2}</p></div>
-    <div class="icard" data-at="28.0"><p>${t.p3}</p></div>
-    <div class="iphrase" data-at="37.8"><p>${t.final}</p></div>
+    <div class="icard" data-at="10.2"><p>${t.p1}</p></div>
+    <div class="icard" data-at="20.6"><p>${t.p2}</p></div>
+    <div class="icard" data-at="31.0"><p>${t.p3}</p></div>
+    <div class="iphrase" data-at="41.4"><p>${t.final}</p></div>
     <div class="ilogo">
-      <span class="iword iword1" data-at="43.8">MILLENNIUM</span>
-      <span class="iword iword2" data-at="45.6">BEYOND</span>
-      <span class="ipress" data-at="48.0">${t.press}</span>
+      <span class="iword iword1" data-at="54.0">MILLENNIUM</span>
+      <span class="iword iword2" data-at="57.6">BEYOND</span>
+      <span class="ipress" data-at="61.0">${t.press}</span>
     </div>`;
   document.getElementById('iReplay').textContent=t.replay;
   document.getElementById('iEnter').textContent=t.enter;
@@ -2735,9 +2735,9 @@ function scheduleIntroFade(){
   intro.classList.remove('ctrl-lock','ctrl-show');                 // all'avvio/replay la pulsantiera riparte nascosta
   introFadeTimer=setTimeout(()=>{
     if(introGone) return;
-    stopBgm(7000);                                                 // il titolo si assesta qualche secondo, poi la musica sfuma piano fino a uscire
-    ctrlLockTimer=setTimeout(()=>{ if(!introGone){ clearTimeout(ctrlTimer); intro.classList.add('ctrl-lock','ctrl-show'); } }, 7000); // a musica sfumata i pulsanti restano fissi
-  }, 52000);
+    stopBgm(12000);                                                // il titolo si assesta, poi la musica sfuma molto lentamente fino a uscire
+    ctrlLockTimer=setTimeout(()=>{ if(!introGone){ clearTimeout(ctrlTimer); intro.classList.add('ctrl-lock','ctrl-show'); } }, 12000); // a musica sfumata i pulsanti restano fissi
+  }, 56500);
 }
 /* pulsantiera dell'intro: nascosta durante la presentazione, compare al tocco/movimento e si ri-nasconde dopo qualche secondo */
 function showControls(){
