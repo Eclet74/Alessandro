@@ -1598,7 +1598,7 @@ const RESEARCH_DESC = {
     waverider:'Sblocca il Waverider: corriere veloce che dimezza i tempi di viaggio delle sonde.',
     carrack:'Sblocca l\'incrociatore Carrack: nave da trasporto che spedisce i minerali delle colonie alla Luna; prerequisito anche per S.I.O.S. e Fleet Carrier.',
     fighter:'Sblocca la produzione dei Caccia per la difesa orbitale dagli attacchi marziani. Richiede prima le Armi Laser.',
-    laser:'Sblocca il Laser Orbitale e le armi: fondamentale per difendersi dagli attacchi marziani.',
+    laser:'Sblocca le armi e il Laser Orbitale (arma monouso che elimina 3–10 incursori e si consuma): fondamentale per difendersi dagli attacchi marziani. Abilita anche i Caccia.',
     shield:'Scudi Deflettori: rinforzano la difesa della base contro gli attacchi.',
     reactor:'Reattore a Fusione: prerequisito per la Fusione Avanzata e per la Terraformazione.',
     fusion:'Fusione Avanzata: generazione di energia molto più efficiente.',
@@ -1610,7 +1610,7 @@ const RESEARCH_DESC = {
     waverider:'Unlocks the Waverider courier: a fast ship that halves probe travel time.',
     carrack:'Unlocks the Carrack cruiser: a transport ship that ships the colonies\' minerals to the Moon; also a prerequisite for S.I.O.S. and the Fleet Carrier.',
     fighter:'Unlocks building Fighters for orbital defence against Martian attacks. Requires Laser Weaponry first.',
-    laser:'Unlocks the Orbital Laser and weapons: essential to defend against Martian attacks.',
+    laser:'Unlocks weapons and the Orbital Laser (a single-use weapon that eliminates 3–10 raiders and is spent): essential to defend against Martian attacks. Also enables Fighters.',
     shield:'Deflector Shields: strengthen the base\'s defence against attacks.',
     reactor:'Fusion Reactor: prerequisite for Advanced Fusion and for Terraforming.',
     fusion:'Advanced Fusion: much more efficient power generation.',
@@ -1783,7 +1783,9 @@ function genStateOf(g){ if(gensInstalled.includes(g.mk)) return 'installed'; if(
 function applyProdEffect(id){ built[id]=(built[id]||0)+1; const e=EFFECTS[id]; if(e){ if(e.popCap) pop.cap+=e.popCap; if(e.terra) goalTerraform=Math.min(100,goalTerraform+e.terra); } }
 
 /* ===== difesa / minaccia marziana ===== */
-function defenceStrength(){ return (built.fighter||0) + (built.laser||0)*2; }   // incursori neutralizzabili per ondata
+const LASER_MIN=3, LASER_MAX=10, LASER_AVG=6;   // il Laser orbitale è monouso: elimina 3–10 incursori e si consuma (REGOLE §12)
+// Prontezza difensiva stimata per la prossima ondata: i Fighter sono difesa permanente, ogni Laser vale ~6 incursori una volta sola
+function defenceStrength(){ return (built.fighter||0) + (built.laser||0)*LASER_AVG; }
 const FIGHTERS_FOR_MARS = 10;   // Caccia minimi per l'assalto a Marte col Fleet Carrier (REGOLE §12: fino a 30)
 const MAX_CARRACK = 8;          // hangar: al massimo 8 navi da trasporto (REGOLE §11)
 const CARRACK_RATE = 24;        // unità di minerale che un Carrack spedisce alla Luna al giorno
@@ -1796,8 +1798,14 @@ function hasBunker(){ return (built.bunker||0)>0; }
 function nextWave(){ return Math.min(10, attackNo+1); }
 function daysToAttack(){ return (warned && nextAtkDay!=null) ? Math.max(0, nextAtkDay - hour/24) : null; }
 function resolveAttack(wave){
-  const def=defenceStrength();
-  const through=Math.max(0, wave-def);
+  const nf=(built.fighter||0);
+  let incoming=wave-nf;              // i Fighter sono difesa permanente: neutralizzano fino a nf incursori
+  let lasersFired=0;                 // i Laser orbitali sono monouso: si sparano solo se gli incursori sfondano (REGOLE §12)
+  while(incoming>0 && (built.laser||0)>0){
+    const kill=LASER_MIN+Math.floor(Math.random()*(LASER_MAX-LASER_MIN+1));  // 3..10 incursori eliminati
+    incoming-=kill; built.laser=Math.max(0,(built.laser||0)-1); lasersFired++;
+  }
+  const through=Math.max(0, incoming);
   let genLost=0;
   if(through>0){
     pop.health=Math.max(0, pop.health - through*ATK_DMG);
@@ -1808,20 +1816,22 @@ function resolveAttack(wave){
       }
     }
   }
-  lastAtk={day:Math.floor(hour/24), wave, through, blocked:Math.min(wave,def), genLost};
+  lastAtk={day:Math.floor(hour/24), wave, through, blocked:(wave-through), genLost, lasersFired};
   logEvent('marte-attacco',{id:'ondata'+wave});
+  const lIt = lasersFired ? (' '+lasersFired+' Laser orbitale'+(lasersFired>1?'/i':'')+' esaurito'+(lasersFired>1?'/i':'')+'.') : '';
+  const lEn = lasersFired ? (' '+lasersFired+' orbital laser'+(lasersFired>1?'s':'')+' spent.') : '';
   if(through===0){
     comms({kind:'info', title:{it:'ATTACCO RESPINTO',en:'ATTACK REPELLED'},
-      body:{it:'Ondata di '+wave+' incursori neutralizzata dalle difese. Nessun danno alla colonia.',en:'Wave of '+wave+' raiders neutralised by our defences. No damage to the colony.'},
-      advice:{it:'Difese efficaci. Le ondate crescono: mantieni Fighter e Bunker al passo.',en:'Defences held. Waves keep growing: keep Fighters and a Bunker ahead of them.'}});
+      body:{it:'Ondata di '+wave+' incursori neutralizzata dalle difese. Nessun danno alla colonia.'+lIt,en:'Wave of '+wave+' raiders neutralised by our defences. No damage to the colony.'+lEn},
+      advice:{it:'Difese efficaci. Le ondate crescono: mantieni Fighter al passo e tieni Laser di scorta (monouso).',en:'Defences held. Waves keep growing: keep Fighters ahead and hold spare Lasers (single-use).'}});
   } else {
     const gIt = genLost ? (' '+genLost+' generatore/i distrutto/i.') : '';
     const gEn = genLost ? (' '+genLost+' generator(s) destroyed.') : '';
     comms({kind:'alert', title:{it:'ATTACCO MARZIANO',en:'MARTIAN ATTACK'},
-      body:{it:through+' incursori hanno sfondato le difese e colpito la colonia: salute e morale in calo.'+gIt,en:through+' raiders broke through and struck the colony: health and morale down.'+gEn},
-      advice:{it:'Rinforza le difese: più Fighter e un Bunker. Senza difese un\'ondata forte può essere fatale.',en:'Reinforce defences: more Fighters and a Bunker. With no defences a strong wave can be fatal.'}});
+      body:{it:through+' incursori hanno sfondato le difese e colpito la colonia: salute e morale in calo.'+gIt+lIt,en:through+' raiders broke through and struck the colony: health and morale down.'+gEn+lEn},
+      advice:{it:'Rinforza le difese: più Fighter, Laser orbitali (monouso) e un Bunker. Senza difese un\'ondata forte può essere fatale.',en:'Reinforce defences: more Fighters, orbital Lasers (single-use) and a Bunker. With no defences a strong wave can be fatal.'}});
   }
-  if(def===0 && wave>=5 && !over){ over='lose'; overReason='mars'; logEvent('lose',{id:'mars'}); }
+  if(nf===0 && lasersFired===0 && wave>=5 && !over){ over='lose'; overReason='mars'; logEvent('lose',{id:'mars'}); }
 }
 function economyTick(h){
   const dif=DIF();
@@ -2276,7 +2286,8 @@ function renderScreen(){
             <h3>${f.threat}</h3>
             <div class="statusbig"><span class="dot ${statDot}"></span><div><span class="l">${statLab}</span><span class="v">${statVal}</span></div></div>
             <div class="divz"></div>
-            <div class="crow"><span class="l">${IT?'Forza di difesa':'Defence strength'}</span><span class="v ${defReady?'ok':'amber'}">${def} ${IT?'intercettori/ondata':'intercept/wave'}</span></div>
+            <div class="crow"><span class="l">${IT?'Forza di difesa':'Defence strength'}</span><span class="v ${defReady?'ok':'amber'}">${def} ${IT?'incursori stimati':'est. raiders'}</span></div>
+            ${nl?`<div class="pnote" style="margin-top:2px">${IT?('Include '+nl+' Laser orbitale'+(nl>1?'/i':'')+' monouso (3–10 incursori l\'uno): si consuma all\'uso.'):('Includes '+nl+' single-use orbital laser'+(nl>1?'s':'')+' (3–10 raiders each): spent on use.')}</div>`:''}
             <div class="crow"><span class="l">${IT?'Prossima ondata':'Next wave'}</span><span class="v ${defReady?'ok':'neg'}">${warned?nw:'—'}</span></div>
             <div class="crow"><span class="l">${IT?'Generatori protetti':'Generators sheltered'}</span><span class="v ${nb?'ok':'amber'}">${nb?(IT?'SÌ (Bunker)':'YES (Bunker)'):(IT?'NO':'NO')}</span></div>
             <div class="divz"></div>
@@ -2287,12 +2298,12 @@ function renderScreen(){
             <h3>${f.garrison}</h3>
             <div class="crow"><span class="l">${f.fighters}</span><span class="v ${nf?'ok':'dim'}">${nf} ${f.units}</span></div>
             <div class="crow"><span class="l">${f.bunkers}</span><span class="v ${nb?'ok':'dim'}">${nb} ${f.units}</span></div>
-            <div class="crow"><span class="l">${f.lasers}</span><span class="v dim">${nl} ${f.units}</span></div>
+            <div class="crow"><span class="l">${f.lasers}</span><span class="v ${nl?'ok':'dim'}">${nl} ${f.units}${nl?(IT?' · monouso':' · one-shot'):''}</span></div>
             <div class="divz"></div>
             <div class="pgroup">${IT?'COSTRUISCI DIFESE':'BUILD DEFENCES'}</div>
             ${defRow('fighter')}
             ${defRow('bunker')}
-            <div class="pnote" style="margin-top:8px">${IT?'I Fighter richiedono la ricerca Laser (settore Ricerca). Costruisci in Produzione o qui; ogni unità richiede tempo e potenza.':'Fighters require Laser research (Research sector). Build in Production or here; each unit takes time and power.'}</div>
+            <div class="pnote" style="margin-top:8px">${IT?'I Fighter richiedono la ricerca Laser (settore Ricerca) e sono difesa permanente. Il Laser orbitale (gruppo SPECIALE in Produzione, richiede Uranio) è un\'arma monouso: elimina 3–10 incursori e si consuma. Tienine di scorta per le ondate più forti.':'Fighters require Laser research (Research sector) and are permanent defence. The orbital Laser (SPECIAL group in Production, needs Uranium) is a single-use weapon: it eliminates 3–10 raiders and is spent. Keep some in reserve for the strongest waves.'}</div>
           </div>
         </div>
       </div>`;

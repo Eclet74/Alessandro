@@ -2,7 +2,7 @@
 
 Confronto tra la spec `REGOLE.md` (ricostruita dall'originale) e l'implementazione in
 `game/index.html`. Obiettivo: elencare cosa manca o diverge, per decidere cosa integrare.
-Aggiornato dopo l'arco endgame (Marte + Terraformer), l'innesco al lancio di navi e il trasporto Carrack.
+Aggiornato dopo endgame (Marte + Terraformer), innesco al lancio navi, trasporto Carrack e Laser monouso.
 
 Legenda: ✅ fedele · ⚠️ semplificato/divergente · ❌ mancante.
 
@@ -59,9 +59,12 @@ Luna con navi da trasporto** (Carrack), hangar max 8 navi.
   stato di produzione `maxed`). Il pannello colonia mostra flotta, estrazione e deposito in attesa;
   guidato da milestone, hint dell'advisor e descrizione della ricerca Carrack.
 
-### ⚠️ 5. Laser orbitale "a consumo"  *(impatto medio)*
+### ✅ 5. Laser orbitale "a consumo"  *(RISOLTO)*
 Spec (§12): il Laser orbitale elimina 3–10 incursori (media 6,5) e **si consuma** (monouso).
-- **Nel gioco**: il Laser conta `+2` alla difesa in modo **permanente** (non si consuma).
+- **Integrato**: i Fighter restano difesa permanente; il Laser orbitale ora è **monouso** — si spara solo
+  quando gli incursori sfondano i Fighter, elimina 3–10 incursori (`LASER_MIN/MAX`) e si consuma
+  (`built.laser--`). Si usano solo i Laser necessari a fermare l'ondata. Il pannello difesa e la ricerca
+  spiegano la natura monouso; i messaggi d'attacco indicano quanti Laser sono stati esauriti.
 
 ### ⚠️ 6. Prerequisiti / bilanciamento puntuali  *(impatto basso-medio)*
 - **S.I.O.S.**: spec (§12) richiede un generatore **Mark IX**; nel gioco è gated dalla ricerca Carrack.
@@ -87,5 +90,5 @@ giocatore guarda, non pilota).
 
 1. ~~Fleet Carrier → conquista Marte → sblocca Terraformer (#1) + consegna Terraformer (#2)~~ — **FATTO**.
 2. ~~Innesco attacchi al lancio navi (#3)~~ — **FATTO**.
-3. ~~Trasporto colonie via Carrack (#4)~~ — **FATTO**. **Laser a consumo** (#5) — dà peso alle difese.
+3. ~~Trasporto colonie via Carrack (#4)~~ — **FATTO**. ~~Laser a consumo (#5)~~ — **FATTO**.
 4. Rifiniture di prerequisiti/bilanciamento (#6), finale narrativo (#7), battaglia interattiva (#8).
