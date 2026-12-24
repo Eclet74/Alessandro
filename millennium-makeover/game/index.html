@@ -1114,6 +1114,7 @@ body.mob .solmon{display:none!important}
     <button class="syitem" id="sySave"><span class="syic">▣</span><span id="sySaveT">Salva partita</span></button>
     <button class="syitem" id="syLoad"><span class="syic">↺</span><span id="syLoadT">Carica salvataggio</span></button>
     <button class="syitem syitem-sep" id="syNew"><span class="syic">✦</span><span id="syNewT">Nuova partita</span></button>
+    <button class="syitem" id="sySfx"><span class="syic">♪</span><span id="sySfxT">Audio: attivo</span></button>
   </div>
 </div>
 <div id="sysToast" class="chidden"></div>
@@ -1819,7 +1820,53 @@ function economyTick(h){
 /* ===== log di gioco ===== */
 function logSnap(){ return { giorno:+(hour/24).toFixed(2), capKW:energyCapacity(), drawKW:energyDraw(), nettoKW:energyNet(),
   terra:+goalTerraform.toFixed(1), salute:+pop.health.toFixed(1), morale:+pop.morale.toFixed(1), pop:Math.floor(pop.total), scorteTot:Math.round(totalStock()) }; }
-function logEvent(ev, extra){ try{ gameLog.push(Object.assign({h:+(+hour).toFixed(1), ev}, extra||{}, logSnap())); }catch(e){} }
+/* ===== effetti sonori (SFX) — importati dalla versione restyling, stesse sezioni ===== */
+const SFXSRC={
+  click:'sfx/ButtonClick.mp3', switch:'sfx/ButtonClick2.mp3', confirm:'sfx/button.mp3',
+  beep:'sfx/bleep.mp3', beepShort:'sfx/syntheti.mp3', select:'sfx/ayuigo.mp3',
+  tick:'sfx/polish-xrikazen-78.mp3', respick:'sfx/ResPick.mp3', hour:'sfx/hour.mp3',
+  closePanel:'sfx/closeWin-Mark_E_B-1125.mp3', clicker:'sfx/clickerx.mp3',
+  goodNews:'sfx/GoodNewsTone.mp3', badNews:'sfx/BadNewsTone.mp3', alarm:'sfx/HarshAlarm.mp3',
+  martian:'sfx/MartianMessage.mp3', grave:'sfx/M3Event.mp3', epidemic:'sfx/disease.mp3',
+  completed:'sfx/Completed.mp3', independence:'sfx/Independance.mp3', earthReady:'sfx/EarthReady.mp3',
+  traitors:'sfx/Traitors.mp3', laser:'sfx/Laser-Public_D-33.mp3', rayGun:'sfx/ray_gun-Public_D-418.mp3',
+  pulse:'sfx/PulseSho-Mark_E_B-1130.mp3', explosion:'sfx/Explosio-Public_D-201.mp3',
+  battle:'sfx/battle2.mp3', radioStatic:'sfx/Static_E-Davis_Br-1157.mp3',
+  amb_energy:'sfx/Generator.mp3', amb_res:'sfx/Mining.mp3', amb_prod:'sfx/factory.mp3',
+  amb_life:'sfx/habitat.mp3', amb_space:'sfx/space.mp3' };
+let sfxOn = localStorage.getItem('mb_sfx')!=='off';
+const SFXBUF={};
+function sfxLoad(name){ if(SFXBUF[name]) return SFXBUF[name]; const a=new Audio(SFXSRC[name]); a.preload='auto'; SFXBUF[name]=a; return a; }
+function sfx(name, vol){ if(!sfxOn||!SFXSRC[name]) return; try{ const a=sfxLoad(name).cloneNode(); a.volume=Math.max(0,Math.min(1, vol==null?.5:vol)); const p=a.play(); if(p&&p.catch) p.catch(()=>{}); }catch(e){} }
+/* ambiente per settore: loop a basso volume che cambia con la sezione attiva */
+let ambEl=null, ambCur=null;
+function ambFade(el,to,ms){ const s=el.volume,t0=Date.now(); const iv=setInterval(()=>{ const k=ms<=0?1:Math.min(1,(Date.now()-t0)/ms); el.volume=Math.max(0,Math.min(1,s+(to-s)*k)); if(k>=1){ clearInterval(iv); if(to===0){ try{el.pause();}catch(e){} } } },40); }
+function setAmbience(sec){
+  const map={energy:'amb_energy', res:'amb_res', prod:'amb_prod', life:'amb_life', space:'amb_space'};
+  const key=map[sec]||null; if(key===ambCur) return; ambCur=key;
+  if(!ambEl){ ambEl=new Audio(); ambEl.loop=true; ambEl.volume=0; }
+  if(!sfxOn||!key){ try{ ambFade(ambEl,0,500); }catch(e){} return; }
+  try{ ambEl.src=SFXSRC[key]; ambEl.currentTime=0; ambEl.volume=0; const p=ambEl.play(); if(p&&p.then) p.then(()=>ambFade(ambEl,.2,700)).catch(()=>{}); else ambFade(ambEl,.2,700); }catch(e){} }
+/* eventi di gioco -> suono (nomi logEvent stabili) */
+function sfxEvent(ev){
+  if(!ev) return; let n=null, v=.6;
+  if(ev==='epidemia-inizio') n='epidemic';
+  else if(ev==='epidemia-fine') n='goodNews';
+  else if(ev==='marte-prerilevamento'){ n='martian'; v=.4; }
+  else if(ev==='marte-avviso') n='alarm';
+  else if(ev==='marte-attacco'){ n='battle'; v=.7; }
+  else if(ev==='sabotaggio'||ev==='mk3-cede') n='grave';
+  else if(ev==='research-done'||ev==='prod-done'||ev==='gen-done') n='completed';
+  else if(ev==='research-start'||ev==='prod-start'||ev==='gen-start'||ev==='probe-lancio'){ n='confirm'; v=.45; }
+  else if(ev==='probe-arrivo') n='goodNews';
+  else if(ev==='probe-persa') n='badNews';
+  else if(ev==='sonde-segnale'){ n='beepShort'; v=.5; }
+  else if(ev==='colonia'||ev==='win'||ev.indexOf('terra-')===0) n='earthReady';
+  else if(ev==='lose') n='traitors';
+  if(n) sfx(n, v); }
+function updateSfxLabel(){ const e=document.getElementById('sySfxT'); if(e) e.textContent=(lang==='it'?('Audio: '+(sfxOn?'attivo':'muto')):('Audio: '+(sfxOn?'on':'off'))); const b=document.getElementById('sySfx'); if(b) b.classList.toggle('off',!sfxOn); }
+function toggleSfx(){ sfxOn=!sfxOn; localStorage.setItem('mb_sfx', sfxOn?'on':'off'); updateSfxLabel(); if(!sfxOn){ ambCur='__x'; setAmbience(null); } else { ambCur=null; setAmbience(current); sfx('confirm',.5); } }
+function logEvent(ev, extra){ try{ gameLog.push(Object.assign({h:+(+hour).toFixed(1), ev}, extra||{}, logSnap())); }catch(e){} try{ sfxEvent(ev); }catch(_){} }
 
 function resetGame(){
   stock={}; MINERALS.forEach(m=>stock[m.id]=0); seedStock();
@@ -1857,6 +1904,7 @@ function renderScreen(){
   const d = I18N[lang], s = document.getElementById('screen');
   document.body.classList.toggle('onhub', current==='base');
   solMood();
+  setAmbience(current);
   document.getElementById('tip').classList.remove('show');  // anti-freeze tooltip al ri-render
   renderTop();
   if(current === 'base'){
@@ -2269,6 +2317,13 @@ function go(id){
   advisorEval();
 }
 nav.addEventListener('click', e=>{ const b=e.target.closest('button'); if(b) go(b.dataset.screen); });
+/* feedback sonoro UI: un suono a ogni click (ora tempo, cambio settore, azione) */
+document.addEventListener('click', e=>{ const b=e.target.closest('button'); if(!b) return;
+  if(b.hasAttribute('data-adv')) sfx('hour',.5);
+  else if(b.hasAttribute('data-screen')||b.closest('#nav')) sfx('switch',.4);
+  else if(b.id==='sySfx') return;                       // il toggle gestisce il suo suono
+  else sfx('click',.32);
+}, true);
 document.getElementById('screen').addEventListener('click', e=>{
   const act=e.target.closest('[data-act]');
   if(act){
@@ -2489,7 +2544,8 @@ function renderSysMenu(){ const IT=lang==='it';
 }
 function openSysMenu(){ renderSysMenu(); sysMenuEl.classList.remove('chidden'); sysBtn.classList.add('on'); }
 function closeSysMenu(){ sysMenuEl.classList.add('chidden'); sysBtn.classList.remove('on'); }
-sysBtn.addEventListener('click', ()=>{ sysMenuEl.classList.contains('chidden')?openSysMenu():closeSysMenu(); });
+sysBtn.addEventListener('click', ()=>{ if(sysMenuEl.classList.contains('chidden')){ updateSfxLabel(); openSysMenu(); } else closeSysMenu(); });
+document.getElementById('sySfx').addEventListener('click', toggleSfx);
 sysMenuEl.addEventListener('click', e=>{ if(e.target===sysMenuEl) closeSysMenu(); });
 document.getElementById('sySave').addEventListener('click', ()=>{ saveGame(); closeSysMenu(); sysToast({it:'Partita salvata ✓',en:'Game saved ✓'}); });
 document.getElementById('syLoad').addEventListener('click', ()=>{ if(!hasSave()) return; closeSysMenu(); if(loadGame()){ advisorEval(); sysToast({it:'Salvataggio caricato ✓',en:'Save loaded ✓'}); } });
