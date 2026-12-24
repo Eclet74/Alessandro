@@ -260,6 +260,7 @@
 
   /* mappa del sistema (settore Space) */
   .scrollx{overflow-x:auto;overflow-y:hidden;display:flex;align-items:center;height:100%}
+  .scrollx>svg{flex:0 0 auto;max-width:none}   /* non restringere la mappa: lasciala traboccare e scorrere */
   .sysmap{display:block}
   .sysmap .bname{fill:var(--muted);font-size:12px;font-family:var(--f-ui);letter-spacing:.06em;text-transform:uppercase}
   .sysmap .bname.on{fill:#eaf6ff} .sysmap .bau{fill:var(--muted);font-size:10.5px;font-family:var(--f-ui);font-variant-numeric:tabular-nums}
@@ -528,6 +529,8 @@
   /* liste a piena larghezza */
   body.mob .gen{grid-template-columns:1fr 1fr;gap:7px 12px;padding:12px}
   body.mob .gen .mk,body.mob .gen .act{grid-column:1/-1}
+  body.mob .gen .act{justify-self:start}                 /* badge e pulsante allineati a sinistra, nessuno sborda */
+  body.mob .gen .act .btn,body.mob .gen .act .badge{max-width:100%;box-sizing:border-box}
   body.mob .min{grid-template-columns:1fr auto;gap:5px 12px}
   body.mob .min .mn{grid-column:1/-1}
   body.mob .prow{grid-template-columns:1fr auto;gap:7px 12px}
@@ -1774,7 +1777,7 @@ function economyTick(h){
       advice:{it:'Ricostruisci subito Mark I→II→III: questa volta reggerà. Intanto spegni le miniere per non andare in deficit di energia.',en:'Rebuild Mark I→II→III now: this time it will hold. Meanwhile switch off the mines to avoid a power deficit.'}});
   }
   // ricerca
-  let hr=h; while(hr>0 && researchQueue.length){ const it=researchQueue[0]; const dec=Math.min(hr,it.hLeft); it.hLeft-=dec; hr-=dec; if(it.hLeft<=0){ if(!researchDone.includes(it.id)){ researchDone.push(it.id); logEvent('research-done',{id:it.id}); advNote(it.id==='terra'?{it:'Terraformazione sbloccata! Ora costruisci il Terraformer (serve Cromo: colonizza un mondo esterno come Urano o Nettuno), poi avvialo sulla Terra.',en:'Terraforming unlocked! Now build the Terraformer (needs Chromium: colonise an outer world like Uranus or Neptune), then start it on Earth.'}:{it:'Ricerca completata: una nuova tecnologia è disponibile.',en:'Research complete: a new technology is available.'}); } researchQueue.shift(); } }
+  let hr=h; while(hr>0 && researchQueue.length){ const it=researchQueue[0]; const dec=Math.min(hr,it.hLeft); it.hLeft-=dec; hr-=dec; if(it.hLeft<=0){ if(!researchDone.includes(it.id)){ researchDone.push(it.id); logEvent('research-done',{id:it.id}); advNote(it.id==='terra'?{it:'Terraformazione sbloccata! Ora costruisci il Terraformer (serve Cromo, che non c\'è sulla Luna: esplora e colonizza un mondo esterno), poi avvialo sulla Terra.',en:'Terraforming unlocked! Now build the Terraformer (needs Chromium, absent on the Moon: explore and colonise an outer world), then start it on Earth.'}:{it:'Ricerca completata: una nuova tecnologia è disponibile.',en:'Research complete: a new technology is available.'}); } researchQueue.shift(); } }
   // terraformazione della Terra
   if(terraforming && canTerraform() && goalTerraform<100 && energyNet()>=0 && terraUpkeepOk(h)){
     for(const id in TERRA_UP) stock[id]=Math.max(0, stock[id]-TERRA_UP[id]/24*h);
@@ -1843,7 +1846,9 @@ let ambEl=null, ambCur=null;
 function ambFade(el,to,ms){ const s=el.volume,t0=Date.now(); const iv=setInterval(()=>{ const k=ms<=0?1:Math.min(1,(Date.now()-t0)/ms); el.volume=Math.max(0,Math.min(1,s+(to-s)*k)); if(k>=1){ clearInterval(iv); if(to===0){ try{el.pause();}catch(e){} } } },40); }
 function setAmbience(sec){
   const map={energy:'amb_energy', res:'amb_res', prod:'amb_prod', life:'amb_life', space:'amb_space'};
-  const key=map[sec]||null; if(key===ambCur) return; ambCur=key;
+  let key=map[sec]||null;
+  if(sec==='res' && !mining) key=null;         // il rumore di miniera parte solo con le miniere attive
+  if(key===ambCur) return; ambCur=key;
   if(!ambEl){ ambEl=new Audio(); ambEl.loop=true; ambEl.volume=0; }
   if(!sfxOn||!key){ try{ ambFade(ambEl,0,500); }catch(e){} return; }
   try{ ambEl.src=SFXSRC[key]; ambEl.currentTime=0; ambEl.volume=0; const p=ambEl.play(); if(p&&p.then) p.then(()=>ambFade(ambEl,.2,700)).catch(()=>{}); else ambFade(ambEl,.2,700); }catch(e){} }
@@ -2411,8 +2416,7 @@ function renderNewGame(){
   };
   el.querySelectorAll('.ngcard').forEach(c=>{ const m=c.dataset.mode, nf=info[m];
     c.classList.toggle('sel', m===chosenMode);
-    c.innerHTML=`<div class="nghd">${modeName(m,IT)}</div><div class="ngtag">${nf.tag}</div>`+
-      nf.rows.map(r=>`<div class="ngl"><span>${r[0]}</span><b>${r[1]}</b></div>`).join('');
+    c.innerHTML=`<div class="nghd">${modeName(m,IT)}</div>`;
   });
   el.querySelector('.ngstart').textContent = IT?'INIZIA LA MISSIONE':'BEGIN MISSION';
   const tg=document.getElementById('ngTut');
@@ -2591,7 +2595,7 @@ const ADVRULES=[
  {id:'canterra', kind:'tip', test:()=>canTerraform() && goalTerraform<100 && !terraforming,
   msg:{it:'Puoi terraformare la Terra: apri Sistema Solare, seleziona la Terra e avvia il programma (serve molta energia).',en:'You can terraform Earth: open the Solar System, select Earth and start the programme (it needs lots of power).'}},
  {id:'needcr', kind:'tip', test:()=>terraReady() && (built.terra||0)<1 && (stock.Cr||0)<220 && !Object.keys(colonies).some(id=>BODYDATA[id]&&BODYDATA[id].res&&BODYDATA[id].res.Cr),
-  msg:{it:'Per il Terraformer serve il Cromo, che non esiste sulla Luna: costruisci una Probe, esplora e colonizza un mondo esterno (Urano o Nettuno) con una S.I.O.S.',en:'The Terraformer needs Chromium, absent on the Moon: build a Probe, explore and colonise an outer world (Uranus or Neptune) with a S.I.O.S.'}},
+  msg:{it:'Per il Terraformer serve il Cromo, che non esiste sulla Luna: costruisci una Probe, esplora i mondi esterni e colonizza quello che lo contiene con una S.I.O.S.',en:'The Terraformer needs Chromium, absent on the Moon: build a Probe, explore the outer worlds and colonise the one that holds it with a S.I.O.S.'}},
  {id:'idle', kind:'tip', test:()=>!prodQueue.length && !researchQueue.length && !terraforming && !researchDone.includes('terra'),
   msg:{it:'Nessun progetto in corso: avvia una Ricerca (verso la Terraformazione) o una Costruzione per avanzare.',en:'No project under way: start a Research (toward Terraforming) or a Construction to progress.'}},
 ];
