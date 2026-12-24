@@ -2,7 +2,7 @@
 
 Confronto tra la spec `REGOLE.md` (ricostruita dall'originale) e l'implementazione in
 `game/index.html`. Obiettivo: elencare cosa manca o diverge, per decidere cosa integrare.
-Aggiornato dopo l'integrazione dell'arco endgame (conquista di Marte + consegna del Terraformer).
+Aggiornato dopo l'arco endgame (Marte + Terraformer) e l'innesco degli attacchi al lancio di navi.
 
 Legenda: ✅ fedele · ⚠️ semplificato/divergente · ❌ mancante.
 
@@ -41,11 +41,14 @@ di sola andata) prima di avviare la terraformazione.
   `deliverTerra`, sola andata, consuma un Carrier). Il gate finale è centralizzato in `canTerraform()`
   = Terraformer costruito + Marte conquistato + Terraformer consegnato.
 
-### ⚠️ 3. Innesco degli attacchi marziani  *(impatto medio)*
+### ✅ 3. Innesco degli attacchi marziani  *(RISOLTO)*
 Spec (§12): gli attacchi **scattano lanciando navi dalla Luna** (l'attività allerta i Marziani), poi
 iniziano qualche mese dopo l'avviso.
-- **Nel gioco**: l'avviso scatta su **timer fisso** (`T.warnDay`), indipendentemente dalle azioni del
-  giocatore. (È la causa del "l'attacco sembra repentino" segnalato in playtest.)
+- **Integrato**: il primo lancio di navi dalla Luna (sonda, Grazer, S.I.O.S.) fissa `marsAlertDay` e
+  **anticipa l'avviso** a ~10 giorni dopo (`alertMars()`). Il timer fisso `T.warnDay` resta solo come
+  **salvaguardia**: un giocatore che non lancia mai nulla viene comunque individuato (non si può evitare
+  del tutto la minaccia restando passivi). Il preavviso ora cita l'attività delle nostre navi quando è
+  stata questa a innescare l'allerta.
 
 ### ⚠️ 4. Trasporto minerali dalle colonie (Carrack)  *(impatto medio)*
 Spec (§6, §11): le colonie **non producono**, estraggono soltanto; i minerali vanno **spediti alla
@@ -81,7 +84,6 @@ giocatore guarda, non pilota).
 ## Proposta di priorità
 
 1. ~~Fleet Carrier → conquista Marte → sblocca Terraformer (#1) + consegna Terraformer (#2)~~ — **FATTO**.
-2. **Innesco attacchi al lancio navi** (#3) — correzione mirata, alta resa di fedeltà; ora che Marte
-   è conquistabile, legare l'allerta al lancio di navi chiude bene il cerchio causa→minaccia→conquista.
+2. ~~Innesco attacchi al lancio navi (#3)~~ — **FATTO**.
 3. **Trasporto colonie via Carrack** (#4) e **Laser a consumo** (#5) — danno peso a navi/difese.
 4. Rifiniture di prerequisiti/bilanciamento (#6), finale narrativo (#7), battaglia interattiva (#8).

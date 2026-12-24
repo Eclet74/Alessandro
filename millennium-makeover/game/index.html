@@ -1691,6 +1691,7 @@ let over = null;                // null | 'win' | 'lose'
 let overReason = null;          // 'mars' se la base è stata travolta dai Marziani
 let warned = false;             // avviso marziano ricevuto
 let preWarned = false;          // preavviso a lungo raggio mostrato
+let marsAlertDay = null;        // giorno in cui il lancio di navi dalla Luna ha allertato i Marziani (REGOLE §12); null = non ancora
 let attackNo = 0;               // numero di ondate già lanciate
 let nextAtkDay = null;          // giorno della prossima ondata
 let lastAtk = null;             // esito ultima ondata {day,wave,through,blocked,genLost}
@@ -1783,6 +1784,8 @@ function applyProdEffect(id){ built[id]=(built[id]||0)+1; const e=EFFECTS[id]; i
 /* ===== difesa / minaccia marziana ===== */
 function defenceStrength(){ return (built.fighter||0) + (built.laser||0)*2; }   // incursori neutralizzabili per ondata
 const FIGHTERS_FOR_MARS = 10;   // Caccia minimi per l'assalto a Marte col Fleet Carrier (REGOLE §12: fino a 30)
+// Lanciare navi dalla Luna (sonde, Grazer, S.I.O.S., Carrier) allerta i Marziani: fissa il giorno del primo lancio (REGOLE §12)
+function alertMars(){ if(marsAlertDay===null && !warned && !marsConquered) marsAlertDay=hour/24; }
 function hasBunker(){ return (built.bunker||0)>0; }
 function nextWave(){ return Math.min(10, attackNo+1); }
 function daysToAttack(){ return (warned && nextAtkDay!=null) ? Math.max(0, nextAtkDay - hour/24) : null; }
@@ -1855,12 +1858,17 @@ function economyTick(h){
   // minaccia marziana (ondate crescenti; gli attacchi distruggono i generatori)
   if(!over && !tutorOn){
     const T=THREAT[mode], day=hour/24;
-    const PRE=10; // preavviso: segnali a lungo raggio prima dell'allarme formale (non cambia il bilanciamento)
-    if(!preWarned && !warned && day>=T.warnDay-PRE){ preWarned=true; logEvent('marte-prerilevamento');
+    const PRE=10; // intervallo tra il preavviso a lungo raggio e l'allarme formale (non cambia il bilanciamento)
+    // Giorno dell'avviso: anticipato dal primo lancio di navi (che allerta i Marziani), ma mai oltre il timer di sicurezza T.warnDay
+    const effWarnDay = (marsAlertDay!=null) ? Math.min(marsAlertDay+PRE, T.warnDay) : T.warnDay;
+    const byLaunch = marsAlertDay!=null && marsAlertDay+PRE<=T.warnDay;
+    if(!preWarned && !warned && day>=effWarnDay-PRE){ preWarned=true; logEvent('marte-prerilevamento');
       comms({kind:'event', title:{it:'SEGNALI A LUNGO RAGGIO',en:'LONG-RANGE SIGNALS'},
-        body:{it:'I sensori captano attività crescente proveniente da Marte. Non è ancora una minaccia diretta, ma conviene iniziare a predisporre le difese.',en:'Sensors detect growing activity from Mars. Not a direct threat yet, but it is wise to start preparing defences.'},
+        body: byLaunch
+          ? {it:'Il lancio delle nostre navi dalla Luna ha attirato l\'attenzione marziana: i sensori captano attività crescente proveniente da Marte. Conviene iniziare a predisporre le difese.',en:'Launching our ships from the Moon has drawn Martian attention: sensors detect growing activity from Mars. It is wise to start preparing defences.'}
+          : {it:'I sensori captano attività crescente proveniente da Marte. Non è ancora una minaccia diretta, ma conviene iniziare a predisporre le difese.',en:'Sensors detect growing activity from Mars. Not a direct threat yet, but it is wise to start preparing defences.'},
         advice:{it:'Avvia la ricerca Laser e accumula risorse: potrai costruire i Fighter quando arriverà l\'avviso.',en:'Start Laser research and stockpile resources so you can build Fighters when the warning comes.'}}); }
-    if(!warned && day>=T.warnDay){ warned=true; nextAtkDay=Math.ceil(day)+T.firstDelay;
+    if(!warned && day>=effWarnDay){ warned=true; nextAtkDay=Math.ceil(day)+T.firstDelay;
       logEvent('marte-avviso');
       comms({kind:'alert', title:{it:'AVVISO DI MINACCIA',en:'THREAT WARNING'},
         body:{it:'Il comando marziano ha individuato la nostra base. Gli attacchi inizieranno a breve e cresceranno d\'intensità.',en:'Martian command has located our base. Attacks will begin soon and grow in intensity.'},
@@ -1944,7 +1952,7 @@ function resetGame(){
   gensInstalled=['I']; mk3Day=null; mk3Failed=false; researchDone=[]; built={};
   pop={total:100, cap:100, health:94, morale:88};
   goalTerraform=0; terraforming=false; over=null; overReason=null; seen={};
-  warned=false; preWarned=false; attackNo=0; nextAtkDay=null; lastAtk=null;
+  warned=false; preWarned=false; marsAlertDay=null; attackNo=0; nextAtkDay=null; lastAtk=null;
   epidemic=null; hadEpidemic=false; nextEventDay=null;
   mining=false; prodQueue=[]; genQueue=[]; researchQueue=[]; hour=0; explored={}; colonies={}; asteroidsMined=false; marsConquered=false; terraDelivered=false; probesFlight=[]; spaceSel='mars';
 }
@@ -2445,11 +2453,11 @@ document.getElementById('screen').addEventListener('click', e=>{
         built.probe--;
         if(id==='asteroids'){ logEvent('probe-persa',{id}); advNote({it:'Sonda persa: la fascia di asteroidi l\'ha distrutta. Gli asteroidi si minano con i Grazer.',en:'Probe lost: the asteroid belt destroyed it. Asteroids are mined with Grazers.'},'alert'); }
         else { const wr=(built.waverider||0)>0?0.5:1;   // la Waverider viaggia a velocità doppia (§12)
-          probesFlight.push({id, arrive: hour + Math.max(1,Math.round(body.days*24*DIF().time*wr))}); logEvent('probe-lancio',{id,wr}); }
+          probesFlight.push({id, arrive: hour + Math.max(1,Math.round(body.days*24*DIF().time*wr))}); logEvent('probe-lancio',{id,wr}); alertMars(); }
       } }
     else if(a==='colonise'){ const id=act.dataset.id;
       if(explored[id] && !colonies[id] && id!=='earth' && id!=='asteroids' && id!=='mars' && (built.sios||0)>0){
-        built.sios--; colonies[id]=true; logEvent('colonia',{id});
+        built.sios--; colonies[id]=true; logEvent('colonia',{id}); alertMars();
         const nm=(I18N[lang].space.bodies[id]||id); advNote({it:'Colonia fondata su '+nm+': inizia a estrarre e inviare minerali.',en:'Colony founded on '+nm+': it starts mining and shipping minerals.'}); } }
     else if(a==='attackMars'){ if((built.carrier||0)>0 && (built.fighter||0)>=FIGHTERS_FOR_MARS && !marsConquered){
         built.carrier--; built.fighter=Math.max(0,(built.fighter||0)-FIGHTERS_FOR_MARS); marsConquered=true; logEvent('marte-conquista');
@@ -2459,7 +2467,7 @@ document.getElementById('screen').addEventListener('click', e=>{
     else if(a==='deliverTerra'){ if(marsConquered && (built.terra||0)>0 && (built.carrier||0)>0 && !terraDelivered){
         built.carrier--; terraDelivered=true; logEvent('terraformer-consegnato');
         advNote({it:'Terraformer consegnato sulla Terra con un Carrier (sola andata). Puoi avviare la terraformazione.',en:'Terraformer delivered to Earth by a Carrier (one-way). You can start terraforming.'}); } }
-    else if(a==='mineAsteroids'){ if((built.grazer||0)>0 && !asteroidsMined){ built.grazer--; asteroidsMined=true; logEvent('asteroidi-minati');
+    else if(a==='mineAsteroids'){ if((built.grazer||0)>0 && !asteroidsMined){ built.grazer--; asteroidsMined=true; logEvent('asteroidi-minati'); alertMars();
         advNote({it:'Grazer dispiegato sulla fascia di asteroidi: ora estrae Rame e Platino e li spedisce alla base. La fascia è neutralizzata — non minaccia più le sonde.',en:'Grazer deployed to the asteroid belt: it now mines Copper and Platinum and ships them to base. The belt is neutralised — it no longer threatens probes.'}); } }
     else if(a==='whyBlocked'){ const it=PRODITEMS.find(x=>x.id===act.dataset.id);
       if(it){ const dd=I18N[lang], pp=dd.prod, ps=prodState(it); let msg;
@@ -2567,7 +2575,7 @@ function startGame(){
 function saveGame(){
   try{ localStorage.setItem('mb_save', JSON.stringify({v:1,mode,current,hour,mining,terraforming,
     goalTerraform,stock,gensInstalled,researchDone,built,pop,prodQueue,genQueue,researchQueue,explored,spaceSel,seen,
-    warned,preWarned,attackNo,nextAtkDay,lastAtk,colonies,asteroidsMined,marsConquered,terraDelivered,probesFlight,epidemic,hadEpidemic,nextEventDay,assistOn,mk3Day,mk3Failed})); }catch(e){}
+    warned,preWarned,marsAlertDay,attackNo,nextAtkDay,lastAtk,colonies,asteroidsMined,marsConquered,terraDelivered,probesFlight,epidemic,hadEpidemic,nextEventDay,assistOn,mk3Day,mk3Failed})); }catch(e){}
 }
 function readSave(){ try{ const r=JSON.parse(localStorage.getItem('mb_save')||'null'); return (r&&r.v===1&&r.stock&&r.mode)?r:null; }catch(e){ return null; } }
 function hasSave(){ return !!readSave(); }
@@ -2581,7 +2589,7 @@ function loadGame(){
   prodQueue=r.prodQueue||[]; genQueue=r.genQueue||[]; researchQueue=r.researchQueue||[];
   explored=r.explored||{}; spaceSel=r.spaceSel||'mars'; seen=r.seen||{};
   colonies=r.colonies||{}; asteroidsMined=!!r.asteroidsMined; marsConquered=!!r.marsConquered; terraDelivered=!!r.terraDelivered; probesFlight=r.probesFlight||[];
-  warned=!!r.warned; preWarned=!!r.warned||!!r.preWarned; attackNo=r.attackNo||0; nextAtkDay=(r.nextAtkDay!=null?r.nextAtkDay:null); lastAtk=r.lastAtk||null; overReason=null;
+  warned=!!r.warned; preWarned=!!r.warned||!!r.preWarned; marsAlertDay=(r.marsAlertDay!=null?r.marsAlertDay:null); attackNo=r.attackNo||0; nextAtkDay=(r.nextAtkDay!=null?r.nextAtkDay:null); lastAtk=r.lastAtk||null; overReason=null;
   epidemic=r.epidemic||null; hadEpidemic=!!r.hadEpidemic; nextEventDay=(r.nextEventDay!=null?r.nextEventDay:null);
   tutorOn=false; assistOn=!!r.assistOn; clearTutHl(); tutEl.classList.add('chidden'); commReset();
   document.getElementById('newgame').classList.add('chidden');
@@ -2838,7 +2846,7 @@ document.querySelector('.time').addEventListener('click', e=>{ const b=e.target.
   const a=b.dataset.adv; let add;
   if(a==='event'){            // avanza fino al prossimo evento (avviso o ondata marziana), 6h–30g
     const day=hour/24; let target=null;
-    if(!tutorOn){ if(!warned) target=THREAT[mode].warnDay; else if(nextAtkDay!=null) target=nextAtkDay;
+    if(!tutorOn){ if(!warned) target=(marsAlertDay!=null?Math.min(marsAlertDay+10,THREAT[mode].warnDay):THREAT[mode].warnDay); else if(nextAtkDay!=null) target=nextAtkDay;
       if(nextEventDay!=null && (target==null || nextEventDay<target)) target=nextEventDay; }
     if(target!=null && target>day) add=Math.max(6, Math.min(24*30, Math.round((target-day)*24)));
     else add=24*(1+Math.floor(Math.random()*6));
