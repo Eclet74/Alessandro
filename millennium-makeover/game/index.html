@@ -235,6 +235,14 @@
   .qwait{display:flex;justify-content:space-between;align-items:center;padding:11px 13px;margin-top:8px;border:1px solid var(--edge);
     border-radius:7px;background:rgba(14,22,32,.45);font-size:13px;color:var(--text)}
   .qwait .t{font-variant-numeric:tabular-nums;color:var(--muted);font-size:12px}
+  .qwait .wn small{color:var(--cyan-dim);font-variant-numeric:tabular-nums;margin-left:4px}
+  .qbuild{position:relative}
+  .qbuild .qhead .qmv{position:absolute;top:12px;right:13px}
+  .qmv{display:inline-flex;gap:4px}
+  .qwait .qmv{margin-left:10px}
+  .qmv button{font-family:var(--f-ui);cursor:pointer;background:rgba(120,150,180,.08);border:1px solid var(--edge);border-radius:5px;color:var(--steel);width:26px;height:24px;font-size:10px;line-height:1;padding:0;transition:color .12s,border-color .12s}
+  .qmv button:hover{color:var(--cyan);border-color:var(--cyan-dim)}
+  .qhint{font-size:11px;color:var(--muted);margin-top:11px;line-height:1.45}
   .pgroup{font-size:10.5px;letter-spacing:.24em;color:var(--steel);margin:14px 2px 9px;padding-bottom:6px;border-bottom:1px solid var(--edge)}
   .pgroup:first-child{margin-top:0}
   .prow{display:grid;grid-template-columns:1fr 1fr 150px;align-items:center;gap:12px;padding:11px 12px;border:1px solid var(--edge);
@@ -1374,6 +1382,7 @@ const I18N = {
       reqs:{carrier:"Fleet Carrier research",uranium:"a Uranium colony",mars:"Mars conquered",mkix:"SolaGen Mark IX"}},
     research:{sub:"TECHNOLOGY RESEARCH & DEVELOPMENT", lab:"RESEARCH LAB", idle:"NO ACTIVE RESEARCH", idleSub:"select a technology to begin study",
       researching:"RESEARCHING", remaining:"remaining", clear:"CANCEL", tree:"TECHNOLOGY TREE", start:"RESEARCH", req:"requires",
+      moveUp:"higher priority", moveDown:"lower priority", reorderHint:"Use ▲▼ to change priority — work in progress is paused and kept, not lost.",
       note:"Research unlocks ships, weapons, reactors and colony technology; each project takes time.",
       groups:{ships:"PROPULSION & SHIPS",weapons:"WEAPONS & DEFENCE",energy:"ENERGY",colony:"COLONY & TERRAFORMING"},
       items:{probe:"Probe Technology",grazer:"Grazer Freighter",waverider:"Waverider Courier",carrack:"Carrack Cruiser",fighter:"Fighter Craft",laser:"Laser Weaponry",shield:"Deflector Shields",reactor:"Fusion Reactor",fusion:"Advanced Fusion",terra:"Terraforming",habitat:"Habitat Modules",vaccine:"Vaccine · Med Bay"}},
@@ -1446,6 +1455,7 @@ const I18N = {
       reqs:{carrier:"ricerca Fleet Carrier",uranium:"una colonia con Uranio",mars:"conquista di Marte",mkix:"SolaGen Mark IX"}},
     research:{sub:"RICERCA E SVILUPPO TECNOLOGICO", lab:"LABORATORIO", idle:"NESSUNA RICERCA ATTIVA", idleSub:"scegli una tecnologia per iniziare lo studio",
       researching:"IN STUDIO", remaining:"rimanenti", clear:"ANNULLA", tree:"ALBERO TECNOLOGICO", start:"RICERCA", req:"richiede",
+      moveUp:"priorità più alta", moveDown:"priorità più bassa", reorderHint:"Usa ▲▼ per cambiare priorità — il lavoro in corso si mette in pausa e non va perso.",
       note:"La ricerca sblocca navi, armi, reattori e tecnologie coloniali; ogni progetto richiede tempo.",
       groups:{ships:"PROPULSIONE E NAVI",weapons:"ARMI E DIFESA",energy:"ENERGIA",colony:"COLONIA E TERRAFORMAZIONE"},
       items:{probe:"Tecnologia Sonda",grazer:"Trasporto Grazer",waverider:"Corriere Waverider",carrack:"Incrociatore Carrack",fighter:"Caccia",laser:"Armi Laser",shield:"Scudi Deflettori",reactor:"Reattore a Fusione",fusion:"Fusione Avanzata",terra:"Terraformazione",habitat:"Moduli Alloggio",vaccine:"Vaccino · Infermeria"}},
@@ -1537,7 +1547,7 @@ const PRODITEMS = [
   {id:"grazer",   g:"ships",  cost:"O 2 · Ti 10 · Al 5 · Fe 4",h:179,  pw:200,   st:"research"},
   {id:"carrack",  g:"ships",  cost:"Fe 250 · Al 150",          h:168,  pw:300,   st:"research"},
   {id:"waverider",g:"ships",  cost:"Ti 120 · Al 90",           h:120,  pw:260,   st:"research"},
-  {id:"fighter",  g:"ships",  cost:"Ti 40 · Al 30",            h:72,   pw:180,   st:"research", gate:"laser"},
+  {id:"fighter",  g:"ships",  cost:"Ti 40 · Al 30",            h:72,   pw:180,   st:"research", gate:"fighter"},
   {id:"carrier",  g:"ships",  cost:"Ag 400 · Fe 2000 · Ti 900",h:1440, pw:35000, st:"research", gate:"carrack"},
   {id:"laser",    g:"special",cost:"U 120 · Ti 60",            h:96,   pw:400,   st:"research", gate:"laser"},
   {id:"terra",    g:"special",cost:"Cr 220 · Ti 200 · Al 150", h:1080, pw:5000,  st:"research", gate:"terra"},
@@ -1560,6 +1570,32 @@ const RESEARCH = [
   {id:"vaccine",g:"colony",  h:200, st:"avail"},
   {id:"terra",  g:"colony",  h:720, st:"lock", req:"reactor"},
 ];
+/* descrizioni delle tecnologie (tooltip in modalità assistita): cosa sblocca e a cosa serve */
+const RESEARCH_DESC = {
+  it:{ probe:'Sblocca la costruzione di Sonde per esplorare i mondi del sistema e scoprire minerali e abitabilità.',
+    grazer:'Sblocca il Grazer, il trasporto che mina la fascia di asteroidi.',
+    waverider:'Sblocca il Waverider: corriere veloce che dimezza i tempi di viaggio delle sonde.',
+    carrack:'Sblocca l\'incrociatore Carrack: prerequisito per S.I.O.S. (colonie) e Fleet Carrier.',
+    fighter:'Sblocca la produzione dei Caccia per la difesa orbitale dagli attacchi marziani. Richiede prima le Armi Laser.',
+    laser:'Sblocca il Laser Orbitale e le armi: fondamentale per difendersi dagli attacchi marziani.',
+    shield:'Scudi Deflettori: rinforzano la difesa della base contro gli attacchi.',
+    reactor:'Reattore a Fusione: prerequisito per la Fusione Avanzata e per la Terraformazione.',
+    fusion:'Fusione Avanzata: generazione di energia molto più efficiente.',
+    habitat:'Moduli Alloggio: aumentano la capacità di popolazione della base.',
+    vaccine:'Vaccino · Infermeria: previene e cura le epidemie.',
+    terra:'Terraformazione: sblocca il Terraformer per riportare in vita la Terra (serve Cromo dalle colonie). È la via per la vittoria.' },
+  en:{ probe:'Unlocks building Probes to explore the system\'s worlds and reveal minerals and habitability.',
+    grazer:'Unlocks the Grazer freighter, which mines the asteroid belt.',
+    waverider:'Unlocks the Waverider courier: a fast ship that halves probe travel time.',
+    carrack:'Unlocks the Carrack cruiser: prerequisite for S.I.O.S. (colonies) and the Fleet Carrier.',
+    fighter:'Unlocks building Fighters for orbital defence against Martian attacks. Requires Laser Weaponry first.',
+    laser:'Unlocks the Orbital Laser and weapons: essential to defend against Martian attacks.',
+    shield:'Deflector Shields: strengthen the base\'s defence against attacks.',
+    reactor:'Fusion Reactor: prerequisite for Advanced Fusion and for Terraforming.',
+    fusion:'Advanced Fusion: much more efficient power generation.',
+    habitat:'Habitat Modules: increase the base\'s population capacity.',
+    vaccine:'Vaccine · Med Bay: prevents and cures epidemics.',
+    terra:'Terraforming: unlocks the Terraformer to revive Earth (needs Chromium from colonies). The path to victory.' } };
 
 /* sistema solare (settore Space): distanza media (UA), viaggio dalla Luna (gg), stato, dimensione del disco */
 const SYSTEM = [
@@ -2085,21 +2121,28 @@ function renderScreen(){
   } else if(current === 'research'){
     const rc = d.research;
     let labHtml;
+    const canReorder = chosenMode!=='hard';   // riordino priorità in Facile e Medio
+    const mv = i => (canReorder && researchQueue.length>1)
+      ? `<span class="qmv">${i>0?`<button data-act="resMove" data-idx="${i}" data-dir="-1" aria-label="${rc.moveUp}">▲</button>`:''}${i<researchQueue.length-1?`<button data-act="resMove" data-idx="${i}" data-dir="1" aria-label="${rc.moveDown}">▼</button>`:''}</span>`
+      : '';
     if(researchQueue.length===0){
       labHtml = `<div class="qidle"><div class="qic">◴</div><div class="qt">${rc.idle}</div><div class="qs">${rc.idleSub}</div></div>`;
     } else {
       const q0 = researchQueue[0], pct = Math.round((1 - q0.hLeft/q0.total)*100);
-      const wait = researchQueue.slice(1).map(q=>`<div class="qwait"><span>${rc.items[q.id]}</span><span class="t">${hoursFmt(q.total)}</span></div>`).join('');
+      const wait = researchQueue.slice(1).map((q,k)=>{ const i=k+1, wp=Math.round((1-q.hLeft/q.total)*100);
+        return `<div class="qwait"><span class="wn">${rc.items[q.id]}${wp>0?` <small>${wp}%</small>`:''}</span><span class="t">${hoursFmt(q.hLeft)}</span>${mv(i)}</div>`; }).join('');
       labHtml = `
         <div class="qbuild">
-          <div class="qhead"><span class="l">${rc.researching}</span><span class="nm">${rc.items[q0.id]}</span></div>
+          <div class="qhead"><span class="l">${rc.researching}</span><span class="nm">${rc.items[q0.id]}</span>${mv(0)}</div>
           <div class="qbar"><div class="qfill" style="width:${pct}%"></div></div>
           <div class="qmeta"><span>${pct}%</span><span>${hoursFmt(q0.hLeft)} ${rc.remaining}</span></div>
         </div>${wait}
+        ${(canReorder && researchQueue.length>1)?`<div class="qhint">${rc.reorderHint}</div>`:''}
         <div style="margin-top:14px"><button class="btn warnbtn" data-act="clearResearch">${rc.clear}</button></div>`;
     }
     const rgrp = {ships:[],weapons:[],energy:[],colony:[]};
     RESEARCH.forEach(it=>rgrp[it.g].push(it));
+    const rdesc = RESEARCH_DESC[lang]||RESEARCH_DESC.en;
     const treeHtml = Object.keys(rgrp).map(g=>{
       const rows = rgrp[g].map(it=>{
         const rs = researchState(it);
@@ -2108,8 +2151,9 @@ function renderScreen(){
           : rs==='done'
           ? `<span class="badge on">✓</span>`
           : `<span class="badge">${rc.req}: ${rc.items[it.req]}</span>`;
+        const tipAttr = advisorOn && rdesc[it.id] ? ` data-tip="rDesc" data-tiptext="${rdesc[it.id].replace(/"/g,'&quot;')}"` : '';
         return `<div class="prow rtech ${rs==='lock'?'lock':''}">
-          <div class="pn">${rc.items[it.id]}<small>${hoursFmt(it.h)}</small></div>
+          <div class="pn"${tipAttr}>${rc.items[it.id]}<small>${hoursFmt(it.h)}</small></div>
           <div class="pa">${act}</div>
         </div>`;
       }).join('');
@@ -2340,6 +2384,7 @@ document.getElementById('screen').addEventListener('click', e=>{
     else if(a==='clearQueue') prodQueue=[];
     else if(a==='startResearch'){ const it=RESEARCH.find(x=>x.id===act.dataset.id); if(it && researchState(it)==='avail'){ const t=Math.max(1,Math.round(it.h*DIF().time)); researchQueue.push({id:it.id,total:t,hLeft:t}); logEvent('research-start',{id:it.id, ore:t}); } }
     else if(a==='clearResearch') researchQueue=[];
+    else if(a==='resMove'){ if(chosenMode!=='hard'){ const i=+act.dataset.idx, j=i+(+act.dataset.dir); if(j>=0 && j<researchQueue.length){ const t=researchQueue[i]; researchQueue[i]=researchQueue[j]; researchQueue[j]=t; } } }
     else if(a==='selBody') spaceSel=act.dataset.id;
     else if(a==='terraform'){ if(canTerraform() && goalTerraform<100){ terraforming=!terraforming; logEvent('terra-'+(terraforming?'on':'off')); } }
     else if(a==='probe'){ const id=act.dataset.id, body=SYSTEM.find(x=>x.id===id);
@@ -2717,7 +2762,7 @@ document.getElementById('eBtn').addEventListener('click', ()=>{ if(over==='win')
 const tip=document.getElementById('tip'), tipT=tip.querySelector('.tt'), tipK=tip.querySelector('.kk'),
       tipLab=tip.querySelector('.lab'), tipKbd=tip.querySelector('kbd');
 function showTip(el){
-  const key=el.dataset.tip, txt=I18N[lang].tips[key]; if(!txt) return;
+  const key=el.dataset.tip, txt=el.dataset.tiptext || I18N[lang].tips[key]; if(!txt) return;
   tipT.textContent=txt;
   const sc=SHORTCUTS[el.dataset.screen]||SHORTCUTS[key];
   if(sc){ tipLab.textContent=I18N[lang].shortcutLabel; tipKbd.textContent=sc; tipK.classList.add('on'); } else tipK.classList.remove('on');
