@@ -163,6 +163,12 @@
   .col h3{font-size:12px;letter-spacing:.24em;color:var(--steel);padding-bottom:12px;margin-bottom:14px;border-bottom:1px solid var(--edge)}
   .scroll{overflow:auto;min-height:0;flex:1;margin:-4px -6px;padding:4px 6px}
   .scroll::-webkit-scrollbar{width:8px}.scroll::-webkit-scrollbar-thumb{background:var(--edge);border-radius:4px}
+  /* sfondo fotografico della sala reattore dietro il pannello energia (come la scena del hub) */
+  .ebg{position:absolute;inset:0;overflow:hidden;z-index:0}
+  .ebg::before{content:"";position:absolute;inset:0;background:url("bg/energia.webp") center/cover no-repeat;opacity:.5;filter:saturate(.9)}
+  .ebg::after{content:"";position:absolute;inset:0;background:radial-gradient(130% 95% at 50% 12%,rgba(6,12,18,.28),rgba(4,8,13,.9) 80%)}
+  .panel.hasbg{z-index:1}
+  .panel.hasbg .col{background:linear-gradient(180deg,rgba(10,17,26,.72),rgba(6,11,17,.66));backdrop-filter:blur(2px)}
 
   /* readout di bilancio */
   .bro{display:flex;justify-content:space-between;align-items:baseline;padding:9px 0}
@@ -188,7 +194,7 @@
   .installed .mk{font-size:17px;letter-spacing:.12em;color:#eaf6ff} .installed .mk small{display:block;font-size:10px;letter-spacing:.24em;color:var(--muted);margin-top:3px}
   .installed .ov{margin-left:auto;text-align:right}.installed .ov .v{font-variant-numeric:tabular-nums;font-size:20px;color:var(--cyan)} .installed .ov .l{font-size:10px;letter-spacing:.2em;color:var(--muted)}
 
-  .gen{display:grid;grid-template-columns:78px 1fr 1fr 132px;align-items:center;gap:12px;padding:12px 12px;
+  .gen{display:grid;grid-template-columns:76px 1fr 1fr 1fr 150px;align-items:center;gap:12px;padding:12px 12px;
     border:1px solid var(--edge);border-radius:7px;margin-bottom:8px;background:rgba(14,22,32,.45);transition:.14s}
   .gen:hover{border-color:var(--cyan-dim)} .gen.lock{opacity:.55}
   .gen .mk{font-size:14px;letter-spacing:.1em;color:#dfeaf4} .gen.lock .mk{color:var(--muted)}
@@ -2006,7 +2012,8 @@ function renderScreen(){
       </div>`;
     }).join('');
     s.innerHTML = `
-      <div class="panel">
+      <div class="ebg"></div>
+      <div class="panel hasbg">
         <div class="phead"><h2>${d.titles.energy}</h2><span class="psub">${e.sub}</span><span class="pnote">${e.note}</span></div>
         <div class="pbody">
           <div class="col">
