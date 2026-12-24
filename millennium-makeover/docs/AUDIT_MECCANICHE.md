@@ -78,11 +78,14 @@ le colonie dichiarano **indipendenza** una a una, poi vittoria. Esiste già l'SF
 inutilizzato.
 - **Nel gioco**: vittoria = terraformazione al 100%, senza la sequenza finale.
 
-### ⚠️ 8. Combattimento interattivo / BattleGrid 3D  *(scelta di design)*
+### 🟡 8. Combattimento interattivo / BattleGrid 3D  *(prototipo fatto)*
 Spec (§8): i combattimenti avvengono su una **griglia di battaglia** con Fighter autonomi (il
 giocatore guarda, non pilota).
-- **Nel gioco**: gli attacchi sono **risolti in automatico** (`resolveAttack`), senza schermata di
-  battaglia. Vedi `PIANO_3D.md` per l'ipotesi di una BattleGrid olografica che *mostra* l'esito.
+- **Nel gioco**: l'esito resta **calcolato** da `resolveAttack`, ma ora una **BattleGrid olografica**
+  (overlay `#battle`, canvas procedurale ~in stile STILE.md) ne mette in scena il risultato: incursori
+  marziani in arrivo, Caccia che intercettano, Laser orbitali che sparano, incursori a segno, verdetto
+  (RESPINTO / SFONDAMENTO). Fedele allo spirito "si guarda, non si pilota", peso quasi nullo (nessuna
+  libreria). Pulsante Salta / Esc. Da rifinire: resa grafica, eventuale toggle per disattivarla.
 
 ### ⚠️ 9. Altre semplificazioni emerse dalla riverifica completa  *(impatto vario)*
 Riletta `REGOLE.md` a fronte dell'implementazione aggiornata, restano semplificate (non bug, scelte):

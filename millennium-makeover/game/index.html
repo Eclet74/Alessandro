@@ -342,6 +342,24 @@
   #roll .rmute{right:92px;width:38px;text-align:center;padding:7px 0}
   #roll .rskip:hover,#roll .rmute:hover{background:rgba(20,36,52,.8)}
   #roll .rmute.off{color:#6a7a88;text-decoration:line-through}
+  /* BattleGrid: overlay olografico che mette in scena l'esito di un attacco (REGOLE §8) */
+  #battle{position:fixed;inset:0;z-index:360;background:radial-gradient(130% 100% at 50% 8%,#0a1622 0%,#060c14 55%,#02050a 100%);overflow:hidden;transition:opacity .4s ease}
+  #battle.chidden{opacity:0;pointer-events:none}
+  #battle #bgCanvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+  #battle .bgframe{position:absolute;inset:0;z-index:3;pointer-events:none;display:flex;flex-direction:column;align-items:center}
+  #battle .bghead{margin-top:5vh;display:flex;align-items:baseline;gap:18px;color:#8fe4f2;font-family:var(--f-display)}
+  #battle .bgttl{font-size:clamp(16px,2.4vw,26px);font-weight:700;letter-spacing:.42em;text-shadow:0 0 28px rgba(88,211,230,.6)}
+  #battle .bgwave{font-size:clamp(11px,1.5vw,14px);letter-spacing:.24em;color:#9fb6c8}
+  #battle .bgstats{margin-top:12px;display:flex;gap:22px;font-family:var(--f-ui);font-size:clamp(10px,1.3vw,13px);letter-spacing:.12em;color:#cfe3ef;opacity:0;transition:opacity .5s ease}
+  #battle .bgstats.on{opacity:1}
+  #battle .bgstats b{color:#8fe4f2;font-variant-numeric:tabular-nums}
+  #battle .bgstats .thru{color:#ff8a5c}
+  #battle .bgverdict{position:absolute;top:46%;left:0;right:0;text-align:center;font-family:var(--f-display);font-weight:700;font-size:clamp(26px,5vw,56px);letter-spacing:.14em;opacity:0;transform:scale(.9);transition:opacity .4s ease,transform .4s ease}
+  #battle .bgverdict.on{opacity:1;transform:scale(1)}
+  #battle .bgverdict.ok{color:#7ff0c6;text-shadow:0 0 50px rgba(80,230,180,.5)}
+  #battle .bgverdict.bad{color:#ff7a52;text-shadow:0 0 50px rgba(255,100,70,.5)}
+  #battle .bgskip{position:absolute;top:16px;right:16px;z-index:4;background:rgba(10,20,30,.5);border:1px solid rgba(120,160,200,.3);color:#cfe0ef;border-radius:6px;padding:7px 12px;font-size:12px;letter-spacing:.1em;cursor:pointer}
+  #battle .bgskip:hover{background:rgba(20,36,52,.8)}
   /* gate iniziale: schermo nero + musica, poi dissolvenza dello sfondo e titoli */
   #intro .iblack{position:absolute;inset:0;z-index:6;background:#000;opacity:0;pointer-events:none;transition:opacity 1.2s ease}
   #intro.preroll .iblack{opacity:1;pointer-events:auto}
@@ -730,6 +748,15 @@ body.mob .solmon{display:none!important}
   </div>
   <button class="rmute" id="rMute" aria-label="Audio">♪</button>
   <button class="rskip" id="rSkip">Salta ▸</button>
+</div>
+<div id="battle" class="chidden">
+  <canvas id="bgCanvas"></canvas>
+  <div class="bgframe">
+    <div class="bghead"><span class="bgttl" id="bgTitle">BATTLEGRID</span><span class="bgwave" id="bgWave"></span></div>
+    <div class="bgstats" id="bgStats"></div>
+    <div class="bgverdict" id="bgVerdict"></div>
+  </div>
+  <button class="bgskip" id="bgSkip">Salta ▸</button>
 </div>
 <div id="newgame" class="chidden">
   <div class="ngbox">
@@ -1708,6 +1735,9 @@ let marsAlertDay = null;        // giorno in cui il lancio di navi dalla Luna ha
 let attackNo = 0;               // numero di ondate già lanciate
 let nextAtkDay = null;          // giorno della prossima ondata
 let lastAtk = null;             // esito ultima ondata {day,wave,through,blocked,genLost}
+let battleReel = [];            // ondate risolte in attesa di messa in scena sulla BattleGrid
+let battlePlaying = false;      // overlay BattleGrid attivo
+let battleOn = true;            // mostrare la cinematica della BattleGrid (impostazione)
 let seen = {};                  // avvisi "prima volta" di SOLACORE già mostrati
 let gameLog = [];               // log di gioco (eventi + snapshot stato), esportabile
 
@@ -1829,6 +1859,8 @@ function resolveAttack(wave){
     }
   }
   lastAtk={day:Math.floor(hour/24), wave, through, blocked:(wave-through), genLost, lasersFired};
+  // reel per la BattleGrid: l'overlay mette in scena l'esito già calcolato (fedele: "si guarda, non si pilota")
+  battleReel.push({wave, nf, lasersFired, through, blocked:(wave-through), genLost, day:Math.floor(hour/24)});
   logEvent('marte-attacco',{id:'ondata'+wave});
   const lIt = lasersFired ? (' '+lasersFired+' Laser orbitale'+(lasersFired>1?'/i':'')+' esaurito'+(lasersFired>1?'/i':'')+'.') : '';
   const lEn = lasersFired ? (' '+lasersFired+' orbital laser'+(lasersFired>1?'s':'')+' spent.') : '';
@@ -1907,7 +1939,7 @@ function economyTick(h){
       logEvent('marte-avviso');
       comms({kind:'alert', title:{it:'AVVISO DI MINACCIA',en:'THREAT WARNING'},
         body:{it:'Il comando marziano ha individuato la nostra base. Gli attacchi inizieranno a breve e cresceranno d\'intensità.',en:'Martian command has located our base. Attacks will begin soon and grow in intensity.'},
-        advice:{it:'Prepara le difese: costruisci Fighter (richiedono la ricerca Laser) e un Bunker per proteggere i generatori. Usa il tasto EVENTO per arrivare pronto alla prima ondata.',en:'Prepare defences: build Fighters (need Laser research) and a Bunker to protect the generators. Use the EVENT button to arrive ready for the first wave.'}}); }
+        advice:{it:'Prepara le difese: ricerca e costruisci Caccia, tieni qualche Laser orbitale di scorta e un Bunker per proteggere i generatori. Usa il tasto EVENTO per arrivare pronto alla prima ondata.',en:'Prepare defences: research and build Fighters, keep a few orbital Lasers in reserve and a Bunker to protect the generators. Use the EVENT button to arrive ready for the first wave.'}}); }
     let guard=0;
     while(warned && !marsConquered && nextAtkDay!=null && day>=nextAtkDay && !over && guard++<40){ resolveAttack(nextWave()); attackNo++; nextAtkDay+=T.interval; }
   }
@@ -1987,7 +2019,7 @@ function resetGame(){
   gensInstalled=['I']; mk3Day=null; mk3Failed=false; researchDone=[]; built={};
   pop={total:100, cap:100, health:94, morale:88};
   goalTerraform=0; terraforming=false; over=null; overReason=null; seen={};
-  warned=false; preWarned=false; marsAlertDay=null; attackNo=0; nextAtkDay=null; lastAtk=null;
+  warned=false; preWarned=false; marsAlertDay=null; attackNo=0; nextAtkDay=null; lastAtk=null; battleReel.length=0;
   epidemic=null; hadEpidemic=false; nextEventDay=null;
   mining=false; prodQueue=[]; genQueue=[]; researchQueue=[]; hour=0; explored={}; colonies={}; colonyStore={}; asteroidsMined=false; marsConquered=false; terraDelivered=false; probesFlight=[]; spaceSel='mars';
 }
@@ -2921,8 +2953,145 @@ document.querySelector('.time').addEventListener('click', e=>{ const b=e.target.
     else add=24*(1+Math.floor(Math.random()*6));
   } else add=parseInt(a,10);
   hour+=add; economyTick(add); logEvent('tempo+'+add+'h'); renderClock(); renderScreen(); tutorCheck(); advisorEval();
-  if(over){ clearSave(); showEnd(); } else saveGame(); });
+  const finish=()=>{ if(over){ clearSave(); showEnd(); } else saveGame(); };
+  const bgData = (battleOn && !tutorOn && battleReel.length) ? battleReel[battleReel.length-1] : null;
+  battleReel.length=0;
+  if(bgData) playBattle(bgData, finish); else finish(); });
 document.getElementById('eBtn').addEventListener('click', ()=>{ if(over==='win'){ document.getElementById('endgame').classList.add('chidden'); openRoll('finale'); } else showNewGame(); });
+
+/* ===== BattleGrid: cinematica olografica dell'esito di un attacco (REGOLE §8: si guarda, non si pilota) ===== */
+let bgRAF=null, bgDone=null;
+function hideBattle(){
+  if(bgRAF){ cancelAnimationFrame(bgRAF); bgRAF=null; }
+  const el=document.getElementById('battle'); el.classList.add('chidden');
+  battlePlaying=false;
+  const cb=bgDone; bgDone=null; if(cb) cb();
+}
+function playBattle(data, onDone){
+  const el=document.getElementById('battle'), cv=document.getElementById('bgCanvas');
+  const IT=(lang==='it');
+  battlePlaying=true; bgDone=onDone||null;
+  // dati esito
+  const wave=data.wave, nf=data.nf, through=data.through;
+  const fighterKills=Math.max(0, Math.min(nf, wave-through));   // incursori fermati dai Fighter
+  const laserKills=Math.max(0, (wave-through)-fighterKills);     // il resto fermato dai Laser
+  // intestazioni
+  document.getElementById('bgTitle').textContent='BATTLEGRID';
+  document.getElementById('bgWave').textContent=(IT?'ONDATA ':'WAVE ')+wave+' · '+(IT?'GIORNO ':'DAY ')+data.day;
+  const stats=document.getElementById('bgStats');
+  stats.innerHTML=(IT?'Caccia ':'Fighters ')+'<b>'+nf+'</b>'
+    +' · '+(IT?'Laser ':'Lasers ')+'<b>'+data.lasersFired+'</b>'
+    +' · '+(IT?'Fermati ':'Stopped ')+'<b>'+(wave-through)+'/'+wave+'</b>'
+    +(through>0?(' · <span class="thru">'+(IT?'Sfondati ':'Breached ')+through+'</span>'):'');
+  stats.classList.remove('on');
+  const verd=document.getElementById('bgVerdict'); verd.className='bgverdict';
+  el.classList.remove('chidden');
+  // canvas setup
+  const dpr=Math.min(2, window.devicePixelRatio||1);
+  let W=cv.clientWidth, H=cv.clientHeight;
+  cv.width=Math.round(W*dpr); cv.height=Math.round(H*dpr);
+  const ctx=cv.getContext('2d'); ctx.setTransform(dpr,0,0,dpr,0,0);
+  const bx=W/2, by=H*0.82;            // base
+  const vpx=W/2, vpy=H*0.10;          // punto di fuga (Marte)
+  // costruisci gli incursori con i loro destini
+  const NDRAW=Math.min(wave,40);
+  const raiders=[];
+  for(let i=0;i<NDRAW;i++){
+    const spread=(i/Math.max(1,NDRAW-1)-0.5);  // -0.5..0.5
+    const sx=vpx+spread*W*0.12, sy=vpy+10+Math.random()*30;
+    let fate, t0=100+Math.random()*350, t1, ex, ey;
+    // proporziona i destini al totale reale
+    const fShare=Math.round(NDRAW*fighterKills/Math.max(1,wave));
+    const lShare=Math.round(NDRAW*laserKills/Math.max(1,wave));
+    if(i<fShare){ fate='F'; t1=950+Math.random()*600; ey=H*(0.42+Math.random()*0.14); }
+    else if(i<fShare+lShare){ fate='L'; t1=1650+Math.random()*560; ey=H*(0.5+Math.random()*0.12); }
+    else { fate='T'; t1=2300+Math.random()*520; ey=by-14; }
+    ex=bx+spread*W*0.5;
+    raiders.push({sx,sy,ex,ey,t0,t1,fate,dead:false});
+  }
+  const expl=[]; let shake=0;
+  const t00=performance.now();
+  function frame(now){
+    const t=now-t00;
+    // fondo griglia olografica
+    ctx.clearRect(0,0,W,H);
+    ctx.save();
+    if(shake>0){ ctx.translate((Math.random()-0.5)*shake,(Math.random()-0.5)*shake); shake*=0.9; }
+    // bagliore Marte in alto
+    let mg=ctx.createRadialGradient(vpx,vpy,0,vpx,vpy,H*0.5);
+    mg.addColorStop(0,'rgba(255,120,70,0.16)'); mg.addColorStop(1,'rgba(255,120,70,0)');
+    ctx.fillStyle=mg; ctx.fillRect(0,0,W,H);
+    // griglia prospettica (linee che convergono verso il punto di fuga)
+    ctx.strokeStyle='rgba(88,211,230,0.22)'; ctx.lineWidth=1;
+    const scroll=(t*0.00018)%1;
+    for(let r=0;r<16;r++){ const f=((r+scroll)/16); const y=vpy+ (by-vpy)*f*f*1.0; const w=W*0.06+ (W*0.98)*f*f;
+      ctx.globalAlpha=0.08+0.5*f; ctx.beginPath(); ctx.moveTo(bx-w/2,y); ctx.lineTo(bx+w/2,y); ctx.stroke(); }
+    ctx.globalAlpha=1;
+    for(let c=-6;c<=6;c++){ const xBot=bx+c*(W*0.5/6); ctx.globalAlpha=0.10+0.10*(1-Math.abs(c)/6);
+      ctx.beginPath(); ctx.moveTo(vpx,vpy); ctx.lineTo(xBot,by); ctx.stroke(); }
+    ctx.globalAlpha=1;
+    // base (anello scudo)
+    const breach=through>0 && t>2300;
+    ctx.strokeStyle=breach?'rgba(255,120,80,0.9)':'rgba(120,230,240,0.85)'; ctx.lineWidth=2.5;
+    ctx.beginPath(); ctx.arc(bx,by,26,0,Math.PI*2); ctx.stroke();
+    ctx.lineWidth=1; ctx.strokeStyle='rgba(120,230,240,0.35)';
+    ctx.beginPath(); ctx.arc(bx,by,34+3*Math.sin(t*0.006),0,Math.PI*2); ctx.stroke();
+    // incursori
+    raiders.forEach(rd=>{
+      const p=Math.max(0,Math.min(1,(t-rd.t0)/(rd.t1-rd.t0)));
+      const x=rd.sx+(rd.ex-rd.sx)*p, y=rd.sy+(rd.ey-rd.sy)*p;
+      if(!rd.dead && t>=rd.t1){ rd.dead=true;
+        expl.push({x,y,t:now,kind:rd.fate});
+        if(rd.fate==='L'){ expl.push({x,y,t:now,kind:'beam'}); }
+        if(rd.fate==='T'){ shake=Math.max(shake,8); }
+      }
+      if(rd.dead) return;
+      const sc=0.5+p*0.9;
+      // scia
+      ctx.strokeStyle='rgba(255,140,90,0.35)'; ctx.lineWidth=1.5;
+      ctx.beginPath(); ctx.moveTo(x,y-10*sc); ctx.lineTo(x,y); ctx.stroke();
+      // corpo (triangolo marziano)
+      ctx.fillStyle='rgba(255,120,80,0.95)';
+      ctx.beginPath(); ctx.moveTo(x,y+5*sc); ctx.lineTo(x-4*sc,y-4*sc); ctx.lineTo(x+4*sc,y-4*sc); ctx.closePath(); ctx.fill();
+    });
+    // Fighter che intercettano (dardi ciano dalla base verso i bersagli 'F')
+    raiders.forEach(rd=>{ if(rd.fate!=='F') return;
+      const launch=rd.t1-650; if(t<launch||t>rd.t1+60) return;
+      const q=Math.max(0,Math.min(1,(t-launch)/650));
+      const ty=rd.ey;
+      const x=bx+(rd.ex-bx)*q, y=by+(ty-by)*q;
+      ctx.strokeStyle='rgba(120,230,240,0.5)'; ctx.lineWidth=1.5;
+      ctx.beginPath(); ctx.moveTo(bx+(rd.ex-bx)*Math.max(0,q-0.12), by+(ty-by)*Math.max(0,q-0.12)); ctx.lineTo(x,y); ctx.stroke();
+      ctx.fillStyle='rgba(180,245,255,0.95)';
+      ctx.beginPath(); ctx.arc(x,y,2.4,0,Math.PI*2); ctx.fill();
+    });
+    // esplosioni / raggi laser
+    for(let i=expl.length-1;i>=0;i--){ const e=expl[i]; const a=(now-e.t)/ (e.kind==='beam'?180:420);
+      if(a>=1){ expl.splice(i,1); continue; }
+      if(e.kind==='beam'){ ctx.strokeStyle='rgba(150,240,255,'+(0.9*(1-a))+')'; ctx.lineWidth=2+3*(1-a);
+        ctx.beginPath(); ctx.moveTo(bx,by); ctx.lineTo(e.x,e.y); ctx.stroke(); continue; }
+      const col=e.kind==='L'?'150,240,255':'255,170,110';
+      ctx.strokeStyle='rgba('+col+','+(0.85*(1-a))+')'; ctx.lineWidth=2;
+      ctx.beginPath(); ctx.arc(e.x,e.y,4+22*a,0,Math.PI*2); ctx.stroke();
+    }
+    // scanline leggera
+    ctx.fillStyle='rgba(88,211,230,0.03)';
+    for(let y=0;y<H;y+=3) ctx.fillRect(0,y,W,1);
+    ctx.restore();
+    // timeline UI
+    if(t>1200) stats.classList.add('on');
+    if(t>2950 && !verd.classList.contains('on')){
+      const ok=through===0;
+      verd.textContent=ok?(IT?'ATTACCO RESPINTO':'ATTACK REPELLED'):(IT?'SFONDAMENTO':'BREACH');
+      verd.classList.add('on', ok?'ok':'bad');
+    }
+    if(t>=3700){ hideBattle(); return; }
+    bgRAF=requestAnimationFrame(frame);
+  }
+  bgRAF=requestAnimationFrame(frame);
+}
+document.getElementById('bgSkip').addEventListener('click', hideBattle);
+document.addEventListener('keydown', e=>{ if(battlePlaying && (e.key==='Escape'||e.key===' '||e.key==='Enter')){ e.preventDefault(); hideBattle(); } });
 
 /* ===== tooltip (delegato: funziona anche sul contenuto dinamico) ===== */
 const tip=document.getElementById('tip'), tipT=tip.querySelector('.tt'), tipK=tip.querySelector('.kk'),

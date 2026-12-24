@@ -92,9 +92,12 @@ calcolato dal motore: fedele all'originale ("si guarda, non si pilota") senza ri
 
 1. **Decidere l'ambito:** solo la BattleGrid (massimo impatto, in stile), oppure anche rotazione
    pianeti e viste navi.
-2. Per la BattleGrid (approccio C): prototipo Canvas 2D/WebGL della plancia olografica che legge
-   l'esito di `resolveAttack` (ondata, incursori fermati dai Fighter, Laser sparati, incursori a
-   segno) e lo **mette in scena** come breve sequenza.
+2. ✅ **FATTO — prototipo BattleGrid (approccio C):** overlay `#battle` con canvas procedurale che
+   legge l'esito di `resolveAttack` (ondata, Caccia che intercettano, Laser sparati, incursori a
+   segno) e lo mette in scena ~3,5s (griglia olografica prospettica, anello scudo, verdetto
+   RESPINTO/SFONDAMENTO, pulsante Salta/Esc). Nessuna libreria, peso trascurabile. Agganciato al
+   tick del tempo; `battleOn` per attivarlo/disattivarlo (manca il toggle in UI). Da rifinire: resa
+   grafica (traccianti Laser, droni più leggibili), opzione per saltarla sempre.
 3. Per i pianeti/navi (approccio A): valutare se generare render o usare modelli CC0 (Kenney) resi
    una volta in immagine.
 4. Mantenere il vincolo single-file: ogni asset inlinato e compresso; il codice 3D isolato in un
