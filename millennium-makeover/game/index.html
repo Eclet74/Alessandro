@@ -1397,7 +1397,7 @@ const I18N = {
       min:["Hydrogen","Oxygen","Water","Nitrogen","Methane","Sulphur","Titanium","Aluminium","Copper","Silica","Iron","Silver","Chromium","Platinum","Uranium"]},
     prod:{sub:"SHIP & TECHNOLOGY ASSEMBLY", queue:"BUILD QUEUE", idle:"NO ACTIVE PRODUCTION", idleSub:"pick an item from the catalog to begin",
       building:"BUILDING", remaining:"remaining", clear:"CLEAR QUEUE", catalog:"BUILD CATALOG", cost:"COST", build:"BUILD",
-      reqRes:"requires research", req:"requires", note:"Production consumes stored minerals and power; items build over time.",
+      reqRes:"requires research", req:"requires", hangarFull:"hangar full (8/8)", note:"Production consumes stored minerals and power; items build over time.",
       groups:{struct:"STRUCTURES",ships:"SHIPS",special:"SPECIAL"},
       items:{nodule:"Nodule · Habitat",bunker:"Bunker",probe:"Probe",grazer:"Grazer",carrack:"Carrack",waverider:"Waverider",fighter:"Fighter",carrier:"Fleet Carrier",laser:"Orbital Laser",terra:"Terraformer",sios:"S.I.O.S."},
       reqs:{carrier:"Fleet Carrier research",uranium:"a Uranium colony",mars:"Mars conquered",mkix:"SolaGen Mark IX"}},
@@ -1470,7 +1470,7 @@ const I18N = {
       min:["Idrogeno","Ossigeno","Acqua","Azoto","Metano","Zolfo","Titanio","Alluminio","Rame","Silice","Ferro","Argento","Cromo","Platino","Uranio"]},
     prod:{sub:"ASSEMBLAGGIO NAVI E TECNOLOGIA", queue:"CODA DI PRODUZIONE", idle:"NESSUNA PRODUZIONE ATTIVA", idleSub:"scegli un elemento dal catalogo per iniziare",
       building:"IN COSTRUZIONE", remaining:"rimanenti", clear:"SVUOTA CODA", catalog:"CATALOGO", cost:"COSTO", build:"COSTRUISCI",
-      reqRes:"richiede ricerca", req:"richiede", note:"La produzione consuma minerali ed energia; gli elementi si costruiscono nel tempo.",
+      reqRes:"richiede ricerca", req:"richiede", hangarFull:"hangar pieno (8/8)", note:"La produzione consuma minerali ed energia; gli elementi si costruiscono nel tempo.",
       groups:{struct:"STRUTTURE",ships:"NAVI",special:"SPECIALE"},
       items:{nodule:"Nodulo · Alloggio",bunker:"Bunker",probe:"Sonda",grazer:"Grazer",carrack:"Carrack",waverider:"Waverider",fighter:"Caccia",carrier:"Fleet Carrier",laser:"Laser Orbitale",terra:"Terraformer",sios:"S.I.O.S."},
       reqs:{carrier:"ricerca Fleet Carrier",uranium:"una colonia con Uranio",mars:"conquista di Marte",mkix:"SolaGen Mark IX"}},
@@ -1566,7 +1566,7 @@ const PRODITEMS = [
   {id:"bunker",   g:"struct", cost:"Ti 350 · Fe 50",           h:240,  pw:200,   st:"build"},
   {id:"probe",    g:"ships",  cost:"Ti 2 · Al 2 · Si 1 · Fe 1",h:111,  pw:50,    st:"research"},
   {id:"grazer",   g:"ships",  cost:"O 2 · Ti 10 · Al 5 · Fe 4",h:179,  pw:200,   st:"research"},
-  {id:"carrack",  g:"ships",  cost:"Fe 250 · Al 150",          h:168,  pw:300,   st:"research"},
+  {id:"carrack",  g:"ships",  cost:"Fe 250 · Al 150",          h:168,  pw:300,   st:"research", max:8},
   {id:"waverider",g:"ships",  cost:"Ti 120 · Al 90",           h:120,  pw:260,   st:"research"},
   {id:"fighter",  g:"ships",  cost:"Ti 40 · Al 30",            h:72,   pw:180,   st:"research", gate:"fighter"},
   {id:"carrier",  g:"ships",  cost:"Ag 400 · Fe 2000 · Ti 900",h:1440, pw:35000, st:"research", gate:"carrack"},
@@ -1596,7 +1596,7 @@ const RESEARCH_DESC = {
   it:{ probe:'Sblocca la costruzione di Sonde per esplorare i mondi del sistema e scoprire minerali e abitabilità.',
     grazer:'Sblocca il Grazer, il trasporto che mina la fascia di asteroidi.',
     waverider:'Sblocca il Waverider: corriere veloce che dimezza i tempi di viaggio delle sonde.',
-    carrack:'Sblocca l\'incrociatore Carrack: prerequisito per S.I.O.S. (colonie) e Fleet Carrier.',
+    carrack:'Sblocca l\'incrociatore Carrack: nave da trasporto che spedisce i minerali delle colonie alla Luna; prerequisito anche per S.I.O.S. e Fleet Carrier.',
     fighter:'Sblocca la produzione dei Caccia per la difesa orbitale dagli attacchi marziani. Richiede prima le Armi Laser.',
     laser:'Sblocca il Laser Orbitale e le armi: fondamentale per difendersi dagli attacchi marziani.',
     shield:'Scudi Deflettori: rinforzano la difesa della base contro gli attacchi.',
@@ -1608,7 +1608,7 @@ const RESEARCH_DESC = {
   en:{ probe:'Unlocks building Probes to explore the system\'s worlds and reveal minerals and habitability.',
     grazer:'Unlocks the Grazer freighter, which mines the asteroid belt.',
     waverider:'Unlocks the Waverider courier: a fast ship that halves probe travel time.',
-    carrack:'Unlocks the Carrack cruiser: prerequisite for S.I.O.S. (colonies) and the Fleet Carrier.',
+    carrack:'Unlocks the Carrack cruiser: a transport ship that ships the colonies\' minerals to the Moon; also a prerequisite for S.I.O.S. and the Fleet Carrier.',
     fighter:'Unlocks building Fighters for orbital defence against Martian attacks. Requires Laser Weaponry first.',
     laser:'Unlocks the Orbital Laser and weapons: essential to defend against Martian attacks.',
     shield:'Deflector Shields: strengthen the base\'s defence against attacks.',
@@ -1659,6 +1659,7 @@ let researchQueue = [];    // coda di ricerca: {id,total,hLeft}
 let spaceSel = 'mars';     // corpo selezionato (settore Space)
 let explored = {};         // {id:true} corpi scansionati da una sonda
 let colonies = {};         // {id:true} corpi con una colonia (producono minerali)
+let colonyStore = {};      // {id:{mineral:qty}} minerali estratti in attesa di trasporto alla Luna (REGOLE §6,§11)
 let asteroidsMined = false; // fascia di asteroidi neutralizzata/minata da un Grazer (REGOLE §6,§12)
 let marsConquered = false;  // Marte conquistato con Fleet Carrier + Caccia: ferma gli attacchi e sblocca la terraformazione (REGOLE §1,§12)
 let terraDelivered = false; // Terraformer consegnato sulla Terra con un Carrier (sola andata, REGOLE §1,§6)
@@ -1775,7 +1776,7 @@ function effCost(c){ const k=DIF().cost, o={}; for(const id in c) o[id]=c[id]*k;
 function canAfford(c){ const e=effCost(c); for(const id in e){ if((stock[id]||0) < e[id]-1e-6) return false; } return true; }
 function spend(c){ const e=effCost(c); for(const id in e) stock[id]=(stock[id]||0)-e[id]; }
 
-function prodState(it){ if(it.st==='build') return 'build'; if(it.st==='research'){ const key=it.gate||it.id; return researchDone.includes(key)?'build':'research'; } return 'milestone'; }
+function prodState(it){ if(it.max && (built[it.id]||0)>=it.max) return 'maxed'; if(it.st==='build') return 'build'; if(it.st==='research'){ const key=it.gate||it.id; return researchDone.includes(key)?'build':'research'; } return 'milestone'; }
 function researchState(it){ if(researchDone.includes(it.id)) return 'done'; if(!it.req || researchDone.includes(it.req)) return 'avail'; return 'lock'; }
 function genStateOf(g){ if(gensInstalled.includes(g.mk)) return 'installed'; if(!g.req || gensInstalled.includes(g.req)) return 'build'; return 'lock'; }
 
@@ -1784,6 +1785,11 @@ function applyProdEffect(id){ built[id]=(built[id]||0)+1; const e=EFFECTS[id]; i
 /* ===== difesa / minaccia marziana ===== */
 function defenceStrength(){ return (built.fighter||0) + (built.laser||0)*2; }   // incursori neutralizzabili per ondata
 const FIGHTERS_FOR_MARS = 10;   // Caccia minimi per l'assalto a Marte col Fleet Carrier (REGOLE §12: fino a 30)
+const MAX_CARRACK = 8;          // hangar: al massimo 8 navi da trasporto (REGOLE §11)
+const CARRACK_RATE = 24;        // unità di minerale che un Carrack spedisce alla Luna al giorno
+const COLONY_BUFFER_CAP = 600;  // oltre questo il deposito della colonia è pieno: senza Carrack l'estrazione si spreca
+function colonyBufTotal(id){ const b=colonyStore[id]; if(!b) return 0; let t=0; for(const k in b) t+=b[k]; return t; }
+function carrackBacklog(){ let t=0; for(const id in colonyStore) t+=colonyBufTotal(id); return t; }
 // Lanciare navi dalla Luna (sonde, Grazer, S.I.O.S., Carrier) allerta i Marziani: fissa il giorno del primo lancio (REGOLE §12)
 function alertMars(){ if(marsAlertDay===null && !warned && !marsConquered) marsAlertDay=hour/24; }
 function hasBunker(){ return (built.bunker||0)>0; }
@@ -1820,8 +1826,15 @@ function resolveAttack(wave){
 function economyTick(h){
   const dif=DIF();
   if(mining && energyNet()>=0){ MINERALS.forEach(m=>{ if(m.moon>0) stock[m.id]+=(mrate(m.moon)/24)*h*dif.yield; }); }
-  // colonie fuori dalla Luna: ogni colonia versa i suoi minerali (anche quelli rari) nelle scorte
-  for(const id in colonies){ const bd=BODYDATA[id]; if(bd&&bd.res){ for(const k in bd.res) stock[k]=(stock[k]||0)+(bd.res[k]/24)*h*dif.yield; } }
+  // colonie fuori dalla Luna: estraggono soltanto, in un deposito locale (REGOLE §6,§11); i minerali
+  // raggiungono la Luna solo quando una nave da trasporto Carrack li spedisce (sotto)
+  for(const id in colonies){ const bd=BODYDATA[id]; if(!bd||!bd.res) continue;
+    const buf=colonyStore[id]||(colonyStore[id]={});
+    if(colonyBufTotal(id)<COLONY_BUFFER_CAP){ for(const k in bd.res) buf[k]=(buf[k]||0)+(bd.res[k]/24)*h*dif.yield; } }
+  // trasporto Carrack: la flotta sposta i minerali dai depositi delle colonie alle scorte lunari
+  let cap=(built.carrack||0)*(CARRACK_RATE/24)*h;
+  for(const id in colonies){ if(cap<=1e-6) break; const buf=colonyStore[id]; if(!buf) continue;
+    for(const k in buf){ if(cap<=1e-6) break; const mv=Math.min(buf[k],cap); if(mv>0){ buf[k]-=mv; stock[k]=(stock[k]||0)+mv; cap-=mv; } if(buf[k]<=1e-6) delete buf[k]; } }
   // fascia di asteroidi minata da un Grazer: estrae Rame e Platino (REGOLE §12)
   if(asteroidsMined){ const ab=BODYDATA.asteroids; if(ab&&ab.res){ for(const k in ab.res) stock[k]=(stock[k]||0)+(ab.res[k]/24)*h*dif.yield; } }
   // sonde in viaggio: all'arrivo il corpo è scansionato (minerali e abitabilità rivelati)
@@ -1954,7 +1967,7 @@ function resetGame(){
   goalTerraform=0; terraforming=false; over=null; overReason=null; seen={};
   warned=false; preWarned=false; marsAlertDay=null; attackNo=0; nextAtkDay=null; lastAtk=null;
   epidemic=null; hadEpidemic=false; nextEventDay=null;
-  mining=false; prodQueue=[]; genQueue=[]; researchQueue=[]; hour=0; explored={}; colonies={}; asteroidsMined=false; marsConquered=false; terraDelivered=false; probesFlight=[]; spaceSel='mars';
+  mining=false; prodQueue=[]; genQueue=[]; researchQueue=[]; hour=0; explored={}; colonies={}; colonyStore={}; asteroidsMined=false; marsConquered=false; terraDelivered=false; probesFlight=[]; spaceSel='mars';
 }
 
 function solSet(r,expr,mode){
@@ -2140,6 +2153,7 @@ function renderScreen(){
           ? `<button class="btn" data-act="buildItem" data-id="${it.id}" data-tip="pBuild">${p.build}</button>`
           : `<button class="btn btn-blocked" data-act="whyBlocked" data-id="${it.id}">${p.build}</button>`;
         else if(ps==='research') act = `<span class="badge clk" data-act="whyBlocked" data-id="${it.id}">${p.reqRes}</span>`;
+        else if(ps==='maxed') act = `<span class="badge">${p.hangarFull}</span>`;
         else act = `<span class="badge clk" data-act="whyBlocked" data-id="${it.id}">${p.req}: ${p.reqs[it.req]||'—'}</span>`;
         return `<div class="prow ${ps!=='build'?'lock':''}">
           <div class="pn">${p.items[it.id]}<small>${hoursFmt(it.h)} · ${fmt(it.pw)} kW${built[it.id]?' · ×'+built[it.id]:''}</small></div>
@@ -2349,7 +2363,20 @@ function renderScreen(){
           : `<span class="badge">${IT?('Serve 1 Fleet Carrier e almeno '+FIGHTERS_FOR_MARS+' Caccia'):('Needs 1 Fleet Carrier and at least '+FIGHTERS_FOR_MARS+' Fighters')}</span>`;
       }
     }
-    else if(selSt==='colonised') action = `<div class="vulnbar"><span class="dot ok"></span>${IT?'Colonia attiva — estrae e invia minerali':'Colony active — mining and shipping minerals'}</div>`;
+    else if(selSt==='colonised'){
+      const nCarr=(built.carrack||0), buf=colonyStore[sel.id]||{}, bufTot=colonyBufTotal(sel.id);
+      const mineRate=Object.values(bd.res||{}).reduce((a,v)=>a+v,0)*DIF().yield;  // estrazione/giorno
+      const fleetRate=nCarr*CARRACK_RATE;  // capacità flotta/giorno (condivisa tra le colonie)
+      const bufList=Object.keys(buf).filter(k=>buf[k]>0.5).map(k=>(MINERALS.find(m=>m.id===k)?.ab||k)+' '+Math.round(buf[k])).join(' · ');
+      const full = bufTot>=COLONY_BUFFER_CAP-1;
+      action = nCarr>0
+        ? `<div class="vulnbar"><span class="dot ok"></span>${IT?'Colonia attiva — estrae; i Carrack spediscono alla Luna':'Colony active — mining; Carracks ship to the Moon'}</div>`
+        : `<div class="vulnbar"><span class="dot warn"></span>${IT?'Colonia attiva, ma nessun Carrack: i minerali restano fermi qui':'Colony active, but no Carrack: minerals pile up here'}</div>`;
+      extra = `<div class="crow"><span class="l">${IT?'Flotta Carrack':'Carrack fleet'}</span><span class="v ${nCarr>0?'cy':'amber'}">${nCarr}/${MAX_CARRACK} · ${fmt(fleetRate)}/g</span></div>`
+        + `<div class="crow"><span class="l">${IT?'Estrazione':'Mining'}</span><span class="v">${fmt(Math.round(mineRate))}/g</span></div>`
+        + (bufList?`<div class="crow"><span class="l">${IT?'In attesa di trasporto':'Awaiting transport'}</span><span class="v ${full?'amber':''}">${bufList}${full?(IT?' · PIENO':' · FULL'):''}</span></div>`:'')
+        + (nCarr>0 && fleetRate<mineRate?`<div class="pnote" style="margin-top:4px">${IT?'La flotta non tiene il passo con l\'estrazione: costruisci altri Carrack.':'The fleet can\'t keep up with mining: build more Carracks.'}</div>`:'');
+    }
     else if(selSt==='explored'){
       action = nSios>0
         ? `<button class="btn" data-act="colonise" data-id="${sel.id}" data-tip="sBody">${sp.colonise} (S.I.O.S.)</button>`
@@ -2458,7 +2485,7 @@ document.getElementById('screen').addEventListener('click', e=>{
     else if(a==='colonise'){ const id=act.dataset.id;
       if(explored[id] && !colonies[id] && id!=='earth' && id!=='asteroids' && id!=='mars' && (built.sios||0)>0){
         built.sios--; colonies[id]=true; logEvent('colonia',{id}); alertMars();
-        const nm=(I18N[lang].space.bodies[id]||id); advNote({it:'Colonia fondata su '+nm+': inizia a estrarre e inviare minerali.',en:'Colony founded on '+nm+': it starts mining and shipping minerals.'}); } }
+        const nm=(I18N[lang].space.bodies[id]||id); advNote({it:'Colonia fondata su '+nm+': inizia a estrarre. Costruisci navi CARRACK per spedire i minerali alla Luna.',en:'Colony founded on '+nm+': it starts mining. Build CARRACK ships to ship the minerals to the Moon.'}); } }
     else if(a==='attackMars'){ if((built.carrier||0)>0 && (built.fighter||0)>=FIGHTERS_FOR_MARS && !marsConquered){
         built.carrier--; built.fighter=Math.max(0,(built.fighter||0)-FIGHTERS_FOR_MARS); marsConquered=true; logEvent('marte-conquista');
         comms({kind:'event', title:{it:'MARTE CONQUISTATO',en:'MARS CONQUERED'},
@@ -2575,7 +2602,7 @@ function startGame(){
 function saveGame(){
   try{ localStorage.setItem('mb_save', JSON.stringify({v:1,mode,current,hour,mining,terraforming,
     goalTerraform,stock,gensInstalled,researchDone,built,pop,prodQueue,genQueue,researchQueue,explored,spaceSel,seen,
-    warned,preWarned,marsAlertDay,attackNo,nextAtkDay,lastAtk,colonies,asteroidsMined,marsConquered,terraDelivered,probesFlight,epidemic,hadEpidemic,nextEventDay,assistOn,mk3Day,mk3Failed})); }catch(e){}
+    warned,preWarned,marsAlertDay,attackNo,nextAtkDay,lastAtk,colonies,colonyStore,asteroidsMined,marsConquered,terraDelivered,probesFlight,epidemic,hadEpidemic,nextEventDay,assistOn,mk3Day,mk3Failed})); }catch(e){}
 }
 function readSave(){ try{ const r=JSON.parse(localStorage.getItem('mb_save')||'null'); return (r&&r.v===1&&r.stock&&r.mode)?r:null; }catch(e){ return null; } }
 function hasSave(){ return !!readSave(); }
@@ -2588,7 +2615,7 @@ function loadGame(){
   built=r.built||{}; pop=r.pop||{total:100,cap:100,health:94,morale:88};
   prodQueue=r.prodQueue||[]; genQueue=r.genQueue||[]; researchQueue=r.researchQueue||[];
   explored=r.explored||{}; spaceSel=r.spaceSel||'mars'; seen=r.seen||{};
-  colonies=r.colonies||{}; asteroidsMined=!!r.asteroidsMined; marsConquered=!!r.marsConquered; terraDelivered=!!r.terraDelivered; probesFlight=r.probesFlight||[];
+  colonies=r.colonies||{}; colonyStore=r.colonyStore||{}; asteroidsMined=!!r.asteroidsMined; marsConquered=!!r.marsConquered; terraDelivered=!!r.terraDelivered; probesFlight=r.probesFlight||[];
   warned=!!r.warned; preWarned=!!r.warned||!!r.preWarned; marsAlertDay=(r.marsAlertDay!=null?r.marsAlertDay:null); attackNo=r.attackNo||0; nextAtkDay=(r.nextAtkDay!=null?r.nextAtkDay:null); lastAtk=r.lastAtk||null; overReason=null;
   epidemic=r.epidemic||null; hadEpidemic=!!r.hadEpidemic; nextEventDay=(r.nextEventDay!=null?r.nextEventDay:null);
   tutorOn=false; assistOn=!!r.assistOn; clearTutHl(); tutEl.classList.add('chidden'); commReset();
@@ -2627,7 +2654,7 @@ const TUT=[
  {txt:{it:'Tra Marte e Giove c\'è la FASCIA DI ASTEROIDI: distrugge le sonde, ma è ricca di Rame e Platino. Per sfruttarla serve un GRAZER, la nave mineraria. Prima la tecnologia: apri la RICERCA e avvia il Trasporto Grazer (richiede la Tecnologia Sonda).',en:'Between Mars and Jupiter lies the ASTEROID BELT: it destroys probes, but it is rich in Copper and Platinum. To exploit it you need a GRAZER, the mining ship. First the tech: open RESEARCH and start the Grazer Freighter (requires Probe Technology).'}, target:'#nav [data-screen="research"]', cond:()=>researchDone.includes('grazer')||researchQueue.some(q=>q.id==='grazer')||(built.grazer||0)>0||asteroidsMined},
  {txt:{it:'Completata la ricerca, costruisci un GRAZER nel cantiere di PRODUZIONE (sezione Navi).',en:'Once researched, build a GRAZER in the PRODUCTION yard (Ships section).'}, target:'#nav [data-screen="prod"]', cond:()=>(built.grazer||0)>0||prodQueue.some(q=>q.id==='grazer')||asteroidsMined},
  {txt:{it:'Ora apri il SISTEMA SOLARE, seleziona la FASCIA DI ASTEROIDI e dispiega il Grazer: neutralizzi la fascia: smette di minacciare le sonde e inizia a fornirti Rame e Platino.',en:'Now open the SOLAR SYSTEM, select the ASTEROID BELT and deploy the Grazer: you neutralise the belt: it stops threatening probes and starts supplying you with Copper and Platinum.'}, target:'.sysmap', cond:()=>asteroidsMined},
- {txt:{it:'Un mondo esplorato e abitabile si colonizza con una S.I.O.S. (Produzione). La colonia poi estrae e spedisce minerali da sola — compreso il Cromo per il Terraformer e i volatili — che alimentano la Terraformazione.',en:'An explored, habitable world can be colonised with a S.I.O.S. (Production). The colony then mines and ships minerals on its own — including the Chromium for the Terraformer and the volatiles — that feed Terraforming.'}, target:'.sysmap'},
+ {txt:{it:'Un mondo esplorato e abitabile si colonizza con una S.I.O.S. (Produzione). La colonia però si limita a ESTRARRE: i minerali — compreso il Cromo per il Terraformer — restano lassù finché non costruisci navi da trasporto CARRACK, che li spediscono alla Luna (hangar max 8).',en:'An explored, habitable world can be colonised with a S.I.O.S. (Production). But the colony only MINES: the minerals — including the Chromium for the Terraformer — stay up there until you build CARRACK transport ships, which ship them to the Moon (hangar max 8).'}, target:'.sysmap'},
  {txt:{it:'Ma la Terra non è libera: MARTE, il mondo dei Marziani, è la fonte degli attacchi. Per vincere devi conquistarlo con un FLEET CARRIER carico di CACCIA (ricerca Caccia e Carrack in Ricerca, poi costruiscili). Conquistato Marte, gli attacchi cessano e si apre la via alla Terraformazione.',en:'But Earth is not free: MARS, the Martian homeworld, is the source of the attacks. To win you must conquer it with a FLEET CARRIER full of FIGHTERS (research Fighter and Carrack, then build them). Once Mars falls the attacks cease and the road to Terraforming opens.'}, target:'#nav [data-screen="space"]'},
  {txt:{it:'La sequenza finale, Comandante: 1) conquista Marte (Fleet Carrier + Caccia); 2) costruisci il TERRAFORMER (serve Cromo dalle colonie); 3) consegnalo sulla TERRA con un Carrier (sola andata); 4) con potenza abbondante (~500 kW) e volatili O/H₂O/N, avvia il programma fino al 100%. Riporta a casa l\'umanità. SOLACORE è con te.',en:'The final sequence, Commander: 1) conquer Mars (Fleet Carrier + Fighters); 2) build the TERRAFORMER (needs Chromium from colonies); 3) deliver it to EARTH with a Carrier (one-way); 4) with ample power (~500 kW) and O/H₂O/N volatiles, run the programme to 100%. Bring humanity home. SOLACORE is with you.'}, target:'#nav [data-screen="space"]'},
 ];
@@ -2731,6 +2758,10 @@ const ADVRULES=[
   msg:{it:'Puoi terraformare la Terra: apri Sistema Solare, seleziona la Terra e avvia il programma (serve molta energia).',en:'You can terraform Earth: open the Solar System, select Earth and start the programme (it needs lots of power).'}},
  {id:'needcr', kind:'tip', test:()=>terraReady() && (built.terra||0)<1 && (stock.Cr||0)<220 && !Object.keys(colonies).some(id=>BODYDATA[id]&&BODYDATA[id].res&&BODYDATA[id].res.Cr),
   msg:{it:'Per il Terraformer serve il Cromo, che non esiste sulla Luna: costruisci una Probe, esplora i mondi esterni e colonizza quello che lo contiene con una S.I.O.S.',en:'The Terraformer needs Chromium, absent on the Moon: build a Probe, explore the outer worlds and colonise the one that holds it with a S.I.O.S.'}},
+ {id:'needcarrack', kind:'tip', test:()=>Object.keys(colonies).length>0 && (built.carrack||0)===0 && carrackBacklog()>60,
+  msg:{it:'Le colonie estraggono ma i minerali restano bloccati lassù: costruisci navi da trasporto CARRACK (Produzione) per spedirli alla Luna.',en:'The colonies are mining but the minerals are stuck up there: build CARRACK transport ships (Production) to ship them to the Moon.'}},
+ {id:'morecarrack', kind:'tip', test:()=>(built.carrack||0)>0 && (built.carrack||0)<MAX_CARRACK && carrackBacklog()>400,
+  msg:{it:'Il deposito delle colonie si accumula: la flotta Carrack non tiene il passo con l\'estrazione. Costruisci altri Carrack.',en:'The colony stores are piling up: the Carrack fleet can\'t keep up with mining. Build more Carracks.'}},
  {id:'conquermars', kind:'tip', test:()=>(built.terra||0)>0 && !marsConquered,
   msg:{it:'Il Terraformer è pronto ma la Terra è ancora sotto minaccia: conquista MARTE con un Fleet Carrier carico di Caccia (almeno '+FIGHTERS_FOR_MARS+'). Fermerà gli attacchi e sbloccherà la terraformazione.',en:'The Terraformer is ready but Earth is still under threat: conquer MARS with a Fleet Carrier full of Fighters (at least '+FIGHTERS_FOR_MARS+'). It will stop the attacks and unlock terraforming.'}},
  {id:'deliverterra', kind:'tip', test:()=>marsConquered && (built.terra||0)>0 && !terraDelivered,
@@ -2771,6 +2802,7 @@ const GUIDE=[
  {w:'research',t:{it:'Completa la ricerca della TERRAFORMAZIONE.',en:'Complete TERRAFORMING research.'}, done:()=>researchDone.includes('terra')},
  {w:'prod',    t:{it:'Costruisci una S.I.O.S. per fondare una colonia.',en:'Build a S.I.O.S. to found a colony.'}, done:()=>(built.sios||0)>0 || Object.keys(colonies).length>0},
  {w:'space',   t:{it:'Colonizza un mondo con Cromo: serve per il Terraformer.',en:'Colonise a Chromium world: it is needed for the Terraformer.'}, done:()=>Object.keys(colonies).some(id=>BODYDATA[id]&&BODYDATA[id].res&&BODYDATA[id].res.Cr)},
+ {w:'prod',    t:{it:'Costruisci una nave CARRACK: spedisce i minerali delle colonie alla Luna.',en:'Build a CARRACK ship: it ships the colonies\' minerals to the Moon.'}, done:()=>(built.carrack||0)>0},
  {w:'res',     t:{it:'Accumula 220 di Cromo per poter costruire il Terraformer.',en:'Stockpile 220 Chromium to build the Terraformer.'}, done:()=>(stock.Cr||0)>=220 || (built.terra||0)>0},
  {w:'prod',    t:{it:'Costruisci il TERRAFORMER nel cantiere di Produzione.',en:'Build the TERRAFORMER in the Production yard.'}, done:()=>(built.terra||0)>0},
  {w:'prod',    t:{it:'Prepara l\'assalto a Marte: ricerca e costruisci un FLEET CARRIER e almeno '+FIGHTERS_FOR_MARS+' CACCIA.',en:'Prepare the assault on Mars: research and build a FLEET CARRIER and at least '+FIGHTERS_FOR_MARS+' FIGHTERS.'}, done:()=>marsConquered || ((built.carrier||0)>0 && (built.fighter||0)>=FIGHTERS_FOR_MARS)},

@@ -2,7 +2,7 @@
 
 Confronto tra la spec `REGOLE.md` (ricostruita dall'originale) e l'implementazione in
 `game/index.html`. Obiettivo: elencare cosa manca o diverge, per decidere cosa integrare.
-Aggiornato dopo l'arco endgame (Marte + Terraformer) e l'innesco degli attacchi al lancio di navi.
+Aggiornato dopo l'arco endgame (Marte + Terraformer), l'innesco al lancio di navi e il trasporto Carrack.
 
 Legenda: ✅ fedele · ⚠️ semplificato/divergente · ❌ mancante.
 
@@ -50,12 +50,14 @@ iniziano qualche mese dopo l'avviso.
   del tutto la minaccia restando passivi). Il preavviso ora cita l'attività delle nostre navi quando è
   stata questa a innescare l'allerta.
 
-### ⚠️ 4. Trasporto minerali dalle colonie (Carrack)  *(impatto medio)*
+### ✅ 4. Trasporto minerali dalle colonie (Carrack)  *(RISOLTO)*
 Spec (§6, §11): le colonie **non producono**, estraggono soltanto; i minerali vanno **spediti alla
 Luna con navi da trasporto** (Carrack), hangar max 8 navi.
-- **Nel gioco**: le colonie **versano i minerali direttamente** nelle scorte a ogni tick, senza navi
-  da trasporto. Il Carrack è solo un prerequisito di ricerca (per S.I.O.S./Carrier), senza ruolo di
-  trasporto. Nessun limite di hangar.
+- **Integrato**: ogni colonia estrae in un **deposito locale** (`colonyStore`, cap 600) che raggiunge
+  la Luna solo tramite la **flotta Carrack** (throughput 24 unità/g per nave). Senza Carrack i minerali
+  restano fermi alla colonia; la flotta va dimensionata sull'estrazione. **Hangar max 8** (`MAX_CARRACK`,
+  stato di produzione `maxed`). Il pannello colonia mostra flotta, estrazione e deposito in attesa;
+  guidato da milestone, hint dell'advisor e descrizione della ricerca Carrack.
 
 ### ⚠️ 5. Laser orbitale "a consumo"  *(impatto medio)*
 Spec (§12): il Laser orbitale elimina 3–10 incursori (media 6,5) e **si consuma** (monouso).
@@ -85,5 +87,5 @@ giocatore guarda, non pilota).
 
 1. ~~Fleet Carrier → conquista Marte → sblocca Terraformer (#1) + consegna Terraformer (#2)~~ — **FATTO**.
 2. ~~Innesco attacchi al lancio navi (#3)~~ — **FATTO**.
-3. **Trasporto colonie via Carrack** (#4) e **Laser a consumo** (#5) — danno peso a navi/difese.
+3. ~~Trasporto colonie via Carrack (#4)~~ — **FATTO**. **Laser a consumo** (#5) — dà peso alle difese.
 4. Rifiniture di prerequisiti/bilanciamento (#6), finale narrativo (#7), battaglia interattiva (#8).
