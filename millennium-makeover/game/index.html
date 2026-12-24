@@ -557,21 +557,28 @@
   #intro .iphrase{position:absolute;text-align:center;width:min(1000px,88vw);opacity:0}
   #intro .iphrase p{font-family:var(--f-display);font-weight:400;font-size:clamp(18px,3vw,36px);line-height:1.5;letter-spacing:.06em;
     color:#eaf2ff;text-shadow:0 0 34px rgba(90,150,255,.4)}
-  #intro .iphrase.anim{animation:mbPhraseZoom 7.8s cubic-bezier(.35,0,.5,1) both}
+  #intro .iphrase.anim{animation:mbPhraseZoom 7.8s linear both}
   @keyframes mbPhraseZoom{
-    0%{opacity:0;transform:scale(.42)}
-    24%{opacity:1}
-    50%{opacity:1;transform:scale(1)}
-    66%{opacity:.9;transform:scale(1.22)}
-    100%{opacity:0;transform:scale(2.3)}}
+    0%{opacity:0;transform:scale(.82)}
+    16%{opacity:1}
+    84%{opacity:1}
+    100%{opacity:0;transform:scale(1.5)}}
 
   /* titolo: MILLENNIUM poi BEYOND, si rivelano e RESTANO */
   #intro .ilogo{position:absolute;text-align:center;display:flex;flex-direction:column;align-items:center;gap:.28em}
   #intro .iword{font-family:var(--f-display);line-height:1;opacity:0;will-change:opacity,filter,transform}
-  #intro .iword1{font-weight:500;letter-spacing:.2em;font-size:clamp(30px,8vw,92px);color:#f2f7ff;text-shadow:0 0 42px rgba(90,150,255,.42)}
-  #intro .iword2{font-weight:400;letter-spacing:.56em;font-size:clamp(14px,2.9vw,33px);color:#8fb8ef;padding-left:.56em;text-shadow:0 0 28px rgba(90,150,255,.3)}
+  #intro .iword1{font-weight:500;letter-spacing:.13em;font-size:clamp(42px,12.5vw,190px);white-space:nowrap;color:#f6f9ff;
+    text-shadow:0 0 60px rgba(120,170,255,.55),0 0 130px rgba(90,150,255,.32)}
+  #intro .iword2{font-weight:400;letter-spacing:.56em;font-size:clamp(14px,3vw,36px);color:#8fb8ef;padding-left:.56em;text-shadow:0 0 28px rgba(90,150,255,.3)}
   #intro .iword.anim{animation:mbReveal 2.4s cubic-bezier(.2,.7,.2,1) both}
   @keyframes mbReveal{0%{opacity:0;filter:blur(12px);transform:scale(1.08)}100%{opacity:1;filter:blur(0);transform:none}}
+  /* MILLENNIUM: emerge enorme dall'opacità zero, cresce fino a occupare lo spazio, con bagliore */
+  #intro .iword1.anim{animation:mbTitleIn 3.2s cubic-bezier(.16,.72,.24,1) both}
+  @keyframes mbTitleIn{
+    0%{opacity:0;transform:scale(.55);filter:blur(26px) brightness(2.6)}
+    38%{opacity:1;filter:blur(8px) brightness(2.1)}
+    70%{filter:blur(0) brightness(1.4)}
+    100%{opacity:1;transform:scale(1);filter:blur(0) brightness(1)}}
   #intro .ipress{margin-top:1.9em;text-align:center;font-family:var(--f-display);font-weight:400;font-size:clamp(11px,1.5vw,15px);
     letter-spacing:.42em;color:#7f98b8;cursor:pointer;opacity:0}
   #intro .ipress.anim{animation:mbPressIn 1s ease-out both,mbBlink 2.4s 1s ease-in-out infinite}
@@ -2431,6 +2438,9 @@ const TUT=[
  {txt:{it:'Apri il cantiere di PRODUZIONE: qui costruisci strutture e navi spendendo minerali e tempo.',en:'Open the PRODUCTION yard: here you build structures and ships, spending minerals and time.'}, target:'#nav [data-screen="prod"]', cond:()=>current==='prod'},
  {txt:{it:'Esempio concreto: il MODULO ABITATIVO costa Al 200 · Si 150 e richiede circa 60 ore. Se il costo è in rosso non hai abbastanza minerali: continua a estrarre e avanzare finché diventa disponibile, poi costruiscilo — aumenterà la popolazione ospitabile.',en:'A concrete example: the HABITAT MODULE costs Al 200 · Si 150 and takes about 60 hours. If the cost is red you lack minerals: keep mining and advancing until it becomes available, then build it — it raises your population cap.'}, target:'[data-act="buildItem"][data-id="nodule"]', cond:()=>built.nodule||prodQueue.some(q=>q.id==='nodule')},
  {txt:{it:'Apri il SUPPORTO VITALE: qui vedi popolazione, salute e morale. Ricorda: se l\'energia va in deficit, salute e morale calano fino alla sconfitta.',en:'Open LIFE SUPPORT: here you see population, health and morale. Remember: if power goes into deficit, health and morale fall toward defeat.'}, target:'#nav [data-screen="life"]', cond:()=>current==='life'},
+ {txt:{it:'Apri il SISTEMA SOLARE. La Luna da sola non basta: per vincere servono minerali e volatili che qui non trovi — li ottieni esplorando e colonizzando gli altri mondi.',en:'Open the SOLAR SYSTEM. The Moon alone is not enough: victory needs minerals and volatiles you can\'t get here — you obtain them by exploring and colonising other worlds.'}, target:'#nav [data-screen="space"]', cond:()=>current==='space'},
+ {txt:{it:'Ogni mondo parte "inesplorato". Per esplorarlo costruisci una SONDA (settore Produzione) e lanciala dal pannello del mondo selezionato: viaggia qualche giorno, poi rivela i minerali presenti e se è abitabile.',en:'Each world starts "unexplored". To explore it, build a PROBE (Production sector) and launch it from the selected world\'s panel: it travels for a few days, then reveals the world\'s minerals and whether it is habitable.'}, target:'.sysmap'},
+ {txt:{it:'Un mondo esplorato e abitabile si colonizza con una S.I.O.S. (Produzione). La colonia poi estrae e spedisce minerali da sola — compreso il Cromo per il Terraformer e i volatili — che alimentano la Terraformazione.',en:'An explored, habitable world can be colonised with a S.I.O.S. (Production). The colony then mines and ships minerals on its own — including the Chromium for the Terraformer and the volatiles — that feed Terraforming.'}, target:'.sysmap'},
  {txt:{it:'Ora conosci il ciclo, Comandante. L\'obiettivo finale è terraformare la TERRA: completa la ricerca Terraformazione, assicurati potenza abbondante (il programma assorbe circa 500 kW) e volatili O/H₂O/N dalle miniere, poi apri il SISTEMA SOLARE, seleziona la Terra e avvia il programma fino al 100%. Riporta a casa l\'umanità. SOLACORE è con te.',en:'Now you know the cycle, Commander. The final goal is to terraform EARTH: complete Terraforming research, secure ample power (the programme draws ~500 kW) and O/H₂O/N volatiles from the mines, then open the SOLAR SYSTEM, select Earth and run the programme to 100%. Bring humanity home. SOLACORE is with you.'}, target:'#nav [data-screen="space"]'},
 ];
 let tutorOn=false, tutStep=0, assistOn=false;
