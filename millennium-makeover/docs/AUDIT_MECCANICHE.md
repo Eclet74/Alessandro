@@ -78,11 +78,32 @@ le colonie dichiarano **indipendenza** una a una, poi vittoria. Esiste già l'SF
 inutilizzato.
 - **Nel gioco**: vittoria = terraformazione al 100%, senza la sequenza finale.
 
-### ⚠️ 8. Combattimento interattivo  *(scelta di design)*
+### ⚠️ 8. Combattimento interattivo / BattleGrid 3D  *(scelta di design)*
 Spec (§8): i combattimenti avvengono su una **griglia di battaglia** con Fighter autonomi (il
 giocatore guarda, non pilota).
-- **Nel gioco**: gli attacchi sono **risolti in automatico** (`resolveAttack` su `defenceStrength`),
-  senza schermata di battaglia. Scelta coerente con un gestionale, ma è una semplificazione.
+- **Nel gioco**: gli attacchi sono **risolti in automatico** (`resolveAttack`), senza schermata di
+  battaglia. Vedi `PIANO_3D.md` per l'ipotesi di una BattleGrid olografica che *mostra* l'esito.
+
+### ⚠️ 9. Altre semplificazioni emerse dalla riverifica completa  *(impatto vario)*
+Riletta `REGOLE.md` a fronte dell'implementazione aggiornata, restano semplificate (non bug, scelte):
+- **Albero di ricerca** (§9): l'originale ha molte ricerche multi-livello con bonus % (NanoSyphon,
+  Assembler, OreRefine, NoMiss, scudi, inerzia…); il nostro albero è ridotto a ~12 voci. *(contenuto)*
+- **Ripopolamento colonie** (§5): smantellare un Carrack/Waverider per ripopolare una colonia a 0
+  colonisti — non implementato.
+- **Soglie miniere per colonia** (§3): 70 kW + 7/50 addetti per colonia; da noi l'estrazione è un
+  interruttore globale legato all'energia della Luna, non ai singoli addetti/colonia.
+- **Probe Data come passo di ricerca** (§7): nell'originale l'arrivo della sonda va poi "ricercato";
+  da noi l'arrivo rivela subito risorse e abitabilità (semplificazione accettata).
+- **Modello popolazione** (§12): parte da 16, cresce verso soglia 50; noduli Luna espandibili a 6.
+- **Punteggio / Log Book (C.T.R.)** (§12): navi + colonie + popolazione, 100% con una colonia su ogni
+  mondo abitabile — nessuna schermata punteggio.
+- **Diffusione epidemia** (§12): nell'originale si propaga via navi in arrivo da Leda; da noi è un
+  focolaio lunare semplice.
+- **Viste 3D** (base hub, volo, BattleGrid, primo piano pianeti): vedi `PIANO_3D.md`.
+
+> Le voci qui sono semplificazioni di design, non divergenze che tradiscono le regole: il **ciclo
+> fedele** (energia → miniere → produzione → ricerca → esplora → colonizza → difenditi → Marte →
+> Terraformer → Terra) è ora completo e aderente a REGOLE.md.
 
 ---
 
@@ -91,4 +112,5 @@ giocatore guarda, non pilota).
 1. ~~Fleet Carrier → conquista Marte → sblocca Terraformer (#1) + consegna Terraformer (#2)~~ — **FATTO**.
 2. ~~Innesco attacchi al lancio navi (#3)~~ — **FATTO**.
 3. ~~Trasporto colonie via Carrack (#4)~~ — **FATTO**. ~~Laser a consumo (#5)~~ — **FATTO**.
-4. Rifiniture di prerequisiti/bilanciamento (#6), finale narrativo (#7), battaglia interattiva (#8).
+4. Rifiniture di prerequisiti/bilanciamento (#6), finale narrativo (#7), battaglia interattiva (#8),
+   altre semplificazioni (#9). Nessuna è una divergenza dalle regole: il ciclo fedele è completo.
