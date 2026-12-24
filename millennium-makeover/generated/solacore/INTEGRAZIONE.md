@@ -1,7 +1,19 @@
 # SOLACORE — avatar: mappa espressioni → stati di gioco e piano d'integrazione
 
-Stato: analisi/prototipo. L'avatar è corretto (`station_ai_avatar_v2.svg`),
-il gioco non è ancora stato modificato. Prototipo monitor: `monitor.html`.
+Stato: **INTEGRATO nel gioco** (`game/index.html`). Avatar a 9 espressioni
+(aggiunto il volto "sconfitta"). Portrait: scelta l'**opzione 1**.
+Prototipo monitor di riferimento: `monitor.html`.
+
+Com'è integrato:
+- **Desktop**: monitor SOLACORE in alto a destra sull'hub (cornice, scan line
+  azzurre animate con sfarfallio, sweep, vignettatura), nascosto in portrait.
+- **Comms (terminale eventi)**: avatar grande e centrato nel dialogo — presenza
+  principale in portrait.
+- **Toast advisor**: mini-avatar al posto della vecchia icona.
+- Controller `solMood()` (in `game/index.html`) mappa lo stato a espressione+modalità
+  e aggiorna tutte le istanze; chiamato da `renderScreen`, `showComm`, `showEnd`, `showAdv`.
+- Componente namespacizzato (`.sa-root`, id `sid-*`, classi `sa-*`): nessuna collisione
+  col gioco. Verificato dal vivo (desktop+portrait) senza errori JS, 120 giorni di partita.
 
 ## 1. Mappa espressioni → stati di gioco
 

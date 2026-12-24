@@ -4,6 +4,7 @@
  */
 const AVATAR_EXPRESSIONS = [
   "neutral", "attentive", "positive", "confused",
+  "defeat",
   "concerned", "serious", "alarm", "satisfied"
 ];
 

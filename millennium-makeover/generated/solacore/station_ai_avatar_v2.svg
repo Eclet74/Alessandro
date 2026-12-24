@@ -61,7 +61,8 @@
       #avatar.expr-concerned .concerned,
       #avatar.expr-serious .serious,
       #avatar.expr-alarm .alarm,
-      #avatar.expr-satisfied .satisfied{display:inline}
+      #avatar.expr-satisfied .satisfied,
+      #avatar.expr-defeat .defeat{display:inline}
       @media (prefers-reduced-motion: reduce){
         #avatar *, #avatar *::before, #avatar *::after{animation:none !important}
       }
@@ -174,6 +175,10 @@
         <path class="line lit" d="M370 476 Q398 492 426 476 M598 476 Q626 492 654 476"/>
         <circle class="node" cx="398" cy="482" r="3"/><circle class="node" cx="626" cy="482" r="3"/>
       </g>
+      <g class="expression defeat">
+        <path class="line lit" d="M366 478 Q398 491 430 487 M594 487 Q626 491 658 478"/>
+        <path class="fine" d="M368 466 L404 462 M656 466 L620 462"/>
+      </g>
     </g>
 
     <!-- Listening reticles: animated independently from facial expression -->
@@ -198,7 +203,7 @@
       <g class="expression mouth-rest confused"><path class="line lit" d="M466 666 Q512 650 558 669"/></g>
       <g class="expression mouth-rest concerned"><path class="line lit" d="M462 678 Q512 648 562 678"/></g>
       <g class="expression mouth-rest serious"><path class="line lit" d="M468 666 H556"/></g>
-      <g class="expression mouth-rest alarm"><path class="line lit" transform="rotate(180 512 664.5)" d="M486 650 Q512 638 538 650 Q548 682 512 691 Q476 682 486 650Z"/></g>
+      <g class="expression mouth-rest alarm"><path class="line lit" transform="rotate(180 512 664.5)" d="M486 650 Q512 638 538 650 Q548 682 512 691 Q476 682 486 650Z"/></g><g class="expression mouth-rest defeat"><path class="line lit" d="M466 674 Q512 650 558 674"/></g>
       <g class="expression mouth-rest satisfied"><path class="line lit" d="M462 658 Q512 684 562 658"/></g>
       <g class="mouth-talk">
         <path class="line lit talk-a" d="M470 666 H554"/>
