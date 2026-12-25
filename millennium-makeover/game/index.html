@@ -293,6 +293,9 @@
   .sysmap .bname{fill:var(--muted);font-size:12px;font-family:var(--f-ui);letter-spacing:.06em;text-transform:uppercase}
   .sysmap .bname.on{fill:#eaf6ff} .sysmap .bau{fill:var(--muted);font-size:10.5px;font-family:var(--f-ui);font-variant-numeric:tabular-nums}
   .sysmap .bnode:hover .bname{fill:var(--cyan)} .sysmap .bnode:hover circle{opacity:1}
+  .pglobe-wrap{display:flex;justify-content:center;margin:2px 0 14px}
+  .pglobe{width:150px;height:150px;display:block}
+  body.mob .pglobe{width:122px;height:122px}
 
   /* ===== intro cinematica (overlay) ===== */
   #intro{position:fixed;inset:0;z-index:200;background:#000;color:#e6eef7;display:grid;place-items:center;
@@ -2451,6 +2454,7 @@ function renderScreen(){
         <div class="pbody">
           <div class="col">
             <h3>${sp.detail}</h3>
+            <div class="pglobe-wrap"><canvas class="pglobe" id="pGlobe" width="160" height="160"></canvas></div>
             <div class="statusbig"><span class="sdot" style="background:${SPCOL[selSt]};box-shadow:0 0 12px ${SPCOL[selSt]}"></span>
               <div><span class="l">${sp.st[selSt]}</span><span class="v">${sp.bodies[sel.id]}</span></div></div>
             <div class="divz"></div>
@@ -2468,6 +2472,7 @@ function renderScreen(){
           </div>
         </div>
       </div>`;
+    startGlobe(sel.id, mineralsKnown || lifeKnown);
   } else {
     s.innerHTML = `
       <div class="ph">
@@ -2493,6 +2498,102 @@ function updateMapArrows(){
 // rotellina del mouse → scorrimento orizzontale della mappa; aggiorna le frecce allo scroll
 document.addEventListener('wheel', e=>{ const sx=e.target.closest&&e.target.closest('.scrollx'); if(sx && sx.scrollWidth - sx.clientWidth > 4){ const d=Math.abs(e.deltaY)>=Math.abs(e.deltaX)?e.deltaY:e.deltaX; if(d){ sx.scrollLeft+=d; e.preventDefault(); updateMapArrows(); } } }, {passive:false});
 document.addEventListener('scroll', e=>{ if(e.target&&e.target.classList&&e.target.classList.contains('scrollx')) updateMapArrows(); }, true);
+
+/* ===== globo planetario rotante (rapporto geologico, settore Spazio) ===== */
+const PLANET_STYLE = {
+  mercury:  {type:'rock', base:'#8a7f72', hi:'#c3b6a2', lo:'#443c33', spd:0.5, atmo:null},
+  venus:    {type:'cloud',base:'#d7c086', hi:'#f3e6b4', lo:'#9a8148', spd:0.45,atmo:'rgba(240,222,150,0.55)'},
+  earth:    {type:'rock', base:'#7a6a55', hi:'#9d8c6c', lo:'#352a22', spd:0.8, atmo:'rgba(120,150,175,0.4)', volcanic:true},
+  moon:     {type:'rock', base:'#9a9aa0', hi:'#d2d2d8', lo:'#4e4e55', spd:0.45,atmo:null},
+  mars:     {type:'rock', base:'#b5532e', hi:'#dd8a5a', lo:'#5f2715', spd:0.78,atmo:'rgba(220,120,80,0.3)'},
+  asteroids:{type:'rock', base:'#7d736a', hi:'#a99a88', lo:'#403a34', spd:1.1, atmo:null},
+  jupiter:  {type:'gas',  base:'#caa06a', bands:['#ead3a9','#b07a46','#dcbd88','#8a5a34','#e3cc9e','#a06a3c'], spd:1.5, atmo:'rgba(230,200,150,0.32)', spot:'#b4502e'},
+  saturn:   {type:'gas',  base:'#d7c08a', bands:['#efe3bf','#c9ad74','#e6d6a6','#b89a60','#ecdfb6'], spd:1.4, atmo:'rgba(230,210,160,0.3)', rings:true},
+  uranus:   {type:'gas',  base:'#9fd8dd', bands:['#c3ebee','#8ecace','#b2e2e5'], spd:1.0, atmo:'rgba(170,230,235,0.4)'},
+  neptune:  {type:'gas',  base:'#3a66c8', bands:['#5a82e0','#2c4ea0','#6f90e6','#34569f'], spd:1.1, atmo:'rgba(90,130,230,0.45)', spot:'#22407f'},
+  pluto:    {type:'ice',  base:'#b7a78f', hi:'#e2d6c1', lo:'#5f5445', spd:0.4, atmo:null},
+};
+function _hex(c){ c=c.replace('#',''); if(c.length===3) c=c[0]+c[0]+c[1]+c[1]+c[2]+c[2]; return [parseInt(c.slice(0,2),16),parseInt(c.slice(2,4),16),parseInt(c.slice(4,6),16)]; }
+function _mix(a,b,t){ const x=_hex(a),y=_hex(b); return 'rgb('+Math.round(x[0]+(y[0]-x[0])*t)+','+Math.round(x[1]+(y[1]-x[1])*t)+','+Math.round(x[2]+(y[2]-x[2])*t)+')'; }
+const _globeTex = {};
+function buildPlanetTex(id){
+  if(_globeTex[id]) return _globeTex[id];
+  const st = PLANET_STYLE[id] || PLANET_STYLE.mercury;
+  const w=512, h=256, c=document.createElement('canvas'); c.width=w; c.height=h; const x=c.getContext('2d');
+  let seed=0; for(let i=0;i<id.length;i++) seed += id.charCodeAt(i)*(i*37+11);
+  const rnd=()=>{ seed=(seed*1103515245+12345)&0x7fffffff; return seed/0x7fffffff; };
+  x.fillStyle=st.base; x.fillRect(0,0,w,h);
+  if(st.type==='gas'){
+    const bands=st.bands||[st.base];
+    for(let y=0;y<h;y++){ const f=y/(h-1), bi=f*(bands.length-1), i0=Math.floor(bi), fr=bi-i0;
+      x.fillStyle=_mix(bands[i0], bands[Math.min(bands.length-1,i0+1)], fr); x.fillRect(0,y,w,1); }
+    for(let k=0;k<46;k++){ const yy=rnd()*h, amp=3+rnd()*11, al=0.04+rnd()*0.09, up=rnd()<0.5;
+      x.strokeStyle=(up?'rgba(255,245,225,':'rgba(20,12,6,')+al+')'; x.lineWidth=1+rnd()*3; x.beginPath();
+      for(let xx=0;xx<=w;xx+=6){ const yv=yy+Math.sin(xx*0.018+k)*amp; xx===0?x.moveTo(xx,yv):x.lineTo(xx,yv); } x.stroke(); }
+    if(st.spot){ const sx=rnd()*w, sy=h*0.56; x.save(); x.translate(sx,sy); x.scale(1,0.55);
+      const g=x.createRadialGradient(0,0,2,0,0,30); g.addColorStop(0,st.spot); g.addColorStop(0.7,st.spot); g.addColorStop(1,'rgba(0,0,0,0)');
+      x.globalAlpha=0.85; x.fillStyle=g; x.beginPath(); x.arc(0,0,30,0,6.2832); x.fill(); x.restore(); x.globalAlpha=1; }
+  } else {
+    const n = st.type==='cloud'?70:130;
+    for(let k=0;k<n;k++){ const px=rnd()*w, py=rnd()*h, r=3+rnd()*(st.type==='cloud'?30:20), up=rnd()<0.5;
+      const g=x.createRadialGradient(px,py,0,px,py,r); g.addColorStop(0, up?st.hi:st.lo); g.addColorStop(1,'rgba(0,0,0,0)');
+      x.globalAlpha=0.22+rnd()*0.4; x.fillStyle=g; x.beginPath(); x.arc(px,py,r,0,6.2832); x.fill(); }
+    x.globalAlpha=1;
+    if(st.volcanic) for(let k=0;k<26;k++){ const px=rnd()*w, py=rnd()*h, r=1+rnd()*4;
+      x.fillStyle='rgba(232,96,42,'+(0.3+rnd()*0.45)+')'; x.beginPath(); x.arc(px,py,r,0,6.2832); x.fill(); }
+    if(st.type==='ice'||id==='mars'||id==='pluto'||id==='earth'){
+      [0,1].forEach(pole=>{ const y0=pole?h*0.84:0, hh=h*0.16; const g=x.createLinearGradient(0,pole?h:0,0,pole?h*0.84:hh);
+        g.addColorStop(0,'rgba(238,246,255,0.85)'); g.addColorStop(1,'rgba(238,246,255,0)'); x.fillStyle=g; x.fillRect(0,y0,w,hh); }); }
+  }
+  _globeTex[id]=c; return c;
+}
+let _globeRAF=null;
+function startGlobe(id, known){
+  if(_globeRAF){ cancelAnimationFrame(_globeRAF); _globeRAF=null; }
+  const cv=document.getElementById('pGlobe'); if(!cv) return;
+  const st=PLANET_STYLE[id]||PLANET_STYLE.mercury;
+  const dpr=Math.min(2, window.devicePixelRatio||1);
+  const size=cv.width; cv.width=size*dpr; cv.height=size*dpr;
+  const ctx=cv.getContext('2d'); ctx.scale(dpr,dpr);
+  const S=size, cx=S/2, cy=S/2, R=(st.rings?0.3:0.38)*S;
+  const tex = known ? buildPlanetTex(id) : null;
+  function frame(now){
+    if(current!=='space'){ _globeRAF=null; return; }
+    const live=document.getElementById('pGlobe'); if(live!==cv){ _globeRAF=null; return; }
+    ctx.clearRect(0,0,S,S);
+    const rot=(now*0.00004*st.spd)%1;
+    // anelli di Saturno (dietro)
+    if(st.rings && known){ ctx.save(); ctx.translate(cx,cy); ctx.rotate(-0.4);
+      [[1.95,'rgba(222,206,160,0.5)',3.4],[2.25,'rgba(184,168,122,0.3)',2.2],[1.6,'rgba(236,224,186,0.4)',1.6]].forEach(r=>{
+        ctx.strokeStyle=r[1]; ctx.lineWidth=r[2]; ctx.beginPath(); ctx.ellipse(0,0,R*r[0],R*r[0]*0.3,0,0,6.2832); ctx.stroke(); }); ctx.restore(); }
+    // sfera: mappatura per colonne
+    ctx.save(); ctx.beginPath(); ctx.arc(cx,cy,R,0,6.2832); ctx.clip();
+    if(tex){ const tw=tex.width, th=tex.height, cols=Math.ceil(R);
+      for(let i=0;i<=cols;i++){ const dx=(i/cols)*2-1, lon=Math.asin(Math.max(-1,Math.min(1,dx)));
+        let u=lon/Math.PI+0.5+rot; u=((u%1)+1)%1; const su=u*tw, colH=Math.sqrt(Math.max(0,1-dx*dx))*R;
+        ctx.drawImage(tex, su,0,1,th, cx+dx*R, cy-colH, (2/cols)*R+1, colH*2); } }
+    else { ctx.fillStyle='#0c141d'; ctx.fillRect(cx-R,cy-R,2*R,2*R);
+      ctx.globalCompositeOperation='lighter'; const sw=(now*0.00018)%6.2832;
+      ctx.strokeStyle='rgba(88,211,230,0.5)'; ctx.lineWidth=1.5; ctx.beginPath();
+      ctx.moveTo(cx,cy); ctx.lineTo(cx+Math.cos(sw)*R, cy+Math.sin(sw)*R); ctx.stroke(); ctx.globalCompositeOperation='source-over'; }
+    // ombra sferica + terminatore (dentro il clip)
+    const lg=ctx.createRadialGradient(cx-R*0.34,cy-R*0.36,R*0.08, cx,cy,R);
+    lg.addColorStop(0,'rgba(255,255,255,0.14)'); lg.addColorStop(0.5,'rgba(0,0,0,0)'); lg.addColorStop(1,'rgba(0,0,0,0.6)');
+    ctx.fillStyle=lg; ctx.fillRect(cx-R,cy-R,2*R,2*R);
+    const tg=ctx.createLinearGradient(cx-R*0.3,cy-R*0.3, cx+R,cy+R);
+    tg.addColorStop(0.35,'rgba(0,0,0,0)'); tg.addColorStop(1,'rgba(2,6,12,0.72)'); ctx.fillStyle=tg; ctx.fillRect(cx-R,cy-R,2*R,2*R);
+    ctx.restore();
+    // atmosfera + specular + bordo olografico
+    if(st.atmo && known){ ctx.save(); ctx.globalCompositeOperation='lighter'; ctx.strokeStyle=st.atmo; ctx.lineWidth=5;
+      ctx.beginPath(); ctx.arc(cx,cy,R-1.5,0,6.2832); ctx.stroke(); ctx.restore(); }
+    if(known){ ctx.save(); ctx.globalCompositeOperation='lighter'; const sgx=cx-R*0.36, sgy=cy-R*0.4;
+      const sp=ctx.createRadialGradient(sgx,sgy,0,sgx,sgy,R*0.55); sp.addColorStop(0,'rgba(255,255,255,'+(st.type==='gas'?0.1:0.2)+')'); sp.addColorStop(1,'rgba(255,255,255,0)');
+      ctx.fillStyle=sp; ctx.beginPath(); ctx.arc(cx,cy,R,0,6.2832); ctx.fill(); ctx.restore(); }
+    ctx.strokeStyle='rgba(88,211,230,0.28)'; ctx.lineWidth=1; ctx.beginPath(); ctx.arc(cx,cy,R+1,0,6.2832); ctx.stroke();
+    _globeRAF=requestAnimationFrame(frame);
+  }
+  _globeRAF=requestAnimationFrame(frame);
+}
 
 function applyLang(){
   const d = I18N[lang];
