@@ -1689,7 +1689,7 @@ const BODYDATA = {
   pluto:  {hab:false, res:{U:12, S:10}},
 };
 
-let lang = localStorage.getItem('mb_lang') || 'en';
+let lang = localStorage.getItem('mb_lang') || 'it';
 let current = 'base';
 let mining = false;        // stato miniere (settore Risorse)
 let prodQueue = [];        // coda di produzione: {id,total,hLeft}
@@ -2499,6 +2499,7 @@ function applyLang(){
   document.documentElement.lang = lang;
   document.querySelectorAll('[data-i18n]').forEach(el=>{ const v=d[el.dataset.i18n]; if(v!==undefined) el.textContent=v; });
   document.querySelectorAll('#lang button').forEach(b=>b.classList.toggle('on', b.dataset.lang===lang));
+  const ib=document.getElementById('iBegin'); if(ib) ib.textContent = (lang==='it'?'Avvio':'Start');
   renderClock(); renderScreen(); tutorRender(); advisorEval();
 }
 
@@ -2527,6 +2528,7 @@ document.addEventListener('click', e=>{ const b=e.target.closest('button'); if(!
   if(b.hasAttribute('data-adv')) sfx('hour',.5);
   else if(b.hasAttribute('data-screen')||b.closest('#nav')) sfx('switch',.4);
   else if(b.id==='sySfx') return;                       // il toggle gestisce il suo suono
+  else if(b.id==='iBegin') return;                      // primo click (gate "Avvio"): nessun suono, parte solo la musica
   else sfx('click',.32);
 }, true);
 document.getElementById('screen').addEventListener('click', e=>{
