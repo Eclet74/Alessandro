@@ -53,10 +53,17 @@
 - La **ricerca in Facile è "praticamente istantanea"**, ma da noi è solo `×0.8` (non istantanea). Da decidere in E: rendere la ricerca davvero istantanea in Facile?
 
 ## C. Trasporto minerali e gestione navi
-- [ ] Come arrivano i minerali dalle colonie alla Luna? **Automatico** o devi mandare tu una nave (Carrack)?
-- [ ] Il **Grazer** scarica automaticamente alla base (l'Help lo suggerisce): confermi?
-- [ ] Cliccando una nave nel Ship Roster compare **hangar** (se in dock) o **cockpit** (se in orbita): cosa mostrano / ci si fa qualcosa?
-**Perché:** da noi il trasporto è automatico via Carrack; dobbiamo decidere cosa tenere.
+**Verificato 26/12 (screenshot Craft Roster).**
+- [x] **Craft Roster**: elenco navi con **nome** (WAVERIDER-01, PROBE 1-5, GRAZER-01) e colonne **SHIP NAME · LOCATION · STATUS · DESTINATION**. Stati: DOCKED / EN ROUTE / IN ORBIT. Posizioni: Moon / Space / Asteroids. (Probe in volo = riga grigia con destinazione.)
+- [x] **Click su nave in dock → Service Bay** (hangar): modello 3D, stats (Minimum/Maximum/Current Crew, Capacity tons), e barra azioni: **Name Ship · Assign Crew · Transfer Cargo · Transfer Minerals · Launch · Scrap Ship**.
+- [x] **Trasporto = MANUALE**: i minerali si spostano con **Transfer Minerals / Transfer Cargo** (carichi la nave) e poi la **lanci** tu. Non è automatico. ⇒ divergenza col nostro Carrack automatico: per fedeltà il trasporto andrebbe reso manuale (carica nave → lancia → consegna).
+- [x] **Flusso di lancio**: Launch → *"Moon Orbit Established / Set Course"* (cockpit) → **Select Destination** (lista completa dei 38 corpi, right-click per annullare) → **Confirm** con **ETA** (es. Luna→Nettuno 292g 22h) → autopilota → atterraggio a destinazione.
+- [ ] Ancora da confermare: il **Grazer** scarica da solo alla base dopo il mining, o anche lì serve Transfer Minerals? (Grazer-01 risultava "IN ORBIT" sugli asteroidi)
+- [ ] Da confermare: **Assign Crew / Capacity tons** — l'equipaggio e la capacità cargo contano (le navi hanno capienza e serve equipaggio)? Sulle Probe erano a 0.
+
+**Nota dati di viaggio:** ETA Luna→Nettuno = **292g 22h** (utile per validare i tempi di viaggio §12 / punto D).
+
+**Perché:** da noi il trasporto è automatico via Carrack e il lancio sonde parte dal settore Spazio; l'originale ha un Craft Roster con navi nominate, un hangar per nave (Service Bay) e trasporto manuale. ⇒ Implementazione = **fase strutturale** (Pannello Flotta D5 + flusso di lancio), non un ritocco numerico.
 
 ## D. Controlli del tempo
 - [ ] L'originale ha solo **+1 ora / +1 giorno / prossimo evento**? Esiste un **+6 ore**?
