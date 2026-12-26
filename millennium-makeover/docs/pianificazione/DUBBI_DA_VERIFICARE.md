@@ -1,0 +1,104 @@
+# Dubbi da verificare giocando l'originale (remake di Millennium)
+
+**Come usarlo:** tieni questo file aperto mentre giochi. Per ogni punto c'è *cosa controllare*, *perché serve* e *dove guardarlo*. Dove c'è una tabella, correggi la colonna di destra se il valore a schermo è diverso dal nostro.
+
+> Regola concordata (D6): finché non confermi, **non tocco i numeri/meccaniche in conflitto**.
+
+---
+
+## A. Divergenze numeriche sui costruibili  — PRIORITÀ ALTA
+**Perché:** la Probe nei tuoi screenshot aveva Massa 25 / Energia 200 / Tempo 5g5h, ma il nostro `produzione.csv` dice 6 / 50 / 4g15h. Dobbiamo capire se i nostri CSV sono affidabili.
+**Dove:** Research → (Transport / Defenses / Energy / Supplemental) per Energia-build, Massa, Crew, Cargo, Risorse; e Production → Project Analysis per Massa/Energia + materiali richiesti.
+**Cosa fare:** per ogni elemento, confronta i valori a schermo con questi (nostri CSV) e correggi dove diverge.
+
+| Elemento | Massa | Energia | Tempo | Materiali | ✎ valori originali (se diversi) |
+|---|---|---|---|---|---|
+| Probe | 6 | 50 | 4g15h | 2Ti 2Al 1Si 1Fe | |
+| Grazer | 25 | 200 | 7g11h | 2O 2W 2N 10Ti 5Al 4Si | |
+| Waverider | 95 | 760 | 9g22h | 10O 10W 10N 42Ti 8Cu 15Si | |
+| Carrack | 1500 | 2200 | 14g23h | 30H 40O 710Ti 320Al 150Cu 250Si | |
+| S.I.O.S. | 2500 | 20000 | 14g22h | 100O 1100Ti 700Al 100Cu 400Si 100Pt | |
+| Fleet Carrier | 20000 | 35000 | ~60g | 275O 4750Ti 2400Al 1520Si 9850Fe 1205Ag | |
+| Fighter | 35 | 220 | 4g15h | 2O 1N 24Ti 4Al 3Si 2Fe | |
+| Orbital Laser | 50 | 400 | 6g16h | 1H 3W 1Ti 12Al 23Si 10U | |
+| SolaGen Mk I | 2 | 3 | 4g | 1Al 1Si | |
+| SolaGen Mk II | 12 | 80 | 4g15h | 8Al 4Si | |
+| SolaGen Mk III | 30 | 160 | 5g11h | 20Al 10Si | |
+| SolaGen Mk IV | 50 | 320 | 6g15h | 34Al 16Si | |
+| SolaGen Mk V | 60 | 650 | 9g4h | 47Al 23Si | |
+| SolaGen Mk VI | 96 | 1000 | 12g | 64Al 32Si | |
+| SolaGen Mk VII | 120 | 1500 | 13g21h | 80Al 40Si | |
+| SolaGen Mk VIII | 180 | 2100 | 19g23h | 120Al 60Si | |
+| SolaGen Mk IX | 240 | 3200 | 23g22h | 160Al 80Si | |
+| SolaGen Mk X | 250 | 4000 | 30g | 160Al 90Si | |
+| Nodule (Habitat) | 200 | 410 | 30g | 20O 40N 100Ti 20Al 10Si 10Fe | |
+| Bunker | 400 | 200 | 10g | 350Ti 50Fe | |
+| Vaccine | 6 | 20 | 14g21h | 4W 1S 1Al | |
+| Terraformer | 1060 | 12000 | 45g | 590Ti 80Cu 35Cr 220Pt 100U (❓allineamento colonne da verificare) | |
+
+*(Nota: il nostro `produzione.csv` ha la colonna Sulphur ma NON Methane; `risorse_pianeti.csv` ha Methane. Possibile incoerenza tra le due tabelle — da tenere d'occhio.)*
+
+---
+
+## B. Produzione e difficoltà
+- [ ] In EASY la **ricerca** è istantanea: lo è **anche la produzione**, o la costruzione resta a tempo pieno? (negli screenshot una Probe in produzione mostrava comunque 5g5h)
+- [ ] Il **tempo di costruzione** cambia tra Easy / Normal / Expert, o è uguale?
+**Perché:** nel nostro gioco il tempo scala con la difficoltà (`DIF().time`); vogliamo sapere se l'originale fa lo stesso.
+
+## C. Trasporto minerali e gestione navi
+- [ ] Come arrivano i minerali dalle colonie alla Luna? **Automatico** o devi mandare tu una nave (Carrack)?
+- [ ] Il **Grazer** scarica automaticamente alla base (l'Help lo suggerisce): confermi?
+- [ ] Cliccando una nave nel Ship Roster compare **hangar** (se in dock) o **cockpit** (se in orbita): cosa mostrano / ci si fa qualcosa?
+**Perché:** da noi il trasporto è automatico via Carrack; dobbiamo decidere cosa tenere.
+
+## D. Controlli del tempo
+- [ ] L'originale ha solo **+1 ora / +1 giorno / prossimo evento**? Esiste un **+6 ore**?
+**Perché:** il nostro gioco ha anche +6H; decidere se toglierlo o tenerlo come extra.
+
+## E. Modalità difficoltà (dettagli)
+- [ ] **EASY**: parti con 6 Fighter, generatore Mark III, minerali iniziali, 5 Probe, un Grazer, un Waverider, e **Cromo noto**. Confermi la lista esatta?
+- [ ] **NORMAL**: solo tech base; Cromo randomizzato; **tutti gli altri dati** pianeti/lune fedeli all'originale. In Normal, all'avvio **quanti corpi** hai già noti (solo Luna? Luna + 1?)?
+- [ ] **EXPERT**: solo Probe + Mark I; **tutti** i dati planetari randomizzati. Confermi?
+**Perché:** per implementare i bonus di partenza e la randomizzazione. (Il nostro "hard" diventerebbe "expert".)
+
+## F. Atmosfera per corpo (per validare la derivazione)
+L'atmosfera non è nei CSV: la sto derivando. Annota l'**ATMOSPHERE** (e la MUTATION) di qualche corpo-campione dalla scheda Probe Data/Database:
+- [ ] Un mondo a idrogeno (es. **Saturno**): atmosfera = ? mutazione = ?
+- [ ] Uno a metano (es. **Titano/Tritone**): atmosfera = ? mutazione = ?
+- [ ] Uno a azoto: atmosfera = ? mutazione = ?
+- [ ] Uno a zolfo (es. **Iperione/Umbriel**): atmosfera = ? mutazione = ?
+- [ ] Un mondo "Human" con ossigeno (es. **Luna**) e uno senza (es. **Miranda** = Vacuous): atmosfera = ?
+**Perché:** per confermare la regola atmosfera↔gas/razza, o ricavarne una più precisa.
+
+## G. Stato iniziale della partita
+- [ ] Oltre alla **Luna**, quanti/quali corpi sono **già scansionati** all'avvio? È sempre **1 a caso** (es. Tethys/Miranda) o dipende dalla difficoltà?
+- [ ] La schermata **Colonies** all'avvio è davvero vuota ("nessuna colonia")? (conferma D2)
+
+## H. Meccanica della "mutazione"
+- [ ] Colonizzando un mondo non-Human, i coloni **mutano** davvero nella razza indicata (effetti di gioco), oppure "MUTATION" è solo l'etichetta del tipo adatto a quel mondo?
+**Perché:** incide su come presentiamo razze e ritratti (D1).
+
+## I. Cromo e Terraformer
+- [ ] In NORMAL il **Cromo** è su un corpo **diverso ogni partita**? Su quali corpi può capitare?
+- [ ] Il Terraformer richiede davvero il Cromo + Marte conquistato? (conferma flusso finale)
+
+## J. Commander Rating / Logbook
+- [ ] Come cresce il **Commander Rating** (all'avvio 5% con 1 colonia, pop. 200)? Cosa lo fa salire?
+- [ ] Il Logbook aggiunge una **voce per evento** nel tempo? (conferma)
+
+## K. Blueprint di una colonia
+- [ ] Quando colonizzi un corpo, la sua schermata (da Colony Select) mostra uno **schema a moduli** come la Moonbase? Quali moduli/sezioni ha una colonia secondaria?
+
+## L. S.I.O.S. e colonizzazione
+- [ ] La S.I.O.S. "si smonta in una colonia iniziale": arrivata a destinazione **crea da sola** la colonia, o serve un'azione tua?
+- [ ] Un mondo **non abitabile** si può comunque sfruttare (sorvolo/avamposto) o solo guardare?
+
+## M. Contenuto delle aree di ricerca
+- [ ] Elenco completo delle tecnologie sotto **Transportation / Defenses / Energy / Supplemental** (così allineo il nostro albero alle 5 aree). Uno screenshot di ciascuna lista basta.
+
+## N. Evento Marte
+- [ ] Testo completo del **comunicato di Marte** e **quando** scatta (negli screenshot: 3 gennaio 2200). Cosa fa iniziare la guerra con Marte?
+
+## O. Varie
+- [ ] Pagina **Credits**: di che remake si tratta (autore/nome), per dare credito corretto.
+- [ ] Produzione: conferma coda **max 10 ordini × 10 copie**.
