@@ -336,6 +336,15 @@
   .bayact{margin-top:16px;display:flex;gap:10px}
   .btn.sm{padding:7px 14px;font-size:12.5px}
   .baynote{margin-top:12px;font-size:10.5px;line-height:1.5;color:var(--muted);opacity:.85}
+  .baysub2{margin-top:14px;font-size:11px;letter-spacing:.14em;color:var(--cyan);border-bottom:1px solid var(--edge);padding-bottom:7px}
+  .paklist{margin-top:8px;max-height:min(46vh,320px);overflow-y:auto;display:flex;flex-direction:column;gap:3px}
+  .pakrow{display:flex;justify-content:space-between;align-items:center;padding:7px 11px;border:1px solid var(--edge);border-radius:6px;cursor:pointer;font-size:12.5px;color:var(--text);background:rgba(14,22,32,.4);transition:border-color .12s,background .12s}
+  .pakrow:hover{border-color:var(--cyan-dim);background:rgba(88,211,230,.08)}
+  .pakrow .paketa{font-size:11px;color:var(--muted);font-variant-numeric:tabular-nums}
+  .bayconf{margin-top:12px;font-size:14px;line-height:1.6;color:#cfe2f2}
+  .bayconf b{color:var(--cyan)}
+  .baywarn{margin-top:8px;font-size:11.5px;color:var(--amber,#e6b450)}
+  .btn.sm[disabled]{opacity:.4;cursor:not-allowed}
 
   /* ===== intro cinematica (overlay) ===== */
   #intro{position:fixed;inset:0;z-index:200;background:#000;color:#e6eef7;display:grid;place-items:center;
@@ -1882,6 +1891,8 @@ let probesFlight = [];      // sonde in viaggio [{id, arrive(ore)}]
 let ships = [];             // istanze navi-flotta (identità persistente): {uid,type,name} — Tappa 2
 let shipSeq = {};           // contatori per la numerazione dei nomi, per tipo
 let selShip = null;         // nave aperta nel Service Bay (uid), o null
+let bayMode = 'info';       // 'info' | 'launch' (selezione destinazione)
+let bayDest = null;         // destinazione scelta nel picker di lancio (id corpo)
 
 /* ===== STATO DI GIOCO VIVO (M1: loop risorse) ===== */
 const DIFFICULTY = {
@@ -2103,7 +2114,7 @@ function economyTick(h){
   // fascia di asteroidi minata da un Grazer: estrae Rame e Platino (REGOLE §12)
   if(asteroidsMined){ const ab=BODYDATA.asteroids; if(ab&&ab.res){ for(const k in ab.res) stock[k]=(stock[k]||0)+(ab.res[k]/24)*h*dif.yield; } }
   // sonde in viaggio: all'arrivo il corpo è scansionato (minerali e abitabilità rivelati)
-  if(probesFlight.length){ probesFlight = probesFlight.filter(pf=>{ if(hour>=pf.arrive){ explored[pf.id]=true; logEvent('probe-arrivo',{id:pf.id}); const nm=(I18N[lang].space.bodies[pf.id]||pf.id); advNote({it:'Sonda arrivata su '+nm+': minerali rilevati. Analizza i dati sonda (DESTINAZIONE) per rivelare abitabilità e forma di vita.',en:'Probe reached '+nm+': minerals detected. Analyse the probe data (DESTINATION) to reveal habitability and lifeform.'}); return false; } return true; }); }
+  if(probesFlight.length){ probesFlight = probesFlight.filter(pf=>{ if(hour>=pf.arrive){ explored[pf.id]=true; logEvent('probe-arrivo',{id:pf.id}); if(pf.uid){ const i=ships.findIndex(s=>s.uid===pf.uid); if(i>=0) ships.splice(i,1); } const nm=(I18N[lang].space.bodies[pf.id]||pf.id); advNote({it:'Sonda arrivata su '+nm+': minerali rilevati. Analizza i dati sonda (DESTINAZIONE) per rivelare abitabilità e forma di vita.',en:'Probe reached '+nm+': minerals detected. Analyse the probe data (DESTINATION) to reveal habitability and lifeform.'}); return false; } return true; }); }
   // produzione
   let hp=h; while(hp>0 && prodQueue.length){ const it=prodQueue[0]; const dec=Math.min(hp,it.hLeft); it.hLeft-=dec; hp-=dec; if(it.hLeft<=0){ applyProdEffect(it.id); logEvent('prod-done',{id:it.id}); advNote({it:'Costruzione completata: una nuova unità è pronta.',en:'Construction complete: a new unit is ready.'}); prodQueue.shift(); } }
   // costruzione generatori (uno alla volta; consuma potenza mentre è in cantiere)
@@ -2276,12 +2287,32 @@ function reconcileShips(){
   }
 }
 function shipByUid(u){ return ships.find(s=>s.uid===u)||null; }
+// Lancio sonda condiviso (bottone Spazio e Service Bay). uid: istanza nave che parte (opzionale).
+// Mantiene la meccanica attuale: la sonda è consumata (al lancio per gli asteroidi, all'arrivo altrove).
+function launchProbe(id, uid){
+  const body=SYSTEM.find(x=>x.id===id);
+  if(!body || (built.probe||0)<=0 || explored[id] || probesFlight.find(p=>p.id===id)) return false;
+  built.probe--;
+  if(id==='asteroids'){
+    if(uid){ const i=ships.findIndex(s=>s.uid===uid); if(i>=0) ships.splice(i,1); }
+    logEvent('probe-persa',{id}); advNote({it:'Sonda persa: la fascia di asteroidi l\'ha distrutta. Gli asteroidi si minano con i Grazer.',en:'Probe lost: the asteroid belt destroyed it. Asteroids are mined with Grazers.'},'alert');
+  } else {
+    const wr=(built.waverider||0)>0?0.5:1;   // la Waverider viaggia a velocità doppia (§12)
+    probesFlight.push({id, uid:uid||null, depart:hour, arrive:hour + Math.max(1,Math.round(body.days*24*DIF().time*wr))});
+    logEvent('probe-lancio',{id,wr}); alertMars();
+  }
+  return true;
+}
 function fleetRoster(){
   reconcileShips();
   const rows=[], bn=id=>((I18N[lang].space.bodies||{})[id]||id);
-  const probes=ships.filter(s=>s.type==='probe'), flights=probesFlight.slice().sort((a,b)=>a.depart-b.depart);
-  probes.forEach((s,i)=>{ if(i<flights.length) rows.push({uid:s.uid,name:s.name,loc:'space',status:'enroute',dest:bn(flights[i].id),dock:false});
-                          else rows.push({uid:s.uid,name:s.name,loc:'moon',status:'docked',dest:null,dock:true}); });
+  const probes=ships.filter(s=>s.type==='probe'), byUid={}; probes.forEach(s=>byUid[s.uid]=s);
+  const flights=probesFlight.slice().sort((a,b)=>a.depart-b.depart), used=new Set(), pairs=[], noUid=[];
+  flights.forEach(f=>{ if(f.uid && byUid[f.uid] && !used.has(f.uid)){ used.add(f.uid); pairs.push([byUid[f.uid],f]); } else noUid.push(f); });
+  const free=probes.filter(s=>!used.has(s.uid));
+  noUid.forEach((f,i)=>{ const s=free[i]; if(s){ used.add(s.uid); pairs.push([s,f]); } });
+  pairs.forEach(([s,f])=>rows.push({uid:s.uid,name:s.name,loc:'space',status:'enroute',dest:bn(f.id),dock:false}));
+  probes.filter(s=>!used.has(s.uid)).forEach(s=>rows.push({uid:s.uid,name:s.name,loc:'moon',status:'docked',dest:null,dock:true}));
   ships.filter(s=>s.type==='grazer').forEach((s,i)=>{ const m=(i===0&&mining); rows.push({uid:s.uid,name:s.name,loc:m?'asteroids':'moon',status:m?'mining':'docked',dest:null,dock:!m}); });
   ['waverider','carrack','carrier'].forEach(t=>ships.filter(s=>s.type===t).forEach(s=>rows.push({uid:s.uid,name:s.name,loc:'moon',status:'docked',dest:null,dock:true})));
   return rows;
@@ -2289,21 +2320,44 @@ function fleetRoster(){
 // Service Bay (hangar di una nave in dock): overlay modale
 function bayHtml(){
   const s=shipByUid(selShip); if(!s) return '';
-  const IT=lang==='it', tname=(I18N[lang].prod.items[s.type]||s.type), cap=SHIP_CAP[s.type]||0;
+  const IT=lang==='it', tname=(I18N[lang].prod.items[s.type]||s.type);
+  const inner = (bayMode==='launch' && s.type==='probe') ? launchPickerHtml(s) : bayInfoHtml(s);
   return `<div class="bayov" data-act="closeBay"><div class="baycard" data-act="bayNoop">
     <div class="bayhead"><span class="baytitle">${IT?'HANGAR · SERVICE BAY':'SERVICE BAY'}</span><button class="bayx" data-act="closeBay" aria-label="${IT?'chiudi':'close'}">✕</button></div>
     <div class="baysub">${IT?'BASE LUNARE':'MOON BASE'} · ${tname}</div>
     <div class="bayname">${s.name}</div>
-    <div class="baystats">
+    ${inner}
+  </div></div>`;
+}
+function bayInfoHtml(s){
+  const IT=lang==='it', cap=SHIP_CAP[s.type]||0, canLaunch=(s.type==='probe' && (built.probe||0)>0);
+  return `<div class="baystats">
       <div class="brow"><span>${IT?'EQUIPAGGIO':'CREW'}</span><span class="bv">0 / 0</span></div>
       <div class="brow"><span>${IT?'CAPACITÀ':'CAPACITY'}</span><span class="bv">${cap} t</span></div>
     </div>
     <div class="bayact">
+      ${s.type==='probe'?`<button class="btn sm" data-act="bayLaunch"${canLaunch?'':' disabled'}>${IT?'Lancia':'Launch'}</button>`:''}
       <button class="btn sm" data-act="nameShip" data-uid="${s.uid}">${IT?'Rinomina':'Name Ship'}</button>
       <button class="btn sm warnbtn" data-act="scrapShip" data-uid="${s.uid}">${IT?'Demolisci':'Scrap Ship'}</button>
     </div>
-    <div class="baynote">${IT?'Equipaggio e capacità: valori provvisori (da verificare nell\'originale). Lancio e carico arrivano nelle prossime tappe.':'Crew and capacity: provisional values (to verify). Launch and cargo come in the next stages.'}</div>
-  </div></div>`;
+    <div class="baynote">${s.type==='probe'
+      ? (IT?'Lancia la sonda verso un corpo da esplorare. Equipaggio/capacità: valori provvisori (da verificare).':'Launch the probe to a body to explore. Crew/capacity: provisional values (to verify).')
+      : (IT?'Il lancio e il carico manuale di questa nave arrivano nella prossima tappa. Equipaggio/capacità: provvisori.':'Launch and manual cargo for this ship come in the next stage. Crew/capacity: provisional.')}</div>`;
+}
+// Picker di destinazione (stile "Select Destination" dell'originale) + conferma con ETA
+function launchPickerHtml(s){
+  const IT=lang==='it', bn=id=>((I18N[lang].space.bodies||{})[id]||id);
+  const wr=(built.waverider||0)>0?0.5:1, eta=id=>{ const b=SYSTEM.find(x=>x.id===id); return Math.max(1,Math.round(b.days*24*DIF().time*wr)); };
+  if(bayDest){
+    const h=eta(bayDest);
+    return `<div class="baysub2">${IT?'CONFERMA DESTINAZIONE':'CONFIRM DESTINATION'}</div>
+      <div class="bayconf">${IT?'Rotta: Luna →':'Course: Moon →'} <b>${bn(bayDest)}</b><br>ETA ${hoursFmt(h)}${bayDest==='asteroids'?`<div class="baywarn">${IT?'⚠ La fascia distrugge la sonda.':'⚠ The belt destroys the probe.'}</div>`:''}</div>
+      <div class="bayact"><button class="btn sm" data-act="bayConfirm" data-id="${bayDest}">${IT?'Conferma':'Confirm'}</button><button class="btn sm" data-act="bayPickCancel">${IT?'Annulla':'Cancel'}</button></div>`;
+  }
+  const dests=SYSTEM.filter(b=>b.id!=='sun'&&b.id!=='moon'&&!explored[b.id]&&!probesFlight.find(p=>p.id===b.id)).slice().sort((a,b)=>a.days-b.days);
+  return `<div class="baysub2">${IT?'SELEZIONA DESTINAZIONE':'SELECT DESTINATION'}</div>
+    <div class="paklist">${dests.length?dests.map(b=>`<div class="pakrow" data-act="bayPick" data-id="${b.id}"><span>${bn(b.id)}</span><span class="paketa">${hoursFmt(eta(b.id))}</span></div>`).join(''):`<div class="pnote">${IT?'Nessuna destinazione disponibile (tutte esplorate o in viaggio).':'No destinations available (all explored or in transit).'}</div>`}</div>
+    <div class="bayact"><button class="btn sm" data-act="bayLaunchCancel">${IT?'Indietro':'Back'}</button></div>`;
 }
 function renderScreen(){
   const d = I18N[lang], s = document.getElementById('screen');
@@ -3044,13 +3098,7 @@ document.getElementById('screen').addEventListener('click', e=>{
     else if(a==='resMove'){ if(chosenMode!=='hard'){ const i=+act.dataset.idx, j=i+(+act.dataset.dir); if(j>=0 && j<researchQueue.length){ const t=researchQueue[i]; researchQueue[i]=researchQueue[j]; researchQueue[j]=t; } } }
     else if(a==='selBody') spaceSel=act.dataset.id;
     else if(a==='terraform'){ if(canTerraform() && goalTerraform<100){ terraforming=!terraforming; logEvent('terra-'+(terraforming?'on':'off')); } }
-    else if(a==='probe'){ const id=act.dataset.id, body=SYSTEM.find(x=>x.id===id);
-      if(body && (built.probe||0)>0 && !explored[id] && !probesFlight.find(p=>p.id===id)){
-        built.probe--;
-        if(id==='asteroids'){ logEvent('probe-persa',{id}); advNote({it:'Sonda persa: la fascia di asteroidi l\'ha distrutta. Gli asteroidi si minano con i Grazer.',en:'Probe lost: the asteroid belt destroyed it. Asteroids are mined with Grazers.'},'alert'); }
-        else { const wr=(built.waverider||0)>0?0.5:1;   // la Waverider viaggia a velocità doppia (§12)
-          probesFlight.push({id, depart: hour, arrive: hour + Math.max(1,Math.round(body.days*24*DIF().time*wr))}); logEvent('probe-lancio',{id,wr}); alertMars(); }
-      } }
+    else if(a==='probe'){ launchProbe(act.dataset.id); }
     else if(a==='research'){ const id=act.dataset.id;
       if(explored[id] && !researched[id]){ researched[id]=true; logEvent('ricerca-sonda',{id});
         const nm=(I18N[lang].space.bodies[id]||id), lf=LIFEFORM[id], hab=(BODYDATA[id]||{}).hab;
@@ -3081,11 +3129,16 @@ document.getElementById('screen').addEventListener('click', e=>{
         else { const ec=effCost(it.c); const miss=Object.keys(ec).filter(k=>(stock[k]||0)<ec[k]-1e-6).map(k=>k+' '+Math.ceil(ec[k]-(stock[k]||0)));
           msg={it:'Minerali insufficienti — manca: '+(miss.join(' · ')||'—')+'. Continua a estrarre dalle miniere.', en:'Not enough minerals — missing: '+(miss.join(' · ')||'—')+'. Keep mining.'}; }
         sysToast(msg); } }
-    else if(a==='openBay'){ selShip=act.dataset.uid; }
-    else if(a==='closeBay'){ selShip=null; }
+    else if(a==='openBay'){ selShip=act.dataset.uid; bayMode='info'; bayDest=null; }
+    else if(a==='closeBay'){ selShip=null; bayMode='info'; bayDest=null; }
     else if(a==='bayNoop'){ /* click sulla card: non chiude */ }
     else if(a==='nameShip'){ const s=shipByUid(act.dataset.uid); if(s){ const nm=prompt(lang==='it'?'Nome nave:':'Ship name:', s.name); if(nm&&nm.trim()) s.name=nm.trim().slice(0,24); } }
-    else if(a==='scrapShip'){ const s=shipByUid(act.dataset.uid); if(s && confirm(lang==='it'?('Demolire '+s.name+'?'):('Scrap '+s.name+'?'))){ const i=ships.indexOf(s); if(i>=0) ships.splice(i,1); if((built[s.type]||0)>0) built[s.type]--; selShip=null; } }
+    else if(a==='scrapShip'){ const s=shipByUid(act.dataset.uid); if(s && confirm(lang==='it'?('Demolire '+s.name+'?'):('Scrap '+s.name+'?'))){ const i=ships.indexOf(s); if(i>=0) ships.splice(i,1); if((built[s.type]||0)>0) built[s.type]--; selShip=null; bayMode='info'; } }
+    else if(a==='bayLaunch'){ bayMode='launch'; bayDest=null; }
+    else if(a==='bayLaunchCancel'){ bayMode='info'; bayDest=null; }
+    else if(a==='bayPick'){ bayDest=act.dataset.id; }
+    else if(a==='bayPickCancel'){ bayDest=null; }
+    else if(a==='bayConfirm'){ launchProbe(act.dataset.id, selShip); spaceSel=act.dataset.id; selShip=null; bayMode='info'; bayDest=null; }
     renderScreen(); tutorCheck(); advisorEval(); saveGame(); return;
   }
   const n=e.target.closest('[data-screen]'); if(n) go(n.dataset.screen);
