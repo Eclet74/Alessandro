@@ -39,7 +39,9 @@ if [ ! -f "$W/sdl-build/libSDL2.so" ]; then
 fi
 
 # --- the game: libmain.so --------------------------------------------------------------------
-CXXFLAGS="-std=gnu++14 -O2 -w -fPIC -DLINUX -DNDEBUG -Isrc -I$SDL_SRC/include -I$W/sdl-build/include -I$W/sdl-build/include-config-release"
+# -fsigned-char: ARM makes plain char unsigned, and the game code (written on x86) relies on
+# it being signed: unsigned, the title scene loops forever (0.78.1)
+CXXFLAGS="-std=gnu++14 -O2 -w -fPIC -fsigned-char -DLINUX -DNDEBUG -Isrc -I$SDL_SRC/include -I$W/sdl-build/include -I$W/sdl-build/include-config-release"
 SRCS=$(ls src/*.cpp src/vic-ii/*.cpp src/sound/*.cpp src/resid-0.16/*.cpp src/graphics/*.cpp \
           src/castle/*.cpp src/castle/objects/*.cpp src/hd/*.cpp)
 OBJS=""
