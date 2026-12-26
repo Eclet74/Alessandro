@@ -264,6 +264,7 @@
   .prow .pn small{color:var(--muted);letter-spacing:.04em;font-size:11px;font-variant-numeric:tabular-nums}
   .prow .pc{display:flex;flex-direction:column;gap:3px}
   .prow .pc .l{font-size:9px;letter-spacing:.18em;color:var(--muted)} .prow .pc .cv{font-size:13px;color:var(--text);font-variant-numeric:tabular-nums}
+  .short{color:#ff5f52;font-weight:600}   /* sostanza sottoscorta: tasto inibito per mancanza di materiale */
   .prow .pa{justify-self:end}
   .prow.rtech{grid-template-columns:1fr 160px}
 
@@ -1832,6 +1833,15 @@ function totalRate(){ return Math.round(MINERALS.reduce((a,m)=>a+mrate(m.moon),0
 
 function effCost(c){ const k=DIF().cost, o={}; for(const id in c) o[id]=c[id]*k; return o; }
 function canAfford(c){ const e=effCost(c); for(const id in e){ if((stock[id]||0) < e[id]-1e-6) return false; } return true; }
+/* costo come stringa; con highlight=true evidenzia in rosso le sostanze sottoscorta (tasto inibito per mancanza di materiale) */
+function costTokens(obj, highlight){
+  if(!highlight) return obj.cost||'';
+  const eff=effCost(obj.c||{});
+  return (obj.cost||'').split('·').map(tok=>{ const t=tok.trim(); if(!t) return '';
+    const id=AB2ID[t.split(/\s+/)[0]]||t.split(/\s+/)[0];
+    return ((stock[id]||0) < (eff[id]||0)-1e-6) ? '<span class="short">'+t+'</span>' : t;
+  }).filter(Boolean).join(' · ');
+}
 function spend(c){ const e=effCost(c); for(const id in e) stock[id]=(stock[id]||0)-e[id]; }
 
 function prodState(it){ if(it.max && (built[it.id]||0)>=it.max) return 'maxed'; if(it.st==='build') return 'build'; if(it.st==='research'){ const key=it.gate||it.id; return researchDone.includes(key)?'build':'research'; } return 'milestone'; }
@@ -2118,7 +2128,7 @@ function renderScreen(){
       return `<div class="gen ${gs==='lock'?'lock':''} ${building?'bld':''}">
         <div class="mk">MARK ${g.mk}</div>
         <div class="f"><span class="l">${e.outMoon}</span><span class="v">${fmt(g.out)} kW</span></div>
-        <div class="f"><span class="l">${e.cost}</span><span class="v">${g.cost}</span></div>
+        <div class="f"><span class="l">${e.cost}</span><span class="v">${costTokens(g, gs==='build' && !busy && !canAfford(g.c))}</span></div>
         <div class="f"><span class="l">${IT?'Cantiere':'Build'}</span><span class="v">${hoursFmt(g.h)} · ${fmt(g.pw)} kW</span></div>
         <div class="act">${act}</div>
       </div>`;
@@ -2227,7 +2237,7 @@ function renderScreen(){
         else act = `<span class="badge clk" data-act="whyBlocked" data-id="${it.id}">${p.req}: ${p.reqs[it.req]||'—'}</span>`;
         return `<div class="prow ${ps!=='build'?'lock':''}">
           <div class="pn">${p.items[it.id]}<small>${hoursFmt(it.h)} · ${fmt(it.pw)} kW${built[it.id]?' · ×'+built[it.id]:''}</small></div>
-          <div class="pc"><span class="l">${p.cost}</span><span class="cv ${aff?'':'neg'}">${it.cost}</span></div>
+          <div class="pc"><span class="l">${p.cost}</span><span class="cv">${costTokens(it, ps==='build' && !aff)}</span></div>
           <div class="pa">${act}</div>
         </div>`;
       }).join('');
@@ -2337,7 +2347,7 @@ function renderScreen(){
         ? (aff?`<button class="btn" data-act="buildItem" data-id="${id}" data-tip="pBuild">${p.build}</button>`
               :`<button class="btn btn-blocked" data-act="whyBlocked" data-id="${id}">${p.build}</button>`)
         : `<span class="badge clk" data-act="whyBlocked" data-id="${id}">${p.reqRes}</span>`;
-      return `<div class="prow ${ps!=='build'?'lock':''}"><div class="pn">${p.items[id]}<small>${hoursFmt(it.h)} · ${fmt(it.pw)} kW${built[id]?' · ×'+built[id]:''}</small></div><div class="pc"><span class="l">${p.cost}</span><span class="cv ${aff?'':'neg'}">${it.cost}</span></div><div class="pa">${act}</div></div>`; };
+      return `<div class="prow ${ps!=='build'?'lock':''}"><div class="pn">${p.items[id]}<small>${hoursFmt(it.h)} · ${fmt(it.pw)} kW${built[id]?' · ×'+built[id]:''}</small></div><div class="pc"><span class="l">${p.cost}</span><span class="cv">${costTokens(it, ps==='build' && !aff)}</span></div><div class="pa">${act}</div></div>`; };
     s.innerHTML = `
       <div class="panel">
         <div class="phead"><h2>${d.titles.defence}</h2><span class="psub">${f.sub}</span><span class="pnote">${IT?'I Marziani individuano la base e attaccano a ondate crescenti; gli attacchi non fermati colpiscono la colonia e distruggono i generatori. I Fighter (ricerca Laser) neutralizzano gli incursori, il Bunker mette al riparo i generatori.':'Martians locate the base and attack in growing waves; unblocked attacks hit the colony and destroy generators. Fighters (Laser research) neutralise raiders, a Bunker shelters the generators.'}</span></div>
