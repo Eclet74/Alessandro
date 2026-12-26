@@ -320,6 +320,22 @@
   .rosterrow{font-size:12.5px;color:var(--text);border:1px solid var(--edge);border-radius:6px;background:rgba(14,22,32,.45)}
   .rosterrow .rsname{color:#cfe2f2;letter-spacing:.03em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .rosterrow.enr{opacity:.6} .rosterrow.enr .rsname{color:#9fd0ff}
+  .rosterrow.clik{cursor:pointer;transition:border-color .15s,background .15s}
+  .rosterrow.clik:hover{border-color:var(--cyan-dim);background:rgba(88,211,230,.08)}
+  .bayov{position:fixed;inset:0;background:rgba(6,10,16,.72);display:flex;align-items:center;justify-content:center;z-index:200;backdrop-filter:blur(2px)}
+  .baycard{width:min(420px,88vw);background:linear-gradient(180deg,#0e1620,#0a1119);border:1px solid var(--cyan-dim);border-radius:12px;padding:20px 22px;box-shadow:0 20px 60px rgba(0,0,0,.6)}
+  .bayhead{display:flex;align-items:center;justify-content:space-between}
+  .baytitle{font-size:12px;letter-spacing:.16em;color:var(--cyan)}
+  .bayx{background:none;border:none;color:var(--muted);font-size:16px;cursor:pointer;padding:2px 6px;line-height:1}
+  .bayx:hover{color:var(--text)}
+  .baysub{margin-top:6px;font-size:11px;letter-spacing:.1em;color:var(--muted)}
+  .bayname{margin-top:4px;font-size:22px;color:#cfe2f2;letter-spacing:.04em}
+  .baystats{margin-top:14px;display:flex;flex-direction:column;gap:7px}
+  .baystats .brow{display:flex;justify-content:space-between;font-size:12.5px;color:var(--muted);letter-spacing:.06em;border-bottom:1px solid var(--edge);padding-bottom:6px}
+  .baystats .brow .bv{color:var(--text);font-variant-numeric:tabular-nums}
+  .bayact{margin-top:16px;display:flex;gap:10px}
+  .btn.sm{padding:7px 14px;font-size:12.5px}
+  .baynote{margin-top:12px;font-size:10.5px;line-height:1.5;color:var(--muted);opacity:.85}
 
   /* ===== intro cinematica (overlay) ===== */
   #intro{position:fixed;inset:0;z-index:200;background:#000;color:#e6eef7;display:grid;place-items:center;
@@ -1863,6 +1879,9 @@ let asteroidsMined = false; // fascia di asteroidi neutralizzata/minata da un Gr
 let marsConquered = false;  // Marte conquistato con Fleet Carrier + Caccia: ferma gli attacchi e sblocca la terraformazione (REGOLE §1,§12)
 let terraDelivered = false; // Terraformer consegnato sulla Terra con un Carrier (sola andata, REGOLE §1,§6)
 let probesFlight = [];      // sonde in viaggio [{id, arrive(ore)}]
+let ships = [];             // istanze navi-flotta (identità persistente): {uid,type,name} — Tappa 2
+let shipSeq = {};           // contatori per la numerazione dei nomi, per tipo
+let selShip = null;         // nave aperta nel Service Bay (uid), o null
 
 /* ===== STATO DI GIOCO VIVO (M1: loop risorse) ===== */
 const DIFFICULTY = {
@@ -2213,7 +2232,7 @@ function resetGame(){
   goalTerraform=0; terraforming=false; over=null; overReason=null; seen={};
   warned=false; preWarned=false; marsAlertDay=null; attackNo=0; nextAtkDay=null; lastAtk=null; battleReel.length=0;
   epidemic=null; hadEpidemic=false; nextEventDay=null;
-  mining=false; prodQueue=[]; genQueue=[]; researchQueue=[]; hour=0; explored={}; researched={}; colonies={}; colonyStore={}; asteroidsMined=false; marsConquered=false; terraDelivered=false; probesFlight=[]; spaceSel='mars';
+  mining=false; prodQueue=[]; genQueue=[]; researchQueue=[]; hour=0; explored={}; researched={}; colonies={}; colonyStore={}; asteroidsMined=false; marsConquered=false; terraDelivered=false; probesFlight=[]; ships=[]; shipSeq={}; selShip=null; spaceSel='mars';
 }
 
 function solSet(r,expr,mode){
@@ -2238,20 +2257,53 @@ function solMood(){
     for(var i=0;i<roots.length;i++) solSet(roots[i],expr,mode);
   }catch(e){}
 }
-/* Craft Roster — Tappa 1: vista derivata dallo stato attuale (navi come conteggi).
-   Diventerà a istanze individuali nella Tappa 2. */
+/* Craft Roster / Flotta.
+   Tappa 2: identità persistente via ships[], riconciliata dallo stato autorevole
+   (built.* + probesFlight), che resta la fonte di verità delle meccaniche. */
 const ROSTER_LOC={moon:{it:'LUNA',en:'MOON'},space:{it:'SPAZIO',en:'SPACE'},asteroids:{it:'ASTEROIDI',en:'ASTEROIDS'}};
 const ROSTER_ST={docked:{it:'IN DOCK',en:'DOCKED'},enroute:{it:'IN VIAGGIO',en:'EN ROUTE'},mining:{it:'MINA',en:'MINING'}};
+const FLEET_TYPES=['probe','grazer','carrack','waverider','carrier'];
+const SHIP_CAP={probe:0,grazer:600,carrack:1200,waverider:200,carrier:5000}; // capacità cargo (tons) — provvisorie, da verificare
+function mkShip(type){ shipSeq[type]=(shipSeq[type]||0)+1; const n=shipSeq[type];
+  return {uid:'sh'+Math.random().toString(36).slice(2,9), type, name: type==='probe'?('PROBE '+n):(type.toUpperCase()+'-'+String(n).padStart(2,'0'))}; }
+function fleetTarget(t){ return (built[t]||0) + (t==='probe'?probesFlight.length:0); }
+// allinea ships[] ai conteggi autorevoli, preservando l'identità delle navi che restano
+function reconcileShips(){
+  for(const t of FLEET_TYPES){
+    let have=ships.filter(s=>s.type===t); const tgt=fleetTarget(t);
+    while(have.length<tgt){ const s=mkShip(t); ships.push(s); have.push(s); }
+    while(have.length>tgt){ const rem=have.pop(); const i=ships.indexOf(rem); if(i>=0) ships.splice(i,1); }
+  }
+}
+function shipByUid(u){ return ships.find(s=>s.uid===u)||null; }
 function fleetRoster(){
-  const rows=[], bn=id=>((I18N[lang].space.bodies||{})[id]||id), pad=k=>String(k).padStart(2,'0');
-  let n=0;
-  probesFlight.slice().sort((a,b)=>a.depart-b.depart).forEach(pf=>rows.push({name:'PROBE '+(++n), loc:'space', status:'enroute', dest:bn(pf.id)}));
-  for(let i=0;i<(built.probe||0);i++) rows.push({name:'PROBE '+(++n), loc:'moon', status:'docked', dest:null});
-  for(let i=0;i<(built.grazer||0);i++){ const m=(i===0&&mining); rows.push({name:'GRAZER-'+pad(i+1), loc:m?'asteroids':'moon', status:m?'mining':'docked', dest:null}); }
-  for(let i=0;i<(built.waverider||0);i++) rows.push({name:'WAVERIDER-'+pad(i+1), loc:'moon', status:'docked', dest:null});
-  for(let i=0;i<(built.carrack||0);i++) rows.push({name:'CARRACK-'+pad(i+1), loc:'moon', status:'docked', dest:null});
-  for(let i=0;i<(built.carrier||0);i++) rows.push({name:'CARRIER-'+pad(i+1), loc:'moon', status:'docked', dest:null});
+  reconcileShips();
+  const rows=[], bn=id=>((I18N[lang].space.bodies||{})[id]||id);
+  const probes=ships.filter(s=>s.type==='probe'), flights=probesFlight.slice().sort((a,b)=>a.depart-b.depart);
+  probes.forEach((s,i)=>{ if(i<flights.length) rows.push({uid:s.uid,name:s.name,loc:'space',status:'enroute',dest:bn(flights[i].id),dock:false});
+                          else rows.push({uid:s.uid,name:s.name,loc:'moon',status:'docked',dest:null,dock:true}); });
+  ships.filter(s=>s.type==='grazer').forEach((s,i)=>{ const m=(i===0&&mining); rows.push({uid:s.uid,name:s.name,loc:m?'asteroids':'moon',status:m?'mining':'docked',dest:null,dock:!m}); });
+  ['waverider','carrack','carrier'].forEach(t=>ships.filter(s=>s.type===t).forEach(s=>rows.push({uid:s.uid,name:s.name,loc:'moon',status:'docked',dest:null,dock:true})));
   return rows;
+}
+// Service Bay (hangar di una nave in dock): overlay modale
+function bayHtml(){
+  const s=shipByUid(selShip); if(!s) return '';
+  const IT=lang==='it', tname=(I18N[lang].prod.items[s.type]||s.type), cap=SHIP_CAP[s.type]||0;
+  return `<div class="bayov" data-act="closeBay"><div class="baycard" data-act="bayNoop">
+    <div class="bayhead"><span class="baytitle">${IT?'HANGAR · SERVICE BAY':'SERVICE BAY'}</span><button class="bayx" data-act="closeBay" aria-label="${IT?'chiudi':'close'}">✕</button></div>
+    <div class="baysub">${IT?'BASE LUNARE':'MOON BASE'} · ${tname}</div>
+    <div class="bayname">${s.name}</div>
+    <div class="baystats">
+      <div class="brow"><span>${IT?'EQUIPAGGIO':'CREW'}</span><span class="bv">0 / 0</span></div>
+      <div class="brow"><span>${IT?'CAPACITÀ':'CAPACITY'}</span><span class="bv">${cap} t</span></div>
+    </div>
+    <div class="bayact">
+      <button class="btn sm" data-act="nameShip" data-uid="${s.uid}">${IT?'Rinomina':'Name Ship'}</button>
+      <button class="btn sm warnbtn" data-act="scrapShip" data-uid="${s.uid}">${IT?'Demolisci':'Scrap Ship'}</button>
+    </div>
+    <div class="baynote">${IT?'Equipaggio e capacità: valori provvisori (da verificare nell\'originale). Lancio e carico arrivano nelle prossime tappe.':'Crew and capacity: provisional values (to verify). Launch and cargo come in the next stages.'}</div>
+  </div></div>`;
 }
 function renderScreen(){
   const d = I18N[lang], s = document.getElementById('screen');
@@ -2720,12 +2772,13 @@ function renderScreen(){
               <div class="rosterhead"><span>${IT?'NAVE':'SHIP NAME'}</span><span>${IT?'POSIZIONE':'LOCATION'}</span><span>${IT?'STATO':'STATUS'}</span><span>${IT?'DESTINAZIONE':'DESTINATION'}</span></div>
               ${(()=>{ const rr=fleetRoster(); return rr.length? rr.map(r=>{
                   const loc=(ROSTER_LOC[r.loc]||{})[lang]||r.loc, st=(ROSTER_ST[r.status]||{})[lang]||r.status;
-                  return `<div class="rosterrow${r.status==='enroute'?' enr':''}"><span class="rsname">${r.name}</span><span>${loc}</span><span>${st}</span><span>${r.dest||(IT?'—':'NONE')}</span></div>`;
+                  const clk=r.dock?` data-act="openBay" data-uid="${r.uid}"`:'';
+                  return `<div class="rosterrow${r.status==='enroute'?' enr':''}${r.dock?' clik':''}"${clk}><span class="rsname">${r.name}</span><span>${loc}</span><span>${st}</span><span>${r.dest||(IT?'—':'NONE')}</span></div>`;
                 }).join('') : `<div class="pnote">${IT?'Nessuna nave in flotta':'No ships in fleet'}</div>`; })()}
             </div>
           </div>
         </div>
-      </div>`;
+      </div>${bayHtml()}`;
     startGlobe(sel.id, mineralsKnown || lifeKnown);
   } else {
     s.innerHTML = `
@@ -3028,6 +3081,11 @@ document.getElementById('screen').addEventListener('click', e=>{
         else { const ec=effCost(it.c); const miss=Object.keys(ec).filter(k=>(stock[k]||0)<ec[k]-1e-6).map(k=>k+' '+Math.ceil(ec[k]-(stock[k]||0)));
           msg={it:'Minerali insufficienti — manca: '+(miss.join(' · ')||'—')+'. Continua a estrarre dalle miniere.', en:'Not enough minerals — missing: '+(miss.join(' · ')||'—')+'. Keep mining.'}; }
         sysToast(msg); } }
+    else if(a==='openBay'){ selShip=act.dataset.uid; }
+    else if(a==='closeBay'){ selShip=null; }
+    else if(a==='bayNoop'){ /* click sulla card: non chiude */ }
+    else if(a==='nameShip'){ const s=shipByUid(act.dataset.uid); if(s){ const nm=prompt(lang==='it'?'Nome nave:':'Ship name:', s.name); if(nm&&nm.trim()) s.name=nm.trim().slice(0,24); } }
+    else if(a==='scrapShip'){ const s=shipByUid(act.dataset.uid); if(s && confirm(lang==='it'?('Demolire '+s.name+'?'):('Scrap '+s.name+'?'))){ const i=ships.indexOf(s); if(i>=0) ships.splice(i,1); if((built[s.type]||0)>0) built[s.type]--; selShip=null; } }
     renderScreen(); tutorCheck(); advisorEval(); saveGame(); return;
   }
   const n=e.target.closest('[data-screen]'); if(n) go(n.dataset.screen);
@@ -3125,7 +3183,7 @@ function startGame(){
 function saveGame(){
   try{ localStorage.setItem('mb_save', JSON.stringify({v:1,mode,current,hour,mining,terraforming,
     goalTerraform,stock,gensInstalled,researchDone,built,pop,prodQueue,genQueue,researchQueue,explored,researched,spaceSel,seen,
-    warned,preWarned,marsAlertDay,attackNo,nextAtkDay,lastAtk,colonies,colonyStore,asteroidsMined,marsConquered,terraDelivered,probesFlight,epidemic,hadEpidemic,nextEventDay,assistOn,mk3Day,mk3Failed})); }catch(e){}
+    warned,preWarned,marsAlertDay,attackNo,nextAtkDay,lastAtk,colonies,colonyStore,asteroidsMined,marsConquered,terraDelivered,probesFlight,ships,shipSeq,epidemic,hadEpidemic,nextEventDay,assistOn,mk3Day,mk3Failed})); }catch(e){}
 }
 function readSave(){ try{ const r=JSON.parse(localStorage.getItem('mb_save')||'null'); return (r&&r.v===1&&r.stock&&r.mode)?r:null; }catch(e){ return null; } }
 function hasSave(){ return !!readSave(); }
@@ -3138,7 +3196,7 @@ function loadGame(){
   built=r.built||{}; pop=r.pop||{total:100,cap:100,health:94,morale:88};
   prodQueue=r.prodQueue||[]; genQueue=r.genQueue||[]; researchQueue=r.researchQueue||[];
   explored=r.explored||{}; researched=r.researched||{}; spaceSel=r.spaceSel||'mars'; seen=r.seen||{};
-  colonies=r.colonies||{}; colonyStore=r.colonyStore||{}; asteroidsMined=!!r.asteroidsMined; marsConquered=!!r.marsConquered; terraDelivered=!!r.terraDelivered; probesFlight=r.probesFlight||[];
+  colonies=r.colonies||{}; colonyStore=r.colonyStore||{}; asteroidsMined=!!r.asteroidsMined; marsConquered=!!r.marsConquered; terraDelivered=!!r.terraDelivered; probesFlight=r.probesFlight||[]; ships=r.ships||[]; shipSeq=r.shipSeq||{}; selShip=null;
   warned=!!r.warned; preWarned=!!r.warned||!!r.preWarned; marsAlertDay=(r.marsAlertDay!=null?r.marsAlertDay:null); attackNo=r.attackNo||0; nextAtkDay=(r.nextAtkDay!=null?r.nextAtkDay:null); lastAtk=r.lastAtk||null; overReason=null;
   epidemic=r.epidemic||null; hadEpidemic=!!r.hadEpidemic; nextEventDay=(r.nextEventDay!=null?r.nextEventDay:null);
   tutorOn=false; assistOn=!!r.assistOn; clearTutHl(); tutEl.classList.add('chidden'); commReset();

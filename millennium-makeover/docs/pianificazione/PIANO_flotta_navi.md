@@ -16,13 +16,13 @@ Deciso dall'utente: **fedeltà piena (manuale)**. Si ricostruisce il sistema nav
 - Lancio sonda dal settore **Spazio** (azione `probe`), non da un roster.
 
 ## Tappe (ognuna testata + commit)
-1. **Craft Roster (vista derivata, sola lettura)** — pannello "Flotta" nel settore Spazio (toggle Mappa⇄Flotta) che mostra le navi con nome/posizione/stato/destinazione, calcolate dallo stato attuale. Nessun refactor: solo visibilità. *(fa vedere subito il risultato, rischio zero)*
-2. **Modello a istanze** — `ships = [{uid,type,name,loc,status,dest,cargo,crew,arrive}]` come unica fonte di verità per le navi-flotta (probe, grazer, carrack, waverider, carrier). I conteggi `built.*` per queste derivano da `ships`. Produzione e lancio creano/usano istanze. Save/load aggiornati. Il roster passa da derivato a reale.
-3. **Service Bay** — click su nave in dock → scheda nave con stats + azioni **Name Ship** e **Scrap Ship** (le più semplici) + modello/ritratto nave.
-4. **Flusso di lancio** — azione **Launch** → selezione destinazione (38 corpi) → conferma con **ETA** → nave EN ROUTE → arrivo → atterraggio (sonda = sonda il corpo). Sposta qui il lancio sonde (oggi nel settore Spazio).
-5. **Trasporto manuale** — **Transfer Minerals/Cargo**: carichi i minerali dal deposito di una colonia su una nave in dock lì, la lanci verso la Luna, scarichi. Capacità cargo per tipo nave. Sostituisce/affianca il Carrack automatico.
-6. **Equipaggio (Assign Crew) + capacità** — se confermato che contano (sulle Probe erano 0): crew min/max per nave, capacity tons. *(da verificare ancora nell'originale)*
-7. **Pulizia/integrazione** — rimozione trasporto automatico se del tutto sostituito, i18n completo, tutorial aggiornato, Grazer auto-scarico (da confermare).
+1. ✅ **FATTA** (commit f03d54c) — **Craft Roster** nel settore Spazio: navi con nome/posizione/stato/destinazione.
+2. ✅ **FATTA** — **Modello a istanze** `ships = [{uid,type,name}]`, identità persistente riconciliata dallo stato autorevole (`built.*` + `probesFlight`, che restano la fonte di verità delle meccaniche). Helper `reconcileShips/mkShip/shipByUid`. Save/load + reset aggiornati. Il roster usa le istanze; numerazione nomi stabile. *(Nota: la scelta di quale sonda parte è ancora "fungibile" — l'identità per-nave nel lancio arriva alla Tappa 4.)*
+3. ✅ **FATTA** — **Service Bay**: click su nave in dock → modale con tipo, nome, Equipaggio/Capacità (provvisori) + **Rinomina** (Name Ship) e **Demolisci** (Scrap Ship). Scrap decrementa il conteggio autorevole.
+4. ⏳ **Flusso di lancio** — azione **Launch** nel Service Bay → selezione destinazione (38 corpi) → conferma con **ETA** → nave EN ROUTE → arrivo → atterraggio. Rende il lancio per-nave (identità reale) e sposta qui il lancio sonde (oggi nel settore Spazio).
+5. ⏳ **Trasporto manuale** — **Transfer Minerals/Cargo**: carichi i minerali dal deposito di una colonia su una nave in dock lì, la lanci verso la Luna, scarichi. Capacità cargo per tipo nave. Sostituisce/affianca il Carrack automatico.
+6. ⏳ **Equipaggio (Assign Crew) + capacità** — se confermato che contano (sulle Probe erano 0): crew min/max per nave, capacity tons. Valori attuali (`SHIP_CAP`) sono **provvisori** finché non verificati. *(da verificare nell'originale)*
+7. ⏳ **Pulizia/integrazione** — rimozione trasporto automatico se del tutto sostituito, i18n completo, tutorial aggiornato, Grazer auto-scarico (da confermare).
 
 ## Da confermare ancora (non bloccano le prime tappe)
 - Il **Grazer** scarica da solo alla base dopo il mining, o serve Transfer Minerals?
