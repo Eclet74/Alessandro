@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128" role="img" aria-label="Rame">
+  <title>Rame</title>
+  <g transform="translate(0 0)">
+    <g stroke="#873E25" stroke-width="2" stroke-linejoin="round">
+ <path d="M22 57 L32 35 L48 28 L61 35 L77 30 L88 49 L78 72 L57 83 L34 77Z" fill="#C66A3D"/>
+ <path d="M32 35 L48 28 L53 49 L22 57Z" fill="#E99A68"/>
+ <path d="M48 28 L61 35 L53 49Z" fill="#F2B184"/>
+ <path d="M61 35 L77 30 L88 49 L64 56 L53 49Z" fill="#B95732"/>
+ <path d="M53 49 L64 56 L78 72 L57 83 L34 77 L22 57Z" fill="#A94D2D"/>
+ <path d="M64 56 L88 49 L78 72Z" fill="#D77B4C"/>
+ <path d="M34 40 L45 34" stroke="#FFD0A8" stroke-width="3"/>
+</g>
+  </g>
+</svg>

@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128" role="img" aria-label="Silicio">
+  <title>Silicio</title>
+  <g transform="translate(0 0)">
+    <g stroke="#493D82" stroke-width="2" stroke-linejoin="round">
+ <path d="M25 69 L29 39 L49 20 L73 29 L84 57 L67 82 L40 84Z" fill="#8176C8"/>
+ <path d="M29 39 L49 20 L54 49 L25 69Z" fill="#C8C0F2"/>
+ <path d="M49 20 L73 29 L54 49Z" fill="#E4DFFF"/>
+ <path d="M73 29 L84 57 L54 49Z" fill="#A49AE0"/>
+ <path d="M54 49 L84 57 L67 82Z" fill="#5E559F"/>
+ <path d="M25 69 L54 49 L67 82 L40 84Z" fill="#7066B4"/>
+ <path d="M37 38 L48 27" stroke="#FFFFFF" stroke-width="3"/>
+</g>
+  </g>
+</svg>

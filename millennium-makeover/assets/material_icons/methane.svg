@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128" role="img" aria-label="Metano">
+  <title>Metano</title>
+  <g transform="translate(0 0)">
+    <g stroke="#4C8736" stroke-width="2" stroke-linejoin="round">
+ <path d="M55 22 L75 33 L83 54 L70 75 L47 79 L29 63 L33 39Z" fill="#A5D84D"/>
+ <path d="M55 22 L61 48 L33 39Z" fill="#D7F28B"/>
+ <path d="M55 22 L75 33 L61 48Z" fill="#BDE96A"/>
+ <path d="M75 33 L83 54 L61 48Z" fill="#77BD43"/>
+ <path d="M61 48 L83 54 L70 75 L47 79Z" fill="#5FAE42"/>
+ <path d="M33 39 L61 48 L47 79 L29 63Z" fill="#8CCB4B"/>
+ <path d="M42 40 L53 30" stroke="#F2FFD2" stroke-width="3" stroke-linecap="round"/>
+</g>
+  </g>
+</svg>

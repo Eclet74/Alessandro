@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128" role="img" aria-label="Cromo">
+  <title>Cromo</title>
+  <g transform="translate(0 0)">
+    <g stroke="#235D61" stroke-width="2" stroke-linejoin="round">
+ <path d="M21 43 L38 24 L61 20 L82 38 L77 68 L53 84 L29 72Z" fill="#3E9B98"/>
+ <path d="M38 24 L61 20 L55 47 L21 43Z" fill="#A9E2D9"/>
+ <path d="M61 20 L82 38 L55 47Z" fill="#6BC4BC"/>
+ <path d="M82 38 L77 68 L55 47Z" fill="#287D7E"/>
+ <path d="M55 47 L77 68 L53 84Z" fill="#1E666D"/>
+ <path d="M21 43 L55 47 L53 84 L29 72Z" fill="#398A8B"/>
+ <path d="M39 30 L55 26" stroke="#E3FFFA" stroke-width="3"/>
+</g>
+  </g>
+</svg>

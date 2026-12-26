@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128" role="img" aria-label="Alluminio">
+  <title>Alluminio</title>
+  <g transform="translate(0 0)">
+    <g stroke="#77848D" stroke-width="2" stroke-linejoin="round">
+ <path d="M25 34 L68 25 L83 36 L83 68 L40 80 L25 68Z" fill="#C6D0D6"/>
+ <path d="M25 34 L68 25 L83 36 L40 47Z" fill="#F1F4F6"/>
+ <path d="M40 47 L83 36 L83 68 L40 80Z" fill="#9EABB4"/>
+ <path d="M25 34 L40 47 L40 80 L25 68Z" fill="#DCE3E7"/>
+ <path d="M33 37 L65 30" stroke="#FFFFFF" stroke-width="3"/>
+</g>
+  </g>
+</svg>

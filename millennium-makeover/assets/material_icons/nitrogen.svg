@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128" role="img" aria-label="Azoto">
+  <title>Azoto</title>
+  <g transform="translate(0 0)">
+    <g stroke="#554B9B" stroke-width="2" stroke-linejoin="round">
+ <path d="M25 57 C17 48 24 37 36 38 C38 25 52 21 62 30 C72 23 85 32 82 44 C94 51 87 65 76 66 C71 78 55 78 47 70 C35 76 22 69 25 57Z" fill="#8C83D8"/>
+ <path d="M35 42 C43 34 52 37 56 43 C63 34 75 37 77 47" fill="none" stroke="#D9D4FF" stroke-width="3" stroke-linecap="round"/>
+ <path d="M31 59 Q43 68 53 60 Q66 71 79 58" fill="none" stroke="#6258B2" stroke-width="3" stroke-linecap="round"/>
+</g>
+  </g>
+</svg>

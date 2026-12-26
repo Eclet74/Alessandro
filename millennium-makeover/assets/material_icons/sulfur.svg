@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128" role="img" aria-label="Zolfo">
+  <title>Zolfo</title>
+  <g transform="translate(0 0)">
+    <g stroke="#A97808" stroke-width="2" stroke-linejoin="round">
+ <path d="M25 78 L29 46 L42 23 L53 40 L65 17 L75 43 L86 57 L74 82 L49 88Z" fill="#F5D329"/>
+ <path d="M29 46 L42 23 L48 55 L25 78Z" fill="#FFE96B"/>
+ <path d="M42 23 L53 40 L48 55Z" fill="#F9E052"/>
+ <path d="M53 40 L65 17 L69 54 L48 55Z" fill="#FFF18A"/>
+ <path d="M65 17 L75 43 L69 54Z" fill="#E6B91B"/>
+ <path d="M48 55 L69 54 L74 82 L49 88Z" fill="#DDAE12"/>
+ <path d="M69 54 L86 57 L74 82Z" fill="#F2CE36"/>
+</g>
+  </g>
+</svg>

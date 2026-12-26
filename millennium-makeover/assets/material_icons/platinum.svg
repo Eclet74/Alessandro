@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128" role="img" aria-label="Platino">
+  <title>Platino</title>
+  <g transform="translate(0 0)">
+    <g stroke="#777080" stroke-width="2" stroke-linejoin="round">
+ <path d="M54 19 L80 37 L72 69 L48 84 L25 64 L30 36Z" fill="#C9C1D2"/>
+ <path d="M54 19 L58 49 L30 36Z" fill="#F3EDF7"/>
+ <path d="M54 19 L80 37 L58 49Z" fill="#DDD5E5"/>
+ <path d="M80 37 L72 69 L58 49Z" fill="#A9A1B8"/>
+ <path d="M58 49 L72 69 L48 84Z" fill="#B8AFC6"/>
+ <path d="M30 36 L58 49 L48 84 L25 64Z" fill="#E4DCEB"/>
+ <path d="M38 37 L51 27" stroke="#FFFFFF" stroke-width="3"/>
+</g>
+  </g>
+</svg>

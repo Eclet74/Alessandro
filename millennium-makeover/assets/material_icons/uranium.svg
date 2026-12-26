@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128" role="img" aria-label="Uranio">
+  <title>Uranio</title>
+  <g transform="translate(0 0)">
+    <g stroke="#426B22" stroke-width="2" stroke-linejoin="round">
+ <path d="M22 72 L25 48 L37 35 L42 18 L58 34 L75 29 L86 51 L78 76 L54 87 L31 83Z" fill="#83B82E"/>
+ <path d="M25 48 L37 35 L48 55 L22 72Z" fill="#B5DE4E"/>
+ <path d="M37 35 L42 18 L58 34 L48 55Z" fill="#D5F06A"/>
+ <path d="M42 18 L58 34 L75 29 L63 52 L48 55Z" fill="#A2D43D"/>
+ <path d="M75 29 L86 51 L63 52Z" fill="#6E9F29"/>
+ <path d="M48 55 L63 52 L78 76 L54 87 L31 83 L22 72Z" fill="#547F26"/>
+ <path d="M63 52 L86 51 L78 76Z" fill="#91C333"/>
+ <path d="M35 45 L42 30" stroke="#E9FF9C" stroke-width="3"/>
+</g>
+  </g>
+</svg>

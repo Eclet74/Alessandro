@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128" role="img" aria-label="Argento">
+  <title>Argento</title>
+  <g transform="translate(0 0)">
+    <g stroke="#7D8B96" stroke-width="2" stroke-linejoin="round">
+ <path d="M55 18 L64 39 L86 34 L72 52 L84 72 L61 66 L48 87 L43 64 L20 61 L39 48 L31 27 L51 38Z" fill="#D8E2E9"/>
+ <path d="M55 18 L64 39 L51 48Z" fill="#FFFFFF"/>
+ <path d="M64 39 L86 34 L65 53 L51 48Z" fill="#B8C6D0"/>
+ <path d="M86 34 L72 52 L65 53Z" fill="#EFF4F7"/>
+ <path d="M65 53 L72 52 L84 72 L61 66Z" fill="#A8B8C4"/>
+ <path d="M51 48 L65 53 L61 66 L48 87 L43 64Z" fill="#C4D0D8"/>
+ <path d="M39 48 L51 48 L43 64 L20 61Z" fill="#EEF3F6"/>
+</g>
+  </g>
+</svg>

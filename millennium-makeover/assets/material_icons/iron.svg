@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128" role="img" aria-label="Ferro">
+  <title>Ferro</title>
+  <g transform="translate(0 0)">
+    <g stroke="#37383B" stroke-width="2" stroke-linejoin="round">
+ <path d="M18 61 L27 37 L43 30 L51 21 L70 34 L84 53 L76 76 L53 86 L30 80Z" fill="#56585B"/>
+ <path d="M27 37 L43 30 L51 48 L18 61Z" fill="#77797B"/>
+ <path d="M43 30 L51 21 L70 34 L51 48Z" fill="#8A8986"/>
+ <path d="M51 48 L70 34 L84 53 L62 64Z" fill="#484A4E"/>
+ <path d="M18 61 L51 48 L62 64 L53 86 L30 80Z" fill="#3E4145"/>
+ <path d="M62 64 L84 53 L76 76 L53 86Z" fill="#68696A"/>
+ <circle cx="37" cy="63" r="3" fill="#292B2E" stroke="none"/><circle cx="70" cy="48" r="2.5" fill="#292B2E" stroke="none"/>
+</g>
+  </g>
+</svg>

@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128" role="img" aria-label="Ossigeno">
+  <title>Ossigeno</title>
+  <g transform="translate(0 0)">
+    <g stroke="#B94B28" stroke-width="2" stroke-linejoin="round">
+ <path d="M33 31 L45 21 L57 30 L72 25 L82 39 L75 52 L82 65 L66 76 L51 68 L37 76 L25 62 L31 49 L23 39Z" fill="#F07842"/>
+ <path d="M45 21 L57 30 L49 45 L31 49 L33 31Z" fill="#FFB16D"/>
+ <path d="M57 30 L72 25 L82 39 L63 48 L49 45Z" fill="#E95B36"/>
+ <path d="M49 45 L63 48 L75 52 L66 76 L51 68 L37 76 L31 49Z" fill="#C94A2F"/>
+ <path d="M39 34 L46 28" stroke="#FFE0B9" stroke-width="3" stroke-linecap="round"/>
+</g>
+  </g>
+</svg>

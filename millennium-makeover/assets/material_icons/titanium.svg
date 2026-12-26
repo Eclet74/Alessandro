@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128" role="img" aria-label="Titanio">
+  <title>Titanio</title>
+  <g transform="translate(0 0)">
+    <g stroke="#425C78" stroke-width="2" stroke-linejoin="round">
+ <path d="M22 69 L35 29 L57 18 L80 35 L74 75 L48 88Z" fill="#7897B8"/>
+ <path d="M35 29 L57 18 L55 49 L22 69Z" fill="#C1D4E5"/>
+ <path d="M57 18 L80 35 L55 49Z" fill="#9EB6CC"/>
+ <path d="M55 49 L80 35 L74 75 L48 88Z" fill="#506F91"/>
+ <path d="M22 69 L55 49 L48 88Z" fill="#6685A5"/>
+ <path d="M37 33 L51 25" stroke="#F1F7FC" stroke-width="3"/>
+</g>
+  </g>
+</svg>
