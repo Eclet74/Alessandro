@@ -31,6 +31,7 @@
 #include "castle/objects/object.hpp"
 #include "castleManager.h"
 #include "creep.h"
+#include "hd/hdTouch.h"
 #include "version.h"
 #include "sound/sound.h"
 
@@ -294,7 +295,8 @@ void cCreep::run( int pArgCount, char *pArgs[] ) {
 	startLog( "title picture" );
 	titleDisplay();
 	startLog( "controls screens" );
-	DisplayControls();
+	if( !cHDTouch::get().enabled() )		// (0.78.0) keyboard / pad pictures: not on a touch screen
+		DisplayControls();
 #endif
 
 	mStartCastle = playLevel;

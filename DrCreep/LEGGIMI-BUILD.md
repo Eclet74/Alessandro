@@ -45,3 +45,20 @@ In alternativa su Windows si può usare il progetto Visual Studio 2019 presente 
 
 Vedi `LEGGIMI.txt`: serve l'immagine disco originale `.D64` del gioco nella cartella `data`
 (non inclusa: i castelli, la grafica e i suoni vengono letti da lì).
+
+## Android (APK, 0.78.0)
+
+`./build-android.sh path/to/game.d64 path/to/hd-pack` builds `build/android/DrCreep-HD.apk`
+(arm64-v8a, Android 5.0 or later), to install directly on the phone (no store).
+
+Requirements: the Android SDK command-line tools with `platforms;android-34`,
+`build-tools;35.0.0` and `ndk;27.2.12479018` (`ANDROID_HOME` pointing to the SDK), a JDK,
+cmake, ninja and zip. SDL 2.32.10 is downloaded from GitHub (or `SDL_SRC` points to its source).
+
+The APK is signed with the key in `DRCREEP_KEYSTORE` (default `~/.drcreep-android.keystore`,
+created when missing). Keep that file: an update signed with another key cannot be installed
+over the old one (the old app must be removed first, losing its saves).
+
+The APK contains the D64 given on the command line: like the web build, it is for private
+sharing only. The game data is copied to the app's internal storage at the first start
+(`androidPrepare` in `src/stdafx.cpp`); touch controls are in `src/hd/hdTouch.cpp`.

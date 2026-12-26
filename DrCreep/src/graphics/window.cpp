@@ -22,6 +22,7 @@
 
 #include "stdafx.h"
 #include "creep.h"
+#include "hd/hdTouch.h"
 
 cWindow::cWindow() {
 
@@ -48,6 +49,7 @@ cWindow::~cWindow() {
 
 bool cWindow::InitWindow(const std::string& pWindowTitle) {
 
+	cHDTouch::get().init();					// (0.78.0) touch controls: hints before SDL_Init
 	startLog("SDL init");
 	if (SDL_Init(SDL_INIT_VIDEO | SDL_INIT_AUDIO | SDL_INIT_JOYSTICK | SDL_INIT_GAMECONTROLLER ) != 0) {
 		// (0.74.1) without audio or pads the game still runs: retry with video only
@@ -116,6 +118,7 @@ void cWindow::EventCheck() {
 	while (SDL_PollEvent(&SysEvent)) {
 
 		cEvent Event;
+		cHDTouch::get().event(SysEvent);		// (0.78.0) touch controls
 
 		switch (SysEvent.type) {
 		case SDL_KEYDOWN:
@@ -258,6 +261,7 @@ bool cWindow::CanChangeToMultiplier(const size_t pNewMultiplier) {
 
 void cWindow::FrameEnd() {
 
+	cHDTouch::get().draw(mRenderer);			// (0.78.0) touch controls over the frame
 	SDL_RenderPresent(mRenderer);
 	SDL_RenderClear(mRenderer);
 }
