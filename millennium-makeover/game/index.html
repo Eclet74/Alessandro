@@ -2115,6 +2115,7 @@ function economyTick(h){
   if(asteroidsMined){ const ab=BODYDATA.asteroids; if(ab&&ab.res){ for(const k in ab.res) stock[k]=(stock[k]||0)+(ab.res[k]/24)*h*dif.yield; } }
   // sonde in viaggio: all'arrivo il corpo è scansionato (minerali e abitabilità rivelati)
   if(probesFlight.length){ probesFlight = probesFlight.filter(pf=>{ if(hour>=pf.arrive){ explored[pf.id]=true; logEvent('probe-arrivo',{id:pf.id}); if(pf.uid){ const i=ships.findIndex(s=>s.uid===pf.uid); if(i>=0) ships.splice(i,1); } const nm=(I18N[lang].space.bodies[pf.id]||pf.id); advNote({it:'Sonda arrivata su '+nm+': minerali rilevati. Analizza i dati sonda (DESTINAZIONE) per rivelare abitabilità e forma di vita.',en:'Probe reached '+nm+': minerals detected. Analyse the probe data (DESTINATION) to reveal habitability and lifeform.'}); return false; } return true; }); }
+  tickMissions();   // trasporto manuale (navi cargo in missione)
   // produzione
   let hp=h; while(hp>0 && prodQueue.length){ const it=prodQueue[0]; const dec=Math.min(hp,it.hLeft); it.hLeft-=dec; hp-=dec; if(it.hLeft<=0){ applyProdEffect(it.id); logEvent('prod-done',{id:it.id}); advNote({it:'Costruzione completata: una nuova unità è pronta.',en:'Construction complete: a new unit is ready.'}); prodQueue.shift(); } }
   // costruzione generatori (uno alla volta; consuma potenza mentre è in cantiere)
@@ -2303,6 +2304,24 @@ function launchProbe(id, uid){
   }
   return true;
 }
+const TRANSPORT_TYPES=['carrack','waverider']; // navi abilitate al trasporto manuale colonia→Luna (ibrido: l'auto-Carrack resta)
+function coloniesWithMinerals(){ return Object.keys(colonies).filter(id=>colonies[id] && colonyBufTotal(id)>0.5); }
+// Missioni di trasporto manuale: andata alla colonia → carico → ritorno → scarico nello stock
+function tickMissions(){
+  for(const s of ships){
+    const m=s.mission; if(!m) continue;
+    if(m.phase==='out' && hour>=m.arrive){
+      const buf=colonyStore[m.colony]||(colonyStore[m.colony]={}); let tot=0; for(const k in buf) tot+=buf[k];
+      const cap=SHIP_CAP[s.type]||0, take=Math.min(cap, tot); m.loaded={};
+      if(tot>0 && take>0){ const f=take/tot; for(const k in buf){ const amt=buf[k]*f; m.loaded[k]=(m.loaded[k]||0)+amt; buf[k]-=amt; if(buf[k]<0.01) delete buf[k]; } }
+      const body=SYSTEM.find(x=>x.id===m.colony)||{days:1}, wr=(s.type==='waverider')?0.5:1;
+      m.phase='in'; m.arrive=hour+Math.max(1,Math.round(body.days*24*DIF().time*wr));
+    } else if(m.phase==='in' && hour>=m.arrive){
+      let any=0; for(const k in (m.loaded||{})){ stock[k]=(stock[k]||0)+m.loaded[k]; any+=m.loaded[k]; }
+      logEvent('trasporto-done',{type:s.type,colony:m.colony}); delete s.mission;
+    }
+  }
+}
 function fleetRoster(){
   reconcileShips();
   const rows=[], bn=id=>((I18N[lang].space.bodies||{})[id]||id);
@@ -2313,15 +2332,21 @@ function fleetRoster(){
   noUid.forEach((f,i)=>{ const s=free[i]; if(s){ used.add(s.uid); pairs.push([s,f]); } });
   pairs.forEach(([s,f])=>rows.push({uid:s.uid,name:s.name,loc:'space',status:'enroute',dest:bn(f.id),dock:false}));
   probes.filter(s=>!used.has(s.uid)).forEach(s=>rows.push({uid:s.uid,name:s.name,loc:'moon',status:'docked',dest:null,dock:true}));
-  ships.filter(s=>s.type==='grazer').forEach((s,i)=>{ const m=(i===0&&mining); rows.push({uid:s.uid,name:s.name,loc:m?'asteroids':'moon',status:m?'mining':'docked',dest:null,dock:!m}); });
-  ['waverider','carrack','carrier'].forEach(t=>ships.filter(s=>s.type===t).forEach(s=>rows.push({uid:s.uid,name:s.name,loc:'moon',status:'docked',dest:null,dock:true})));
+  let gi=0;
+  ['grazer','waverider','carrack','carrier'].forEach(t=>ships.filter(s=>s.type===t).forEach(s=>{
+    if(s.mission){ const m=s.mission; rows.push({uid:s.uid,name:s.name,loc:'space',status:'enroute',dest:m.phase==='out'?bn(m.colony):(lang==='it'?'Luna':'Moon'),dock:false}); return; }
+    if(t==='grazer'){ const mn=(gi++===0&&mining); rows.push({uid:s.uid,name:s.name,loc:mn?'asteroids':'moon',status:mn?'mining':'docked',dest:null,dock:!mn}); }
+    else rows.push({uid:s.uid,name:s.name,loc:'moon',status:'docked',dest:null,dock:true});
+  }));
   return rows;
 }
 // Service Bay (hangar di una nave in dock): overlay modale
 function bayHtml(){
   const s=shipByUid(selShip); if(!s) return '';
   const IT=lang==='it', tname=(I18N[lang].prod.items[s.type]||s.type);
-  const inner = (bayMode==='launch' && s.type==='probe') ? launchPickerHtml(s) : bayInfoHtml(s);
+  const inner = (bayMode==='launch' && s.type==='probe') ? launchPickerHtml(s)
+              : (bayMode==='transport' && TRANSPORT_TYPES.includes(s.type)) ? transportPickerHtml(s)
+              : bayInfoHtml(s);
   return `<div class="bayov" data-act="closeBay"><div class="baycard" data-act="bayNoop">
     <div class="bayhead"><span class="baytitle">${IT?'HANGAR · SERVICE BAY':'SERVICE BAY'}</span><button class="bayx" data-act="closeBay" aria-label="${IT?'chiudi':'close'}">✕</button></div>
     <div class="baysub">${IT?'BASE LUNARE':'MOON BASE'} · ${tname}</div>
@@ -2331,18 +2356,39 @@ function bayHtml(){
 }
 function bayInfoHtml(s){
   const IT=lang==='it', cap=SHIP_CAP[s.type]||0, canLaunch=(s.type==='probe' && (built.probe||0)>0);
+  const canTransport=TRANSPORT_TYPES.includes(s.type), hasCol=coloniesWithMinerals().length>0;
   return `<div class="baystats">
       <div class="brow"><span>${IT?'EQUIPAGGIO':'CREW'}</span><span class="bv">0 / 0</span></div>
       <div class="brow"><span>${IT?'CAPACITÀ':'CAPACITY'}</span><span class="bv">${cap} t</span></div>
     </div>
     <div class="bayact">
       ${s.type==='probe'?`<button class="btn sm" data-act="bayLaunch"${canLaunch?'':' disabled'}>${IT?'Lancia':'Launch'}</button>`:''}
+      ${canTransport?`<button class="btn sm" data-act="bayTransport"${hasCol?'':' disabled'}>${IT?'Trasporto':'Transport'}</button>`:''}
       <button class="btn sm" data-act="nameShip" data-uid="${s.uid}">${IT?'Rinomina':'Name Ship'}</button>
       <button class="btn sm warnbtn" data-act="scrapShip" data-uid="${s.uid}">${IT?'Demolisci':'Scrap Ship'}</button>
     </div>
     <div class="baynote">${s.type==='probe'
       ? (IT?'Lancia la sonda verso un corpo da esplorare. Equipaggio/capacità: valori provvisori (da verificare).':'Launch the probe to a body to explore. Crew/capacity: provisional values (to verify).')
-      : (IT?'Il lancio e il carico manuale di questa nave arrivano nella prossima tappa. Equipaggio/capacità: provvisori.':'Launch and manual cargo for this ship come in the next stage. Crew/capacity: provisional.')}</div>`;
+      : canTransport
+      ? (IT?('Trasporto: invia la nave a una colonia, carica i minerali (fino a '+cap+' t) e li riporta alla Luna. In parallelo i Carrack automatici continuano a lavorare. Equipaggio: provvisorio.'):('Transport: send the ship to a colony, load minerals (up to '+cap+' t) and bring them to the Moon. Automatic Carracks keep working in parallel. Crew: provisional.'))
+      : (IT?'Nave a ruolo speciale. Equipaggio/capacità: valori provvisori.':'Special-role ship. Crew/capacity: provisional.')}</div>`;
+}
+// Picker colonia per il trasporto manuale (ibrido)
+function transportPickerHtml(s){
+  const IT=lang==='it', bn=id=>((I18N[lang].space.bodies||{})[id]||id);
+  const wr=(s.type==='waverider')?0.5:1, cap=SHIP_CAP[s.type]||0;
+  const eta=id=>{ const b=SYSTEM.find(x=>x.id===id)||{days:1}; return Math.max(1,Math.round(b.days*24*DIF().time*wr)); };
+  if(bayDest){
+    const buf=colonyStore[bayDest]||{}; let tot=0; for(const k in buf) tot+=buf[k];
+    const load=Math.min(cap,tot), rt=eta(bayDest)*2;
+    return `<div class="baysub2">${IT?'CONFERMA TRASPORTO':'CONFIRM TRANSPORT'}</div>
+      <div class="bayconf"><b>${bn(bayDest)}</b> → ${IT?'Luna':'Moon'}<br>${IT?'Carico stimato':'Est. load'}: ~${Math.round(load)} t · ${IT?'A/R':'round trip'} ${hoursFmt(rt)}</div>
+      <div class="bayact"><button class="btn sm" data-act="bayTransportConfirm" data-id="${bayDest}">${IT?'Conferma':'Confirm'}</button><button class="btn sm" data-act="bayPickCancel">${IT?'Annulla':'Cancel'}</button></div>`;
+  }
+  const cols=coloniesWithMinerals().slice().sort((a,b)=>colonyBufTotal(b)-colonyBufTotal(a));
+  return `<div class="baysub2">${IT?'SELEZIONA COLONIA':'SELECT COLONY'}</div>
+    <div class="paklist">${cols.length?cols.map(id=>`<div class="pakrow" data-act="bayPick" data-id="${id}"><span>${bn(id)}</span><span class="paketa">${Math.round(colonyBufTotal(id))} t · ${hoursFmt(eta(id)*2)}</span></div>`).join(''):`<div class="pnote">${IT?'Nessuna colonia con minerali in attesa.':'No colony with minerals waiting.'}</div>`}</div>
+    <div class="bayact"><button class="btn sm" data-act="bayLaunchCancel">${IT?'Indietro':'Back'}</button></div>`;
 }
 // Picker di destinazione (stile "Select Destination" dell'originale) + conferma con ETA
 function launchPickerHtml(s){
@@ -3139,6 +3185,8 @@ document.getElementById('screen').addEventListener('click', e=>{
     else if(a==='bayPick'){ bayDest=act.dataset.id; }
     else if(a==='bayPickCancel'){ bayDest=null; }
     else if(a==='bayConfirm'){ launchProbe(act.dataset.id, selShip); spaceSel=act.dataset.id; selShip=null; bayMode='info'; bayDest=null; }
+    else if(a==='bayTransport'){ bayMode='transport'; bayDest=null; }
+    else if(a==='bayTransportConfirm'){ const s=shipByUid(selShip), id=act.dataset.id; if(s && colonies[id] && !s.mission){ const b=SYSTEM.find(x=>x.id===id)||{days:1}, wr=(s.type==='waverider')?0.5:1; s.mission={colony:id,phase:'out',loaded:{},arrive:hour+Math.max(1,Math.round(b.days*24*DIF().time*wr))}; logEvent('trasporto-partenza',{type:s.type,colony:id}); } selShip=null; bayMode='info'; bayDest=null; }
     renderScreen(); tutorCheck(); advisorEval(); saveGame(); return;
   }
   const n=e.target.closest('[data-screen]'); if(n) go(n.dataset.screen);
