@@ -10,7 +10,7 @@
 <path d="M 177 159 L 180 159 L 183 163 L 195 163 L 197 159 L 185 157"/>
 <path d="M 294 108 L 293 127 L 298 128 L 298 126 L 301 123 L 303 124 L 309 116 L 301 122 L 294 115"/>
 </g>
-<g fill="none" stroke="currentColor" stroke-opacity="0.5" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round">
+<g fill="none" stroke="currentColor" stroke-opacity="0.3" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round">
 <path d="M 135 30 L 135 43 L 132 43 L 132 31 L 131 44 L 137 43 L 136 30"/>
 <path d="M 246 43 L 242 44 L 268 44 L 247 43"/>
 <path d="M 234 45 L 230 46 L 239 46 L 235 45"/>

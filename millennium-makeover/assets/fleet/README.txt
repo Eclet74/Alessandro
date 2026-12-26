@@ -6,7 +6,7 @@ Rifiniture applicate rispetto agli originali:
 - Rimossi width/height fissi (alcuni distorcevano l'aspetto, es. probe e orbital_laser);
   mantenuto solo il viewBox + preserveAspectRatio="xMidYMid meet".
 - Colori portati a currentColor: il contorno eredita il colore del tema (cyan),
-  le linee strutturali usano currentColor con stroke-opacity 0.5 (due toni).
+  le linee strutturali usano currentColor con stroke-opacity 0.3 (due toni).
 - Rimossi gli id di gruppo (erano duplicati tra i file e in parte in italiano);
   nessun riferimento url(#...) nel set, quindi rimozione sicura.
 
