@@ -43,9 +43,12 @@
 ---
 
 ## B. Produzione e difficoltà
-- [ ] In EASY la **ricerca** è istantanea: lo è **anche la produzione**, o la costruzione resta a tempo pieno? (negli screenshot una Probe in produzione mostrava comunque 5g5h)
-- [ ] Il **tempo di costruzione** cambia tra Easy / Normal / Expert, o è uguale?
-**Perché:** nel nostro gioco il tempo scala con la difficoltà (`DIF().time`); vogliamo sapere se l'originale fa lo stesso.
+- [x] In EASY la **ricerca** è istantanea ma la **produzione resta a tempo pieno** (Probe 5g5h in Facile — confermato dall'utente: tutti gli screenshot sono in Facile). ✅ **FATTO:** produzione e generatori scollegati da `DIF().time` → tempo di costruzione uguale in tutte le difficoltà. La ricerca resta scalata da `DIF().time`.
+- [ ] Il **tempo di costruzione** cambia tra Easy / Normal / Expert? (assunto di NO, da confermare con una partita in Normal/Expert)
+
+**Scoperte collaterali dagli stessi screenshot (→ punto E, modello difficoltà):**
+- In Facile i **materiali richiesti sono pieni** (Probe 2Ti 2Al 1Si 1Fe, non ridotti). Ma da noi `DIF().cost=0.8` in Facile li sconta → **divergenza**: valutare se togliere lo sconto materiali in Facile (fedeltà) o tenerlo come comodità moderna.
+- La **ricerca in Facile è "praticamente istantanea"**, ma da noi è solo `×0.8` (non istantanea). Da decidere in E: rendere la ricerca davvero istantanea in Facile?
 
 ## C. Trasporto minerali e gestione navi
 - [ ] Come arrivano i minerali dalle colonie alla Luna? **Automatico** o devi mandare tu una nave (Carrack)?

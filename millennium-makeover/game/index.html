@@ -1665,7 +1665,7 @@ const PRODITEMS = [
   {id:"nodule",   g:"struct", cost:"O 20 · N 40 · Ti 100 · Al 20 · Si 10 · Fe 10", h:792, pw:410, st:"build"},
   {id:"bunker",   g:"struct", cost:"Ti 350 · Fe 50",           h:240,  pw:200,   st:"build"},
   {id:"probe",    g:"ships",  cost:"Ti 2 · Al 2 · Si 1 · Fe 1",h:125,  pw:200,   st:"research"},
-  {id:"grazer",   g:"ships",  cost:"O 2 · W 2 · N 2 · Ti 10 · Al 5 · Si 4",h:198,  pw:200,   st:"research"},
+  {id:"grazer",   g:"ships",  cost:"O 2 · H2O 2 · N 2 · Ti 10 · Al 5 · Si 4",h:198,  pw:200,   st:"research"},
   {id:"carrack",  g:"ships",  cost:"Fe 250 · Al 150",          h:168,  pw:300,   st:"research", max:8},
   {id:"waverider",g:"ships",  cost:"Ti 120 · Al 90",           h:120,  pw:260,   st:"research"},
   {id:"fighter",  g:"ships",  cost:"Ti 40 · Al 30",            h:72,   pw:180,   st:"research", gate:"fighter"},
@@ -2932,7 +2932,7 @@ function openShipCard(id){
   document.getElementById('scName').textContent=(pr.items[id]||id);
   document.getElementById('scDesc').textContent=(IT?d.dit:d.den)||'';
   const it=PRODITEMS.find(x=>x.id===id)||{}, n=built[id]||0;
-  const rows=[[IT?'Tempo':'Time', hoursFmt(Math.round((it.h||0)*DIF().time))],
+  const rows=[[IT?'Tempo':'Time', hoursFmt(it.h||0)],
     [IT?'Energia':'Power', fmt(it.pw||0)+' kW'],
     [IT?'Costo':'Cost', it.cost||'—'],
     [IT?'In flotta':'In fleet', n]];
@@ -2953,8 +2953,8 @@ document.getElementById('screen').addEventListener('click', e=>{
     if(a==='locateCraft'){ centerMapOn(+act.dataset.x); return; }
     if(a==='shipInfo'){ openShipCard(act.dataset.id); return; }
     if(a==='mine'){ mining=!mining; logEvent('mine-'+(mining?'on':'off')); }
-    else if(a==='buildItem'){ const it=PRODITEMS.find(x=>x.id===act.dataset.id); if(it && prodState(it)==='build' && canAfford(it.c)){ spend(it.c); const t=Math.max(1,Math.round(it.h*DIF().time)); prodQueue.push({id:it.id,total:t,hLeft:t}); logEvent('prod-start',{id:it.id, ore:t}); } }
-    else if(a==='buildGen'){ const g=GEN.find(x=>x.mk===act.dataset.mk); if(g && genStateOf(g)==='build' && !genQueue.length && canAfford(g.c)){ spend(g.c); const t=Math.max(1,Math.round(g.h*DIF().time)); genQueue.push({mk:g.mk,out:g.out,pw:g.pw,total:t,hLeft:t}); logEvent('gen-start',{id:'Mk'+g.mk, ore:t}); } }
+    else if(a==='buildItem'){ const it=PRODITEMS.find(x=>x.id===act.dataset.id); if(it && prodState(it)==='build' && canAfford(it.c)){ spend(it.c); const t=Math.max(1,it.h); prodQueue.push({id:it.id,total:t,hLeft:t}); logEvent('prod-start',{id:it.id, ore:t}); } }
+    else if(a==='buildGen'){ const g=GEN.find(x=>x.mk===act.dataset.mk); if(g && genStateOf(g)==='build' && !genQueue.length && canAfford(g.c)){ spend(g.c); const t=Math.max(1,g.h); genQueue.push({mk:g.mk,out:g.out,pw:g.pw,total:t,hLeft:t}); logEvent('gen-start',{id:'Mk'+g.mk, ore:t}); } }
     else if(a==='clearGen') genQueue=[];
     else if(a==='clearQueue') prodQueue=[];
     else if(a==='startResearch'){ const it=RESEARCH.find(x=>x.id===act.dataset.id); if(it && researchState(it)==='avail'){ const t=Math.max(1,Math.round(it.h*DIF().time)); researchQueue.push({id:it.id,total:t,hLeft:t}); logEvent('research-start',{id:it.id, ore:t}); } }
