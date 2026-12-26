@@ -1666,13 +1666,13 @@ const PRODITEMS = [
   {id:"bunker",   g:"struct", cost:"Ti 350 · Fe 50",           h:240,  pw:200,   st:"build"},
   {id:"probe",    g:"ships",  cost:"Ti 2 · Al 2 · Si 1 · Fe 1",h:125,  pw:200,   st:"research"},
   {id:"grazer",   g:"ships",  cost:"O 2 · H2O 2 · N 2 · Ti 10 · Al 5 · Si 4",h:198,  pw:200,   st:"research"},
-  {id:"carrack",  g:"ships",  cost:"Fe 250 · Al 150",          h:168,  pw:300,   st:"research", max:8},
-  {id:"waverider",g:"ships",  cost:"Ti 120 · Al 90",           h:120,  pw:260,   st:"research"},
-  {id:"fighter",  g:"ships",  cost:"Ti 40 · Al 30",            h:72,   pw:180,   st:"research", gate:"fighter"},
+  {id:"carrack",  g:"ships",  cost:"H 30 · O 40 · Ti 710 · Al 320 · Cu 150 · Si 250", h:168,  pw:2200,  st:"research", max:8},
+  {id:"waverider",g:"ships",  cost:"O 10 · H2O 10 · N 10 · Ti 42 · Cu 8 · Si 15",     h:120,  pw:760,   st:"research"},
+  {id:"fighter",  g:"ships",  cost:"O 2 · N 1 · Ti 24 · Al 4 · Si 3 · Fe 2",          h:72,   pw:220,   st:"research", gate:"fighter"},
   {id:"carrier",  g:"ships",  cost:"Ag 400 · Fe 2000 · Ti 900",h:1440, pw:35000, st:"research", gate:"carrack"},
-  {id:"laser",    g:"special",cost:"U 120 · Ti 60",            h:96,   pw:400,   st:"research", gate:"laser"},
+  {id:"laser",    g:"special",cost:"H 1 · H2O 3 · Ti 1 · Al 12 · Si 23 · U 10",       h:96,   pw:400,   st:"research", gate:"laser"},
   {id:"terra",    g:"special",cost:"Cr 220 · Ti 200 · Al 150", h:1080, pw:5000,  st:"research", gate:"terra"},
-  {id:"sios",     g:"special",cost:"Ti 300 · Al 200 · Si 100", h:720,  pw:20000, st:"research", gate:"carrack"},
+  {id:"sios",     g:"special",cost:"O 100 · Ti 1100 · Al 700 · Cu 100 · Si 400 · Pt 100", h:720,  pw:20000, st:"research", gate:"carrack"},
 ];
 const hoursFmt = h => { const d=Math.floor(h/24), r=h%24; return (d?d+"d ":"")+(r||!d?r+"h":"").trim()||"0h"; };
 

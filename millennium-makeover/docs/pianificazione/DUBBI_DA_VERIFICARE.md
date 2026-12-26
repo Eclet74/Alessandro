@@ -12,6 +12,8 @@
 **Cosa fare:** per ogni elemento, confronta i valori a schermo con questi (nostri CSV) e correggi dove diverge.
 
 > **Esito verifica 26/12 (4 campioni):** i **materiali** e la **massa/energia** del `produzione.csv` sono fedeli all'originale (confermati su Grazer, Mk I, Nodule; la Probe nel CSV aveva massa/energia sbagliate → 25/200). La colonna **Tempo** del CSV **NON è affidabile**: tutti e 4 i tempi reali sono più lunghi (Probe 5g5h, Grazer 8g6h, Mk I 4g12h, Nodule 33g) e il tempo **non è ricavabile** da massa/energia (Probe e Grazer hanno identici 25/200 ma tempi diversi → l'originale ha un tempo memorizzato per ogni voce). Inoltre i **dati inline del gioco** erano derivati in modo semplificato e divergono dal CSV (es. Grazer: nel gioco mancavano Acqua/Azoto e c'era Ferro al posto della Silice). ⇒ Servono i **tempi reali di tutte le voci** per completare A; i materiali/energia si possono riallineare al CSV.
+>
+> **Resync fatto (voci pulite):** riallineati al CSV materiali+energia di **carrack, waverider, fighter, laser, sios** (prima avevano valori inventati). Bunker e generatori Mk II→X **già combaciavano**. **Da verificare ancora a schermo:** Terraformer (❓allineamento colonne), Fleet Carrier (tempo "~60g"), SolaGen Mk V (massa "60*"), e **i tempi** di tutte le voci non ancora confermate (restano quelli del CSV, non affidabili).
 
 | Elemento | Massa | Energia | Tempo | Materiali | ✎ valori originali (se diversi) |
 |---|---|---|---|---|---|
