@@ -106,6 +106,7 @@ static const hdLangPair kItUi[] = {
     { "Load", "Carica" },
     { "Paused", "Pausa" },
     { "F1  continue", "F1  continua" },
+    { "MENU  continue", "MENU  continua" },
     { "Games are saved on the castle map,", "Le partite si salvano sulla mappa del castello," },
     { "shown each time you go through a door.", "che compare ogni volta che attraversi una porta." },
     { "Castle statistics", "Statistiche del castello" },

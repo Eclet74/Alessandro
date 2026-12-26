@@ -2734,7 +2734,7 @@ void cHDRenderer::pauseDraw() {
     roundRect(x0, y0, x1, y1, 6, 0x4E9A58, 0.55f);
     roundRect(x0 + 0.8f, y0 + 0.8f, x1 - 0.8f, y1 - 0.8f, 5.4f, 0x0C1610, 0.92f);
     label(mFontTitle, 1, "Paused", COL_GOLD_P, 183, y0 + 19, 13, 1);
-    label(mFontBody, 2, "F1  continue", COL_GREEN_P, 183, y0 + 36, 8, 1);
+    label(mFontBody, 2, cHDTouch::get().enabled() ? "MENU  continue" : "F1  continue", COL_GREEN_P, 183, y0 + 36, 8, 1);
     label(mFontBody, 2, "Games are saved on the castle map,", COL_PALE_P, 183, y0 + 58, 7, 1);
     label(mFontBody, 2, "shown each time you go through a door.", COL_PALE_P, 183, y0 + 69, 7, 1);
 }

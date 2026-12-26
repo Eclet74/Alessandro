@@ -30,10 +30,13 @@ private:
     struct sTex { SDL_Texture *tex = nullptr; int w = 0, h = 0; };
 
     bool                          mEnabled = false;
+    SDL_Renderer                 *mRenderer = nullptr;      // (0.78.1) for the logical size
     int                           mOutW = 0, mOutH = 0;     // layout computed for this size
     sCircle                       mPad, mBtn[4];             // action, door, menu, back
     std::map<SDL_FingerID, sFinger> mFingers;
     bool                          mState[B_COUNT] = {};
+    uint32_t                      mPressT[B_COUNT] = {};    // (0.78.1) a quick tap lasts ~100 ms
+    bool                          mHoldPending = false;
     bool                          mOverGame = false;         // no room in the side bars
     SDL_Scancode                  mKeyUp = SDL_SCANCODE_UNKNOWN;   // hint bar key to release
     uint32_t                      mKeyUpTicks = 0;
@@ -44,6 +47,16 @@ private:
     SDL_Renderer                 *mTexRenderer = nullptr;
     int                           mTexSize = 0;
     sTex                          mBase, mBaseOn, mArrow, mArrowOn, mLabel[4], mLabelOn[4];
+
+    // (0.78.1) The renderer rewrites finger positions to its logical area and clamps those in
+    // the side bars to its edges, where the buttons are: an event watch added before the
+    // renderer exists keeps the raw positions (window 0..1), handled on the main thread.
+    struct sRaw { Uint32 type; SDL_FingerID id; float x, y; };
+    std::vector<sRaw>             mRaw;
+    SDL_mutex                    *mRawLock = nullptr;
+    static int SDLCALL rawWatch(void *pUser, SDL_Event *pEvent);
+    void rawPump();
+    void finger(const sRaw &pRaw);
 
     void layout(int pW, int pH);
     int  hit(float pX, float pY) const;              // -1 none/game, 0 d-pad, 1..4 buttons

@@ -32,6 +32,8 @@ void cHDTouch::init() {
     SDL_SetHint(SDL_HINT_TOUCH_MOUSE_EVENTS, "0");          // no synthetic mouse clicks from fingers
     SDL_SetHint(SDL_HINT_ANDROID_TRAP_BACK_BUTTON, "1");    // Back arrives as a key (AC_BACK)
     SDL_SetHint(SDL_HINT_ORIENTATIONS, "LandscapeLeft LandscapeRight");
+    mRawLock = SDL_CreateMutex();
+    SDL_AddEventWatch(rawWatch, this);                      // before the renderer's own watch
 
     std::ifstream f("data/hd/font/JosefinSans-SemiBold.ttf", std::ios::binary);
     if (f.good()) {
@@ -84,25 +86,53 @@ int cHDTouch::hit(float pX, float pY) const {
     return -1;
 }
 
+int SDLCALL cHDTouch::rawWatch(void *pUser, SDL_Event *pEvent) {
+    if (pEvent->type == SDL_FINGERDOWN || pEvent->type == SDL_FINGERUP || pEvent->type == SDL_FINGERMOTION) {
+        cHDTouch *t = (cHDTouch *)pUser;
+        SDL_LockMutex(t->mRawLock);
+        if (t->mRaw.size() < 256)
+            t->mRaw.push_back({ pEvent->type, pEvent->tfinger.fingerId, pEvent->tfinger.x, pEvent->tfinger.y });
+        SDL_UnlockMutex(t->mRawLock);
+    }
+    return 1;
+}
+
+void cHDTouch::rawPump() {
+    std::vector<sRaw> raw;
+    SDL_LockMutex(mRawLock);
+    raw.swap(mRaw);
+    SDL_UnlockMutex(mRawLock);
+    for (const sRaw &r : raw)
+        finger(r);
+}
+
 void cHDTouch::event(const SDL_Event &pEvent) {
     if (!mEnabled)
         return;
     if (pEvent.type != SDL_FINGERDOWN && pEvent.type != SDL_FINGERUP && pEvent.type != SDL_FINGERMOTION)
         return;
+    rawPump();                      // the raw copies of this event and of those before it
+}
+
+void cHDTouch::finger(const sRaw &e) {
     if (!mOutW)
         return;
-    const SDL_TouchFingerEvent &e = pEvent.tfinger;
-    // SDL gives finger positions relative to the renderer's logical area (the game picture),
-    // 0..1 inside it and beyond in the side bars: back to output pixels
-    const float sc = std::min(mOutW / 366.0f, mOutH / 272.0f);
-    const float ox = (mOutW - 366 * sc) / 2, oy = (mOutH - 272 * sc) / 2;
-    const float x = ox + e.x * 366 * sc, y = oy + e.y * 272 * sc;
-    if (pEvent.type == SDL_FINGERDOWN) {
+    const float x = e.x * mOutW, y = e.y * mOutH;          // window 0..1 -> output pixels
+    if (e.type == SDL_FINGERDOWN) {
         const int t = hit(x, y);
-        mFingers[e.fingerId] = { x, y, t };
+        mFingers[e.id] = { x, y, t };
         if (t == -1) {                                  // a tap on the picture
+            // position in the game's logical area, for the chips of the hint bar
+            int lw = 366, lh = 272;
+            if (mRenderer) {
+                int w = 0, h = 0;
+                SDL_RenderGetLogicalSize(mRenderer, &w, &h);
+                if (w > 0 && h > 0) { lw = w; lh = h; }
+            }
+            const float sc = std::min(mOutW / (float)lw, mOutH / (float)lh);
+            const float ox = (mOutW - lw * sc) / 2, oy = (mOutH - lh * sc) / 2;
             // on a chip of the hint bar (F1 Castles, F2 Options...): that key
-            const std::string key = cHDRenderer::get().hintHit(e.x, e.y);
+            const std::string key = cHDRenderer::get().hintHit((x - ox) / (lw * sc), (y - oy) / (lh * sc));
             SDL_Scancode code = SDL_SCANCODE_UNKNOWN;
             if (key == "Esc") code = SDL_SCANCODE_ESCAPE;
             else if (key == "Action") code = SDL_SCANCODE_SPACE;
@@ -121,11 +151,11 @@ void cHDTouch::event(const SDL_Event &pEvent) {
                 if (in) in->touchKey(cPlayerInput::eTouchTap);
             }
         }
-    } else if (pEvent.type == SDL_FINGERMOTION) {
-        auto it = mFingers.find(e.fingerId);
+    } else if (e.type == SDL_FINGERMOTION) {
+        auto it = mFingers.find(e.id);
         if (it != mFingers.end()) { it->second.x = x; it->second.y = y; }
     } else
-        mFingers.erase(e.fingerId);
+        mFingers.erase(e.id);
     update();
 }
 
@@ -148,11 +178,17 @@ void cHDTouch::update() {
                 s[B_ACTION + fi.target - 1] = true;
         }
     }
+    // a quick tap on Action or Door stays pressed ~100 ms, so the game sees it in a frame
+    const uint32_t now = SDL_GetTicks();
+    mHoldPending = false;
+    for (int i = 0; i < B_COUNT; ++i)
+        if (!s[i] && mState[i] && now - mPressT[i] < 100) { s[i] = true; mHoldPending = true; }
     cPlayerInput *in = g_Creep.inputGet();
     for (int i = 0; i < B_COUNT; ++i) {
         if (s[i] == mState[i])
             continue;
         mState[i] = s[i];
+        if (s[i]) mPressT[i] = now;
         if (!in)
             continue;
         if (i == B_MENU || i == B_BACK) {
@@ -290,6 +326,8 @@ void cHDTouch::texturesMake(SDL_Renderer *pRenderer, int pPadR, int pBtnR) {
 void cHDTouch::draw(SDL_Renderer *pRenderer) {
     if (!mEnabled || !pRenderer)
         return;
+    if (mHoldPending)
+        update();                                        // release a quick tap once it has lasted
     if (mKeyUp != SDL_SCANCODE_UNKNOWN && SDL_TICKS_PASSED(SDL_GetTicks(), mKeyUpTicks)) {
         SDL_Event k = {};
         k.type = SDL_KEYUP; k.key.state = SDL_RELEASED; k.key.keysym.scancode = mKeyUp;
@@ -297,6 +335,7 @@ void cHDTouch::draw(SDL_Renderer *pRenderer) {
         mKeyUp = SDL_SCANCODE_UNKNOWN;
     }
     int lw = 0, lh = 0;
+    mRenderer = pRenderer;
     SDL_RenderGetLogicalSize(pRenderer, &lw, &lh);
     SDL_RenderSetLogicalSize(pRenderer, 0, 0);           // draw in output pixels, over the bars too
     SDL_RenderSetViewport(pRenderer, nullptr);
