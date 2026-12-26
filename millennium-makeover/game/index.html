@@ -2373,7 +2373,7 @@ function renderScreen(){
     const selSt = colonies[sel.id] ? 'colonised' : ((explored[sel.id] && sel.st==='unexplored') ? 'explored' : sel.st);
     const lifeKnown = (selSt==='home'||selSt==='dead'||selSt==='explored'||selSt==='colonised');
     // mappa SVG orizzontale
-    const gap=128, x0=120, W=x0+SYSTEM.length*gap+40, H=300, yb=150;
+    const gap=128, x0=120, W=x0+SYSTEM.length*gap+40, H=360, yb=250;   // yb più in basso: spazio sopra per le parabole dei mezzi
     let nodes='', rail=`<line x1="40" y1="${yb}" x2="${W-20}" y2="${yb}" stroke="#1b2a3a" stroke-width="1"/>`;
     SYSTEM.forEach((b,i)=>{
       const x=x0+i*gap, st=colonies[b.id]?'colonised':((explored[b.id]&&b.st==='unexplored')?'explored':b.st), col=SPCOL[st];
@@ -2390,7 +2390,7 @@ function renderScreen(){
     });
     const sunG = `<g><circle cx="60" cy="${yb-54}" r="26" fill="url(#sun)"/><text x="60" y="${yb+18}" text-anchor="middle" class="bau">${sp.sun}</text></g>`;
     const craft = movingCraft();
-    const craftG = craftMarkersSvg(craft);
+    const craftG = craftMarkersSvg(craft, yb-54);
     const svg = `<svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" class="sysmap">
       <defs><radialGradient id="sun"><stop offset="0%" stop-color="#fff6d8"/><stop offset="55%" stop-color="#ffcf6a"/><stop offset="100%" stop-color="#d98b2a"/></radialGradient></defs>
       ${rail}${sunG}${nodes}${craftG}</svg>`;
@@ -2489,7 +2489,8 @@ function renderScreen(){
                 const col=c.kind==='enemy'?'#ff5f52':'#58d3e6';
                 const eta=c.etaDays<=0?(IT?'in arrivo':'arriving'):((IT?'tra ':'in ')+(c.etaDays<1?(IT?'<1 gg':'<1d'):(Math.ceil(c.etaDays)+(IT?' gg':'d'))));
                 const label=c.kind==='enemy'?(c.name+' · '+(IT?'ondata ':'wave ')+c.wave):((IT?'Sonda → ':'Probe → ')+c.name);
-                return `<div class="moverow" data-act="locateCraft" data-x="${c.x.toFixed(0)}"><span class="mvdot" style="background:${col};box-shadow:0 0 8px ${col}"></span><span class="mvname">${label}</span><span class="mveta">${eta}</span></div>`;
+                const mx=c.fromX+(c.toX-c.fromX)*c.frac;
+                return `<div class="moverow" data-act="locateCraft" data-x="${mx.toFixed(0)}"><span class="mvdot" style="background:${col};box-shadow:0 0 8px ${col}"></span><span class="mvname">${label}</span><span class="mveta">${eta}</span></div>`;
               }).join('') : `<div class="pnote">${IT?'Nessun mezzo in movimento':'No craft in transit'}</div>`}</div>
           </div>
         </div>
@@ -2629,7 +2630,7 @@ function movingCraft(){
     const frac = Math.max(0, Math.min(1, (pf.arrive>dep) ? (hour-dep)/(pf.arrive-dep) : 1));
     const fromX=bodyX('moon'), toX=bodyX(pf.id);
     out.push({kind:'probe', targetId:pf.id, name:(I18N[lang].space.bodies[pf.id]||pf.id),
-      fromX, toX, x:fromX+(toX-fromX)*frac, etaDays:Math.max(0,(pf.arrive-hour)/24), dir:(toX>=fromX?1:-1)});
+      fromX, toX, frac, etaDays:Math.max(0,(pf.arrive-hour)/24)});
   });
   // ondata marziana in arrivo: Marte -> Luna
   if(warned && !marsConquered && nextAtkDay!=null){
@@ -2637,21 +2638,25 @@ function movingCraft(){
     const fromX=bodyX('mars'), toX=bodyX('moon');
     const frac=Math.max(0, Math.min(1, 1-(nextAtkDay-day)/win));
     out.push({kind:'enemy', targetId:'moon', name:(lang==='it'?'Ondata marziana':'Martian wave'), wave:nextWave(),
-      fromX, toX, x:fromX+(toX-fromX)*frac, etaDays:Math.max(0,nextAtkDay-day), dir:(toX>=fromX?1:-1)});
+      fromX, toX, frac, etaDays:Math.max(0,nextAtkDay-day)});
   }
   return out;
 }
-function craftMarkersSvg(craft){
-  const yU=210, yE=244;   // corsie: nostri (alto) / ostili (basso)
+/* traiettorie a parabola Luna->pianeta (arco tanto più alto quanto più lontana la meta) */
+function craftMarkersSvg(craft, nodeY){
+  const qb =(a,b,c,t)=>{const u=1-t;return u*u*a+2*u*t*b+t*t*c;};
+  const qd =(a,b,c,t)=>2*(1-t)*(b-a)+2*t*(c-b);
   return craft.map(c=>{
-    const y=c.kind==='enemy'?yE:yU, col=c.kind==='enemy'?'#ff5f52':'#58d3e6';
-    const x=c.x, d=c.dir;
-    const tri = d>=0 ? `M ${x-5} ${y-5} L ${x+6} ${y} L ${x-5} ${y+5} Z` : `M ${x+5} ${y-5} L ${x-6} ${y} L ${x+5} ${y+5} Z`;
-    const wn = c.kind==='enemy' ? `<text x="${x}" y="${y-9}" text-anchor="middle" fill="${col}" font-size="11" font-family="var(--f-ui)">×${c.wave}</text>` : '';
-    return `<g data-act="locateCraft" data-x="${x.toFixed(0)}" style="cursor:pointer">
-      <line x1="${c.fromX}" y1="${y}" x2="${c.toX}" y2="${y}" stroke="${col}" stroke-width="1.4" stroke-dasharray="4 5" opacity="0.32"/>
-      <circle cx="${x}" cy="${y}" r="9" fill="${col}" opacity="0.14"/>
-      <path d="${tri}" fill="${col}"/>${wn}</g>`;
+    const col=c.kind==='enemy'?'#ff5f52':'#58d3e6';
+    const fromX=c.fromX, toX=c.toX, dist=Math.abs(toX-fromX);
+    const arcH=Math.max(22, Math.min(180, dist*0.22));   // parabola ∝ distanza
+    const cx=(fromX+toX)/2, cy=nodeY-arcH, t=c.frac;
+    const mx=qb(fromX,cx,toX,t), my=qb(nodeY,cy,nodeY,t);
+    const ang=Math.atan2(qd(nodeY,cy,nodeY,t), qd(fromX,cx,toX,t))*180/Math.PI;
+    const wn=c.kind==='enemy'?`<text x="0" y="-13" text-anchor="middle" fill="${col}" font-size="11" font-family="var(--f-ui)">×${c.wave}</text>`:'';
+    return `<g data-act="locateCraft" data-x="${mx.toFixed(0)}" style="cursor:pointer">
+      <path d="M ${fromX} ${nodeY} Q ${cx} ${cy.toFixed(1)} ${toX} ${nodeY}" fill="none" stroke="${col}" stroke-width="1.5" stroke-dasharray="4 5" opacity="0.32"/>
+      <g transform="translate(${mx.toFixed(1)} ${my.toFixed(1)})"><circle r="10" fill="${col}" opacity="0.14"/><g transform="rotate(${ang.toFixed(1)})"><path d="M -5 -5 L 6 0 L -5 5 Z" fill="${col}"/></g>${wn}</g></g>`;
   }).join('');
 }
 function centerMapOn(x){ const sx=document.querySelector('.scrollx'); if(!sx) return;
