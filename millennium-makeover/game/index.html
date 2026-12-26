@@ -314,6 +314,12 @@
   .moverow .mvdot{flex:0 0 auto;width:9px;height:9px;border-radius:50%}
   .moverow .mvname{flex:1;font-size:13px;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .moverow .mveta{font-size:11px;letter-spacing:.06em;color:var(--muted);font-variant-numeric:tabular-nums}
+  .roster{display:flex;flex-direction:column;gap:4px;margin-top:8px;font-variant-numeric:tabular-nums}
+  .rosterhead,.rosterrow{display:grid;grid-template-columns:1.5fr 1fr 1.1fr 1fr;gap:8px;align-items:center;padding:7px 10px}
+  .rosterhead{font-size:10px;letter-spacing:.13em;color:var(--muted);border-bottom:1px solid var(--edge)}
+  .rosterrow{font-size:12.5px;color:var(--text);border:1px solid var(--edge);border-radius:6px;background:rgba(14,22,32,.45)}
+  .rosterrow .rsname{color:#cfe2f2;letter-spacing:.03em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .rosterrow.enr{opacity:.6} .rosterrow.enr .rsname{color:#9fd0ff}
 
   /* ===== intro cinematica (overlay) ===== */
   #intro{position:fixed;inset:0;z-index:200;background:#000;color:#e6eef7;display:grid;place-items:center;
@@ -2232,6 +2238,21 @@ function solMood(){
     for(var i=0;i<roots.length;i++) solSet(roots[i],expr,mode);
   }catch(e){}
 }
+/* Craft Roster — Tappa 1: vista derivata dallo stato attuale (navi come conteggi).
+   Diventerà a istanze individuali nella Tappa 2. */
+const ROSTER_LOC={moon:{it:'LUNA',en:'MOON'},space:{it:'SPAZIO',en:'SPACE'},asteroids:{it:'ASTEROIDI',en:'ASTEROIDS'}};
+const ROSTER_ST={docked:{it:'IN DOCK',en:'DOCKED'},enroute:{it:'IN VIAGGIO',en:'EN ROUTE'},mining:{it:'MINA',en:'MINING'}};
+function fleetRoster(){
+  const rows=[], bn=id=>((I18N[lang].space.bodies||{})[id]||id), pad=k=>String(k).padStart(2,'0');
+  let n=0;
+  probesFlight.slice().sort((a,b)=>a.depart-b.depart).forEach(pf=>rows.push({name:'PROBE '+(++n), loc:'space', status:'enroute', dest:bn(pf.id)}));
+  for(let i=0;i<(built.probe||0);i++) rows.push({name:'PROBE '+(++n), loc:'moon', status:'docked', dest:null});
+  for(let i=0;i<(built.grazer||0);i++){ const m=(i===0&&mining); rows.push({name:'GRAZER-'+pad(i+1), loc:m?'asteroids':'moon', status:m?'mining':'docked', dest:null}); }
+  for(let i=0;i<(built.waverider||0);i++) rows.push({name:'WAVERIDER-'+pad(i+1), loc:'moon', status:'docked', dest:null});
+  for(let i=0;i<(built.carrack||0);i++) rows.push({name:'CARRACK-'+pad(i+1), loc:'moon', status:'docked', dest:null});
+  for(let i=0;i<(built.carrier||0);i++) rows.push({name:'CARRIER-'+pad(i+1), loc:'moon', status:'docked', dest:null});
+  return rows;
+}
 function renderScreen(){
   const d = I18N[lang], s = document.getElementById('screen');
   document.body.classList.toggle('onhub', current==='base');
@@ -2694,6 +2715,14 @@ function renderScreen(){
                 const mx=c.fromX+(c.toX-c.fromX)*c.frac;
                 return `<div class="moverow" data-act="locateCraft" data-x="${mx.toFixed(0)}"><span class="mvdot" style="background:${col};box-shadow:0 0 8px ${col}"></span><span class="mvname">${label}</span><span class="mveta">${eta}</span></div>`;
               }).join('') : `<div class="pnote">${IT?'Nessun mezzo in movimento':'No craft in transit'}</div>`}</div>
+            <h3 style="margin-top:16px">${IT?'FLOTTA · CRAFT ROSTER':'CRAFT ROSTER'}</h3>
+            <div class="roster">
+              <div class="rosterhead"><span>${IT?'NAVE':'SHIP NAME'}</span><span>${IT?'POSIZIONE':'LOCATION'}</span><span>${IT?'STATO':'STATUS'}</span><span>${IT?'DESTINAZIONE':'DESTINATION'}</span></div>
+              ${(()=>{ const rr=fleetRoster(); return rr.length? rr.map(r=>{
+                  const loc=(ROSTER_LOC[r.loc]||{})[lang]||r.loc, st=(ROSTER_ST[r.status]||{})[lang]||r.status;
+                  return `<div class="rosterrow${r.status==='enroute'?' enr':''}"><span class="rsname">${r.name}</span><span>${loc}</span><span>${st}</span><span>${r.dest||(IT?'—':'NONE')}</span></div>`;
+                }).join('') : `<div class="pnote">${IT?'Nessuna nave in flotta':'No ships in fleet'}</div>`; })()}
+            </div>
           </div>
         </div>
       </div>`;
