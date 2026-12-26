@@ -2536,7 +2536,7 @@ document.addEventListener('scroll', e=>{ if(e.target&&e.target.classList&&e.targ
 const PLANET_STYLE = {
   mercury:  {type:'rock', base:'#8a7f72', hi:'#c3b6a2', lo:'#443c33', spd:0.5, atmo:null},
   venus:    {type:'cloud',base:'#d7c086', hi:'#f3e6b4', lo:'#9a8148', spd:0.45,atmo:'rgba(240,222,150,0.55)'},
-  earth:    {type:'rock', base:'#7a6a55', hi:'#9d8c6c', lo:'#352a22', spd:0.8, atmo:'rgba(120,150,175,0.4)', volcanic:true},
+  earth:    {type:'rock', base:'#7a6a55', hi:'#9d8c6c', lo:'#352a22', spd:0.8, atmo:'rgba(205,90,70,0.38)', volcanic:true},
   moon:     {type:'rock', base:'#9a9aa0', hi:'#d2d2d8', lo:'#4e4e55', spd:0.45,atmo:null},
   mars:     {type:'rock', base:'#b5532e', hi:'#dd8a5a', lo:'#5f2715', spd:0.78,atmo:'rgba(220,120,80,0.3)'},
   asteroids:{type:'rock', base:'#7d736a', hi:'#a99a88', lo:'#403a34', spd:1.1, atmo:null},
@@ -2555,6 +2555,29 @@ function buildPlanetTex(id){
   const w=512, h=256, c=document.createElement('canvas'); c.width=w; c.height=h; const x=c.getContext('2d');
   let seed=0; for(let i=0;i<id.length;i++) seed += id.charCodeAt(i)*(i*37+11);
   const rnd=()=>{ seed=(seed*1103515245+12345)&0x7fffffff; return seed/0x7fffffff; };
+  if(id==='earth'){   // Terra riconoscibile ma "morta", tinta di rosso
+    const og=x.createLinearGradient(0,0,0,h); og.addColorStop(0,'#320b0b'); og.addColorStop(.5,'#5e1414'); og.addColorStop(1,'#320b0b');
+    x.fillStyle=og; x.fillRect(0,0,w,h);
+    for(let k=0;k<26;k++){ const yy=rnd()*h, amp=2+rnd()*6; x.strokeStyle='rgba(120,30,24,'+(0.05+rnd()*0.08)+')'; x.lineWidth=1+rnd()*2;
+      x.beginPath(); for(let xx=0;xx<=w;xx+=8){ const yv=yy+Math.sin(xx*0.02+k)*amp; xx?x.lineTo(xx,yv):x.moveTo(xx,yv); } x.stroke(); }
+    const LAND=[
+      [[92,60],[122,50],[158,54],[176,70],[166,88],[150,96],[150,112],[138,120],[128,112],[132,96],[116,92],[100,80],[90,68]],
+      [[192,32],[214,34],[216,50],[202,58],[190,46]],
+      [[150,128],[170,126],[180,142],[172,168],[160,198],[150,208],[144,188],[152,160],[146,140]],
+      [[240,58],[274,54],[290,64],[280,80],[256,82],[244,72]],
+      [[238,92],[272,88],[294,98],[288,122],[278,152],[264,180],[254,172],[248,140],[240,116]],
+      [[292,56],[342,46],[402,50],[434,64],[420,90],[386,100],[350,98],[316,92],[300,78],[294,66]],
+      [[350,98],[368,114],[358,126],[346,112]],
+      [[404,152],[446,150],[460,166],[446,184],[414,182],[404,168]]
+    ];
+    LAND.forEach(poly=>{ x.beginPath(); poly.forEach((p,i)=>{ i?x.lineTo(p[0],p[1]):x.moveTo(p[0],p[1]); }); x.closePath();
+      x.fillStyle='#9a3321'; x.fill(); x.strokeStyle='#4e160c'; x.lineWidth=1.3; x.stroke(); });
+    for(let k=0;k<12;k++){ const px=398+rnd()*52, py=108+rnd()*38; x.fillStyle='#8a2c1c'; x.beginPath(); x.arc(px,py,1.4+rnd()*2.6,0,6.2832); x.fill(); }
+    [0,1].forEach(pole=>{ const g=x.createLinearGradient(0,pole?h:0,0,pole?h*0.86:h*0.14);
+      g.addColorStop(0,'rgba(228,214,214,0.82)'); g.addColorStop(1,'rgba(228,214,214,0)'); x.fillStyle=g; x.fillRect(0,pole?h*0.86:0,w,h*0.14); });
+    for(let k=0;k<30;k++){ const px=rnd()*w, py=rnd()*h, r=1+rnd()*3.4; x.fillStyle='rgba(255,120,50,'+(0.22+rnd()*0.4)+')'; x.beginPath(); x.arc(px,py,r,0,6.2832); x.fill(); }
+    _globeTex[id]=c; return c;
+  }
   x.fillStyle=st.base; x.fillRect(0,0,w,h);
   if(st.type==='gas'){
     const bands=st.bands||[st.base];
