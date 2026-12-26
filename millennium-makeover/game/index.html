@@ -1636,7 +1636,7 @@ const CORE = {x:50, y:55};
 /* generatori: output (solagen_potenza.csv) + costo/potenza-di-costruzione/tempo (produzione.csv originale).
    Costruirli richiede TEMPO e CONSUMA potenza mentre sono in cantiere: la potenza è un vincolo reale. */
 const GEN = [
-  {mk:"I",   out:100,  cost:"Al 1 · Si 1",    pw:3,    h:96,  st:"installed"},
+  {mk:"I",   out:100,  cost:"Al 1 · Si 1",    pw:3,    h:108, st:"installed"},
   {mk:"II",  out:230,  cost:"Al 8 · Si 4",    pw:80,   h:111, st:"build"},
   {mk:"III", out:460,  cost:"Al 20 · Si 10",  pw:160,  h:131, st:"lock", req:"II"},
   {mk:"IV",  out:940,  cost:"Al 34 · Si 16",  pw:320,  h:159, st:"lock", req:"III"},
@@ -1662,10 +1662,10 @@ function matIcon(id, avail){ const s=MAT_SVG[id]; return s?('<span class="micon'
 
 /* catalogo di produzione: costi/tempi indicativi (da docs/originale/produzione.csv) */
 const PRODITEMS = [
-  {id:"nodule",   g:"struct", cost:"O 20 · N 40 · Ti 100 · Al 20 · Si 10 · Fe 10", h:720, pw:410, st:"build"},
+  {id:"nodule",   g:"struct", cost:"O 20 · N 40 · Ti 100 · Al 20 · Si 10 · Fe 10", h:792, pw:410, st:"build"},
   {id:"bunker",   g:"struct", cost:"Ti 350 · Fe 50",           h:240,  pw:200,   st:"build"},
-  {id:"probe",    g:"ships",  cost:"Ti 2 · Al 2 · Si 1 · Fe 1",h:111,  pw:50,    st:"research"},
-  {id:"grazer",   g:"ships",  cost:"O 2 · Ti 10 · Al 5 · Fe 4",h:179,  pw:200,   st:"research"},
+  {id:"probe",    g:"ships",  cost:"Ti 2 · Al 2 · Si 1 · Fe 1",h:125,  pw:200,   st:"research"},
+  {id:"grazer",   g:"ships",  cost:"O 2 · W 2 · N 2 · Ti 10 · Al 5 · Si 4",h:198,  pw:200,   st:"research"},
   {id:"carrack",  g:"ships",  cost:"Fe 250 · Al 150",          h:168,  pw:300,   st:"research", max:8},
   {id:"waverider",g:"ships",  cost:"Ti 120 · Al 90",           h:120,  pw:260,   st:"research"},
   {id:"fighter",  g:"ships",  cost:"Ti 40 · Al 30",            h:72,   pw:180,   st:"research", gate:"fighter"},

@@ -11,17 +11,19 @@
 **Dove:** Research → (Transport / Defenses / Energy / Supplemental) per Energia-build, Massa, Crew, Cargo, Risorse; e Production → Project Analysis per Massa/Energia + materiali richiesti.
 **Cosa fare:** per ogni elemento, confronta i valori a schermo con questi (nostri CSV) e correggi dove diverge.
 
+> **Esito verifica 26/12 (4 campioni):** i **materiali** e la **massa/energia** del `produzione.csv` sono fedeli all'originale (confermati su Grazer, Mk I, Nodule; la Probe nel CSV aveva massa/energia sbagliate → 25/200). La colonna **Tempo** del CSV **NON è affidabile**: tutti e 4 i tempi reali sono più lunghi (Probe 5g5h, Grazer 8g6h, Mk I 4g12h, Nodule 33g) e il tempo **non è ricavabile** da massa/energia (Probe e Grazer hanno identici 25/200 ma tempi diversi → l'originale ha un tempo memorizzato per ogni voce). Inoltre i **dati inline del gioco** erano derivati in modo semplificato e divergono dal CSV (es. Grazer: nel gioco mancavano Acqua/Azoto e c'era Ferro al posto della Silice). ⇒ Servono i **tempi reali di tutte le voci** per completare A; i materiali/energia si possono riallineare al CSV.
+
 | Elemento | Massa | Energia | Tempo | Materiali | ✎ valori originali (se diversi) |
 |---|---|---|---|---|---|
-| Probe | 6 | 50 | 4g15h | 2Ti 2Al 1Si 1Fe | |
-| Grazer | 25 | 200 | 7g11h | 2O 2W 2N 10Ti 5Al 4Si | |
+| Probe | 6 | 50 | 4g15h | 2Ti 2Al 1Si 1Fe | ✅ VERIFICATO: Massa **25**, Energia **200**, **5g5h**, materiali ok → corretto nel gioco |
+| Grazer | 25 | 200 | 7g11h | 2O 2W 2N 10Ti 5Al 4Si | ✅ VERIFICATO: Massa/Energia ok, Tempo **8g6h**, materiali ok (nel gioco mancavano W/N e c'era Fe al posto di Si) → corretto |
 | Waverider | 95 | 760 | 9g22h | 10O 10W 10N 42Ti 8Cu 15Si | |
 | Carrack | 1500 | 2200 | 14g23h | 30H 40O 710Ti 320Al 150Cu 250Si | |
 | S.I.O.S. | 2500 | 20000 | 14g22h | 100O 1100Ti 700Al 100Cu 400Si 100Pt | |
 | Fleet Carrier | 20000 | 35000 | ~60g | 275O 4750Ti 2400Al 1520Si 9850Fe 1205Ag | |
 | Fighter | 35 | 220 | 4g15h | 2O 1N 24Ti 4Al 3Si 2Fe | |
 | Orbital Laser | 50 | 400 | 6g16h | 1H 3W 1Ti 12Al 23Si 10U | |
-| SolaGen Mk I | 2 | 3 | 4g | 1Al 1Si | |
+| SolaGen Mk I | 2 | 3 | 4g | 1Al 1Si | ✅ VERIFICATO: Massa/Energia/materiali ok, Tempo **4g12h** → corretto nel gioco |
 | SolaGen Mk II | 12 | 80 | 4g15h | 8Al 4Si | |
 | SolaGen Mk III | 30 | 160 | 5g11h | 20Al 10Si | |
 | SolaGen Mk IV | 50 | 320 | 6g15h | 34Al 16Si | |
@@ -31,7 +33,7 @@
 | SolaGen Mk VIII | 180 | 2100 | 19g23h | 120Al 60Si | |
 | SolaGen Mk IX | 240 | 3200 | 23g22h | 160Al 80Si | |
 | SolaGen Mk X | 250 | 4000 | 30g | 160Al 90Si | |
-| Nodule (Habitat) | 200 | 410 | 30g | 20O 40N 100Ti 20Al 10Si 10Fe | |
+| Nodule (Habitat) | 200 | 410 | 30g | 20O 40N 100Ti 20Al 10Si 10Fe | ✅ VERIFICATO: Massa/Energia/materiali ok, Tempo **33g** → corretto nel gioco |
 | Bunker | 400 | 200 | 10g | 350Ti 50Fe | |
 | Vaccine | 6 | 20 | 14g21h | 4W 1S 1Al | |
 | Terraformer | 1060 | 12000 | 45g | 590Ti 80Cu 35Cr 220Pt 100U (❓allineamento colonne da verificare) | |
