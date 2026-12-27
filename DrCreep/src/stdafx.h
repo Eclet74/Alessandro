@@ -34,7 +34,18 @@
 #include <sstream>
 #include <fstream>
 #include <map>
+#ifdef __ANDROID__
+// (0.78.0) Android has no sys/timeb.h: the little the game uses of it
+#include <sys/time.h>
+struct timeb { time_t time; unsigned short millitm; short timezone, dstflag; };
+static inline int ftime( struct timeb *pTb ) {
+	struct timeval tv; gettimeofday( &tv, 0 );
+	pTb->time = tv.tv_sec; pTb->millitm = (unsigned short) ( tv.tv_usec / 1000 ); pTb->timezone = pTb->dstflag = 0;
+	return 0;
+}
+#else
 #include <sys/timeb.h>
+#endif
 
 using namespace std;
 

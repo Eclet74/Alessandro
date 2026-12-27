@@ -189,6 +189,18 @@ private:
     uint32_t                          mCreditsStart = 0;
     void        menuDraw(int S);
     void        hintBar(int S, int pMode);
+    struct sHintRect { float x0, y0, x1, y1; std::string key; };
+    std::vector<sHintRect>            mHintRects;     // (0.78.0) chips of the last hint bar (touch)
+    uint32_t                          mHintTicks = 0;
+    public:
+    // (0.78.3) touch screens with room at the sides: the hint bar's entries are drawn there as
+    // buttons by cHDTouch instead of along the bottom (valid until the next composed frame)
+    struct sTouchChip { std::string text, key; bool lit; };
+    const std::vector<sTouchChip> &touchChips() const { return mTouchChips; }
+    private:
+    std::vector<sTouchChip>           mTouchChips;
+    bool        touchCrop() const;      // (0.78.3) show only the room's 320x200 area
+    float                             mLastSrc[4] = { 0, 0, 366, 272 };  // last frame's source rect (units)
     void        creditsDraw(int S);
     void        roundRect(float x0, float y0, float x1, float y1, float r, uint32_t rgb, float a);
     float       label(sFont &pFont, int pFontNo, const std::string &pText, uint32_t pRgb, float pX, float pBase,
@@ -272,6 +284,7 @@ private:
     bool        stampValid(const sStamp &pStamp, const uint8_t *pBitmap) const;
 
 public:
+    std::string hintHit(float pNx, float pNy) const; // (0.78.0) touch: hint bar key at a window point (0..1)
     static cHDRenderer &get();
 
     bool        init(SDL_Renderer *pRenderer, const std::string &pDataPath);

@@ -162,6 +162,7 @@ void cPlayerInput::KeyboardCheck() {
 				break;
 
 			case SDL_SCANCODE_ESCAPE:
+			case SDL_SCANCODE_AC_BACK:		// (0.78.0) Android Back = Escape
 				mRestore = false;
 				break;
 
@@ -226,6 +227,7 @@ void cPlayerInput::KeyboardCheck() {
 				break;
 
 			case SDL_SCANCODE_ESCAPE:
+			case SDL_SCANCODE_AC_BACK:
 				mRestore = true;
 				break;
 

@@ -31,12 +31,13 @@ struct sPlayerInput {
 
 	// (0.73.0) Gamepad state, kept per source so the d-pad and the stick do not cancel each other
 	bool			 mStick[4], mPad[4];	// left, right, up, down
+	bool			 mTouch[4];				// (0.78.0) on-screen touch pad (Android)
 
 	void padApply() {
-		mLeft  = mStick[0] || mPad[0];
-		mRight = mStick[1] || mPad[1];
-		mUp    = mStick[2] || mPad[2];
-		mDown  = mStick[3] || mPad[3];
+		mLeft  = mStick[0] || mPad[0] || mTouch[0];
+		mRight = mStick[1] || mPad[1] || mTouch[1];
+		mUp    = mStick[2] || mPad[2] || mTouch[2];
+		mDown  = mStick[3] || mPad[3] || mTouch[3];
 	}
 
 	sPlayerInput() {
@@ -47,7 +48,7 @@ struct sPlayerInput {
 	void clear() {
 		mRight = mLeft = mUp = mDown = mButton = mDoor = false;
 		for( int i = 0; i < 4; ++i )
-			mStick[i] = mPad[i] = false;
+			mStick[i] = mPad[i] = mTouch[i] = false;
 	}
 };
 
@@ -93,6 +94,27 @@ public:
 		mInput[1].mLeft = mInput[1].mRight = mInput[1].mUp = mInput[1].mDown = mInput[1].mButton = mInput[1].mDoor = false;
 	}
 	bool arrowsP1() const { return mArrowsP1; }
+
+	// (0.78.0) Touch controls (hdTouch): the pad and the Action / Door buttons drive player 1;
+	// Menu and Back are one-shot F1 and Escape, a tap on the picture a key press (Space)
+	enum eTouchKey { eTouchTap, eTouchMenu, eTouchBack };
+	void touchKey( eTouchKey pKey ) {
+		if( pKey == eTouchMenu )
+			mRunStop = true;
+		else if( pKey == eTouchBack )
+			mRestore = true;
+		else {
+			mKeyPressed = SDL_SCANCODE_SPACE;
+			mKeyPressedRaw = ' ';
+		}
+	}
+	void touchSet( bool pLeft, bool pRight, bool pUp, bool pDown, bool pAction, bool pDoor, int pChanged ) {
+		sPlayerInput &p = mInput[0];
+		p.mTouch[0] = pLeft; p.mTouch[1] = pRight; p.mTouch[2] = pUp; p.mTouch[3] = pDown;
+		p.padApply();
+		if( pChanged == 4 ) p.mButton = pAction;
+		if( pChanged == 5 ) p.mDoor = pDoor;
+	}
 
 #define retVal( C, X ) C ret = X; X = 0; return ret; 
 

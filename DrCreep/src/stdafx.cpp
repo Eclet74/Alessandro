@@ -68,6 +68,57 @@ static LONG WINAPI crashFilter( EXCEPTION_POINTERS *pInfo ) {
 }
 #endif
 
+#ifdef __ANDROID__
+// (0.78.0) Android: the game data travels inside the APK (assets/, listed in files.txt) and the
+// game reads plain files relative to its working folder. At start the assets are copied to the
+// app's internal storage, once per build (the first line of files.txt is the build stamp);
+// saves and settings in data/save are never overwritten.
+#include <sys/stat.h>
+#include <unistd.h>
+#include <fstream>
+static void androidMkdirs( const std::string &pPath ) {
+	for( size_t i = 1; i < pPath.size(); ++i )
+		if( pPath[i] == '/' )
+			mkdir( pPath.substr( 0, i ).c_str(), 0755 );
+}
+static std::string androidAsset( const char *pName ) {
+	std::string out;
+	SDL_RWops *rw = SDL_RWFromFile( pName, "rb" );
+	if( !rw ) return out;
+	char buf[65536];
+	size_t n;
+	while( ( n = SDL_RWread( rw, buf, 1, sizeof( buf ) ) ) > 0 )
+		out.append( buf, n );
+	SDL_RWclose( rw );
+	return out;
+}
+static void androidPrepare() {
+	const char *base = SDL_AndroidGetInternalStoragePath();
+	if( !base || chdir( base ) != 0 )
+		return;
+	mkdir( "data", 0755 );
+	mkdir( "data/save", 0755 );
+	const std::string list = androidAsset( "files.txt" );
+	std::istringstream ls( list );
+	std::string stamp, have, line;
+	std::getline( ls, stamp );
+	{ std::ifstream f( "files.stamp" ); std::getline( f, have ); }
+	if( stamp.empty() || stamp == have )
+		return;
+	while( std::getline( ls, line ) ) {
+		if( line.empty() ) continue;
+		struct stat st;
+		if( line.compare( 0, 10, "data/save/" ) == 0 && stat( line.c_str(), &st ) == 0 )
+			continue;
+		const std::string data = androidAsset( line.c_str() );
+		androidMkdirs( line );
+		std::ofstream o( line, std::ios::binary );
+		o.write( data.data(), data.size() );
+	}
+	std::ofstream( "files.stamp" ) << stamp << "\n";
+}
+#endif
+
 #ifdef _MACOSX
 int SDL_main( int argc, char *argv[]) {
 #else
@@ -87,12 +138,20 @@ int	main( int argc, char *argv[] ) {
 	SetConsoleCtrlHandler( (PHANDLER_ROUTINE) CtrlHandler, TRUE );
 #endif
 
+#ifdef __ANDROID__
+	androidPrepare();
+#endif
 	startLog( "start, HD %s", DRCREEP_HD_VERSION );
 	cCreep* gCreep = new cCreep();
 	startLog( "game created" );
 
 	cSteam* Steam = new cSteam();
 	gCreep->run( argc, argv );
+#ifdef __ANDROID__
+	// (0.78.3) Android keeps the process after the activity ends: a new start would run the game
+	// again over the old static state (the old audio still playing). End the process instead.
+	exit( 0 );
+#endif
 
 	delete Steam;
 	delete gCreep;

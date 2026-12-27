@@ -31,6 +31,7 @@
 #include "castle/objects/object.hpp"
 #include "castleManager.h"
 #include "creep.h"
+#include "hd/hdTouch.h"
 #include "version.h"
 #include "sound/sound.h"
 
@@ -294,7 +295,8 @@ void cCreep::run( int pArgCount, char *pArgs[] ) {
 	startLog( "title picture" );
 	titleDisplay();
 	startLog( "controls screens" );
-	DisplayControls();
+	if( !cHDTouch::get().enabled() )		// (0.78.0) keyboard / pad pictures: not on a touch screen
+		DisplayControls();
 #endif
 
 	mStartCastle = playLevel;
@@ -5023,6 +5025,22 @@ void cCreep::gameHighScoresHandle( const size_t pPlayerNumber ) {
 
 	// 1C60
 
+	if( cHDTouch::get().enabled() ) {
+		// (0.78.3, user) touch screen: no keyboard for the initials, the time is kept as "---";
+		// the list stays until a tap, the fire button, or 8 seconds
+		mStrLength = 0;
+		mInput->keyRawGet();
+		for( int i = 0; i < 400 && !mQuit; ++i ) {
+			interruptWait( 1 );
+			eventProcess( true );
+			mScreen->refresh();
+			bool key = mInput->keyRawGet() != 0;
+			KeyboardJoystickMonitor( 0 );
+			key = key || mJoyButtonState;
+			if( key && i > 25 )
+				break;
+		}
+	} else {
 	mObjectPtr = 0x1D05;
 	X = mMemory[ 0x1CFD ];
 
@@ -5034,6 +5052,7 @@ void cCreep::gameHighScoresHandle( const size_t pPlayerNumber ) {
 
 	mStrLengthMax = sizeof(mHighScores[pPlayerNumber][HighScorePosition].mName);
 	StringPrint_StringInput();
+	}
 
 	// Copy the name (HD: spaces after a short name; "---" when none was typed)
 	for(Y = 0; Y < sizeof(mHighScores[pPlayerNumber][HighScorePosition].mName); ++Y) {

@@ -22,6 +22,17 @@
 
 #include "stdafx.h"
 #include "creep.h"
+#include "hd/hdTouch.h"
+
+// (0.78.1) Android (and the touch test on a PC): always full screen, the game never resizes
+// or restores the window (the phone screen is the window)
+static bool fixedScreen() {
+#ifdef __ANDROID__
+	return true;
+#else
+	return getenv( "DRCREEP_TOUCH" ) != 0;
+#endif
+}
 
 cWindow::cWindow() {
 
@@ -48,6 +59,7 @@ cWindow::~cWindow() {
 
 bool cWindow::InitWindow(const std::string& pWindowTitle) {
 
+	cHDTouch::get().init();					// (0.78.0) touch controls: hints before SDL_Init
 	startLog("SDL init");
 	if (SDL_Init(SDL_INIT_VIDEO | SDL_INIT_AUDIO | SDL_INIT_JOYSTICK | SDL_INIT_GAMECONTROLLER ) != 0) {
 		// (0.74.1) without audio or pads the game still runs: retry with video only
@@ -65,7 +77,9 @@ sdlReady:
 	CalculateWindowSize();
 	startLog("window %dx%d", GetWindowSize().mWidth, GetWindowSize().mHeight);
 
-	mWindow = SDL_CreateWindow(pWindowTitle.c_str(), SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED, GetWindowSize().mWidth, GetWindowSize().mHeight, SDL_WINDOW_SHOWN | SDL_WINDOW_RESIZABLE );
+	const Uint32 fixedFlag = fixedScreen() ? SDL_WINDOW_FULLSCREEN_DESKTOP : 0;
+	if( fixedFlag ) mWindowMode = false;
+	mWindow = SDL_CreateWindow(pWindowTitle.c_str(), SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED, GetWindowSize().mWidth, GetWindowSize().mHeight, SDL_WINDOW_SHOWN | SDL_WINDOW_RESIZABLE | fixedFlag );
 	if (!mWindow) {
 		startLog("window failed: %s", SDL_GetError());
 		SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR, "The Castles of Dr. Creep", SDL_GetError(), NULL);
@@ -126,6 +140,7 @@ void cWindow::EventCheck() {
 	while (SDL_PollEvent(&SysEvent)) {
 
 		cEvent Event;
+		cHDTouch::get().event(SysEvent);		// (0.78.0) touch controls
 
 		switch (SysEvent.type) {
 		case SDL_KEYDOWN:
@@ -219,6 +234,9 @@ void cWindow::EventCheck() {
 			break;
 
 		case SDL_QUIT:
+#ifdef __ANDROID__
+			exit( 0 );			// (0.78.3) the activity is being destroyed: end the process (see main)
+#endif
 			Event.mType = eEvent_Quit;
 			break;
 		}
@@ -268,6 +286,7 @@ bool cWindow::CanChangeToMultiplier(const size_t pNewMultiplier) {
 
 void cWindow::FrameEnd() {
 
+	cHDTouch::get().draw(mRenderer);			// (0.78.0) touch controls over the frame
 	SDL_RenderPresent(mRenderer);
 	SDL_RenderClear(mRenderer);
 }
@@ -278,6 +297,7 @@ void cWindow::PositionWindow() {
 }
 
 void cWindow::WindowIncrease() {
+	if( fixedScreen() ) return;
 
 	if (!mWindowMode)
 		return;
@@ -297,6 +317,7 @@ void cWindow::WindowIncrease() {
 }
 
 void cWindow::WindowDecrease() {
+	if( fixedScreen() ) return;
 
 	// If we're in full screen mode remove it
 	if (!mWindowMode) {
@@ -349,6 +370,7 @@ void cWindow::SetCursor() {
 }
 
 void cWindow::SetFullScreen() {
+	if( fixedScreen() ) return;
 
 	if (mWindowMode) {
 
@@ -395,6 +417,7 @@ void cWindow::SetWindowTitle(const std::string& pWindowTitle) {
 
 void cWindow::SetWindowSize(const int pMultiplier) {
 	mWindow_Multiplier = pMultiplier;
+	if( fixedScreen() ) return;
 
 	if (mWindow) {
 		if (mWindowMode)

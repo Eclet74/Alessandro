@@ -17,6 +17,7 @@
 #include "../version.h"
 #include "hdSettings.h"
 #include "hdLang.h"
+#include "hdTouch.h"
 
 #include <cmath>
 #include <fstream>
@@ -1426,6 +1427,8 @@ void cHDRenderer::composeFrame(cScreenSurface *pSurface, cScreenSurface *pBitmap
     mFrameW = (int)pSurface->GetWidth() * S;
     mFrameH = (int)pSurface->GetHeight() * S;
     mFrame.assign((size_t)mFrameW * mFrameH, 0xFF000000u);
+    mHintRects.clear();                 // (0.78.3) filled again by this frame's hint bar, if any
+    mTouchChips.clear();
     mGpuFrame = sHDSettings::get().gpuOn();
     mGpuBgShown = false;
 
@@ -1483,7 +1486,7 @@ void cHDRenderer::composeFrame(cScreenSurface *pSurface, cScreenSurface *pBitmap
                 // (0.61.0) flashing while the opening music plays (fade in and out, 1.6 s)
                 float ph = (SDL_GetTicks() % 1600) / 1600.0f;
                 float a = 0.5f - 0.5f * std::cos(ph * 6.2831853f);
-                label(mFontBody, 2, "Press any key", 0xEDE3CC, 183, 236, 10, 1, 0.15f + 0.85f * a);
+                label(mFontBody, 2, cHDTouch::get().enabled() ? "Tap the screen" : "Press any key", 0xEDE3CC, 183, 236, 10, 1, 0.15f + 0.85f * a);
 #ifdef __EMSCRIPTEN__
                 // (web) the page starts as a window: tell how to fill the screen (not once full)
                 if (!EM_ASM_INT({ return document.fullscreenElement ? 1 : 0; }))
@@ -2568,14 +2571,23 @@ void cHDRenderer::composeFrame(cScreenSurface *pSurface, cScreenSurface *pBitmap
             const float y0 = 6.5f, y1 = 16.5f, ks = 5.6f, ts = 6.8f;
             struct K { const char *key, *text; } keys[2] = { { "F1", "Save" }, { "F2", "Load" } };
             float w[2][2], total = 0;
+            const bool touch = cHDTouch::get().enabled();   // (0.78.0) chips without keys, tappable
             for (int i = 0; i < 2; ++i) {
-                w[i][0] = textWidth(mFontTitle, 1, hdLang::T(keys[i].key), (int)(ks * S)) / (float)S + 5.2f;
+                w[i][0] = touch ? -3.0f : textWidth(mFontTitle, 1, hdLang::T(keys[i].key), (int)(ks * S)) / (float)S + 5.2f;
                 w[i][1] = textWidth(mFontBody, 2, hdLang::T(keys[i].text), (int)(ts * S)) / (float)S;
                 total += w[i][0] + 3 + w[i][1] + (i ? 0 : 6);
             }
             float x = 328 - total;                  // inside the map (the C64 screen ends at x 336)
             roundRect(x - 4, y0 - 2, 332, y1 + 2, 3, 0x07060C, 0.72f);
             for (int i = 0; i < 2; ++i) {
+                mHintRects.push_back({ x - 3, y0 - 4, x + w[i][0] + 3 + w[i][1] + 3, y1 + 4, keys[i].key });
+                if (touch) {
+                    roundRect(x - 3, y0 - 1.5f, x + w[i][1] + 3, y1 + 0.5f, 4, 0xE2B866, 0.9f);
+                    roundRect(x - 2.4f, y0 - 0.9f, x + w[i][1] + 2.4f, y1 - 0.1f, 3.6f, 0x2A2433, 1.0f);
+                    label(mFontBody, 2, keys[i].text, 0xEDE3CC, x, y1 - 3.0f, ts, 0);
+                    x += w[i][1] + 9;
+                    continue;
+                }
                 roundRect(x, y0, x + w[i][0], y1 - 1, 2.2f, 0xBFB39A, 1.0f);
                 roundRect(x + 0.6f, y0 + 0.6f, x + w[i][0] - 0.6f, y1 - 1.8f, 1.8f, 0x2A2433, 1.0f);
                 label(mFontTitle, 1, keys[i].key, 0xE2B866, x + w[i][0] / 2, y1 - 3.4f, ks, 1, 1.0f, false);
@@ -2636,7 +2648,27 @@ void cHDRenderer::present(SDL_Renderer *pRenderer, int pSrcX, int pSrcY, int pSr
     if (mPerfOn) perfDraw();
     SDL_UpdateTexture(mTexture, nullptr, mFrame.data(), mFrameW * 4);
     if (toast || pause || mPerfOn) mFrame.swap(keep);
+    if (cHDTouch::get().enabled() && touchCrop()) {
+        // (0.78.3, user) a phone screen is short: in the rooms only their 320x200 area (and a
+        // margin) is shown, the black above and below is left out, so the room is larger
+        pSrcX = 23; pSrcY = 47; pSrcW = 322; pSrcH = 205;
+    }
     SDL_Rect src = { pSrcX * mScale, pSrcY * mScale, pSrcW * mScale, pSrcH * mScale };
+    if (cHDTouch::get().enabled()) {
+        // touch: the logical size follows what is shown, so it keeps its proportions
+        const int vw = std::min(mFrameW, src.x + src.w) - std::max(0, src.x);
+        const int vh = std::min(mFrameH, src.y + src.h) - std::max(0, src.y);
+        int lw = 0, lh = 0;
+        SDL_RenderGetLogicalSize(pRenderer, &lw, &lh);
+        if (vw > 0 && vh > 0 && (lw != vw || lh != vh))
+            SDL_RenderSetLogicalSize(pRenderer, vw, vh);
+    }
+    {   // what reaches the window: the source clipped to the frame, stretched over it (touch mapping)
+        const int x0 = std::max(0, src.x), y0 = std::max(0, src.y);
+        const int x1 = std::min(mFrameW, src.x + src.w), y1 = std::min(mFrameH, src.y + src.h);
+        const float S = (float)mScale;
+        mLastSrc[0] = x0 / S; mLastSrc[1] = y0 / S; mLastSrc[2] = (x1 - x0) / S; mLastSrc[3] = (y1 - y0) / S;
+    }
     if (mGpuBgShown && mKitTex) {
         // (0.72.0) gpu mode: the room backdrop from the card's memory (sent again only when the
         // room or its look changes), the frame blended over it
@@ -2723,7 +2755,7 @@ void cHDRenderer::pauseDraw() {
     roundRect(x0, y0, x1, y1, 6, 0x4E9A58, 0.55f);
     roundRect(x0 + 0.8f, y0 + 0.8f, x1 - 0.8f, y1 - 0.8f, 5.4f, 0x0C1610, 0.92f);
     label(mFontTitle, 1, "Paused", COL_GOLD_P, 183, y0 + 19, 13, 1);
-    label(mFontBody, 2, "F1  continue", COL_GREEN_P, 183, y0 + 36, 8, 1);
+    label(mFontBody, 2, cHDTouch::get().enabled() ? "MENU  continue" : "F1  continue", COL_GREEN_P, 183, y0 + 36, 8, 1);
     label(mFontBody, 2, "Games are saved on the castle map,", COL_PALE_P, 183, y0 + 58, 7, 1);
     label(mFontBody, 2, "shown each time you go through a door.", COL_PALE_P, 183, y0 + 69, 7, 1);
 }
@@ -2893,11 +2925,20 @@ void cHDRenderer::hintBar(int S, int pMode) {
     if (pMode == 2)
         keys = { { "Action", "Continue", true }, { "Esc", "End game", false },
                  { "F6", "Sound", false }, { "F10", "Full screen", false } };
-    const float ks = 5.6f, ts = 6.8f, gap = 6.0f, pad = 2.6f;
+    // (0.78.0) touch screens: no keys to show, the chips themselves are the buttons (no full screen)
+    const bool touch = cHDTouch::get().enabled();
+    if (touch)
+        keys.erase(std::remove_if(keys.begin(), keys.end(), [](const K &k) { return std::string(k.key) == "F10"; }), keys.end());
+    if (touch && cHDTouch::get().sideRoom()) {           // (0.78.3, user) buttons at the sides
+        for (auto &k : keys)
+            mTouchChips.push_back({ k.text, k.key, k.lit });
+        return;
+    }
+    const float ks = 5.6f, ts = 6.8f, gap = touch ? 9.0f : 6.0f, pad = 2.6f;
     std::vector<float> kw, tw;
     float total = 0;
     for (auto &k : keys) {
-        kw.push_back(textWidth(mFontTitle, 1, hdLang::T(k.key), (int)(ks * mScale)) / (float)mScale + 2 * pad);
+        kw.push_back(touch ? -3.0f : textWidth(mFontTitle, 1, hdLang::T(k.key), (int)(ks * mScale)) / (float)mScale + 2 * pad);
         tw.push_back(textWidth(mFontBody, 2, hdLang::T(k.text), (int)(ts * mScale)) / (float)mScale);
         total += kw.back() + 3 + tw.back() + gap;
     }
@@ -2906,8 +2947,17 @@ void cHDRenderer::hintBar(int S, int pMode) {
     if (!pMenu)
         roundRect(4, y0 - 2, 362, y1 + 2, 3, 0x07060C, 0.72f);
     float x = 183 - total / 2;
+    mHintTicks = SDL_GetTicks();
     for (size_t i = 0; i < keys.size(); ++i) {
         bool lit = keys[i].lit;
+        mHintRects.push_back({ x - 3, y0 - 4, x + kw[i] + 3 + tw[i] + 3, y1 + 4, keys[i].key });
+        if (touch) {
+            roundRect(x - 3, y0 - 1.5f, x + tw[i] + 3, y1 + 0.5f, 4, lit ? 0x9CF09C : COL_GOLD, 0.9f);
+            roundRect(x - 2.4f, y0 - 0.9f, x + tw[i] + 2.4f, y1 - 0.1f, 3.6f, lit ? 0x1E4A26 : 0x2A2433, 1.0f);
+            label(mFontBody, 2, keys[i].text, lit ? 0xFFFFFF : COL_PALE, x, y1 - 3.0f, ts, 0);
+            x += tw[i] + gap;
+            continue;
+        }
         if (lit) roundRect(x - 2, y0 - 1.5f, x + kw[i] + 3 + tw[i] + 2, y1 + 0.5f, 4, 0x2E7A3A, 0.55f);
         roundRect(x, y0, x + kw[i], y1 - 1, 2.2f, lit ? 0x9CF09C : 0xBFB39A, 1.0f);
         roundRect(x + 0.6f, y0 + 0.6f, x + kw[i] - 0.6f, y1 - 1.8f, 1.8f, lit ? 0x1E4A26 : 0x2A2433, 1.0f);
@@ -2915,6 +2965,22 @@ void cHDRenderer::hintBar(int S, int pMode) {
         label(mFontBody, 2, keys[i].text, lit ? 0xFFFFFF : COL_PALE, x + kw[i] + 3, y1 - 3.0f, ts, 0);
         x += kw[i] + 3 + tw[i] + gap;
     }
+}
+
+// (0.78.3) Touch: rooms are shown without the black margins (the menus, map and screens whole)
+bool cHDRenderer::touchCrop() const {
+    return (mRoomMode || mIntroTitle) && !mTitleMode && !mMapMode && !mEscapeMode && !mScoresMode && !mMenuOn
+        && !mCredits && !mDialogOn && !mBivioOn;
+}
+
+// (0.78.0) Touch: the key of the hint bar chip at window position (pNx, pNy), 0..1, "" if none
+std::string cHDRenderer::hintHit(float pNx, float pNy) const {
+    // window position (0..1) -> frame -> label units (labels draw at (8 + x, 15 + y) * scale)
+    const float pX = mLastSrc[0] + pNx * mLastSrc[2] - 8, pY = mLastSrc[1] + pNy * mLastSrc[3] - 15;
+    for (const sHintRect &r : mHintRects)
+        if (pX >= r.x0 && pX <= r.x1 && pY >= r.y0 && pY <= r.y1)
+            return r.key;
+    return std::string();
 }
 
 void cHDRenderer::menuDraw(int S) {
@@ -3007,10 +3073,16 @@ void cHDRenderer::menuDraw(int S) {
         { "Tutorial",    "F4 on the title screens" },
         { "Save, load",  "F1 / F2 on the map between rooms" },
     };
+    static const HL howTouch[] = {           // (0.78.0) touch screen
+        { "Castles",     "MENU on the title: the crossroads" },
+        { "Tutorial",    "its button on the title screens" },
+        { "Save, load",  "on the map between rooms" },
+    };
+    const HL *hw = cHDTouch::get().enabled() ? howTouch : how;
     for (int i = 0; i < 3; ++i) {
         float y = 217.5f + i * 8.2f;
-        label(mFontBody, 2, how[i].head, COL_GREEN, 24, y, 6.6f, 0);
-        label(mFontBody, 2, how[i].text, COL_PALE, hdLang::italian() ? 70 : 62, y, 6.0f, 0);
+        label(mFontBody, 2, hw[i].head, COL_GREEN, 24, y, 6.6f, 0);
+        label(mFontBody, 2, hw[i].text, COL_PALE, hdLang::italian() ? 70 : 62, y, 6.0f, 0);
     }
 
     // --- (0.75.0, user) options on F2: the controls in the right column (castles are on F1) ---
@@ -3042,6 +3114,27 @@ void cHDRenderer::menuDraw(int S) {
                 label(mFontTitle, 1, k, 0xE2B866, x + w / 2, base - 0.6f, ks, 1, 1.0f, false);
             return w;
         };
+        if (cHDTouch::get().enabled()) {      // (0.78.0) touch screen: the on-screen buttons
+            struct TL { const char *head, *text; };
+            static const TL tl[] = {
+                { "Pad",        "move, climb, choose" },
+                { "Pad up",     "go through an open door" },
+                { "ACTION",     "action / fire, select" },
+                { "MENU",       "castles, pause, save on the map" },
+                { "BACK",       "close, restart the room" },
+                { "Side buttons", "what the screen offers" },
+                { "Gamepad",    "also works (Bluetooth / USB)" },
+            };
+            float ty = 75;
+            for (const TL &t : tl) {
+                label(mFontBody, 2, t.head, COL_GREEN, 198, ty, 6.6f, 0);
+                label(mFontBody, 2, t.text, COL_PALE, hdLang::italian() ? 258 : 250, ty, 6.0f, 0);
+                ty += 21;
+            }
+            hintBar(S, 1);
+            label(mFontBody, 2, "HD " DRCREEP_HD_VERSION, COL_DIM, 350, 242, 5.5f, 2, 0.8f);
+            return;
+        }
         struct CL { const char *head; std::vector<std::string> items; };
         static const CL ctl[] = {
             { "Player 1", { "#W", "#A", "#S", "#D", "move", "#Space", "action", "#E", "door" } },
@@ -3359,6 +3452,6 @@ void cHDRenderer::bivioDraw(int S) {
 void cHDRenderer::introPlaqueDraw(int S) {
     (void)S;
     const std::string &name = mIntroLines[0];
-    label(mFontBody, 2, "F1 to choose", 0x9C8F78, 176, 170, 6.4f, 1, 0.85f);     // (0.75.2, user) above the name
+    label(mFontBody, 2, cHDTouch::get().enabled() ? "Tap MENU to choose" : "F1 to choose", 0x9C8F78, 176, 170, 6.4f, 1, 0.85f);     // (0.75.2, user) above the name
     label(mFontTitle, 1, name, 0xF2C66A, 176, 187, 17, 1);
 }
