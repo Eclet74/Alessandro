@@ -345,6 +345,17 @@
   .bayconf b{color:var(--cyan)}
   .baywarn{margin-top:8px;font-size:11.5px;color:var(--amber,#e6b450)}
   .btn.sm[disabled]{opacity:.4;cursor:not-allowed}
+  /* Personale & Team (Tappa 1) */
+  .tgrid{display:grid;gap:10px}
+  .tcard{background:rgba(12,22,32,.5);border:1px solid rgba(120,160,200,.18);border-radius:8px;padding:10px 12px}
+  .tcard .th{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:6px}
+  .tcard .tn{font-family:var(--f-display);font-size:13px;letter-spacing:.1em;color:#cfe3ef}
+  .tcard .tr{font-size:11px;letter-spacing:.08em;color:#8fe4c6}
+  .tcard .trow{display:flex;justify-content:space-between;font-size:12px;color:#9fb6c8;margin:2px 0}
+  .tcard .trow .v{color:#dfeaf2;font-variant-numeric:tabular-nums}
+  .tcard .trow .v.cy{color:#8fe4f2}.tcard .trow .v.dim{color:#6a7f8c}
+  .tcard .track.sm{height:4px;margin:5px 0}
+  .tcard .tact{display:flex;gap:8px;margin-top:8px}
 
   /* ===== intro cinematica (overlay) ===== */
   #intro{position:fixed;inset:0;z-index:200;background:#000;color:#e6eef7;display:grid;place-items:center;
@@ -1521,6 +1532,7 @@ body.mob .solmon{display:none!important}
         <button data-screen="prod"   data-tip="prod"><span class="ic">⚙</span><span data-i18n="n_prod">PRODUCTION</span></button>
         <button data-screen="research" data-tip="research"><span class="ic">🔬</span><span data-i18n="n_research">RESEARCH</span></button>
         <button data-screen="life"   data-tip="life"><span class="ic">❤</span><span data-i18n="n_life">LIFE</span></button>
+        <button data-screen="personnel" data-tip="personnel"><span class="ic">👥</span><span data-i18n="n_personnel">PERSONNEL</span></button>
         <button data-screen="defence" data-tip="defence"><span class="ic">⛨</span><span data-i18n="n_defence">DEFENCE</span></button>
         <button data-screen="space"  data-tip="space"><span class="ic">✶</span><span data-i18n="n_space">SPACE</span></button>
       </div>
@@ -1555,8 +1567,8 @@ const I18N = {
     clockK:"MISSION TIME", pwK:"POWER", ppK:"POPULATION", alNom:"NOMINAL",
     timeK:"TIME", t1d:"+1 D", tevL:"EVENT",
     n_base:"BASE", n_energy:"ENERGY", n_res:"RESOURCES", n_prod:"PRODUCTION",
-    n_research:"RESEARCH", n_life:"LIFE", n_defence:"DEFENCE", n_space:"SPACE",
-    titles:{base:"LUNAR BASE",energy:"ENERGY",res:"RESOURCES",prod:"PRODUCTION",research:"RESEARCH",life:"LIFE SUPPORT",defence:"DEFENCE",space:"SOLAR SYSTEM"},
+    n_research:"RESEARCH", n_life:"LIFE", n_personnel:"PERSONNEL", n_defence:"DEFENCE", n_space:"SPACE",
+    titles:{base:"LUNAR BASE",energy:"ENERGY",res:"RESOURCES",prod:"PRODUCTION",research:"RESEARCH",life:"LIFE SUPPORT",personnel:"PERSONNEL",defence:"DEFENCE",space:"SOLAR SYSTEM"},
     shortcutLabel:"SHORTCUT",
     hub:{sub:"BASE OVERVIEW · SELECT A MODULE", core:"COMMAND CORE", coreSub:"LUNAR BASE 1", status:"ALL SYSTEMS NOMINAL",
       labels:{energy:"OUTPUT",res:"STORED",prod:"QUEUE",research:"PROJECT",life:"CREW",defence:"SYSTEMS",space:"CRAFT"},
@@ -1607,6 +1619,7 @@ const I18N = {
       prod:"Production — build ships and technology; manage the queue",
       research:"Research — scientific and technological projects",
       life:"Life Support — colonists, status and habitation modules",
+      personnel:"Personnel — recruit and train Research, Production and Mariner teams",
       defence:"Defence — automatic systems and defensive launches",
       space:"Solar System — navigation, probes and exploration",
       t1:"Advance time by one hour", t6:"Advance time by six hours",
@@ -1628,8 +1641,8 @@ const I18N = {
     clockK:"TEMPO DI MISSIONE", pwK:"ENERGIA", ppK:"POPOLAZIONE", alNom:"NOMINALE",
     timeK:"TEMPO", t1d:"+1 GG", tevL:"EVENTO",
     n_base:"BASE", n_energy:"ENERGIA", n_res:"RISORSE", n_prod:"PRODUZIONE",
-    n_research:"RICERCA", n_life:"VITALE", n_defence:"DIFESA", n_space:"SPAZIO",
-    titles:{base:"BASE LUNARE",energy:"ENERGIA",res:"RISORSE",prod:"PRODUZIONE",research:"RICERCA",life:"SUPPORTO VITALE",defence:"DIFESA",space:"SISTEMA SOLARE"},
+    n_research:"RICERCA", n_life:"VITALE", n_personnel:"PERSONALE", n_defence:"DIFESA", n_space:"SPAZIO",
+    titles:{base:"BASE LUNARE",energy:"ENERGIA",res:"RISORSE",prod:"PRODUZIONE",research:"RICERCA",life:"SUPPORTO VITALE",personnel:"PERSONALE",defence:"DIFESA",space:"SISTEMA SOLARE"},
     shortcutLabel:"SCORCIATOIA",
     hub:{sub:"PANORAMICA BASE · SELEZIONA UN MODULO", core:"NUCLEO DI COMANDO", coreSub:"BASE LUNARE 1", status:"TUTTI I SISTEMI NOMINALI",
       labels:{energy:"EROGAZIONE",res:"STOCCATO",prod:"CODA",research:"PROGETTO",life:"EQUIPAGGIO",defence:"SISTEMI",space:"VELIVOLI"},
@@ -1680,6 +1693,7 @@ const I18N = {
       prod:"Produzione — costruisci navi e tecnologia; gestisci la coda",
       research:"Ricerca — progetti scientifici e tecnologici",
       life:"Supporto vitale — coloni, stato e moduli abitativi",
+      personnel:"Personale — recluta e addestra i team di Ricerca, Produzione e Marinai",
       defence:"Difesa — sistemi automatici e lanci difensivi",
       space:"Sistema solare — navigazione, sonde ed esplorazione",
       t1:"Avanza il tempo di un'ora", t6:"Avanza il tempo di sei ore",
@@ -1942,6 +1956,69 @@ let selShip = null;         // nave aperta nel Service Bay (uid), o null
 let bayMode = 'info';       // 'info' | 'launch' (selezione destinazione)
 let bayDest = null;         // destinazione scelta nel picker di lancio (id corpo)
 
+/* ===== Personale & Team (Tappa 1 — evoluzione Deuteros) ===== */
+let recruits = 40;                                                 // bacino reclute disponibile (finito)
+let teams = { research:{staff:0,rank:0}, production:{staff:0,rank:0}, mariners:{staff:0,rank:0} };
+let training = { research:0, production:0, mariners:0 };           // reclute in addestramento per area
+let trainProg = { research:0, production:0, mariners:0 };          // ore accumulate per area
+const TEAM_MAX = { research:250, production:200, mariners:40 };    // dim. max team (manuale Deuteros)
+const TRAIN_AREA_MAX = 100;                                        // max reclute in addestramento per area
+const TRAIN_HOURS = 48;                                            // ore per completare un ciclo di addestramento
+const AREA_ORDER = ['research','production','mariners'];
+const RANKS_IT = { research:['Tecnico','Dottore','Professore'], production:['Apprendista','Ingegnere','Esperto'], mariners:['Pilota','Capitano','Ammiraglio'] };
+const RANKS_EN = { research:['Technician','Doctor','Professor'], production:['Apprentice','Engineer','Expert'], mariners:['Pilot','Captain','Admiral'] };
+const AREA_IT = { research:'Ricerca', production:'Produzione', mariners:'Marinai' };
+const AREA_EN = { research:'Research', production:'Production', mariners:'Mariners' };
+function trainTick(h){
+  for(const a of AREA_ORDER){
+    if(training[a] > 0){
+      trainProg[a] += h;
+      if(trainProg[a] >= TRAIN_HOURS){
+        const room = Math.max(0, TEAM_MAX[a] - teams[a].staff);
+        const grad = Math.min(training[a], room);
+        teams[a].staff += grad;
+        const back = training[a] - grad;                 // oltre il max team: torna al bacino
+        if(back > 0) recruits += back;
+        training[a] = 0; trainProg[a] = 0;
+        logEvent('addestramento-fine',{area:a, n:grad});
+        advNote({it:'Addestramento completato: '+grad+' '+AREA_IT[a]+' nel team.',en:'Training complete: '+grad+' '+AREA_EN[a]+' joined the team.'});
+      }
+    }
+  }
+}
+function personnelPanel(){
+  const IT = lang==='it';
+  const RANKS = IT?RANKS_IT:RANKS_EN, AREA = IT?AREA_IT:AREA_EN;
+  const areaCard = (a)=>{
+    const t=teams[a], inT=training[a], pr=inT>0?Math.round(trainProg[a]/TRAIN_HOURS*100):0;
+    const canAdd = recruits>0 && training[a] < TRAIN_AREA_MAX;
+    return `<div class="tcard">
+      <div class="th"><span class="tn">${AREA[a]}</span><span class="tr">${RANKS[a][t.rank]}</span></div>
+      <div class="trow"><span>Team</span><span class="v ${t.staff>0?'cy':'dim'}">${t.staff} / ${TEAM_MAX[a]}</span></div>
+      <div class="trow"><span>${IT?'In addestramento':'In training'}</span><span class="v ${inT>0?'':'dim'}">${inT||'—'}</span></div>
+      ${inT>0?`<div class="track sm"><div class="fill ok" style="width:${pr}%"></div></div>`:''}
+      <div class="tact">
+        <button class="btn sm" data-act="trainAdd" data-area="${a}" ${canAdd?'':'disabled'}>+10</button>
+        <button class="btn sm" data-act="trainClear" data-area="${a}" ${inT>0?'':'disabled'}>${IT?'Annulla':'Cancel'}</button>
+      </div>
+    </div>`;
+  };
+  return `<div class="panel">
+    <div class="phead"><h2>${IT?'PERSONALE':'PERSONNEL'}</h2><span class="psub">${IT?'Addestramento & Team':'Training & Teams'}</span><span class="pnote">${IT?'Recluta e addestra i team (modello Deuteros). Le squadre cresceranno di grado con l\'esperienza.':'Recruit and train teams (Deuteros model). Teams will gain rank with experience.'}</span></div>
+    <div class="pbody">
+      <div class="col">
+        <h3>${IT?'Reclute':'Recruits'}</h3>
+        <div class="bro hero"><span class="l">${IT?'Bacino disponibile':'Available pool'}</span><span class="v ${recruits>0?'cy':'dim'}">${recruits}</span></div>
+        <div class="cons" style="margin-top:12px">${IT?'Assegna le reclute a un\'area: l\'addestramento procede con l\'Avanza Tempo. Max 100 per area; team max 250 / 200 / 40.':'Assign recruits to an area: training proceeds with Advance Time. Max 100 per area; team max 250 / 200 / 40.'}</div>
+      </div>
+      <div class="col">
+        <h3>${IT?'Aree di addestramento':'Training areas'}</h3>
+        <div class="tgrid">${AREA_ORDER.map(areaCard).join('')}</div>
+      </div>
+    </div>
+  </div>`;
+}
+
 /* ===== STATO DI GIOCO VIVO (M1: loop risorse) ===== */
 const DIFFICULTY = {
   easy:  {yield:1.5, draw:0.8, cost:0.8, time:0.8, popGrow:1.3, seed:1.6},
@@ -2164,6 +2241,7 @@ function economyTick(h){
   // sonde in viaggio: all'arrivo il corpo è scansionato (minerali e abitabilità rivelati)
   if(probesFlight.length){ probesFlight = probesFlight.filter(pf=>{ if(hour>=pf.arrive){ explored[pf.id]=true; logEvent('probe-arrivo',{id:pf.id}); if(pf.uid){ const i=ships.findIndex(s=>s.uid===pf.uid); if(i>=0) ships.splice(i,1); } const nm=(I18N[lang].space.bodies[pf.id]||pf.id); advNote({it:'Sonda arrivata su '+nm+': minerali rilevati. Analizza i dati sonda (DESTINAZIONE) per rivelare abitabilità e forma di vita.',en:'Probe reached '+nm+': minerals detected. Analyse the probe data (DESTINATION) to reveal habitability and lifeform.'}); return false; } return true; }); }
   tickMissions();   // trasporto manuale (navi cargo in missione)
+  trainTick(h);     // addestramento personale (Tappa 1)
   // produzione
   let hp=h; while(hp>0 && prodQueue.length){ const it=prodQueue[0]; const dec=Math.min(hp,it.hLeft); it.hLeft-=dec; hp-=dec; if(it.hLeft<=0){ applyProdEffect(it.id); logEvent('prod-done',{id:it.id}); advNote({it:'Costruzione completata: una nuova unità è pronta.',en:'Construction complete: a new unit is ready.'}); prodQueue.shift(); } }
   // costruzione generatori (uno alla volta; consuma potenza mentre è in cantiere)
@@ -2292,7 +2370,7 @@ function resetGame(){
   goalTerraform=0; terraforming=false; over=null; overReason=null; seen={};
   warned=false; preWarned=false; marsAlertDay=null; attackNo=0; nextAtkDay=null; lastAtk=null; battleReel.length=0;
   epidemic=null; hadEpidemic=false; nextEventDay=null;
-  mining=false; prodQueue=[]; genQueue=[]; researchQueue=[]; hour=0; explored={}; researched={}; colonies={}; colonyStore={}; asteroidsMined=false; marsConquered=false; terraDelivered=false; probesFlight=[]; ships=[]; shipSeq={}; selShip=null; spaceSel='mars';
+  mining=false; prodQueue=[]; genQueue=[]; researchQueue=[]; hour=0; explored={}; researched={}; colonies={}; colonyStore={}; asteroidsMined=false; marsConquered=false; terraDelivered=false; probesFlight=[]; ships=[]; shipSeq={}; selShip=null; spaceSel='mars'; recruits=40; teams={research:{staff:0,rank:0},production:{staff:0,rank:0},mariners:{staff:0,rank:0}}; training={research:0,production:0,mariners:0}; trainProg={research:0,production:0,mariners:0};
 }
 
 function solSet(r,expr,mode){
@@ -2710,6 +2788,8 @@ function renderScreen(){
           </div>
         </div>
       </div>`;
+  } else if(current === 'personnel'){
+    s.innerHTML = personnelPanel();
   } else if(current === 'defence'){
     const f = d.defence, p = d.prod, IT = lang==='it';
     const def=defenceStrength(), nb=built.bunker||0, nf=built.fighter||0, nl=built.laser||0, nw=nextWave();
@@ -3187,6 +3267,8 @@ document.getElementById('screen').addEventListener('click', e=>{
     else if(a==='buildGen'){ const g=GEN.find(x=>x.mk===act.dataset.mk); if(g && genStateOf(g)==='build' && !genQueue.length && canAfford(g.c)){ spend(g.c); const t=Math.max(1,g.h); genQueue.push({mk:g.mk,out:g.out,pw:g.pw,total:t,hLeft:t}); logEvent('gen-start',{id:'Mk'+g.mk, ore:t}); } }
     else if(a==='clearGen') genQueue=[];
     else if(a==='clearQueue') prodQueue=[];
+    else if(a==='trainAdd'){ const ar=act.dataset.area; const room=Math.min(TRAIN_AREA_MAX-training[ar], recruits, 10); if(room>0){ training[ar]+=room; recruits-=room; } }
+    else if(a==='trainClear'){ const ar=act.dataset.area; recruits+=training[ar]; training[ar]=0; trainProg[ar]=0; }
     else if(a==='startResearch'){ const it=RESEARCH.find(x=>x.id===act.dataset.id); if(it && researchState(it)==='avail'){ const t=Math.max(1,Math.round(it.h*DIF().time)); researchQueue.push({id:it.id,total:t,hLeft:t}); logEvent('research-start',{id:it.id, ore:t}); } }
     else if(a==='clearResearch') researchQueue=[];
     else if(a==='resMove'){ if(chosenMode!=='hard'){ const i=+act.dataset.idx, j=i+(+act.dataset.dir); if(j>=0 && j<researchQueue.length){ const t=researchQueue[i]; researchQueue[i]=researchQueue[j]; researchQueue[j]=t; } } }
@@ -3332,7 +3414,7 @@ function startGame(){
 function saveGame(){
   try{ localStorage.setItem('mb_save', JSON.stringify({v:1,mode,current,hour,mining,terraforming,
     goalTerraform,stock,gensInstalled,researchDone,built,pop,prodQueue,genQueue,researchQueue,explored,researched,spaceSel,seen,
-    warned,preWarned,marsAlertDay,attackNo,nextAtkDay,lastAtk,colonies,colonyStore,asteroidsMined,marsConquered,terraDelivered,probesFlight,ships,shipSeq,epidemic,hadEpidemic,nextEventDay,assistOn,mk3Day,mk3Failed})); }catch(e){}
+    warned,preWarned,marsAlertDay,attackNo,nextAtkDay,lastAtk,colonies,colonyStore,asteroidsMined,marsConquered,terraDelivered,probesFlight,ships,shipSeq,recruits,teams,training,trainProg,epidemic,hadEpidemic,nextEventDay,assistOn,mk3Day,mk3Failed})); }catch(e){}
 }
 function readSave(){ try{ const r=JSON.parse(localStorage.getItem('mb_save')||'null'); return (r&&r.v===1&&r.stock&&r.mode)?r:null; }catch(e){ return null; } }
 function hasSave(){ return !!readSave(); }
@@ -3346,6 +3428,7 @@ function loadGame(){
   prodQueue=r.prodQueue||[]; genQueue=r.genQueue||[]; researchQueue=r.researchQueue||[];
   explored=r.explored||{}; researched=r.researched||{}; spaceSel=r.spaceSel||'mars'; seen=r.seen||{};
   colonies=r.colonies||{}; colonyStore=r.colonyStore||{}; asteroidsMined=!!r.asteroidsMined; marsConquered=!!r.marsConquered; terraDelivered=!!r.terraDelivered; probesFlight=r.probesFlight||[]; ships=r.ships||[]; shipSeq=r.shipSeq||{}; selShip=null;
+  recruits=(r.recruits!=null?r.recruits:40); teams=r.teams||{research:{staff:0,rank:0},production:{staff:0,rank:0},mariners:{staff:0,rank:0}}; training=r.training||{research:0,production:0,mariners:0}; trainProg=r.trainProg||{research:0,production:0,mariners:0};
   warned=!!r.warned; preWarned=!!r.warned||!!r.preWarned; marsAlertDay=(r.marsAlertDay!=null?r.marsAlertDay:null); attackNo=r.attackNo||0; nextAtkDay=(r.nextAtkDay!=null?r.nextAtkDay:null); lastAtk=r.lastAtk||null; overReason=null;
   epidemic=r.epidemic||null; hadEpidemic=!!r.hadEpidemic; nextEventDay=(r.nextEventDay!=null?r.nextEventDay:null);
   tutorOn=false; assistOn=!!r.assistOn; clearTutHl(); tutEl.classList.add('chidden'); commReset();
@@ -3636,6 +3719,7 @@ let termOpen=false, termTab='log';
 function termIdLabel(id){ const L=I18N[lang]; return (L.space.bodies&&L.space.bodies[id])||(L.prod.items&&L.prod.items[id])||(L.research.items&&L.research.items[id])||id; }
 const EVLAB={
   'nuova-partita':{it:'Nuova partita avviata',en:'New game started',ic:'▸',b:1},
+  'addestramento-fine':{it:'Addestramento completato',en:'Training complete',ic:'✦',b:1},
   'mine-on':{it:'Miniere attivate',en:'Mining started',ic:'▸'},
   'mine-off':{it:'Miniere fermate',en:'Mining stopped',ic:'▸'},
   'prod-start':{it:'Produzione avviata:',en:'Production started:',ic:'▸',id:1},
