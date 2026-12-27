@@ -1986,6 +1986,11 @@ function trainTick(h){
     }
   }
 }
+const TEAM_SPEED_CAP = 1.0;   // tetto del bonus velocità di un team (1.0 = fino a ×2, cioè −50% tempo)
+// Un team Produzione/Ricerca accelera la coda relativa (additivo): zero staff = 1 (invariato),
+// curva saturante (≈40 staff → +50%), con moltiplicatore di grado (gancio per la Tappa 1d).
+function teamSpeed(a){ const t=teams[a]; const s=t?t.staff:0; if(s<=0) return 1; const K=40; const frac=s/(s+K); const rankMult=1+(t&&t.rank?t.rank:0)*0.25; return 1 + frac*TEAM_SPEED_CAP*rankMult; }
+function teamBonusPct(a){ return Math.round((teamSpeed(a)-1)*100); }
 function personnelPanel(){
   const IT = lang==='it';
   const RANKS = IT?RANKS_IT:RANKS_EN, AREA = IT?AREA_IT:AREA_EN;
@@ -1995,6 +2000,9 @@ function personnelPanel(){
     return `<div class="tcard">
       <div class="th"><span class="tn">${AREA[a]}</span><span class="tr">${RANKS[a][t.rank]}</span></div>
       <div class="trow"><span>Team</span><span class="v ${t.staff>0?'cy':'dim'}">${t.staff} / ${TEAM_MAX[a]}</span></div>
+      ${a!=='mariners'
+        ? `<div class="trow"><span>${IT?'Bonus velocità':'Speed bonus'}</span><span class="v ${teamBonusPct(a)>0?'cy':'dim'}">${teamBonusPct(a)>0?'+'+teamBonusPct(a)+'%':'—'}</span></div>`
+        : `<div class="trow"><span>${IT?'Impiego':'Role'}</span><span class="v dim">${IT?'flotta · prossima tappa':'fleet · next step'}</span></div>`}
       <div class="trow"><span>${IT?'In addestramento':'In training'}</span><span class="v ${inT>0?'':'dim'}">${inT||'—'}</span></div>
       ${inT>0?`<div class="track sm"><div class="fill ok" style="width:${pr}%"></div></div>`:''}
       <div class="tact">
@@ -2243,7 +2251,7 @@ function economyTick(h){
   tickMissions();   // trasporto manuale (navi cargo in missione)
   trainTick(h);     // addestramento personale (Tappa 1)
   // produzione
-  let hp=h; while(hp>0 && prodQueue.length){ const it=prodQueue[0]; const dec=Math.min(hp,it.hLeft); it.hLeft-=dec; hp-=dec; if(it.hLeft<=0){ applyProdEffect(it.id); logEvent('prod-done',{id:it.id}); advNote({it:'Costruzione completata: una nuova unità è pronta.',en:'Construction complete: a new unit is ready.'}); prodQueue.shift(); } }
+  let hp=h*teamSpeed('production'); while(hp>0 && prodQueue.length){ const it=prodQueue[0]; const dec=Math.min(hp,it.hLeft); it.hLeft-=dec; hp-=dec; if(it.hLeft<=0){ applyProdEffect(it.id); logEvent('prod-done',{id:it.id}); advNote({it:'Costruzione completata: una nuova unità è pronta.',en:'Construction complete: a new unit is ready.'}); prodQueue.shift(); } }
   // costruzione generatori (uno alla volta; consuma potenza mentre è in cantiere)
   let hg=h; while(hg>0 && genQueue.length){ const g=genQueue[0]; const dec=Math.min(hg,g.hLeft); g.hLeft-=dec; hg-=dec; if(g.hLeft<=0){ if(!gensInstalled.includes(g.mk)) gensInstalled.push(g.mk); logEvent('gen-done',{id:'Mk'+g.mk, out:g.out}); advNote({it:'Generatore SolaGen Mk'+g.mk+' online: capacità aumentata.',en:'SolaGen Mk'+g.mk+' online: capacity increased.'});
       if(g.mk==='III' && !mk3Failed && mk3Day==null){ mk3Day = hour/24 + 3 + Math.random()*3;
@@ -2260,7 +2268,7 @@ function economyTick(h){
       advice:{it:'Ricostruisci subito Mark I→II→III: questa volta reggerà. Intanto spegni le miniere per non andare in deficit di energia.',en:'Rebuild Mark I→II→III now: this time it will hold. Meanwhile switch off the mines to avoid a power deficit.'}});
   }
   // ricerca
-  let hr=h; while(hr>0 && researchQueue.length){ const it=researchQueue[0]; const dec=Math.min(hr,it.hLeft); it.hLeft-=dec; hr-=dec; if(it.hLeft<=0){ if(!researchDone.includes(it.id)){ researchDone.push(it.id); logEvent('research-done',{id:it.id}); advNote(it.id==='terra'?{it:'Terraformazione sbloccata! Ora costruisci il Terraformer (serve Cromo, che non c\'è sulla Luna: esplora e colonizza un mondo esterno), poi avvialo sulla Terra.',en:'Terraforming unlocked! Now build the Terraformer (needs Chromium, absent on the Moon: explore and colonise an outer world), then start it on Earth.'}:{it:'Ricerca completata: una nuova tecnologia è disponibile.',en:'Research complete: a new technology is available.'}); } researchQueue.shift(); } }
+  let hr=h*teamSpeed('research'); while(hr>0 && researchQueue.length){ const it=researchQueue[0]; const dec=Math.min(hr,it.hLeft); it.hLeft-=dec; hr-=dec; if(it.hLeft<=0){ if(!researchDone.includes(it.id)){ researchDone.push(it.id); logEvent('research-done',{id:it.id}); advNote(it.id==='terra'?{it:'Terraformazione sbloccata! Ora costruisci il Terraformer (serve Cromo, che non c\'è sulla Luna: esplora e colonizza un mondo esterno), poi avvialo sulla Terra.',en:'Terraforming unlocked! Now build the Terraformer (needs Chromium, absent on the Moon: explore and colonise an outer world), then start it on Earth.'}:{it:'Ricerca completata: una nuova tecnologia è disponibile.',en:'Research complete: a new technology is available.'}); } researchQueue.shift(); } }
   // terraformazione della Terra
   if(terraforming && canTerraform() && goalTerraform<100 && energyNet()>=0 && terraUpkeepOk(h)){
     for(const id in TERRA_UP) stock[id]=Math.max(0, stock[id]-TERRA_UP[id]/24*h);
@@ -2706,7 +2714,7 @@ function renderScreen(){
       <div class="panel">
         <div class="phead"><h2>${d.titles.prod}</h2><span class="psub">${p.sub}</span><span class="pnote">${p.note}</span></div>
         <div class="pbody">
-          <div class="col"><h3>${p.queue}</h3><div class="scroll">${queueHtml}</div></div>
+          <div class="col"><h3>${p.queue}${teamBonusPct('production')>0?` <span style="color:#8fe4f2;font-size:11px;letter-spacing:.04em">· +${teamBonusPct('production')}% ${lang==='it'?'team':'team'}</span>`:''}</h3><div class="scroll">${queueHtml}</div></div>
           <div class="col"><h3>${p.catalog}</h3><div class="scroll">${groupHtml}</div></div>
         </div>
       </div>`;
@@ -2755,7 +2763,7 @@ function renderScreen(){
       <div class="panel">
         <div class="phead"><h2>${d.titles.research}</h2><span class="psub">${rc.sub}</span><span class="pnote">${rc.note}</span></div>
         <div class="pbody">
-          <div class="col"><h3>${rc.lab}</h3><div class="scroll">${labHtml}</div></div>
+          <div class="col"><h3>${rc.lab}${teamBonusPct('research')>0?` <span style="color:#8fe4f2;font-size:11px;letter-spacing:.04em">· +${teamBonusPct('research')}% team</span>`:''}</h3><div class="scroll">${labHtml}</div></div>
           <div class="col"><h3>${rc.tree}</h3><div class="scroll">${treeHtml}</div></div>
         </div>
       </div>`;
