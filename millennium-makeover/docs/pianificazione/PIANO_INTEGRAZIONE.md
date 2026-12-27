@@ -50,6 +50,7 @@ Fonti: `help_originale.md` (schermate Help ufficiali), `PIANO_ricostruzione_UI.m
 - **SOLACORE a due misure:**
   - *Compatta* — pannello consigliere flottante e **trascinabile col mouse** (presa sulla barra del nome); oggi è `#advisor` `position:fixed` in basso a destra → sganciato, posizione **salvata** e **vincolata ai bordi**; su mobile da valutare.
   - *Espansa / a tutto schermo* — aprendo **log o bollettino**, schermata di **lettura con tutto il testo per esteso** e **avatar SOLACORE piccolo in un angolo**. L'avatar è **riducibile/nascondibile** al bisogno (ma nella vista espansa è già defilato).
+    - ✅ **FATTO (27/12)**: terminale SOLACORE a tutto schermo (stile CRT di bordo) con tab **BOLLETTINO** (ultimi ~16 eventi rilevanti da `gameLog`, newest-first, colorati per tipo) e **LOG** (registro di comando completo, cronologico). Entry point: bottone **⬇ LOG** in basso (apre il LOG), **⛶** su SOLACORE (apre il BOLLETTINO), tasto **L**, **ESC** per chiudere; download del log grezzo spostato dentro il terminale (⬇). *Restano:* eventi del bollettino **cliccabili → schermata relativa** e **Commander Rating** nel Command Log.
 
 ---
 

@@ -520,6 +520,41 @@
   #advisor .advmsg{font:12.5px/1.5 "Helvetica Neue",Arial,sans-serif;color:#dfe9ef}
   #advisor .advclose{flex:0 0 auto;background:none;border:0;color:#7d8c98;font-size:17px;line-height:1;cursor:pointer;padding:0 2px}
   #advisor .advclose:hover{color:#eaf2ff}
+  #advisor .advexpand{flex:0 0 auto;background:none;border:0;color:#7d8c98;font-size:13px;line-height:1;cursor:pointer;padding:0 2px;align-self:flex-start}
+  #advisor .advexpand:hover{color:#8fe9ff}
+  /* ===== Terminale SOLACORE (Log + Bollettino, stile CRT) ===== */
+  #terminal{position:fixed;inset:0;z-index:400;display:flex;align-items:center;justify-content:center;background:rgba(2,6,10,.86);-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px)}
+  #terminal.chidden{display:none}
+  .term-frame{width:min(920px,94vw);height:min(80vh,720px);display:flex;flex-direction:column;position:relative;overflow:hidden;border:1px solid rgba(88,211,230,.45);border-radius:12px;background:linear-gradient(180deg,#061016,#040a0e);box-shadow:0 24px 70px rgba(0,0,0,.7),inset 0 0 90px rgba(10,46,56,.35)}
+  .term-frame::after{content:'';position:absolute;inset:0;pointer-events:none;background:repeating-linear-gradient(0deg,rgba(0,0,0,0) 0 2px,rgba(0,0,0,.13) 2px 3px);opacity:.55}
+  .term-head{display:flex;align-items:center;gap:11px;padding:12px 15px;border-bottom:1px solid rgba(88,211,230,.25);background:rgba(8,16,22,.85);position:relative;z-index:1}
+  .term-av{width:24px;height:24px;flex:0 0 auto;color:#58d3e6;filter:drop-shadow(0 0 6px rgba(88,211,230,.6))}
+  .term-av svg{width:100%;height:100%;display:block}
+  .term-title{font-family:var(--f-display);font-weight:600;font-size:11px;letter-spacing:.22em;color:#8fe9ff;flex:0 0 auto}
+  .term-tabs{display:flex;gap:6px;margin-left:10px}
+  .term-tabs button{background:none;border:1px solid rgba(88,211,230,.3);color:#7fa8b6;font-family:var(--f-display);font-weight:600;font-size:10px;letter-spacing:.14em;padding:5px 12px;border-radius:5px;cursor:pointer;transition:.12s}
+  .term-tabs button:hover{color:#bfe7f2}
+  .term-tabs button.on{color:#cdeff7;border-color:#58d3e6;background:rgba(88,211,230,.12)}
+  .term-dl{margin-left:auto;background:none;border:0;color:#7d8c98;font-size:15px;cursor:pointer;padding:2px 6px}
+  .term-x{background:none;border:0;color:#7d8c98;font-size:15px;cursor:pointer;padding:2px 6px}
+  .term-dl:hover,.term-x:hover{color:#eaf2ff}
+  .term-body{flex:1;overflow-y:auto;padding:16px 18px;position:relative;z-index:1;font-family:ui-monospace,"DejaVu Sans Mono",Menlo,Consolas,monospace;font-size:13px;line-height:1.7;color:#9fe6c4;text-shadow:0 0 6px rgba(80,230,170,.22)}
+  .term-intro{color:#58d3e6;letter-spacing:.1em;font-size:11px;margin-bottom:12px;opacity:.85}
+  .term-row{display:flex;gap:10px;white-space:nowrap}
+  .term-row .tr-day{color:#4f7f8c;flex:0 0 auto}
+  .term-row .tr-ic{color:#6fd0b0;flex:0 0 auto;width:1em;text-align:center}
+  .term-row .tr-tx{color:#bfe7d6;overflow:hidden;text-overflow:ellipsis}
+  .term-row.warn .tr-ic,.term-row.warn .tr-tx{color:#ffb38a;text-shadow:0 0 6px rgba(255,150,100,.22)}
+  .term-row.good .tr-ic,.term-row.good .tr-tx{color:#8ff0c0}
+  .term-bull{display:flex;gap:12px;align-items:baseline;padding:10px 0;border-bottom:1px solid rgba(88,211,230,.12)}
+  .term-bull .tb-day{color:#4f7f8c;font-size:11px;flex:0 0 auto;min-width:42px}
+  .term-bull .tb-ic{color:#6fd0b0;flex:0 0 auto;width:1em;text-align:center}
+  .term-bull .tb-tx{color:#d7f2e6;font-size:14px;line-height:1.5}
+  .term-bull.warn .tb-ic,.term-bull.warn .tb-tx{color:#ffc39a}
+  .term-bull.good .tb-ic,.term-bull.good .tb-tx{color:#9ff0c6}
+  .term-empty{color:#5f7f8c;font-style:italic;padding:24px 4px}
+  body.mob .term-frame{width:96vw;height:86vh}
+  body.mob .term-row{white-space:normal}
   #advisor.alert{border-color:rgba(255,120,90,.6)} #advisor.alert .advav,#advisor.alert .advname{color:#ff8a5c}
   #advisor.good{border-color:rgba(95,227,161,.55)} #advisor.good .advav,#advisor.good .advname{color:#7df0b0}
   /* barra guida "prossimo passo" (modalità assistita) */
@@ -1101,7 +1136,20 @@ body.mob .solmon{display:none!important}
     </g>
   </g></svg></span>
   <div class="advbody"><span class="advname">SOLACORE</span><div class="advmsg" id="advMsg">—</div></div>
+  <button class="advexpand" id="advExpand" aria-label="bollettino" title="Bollettino">⛶</button>
   <button class="advclose" id="advClose" aria-label="chiudi">×</button>
+</div>
+<div id="terminal" class="chidden" aria-hidden="true">
+  <div class="term-frame">
+    <div class="term-head">
+      <span class="term-av" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.2" fill="none" stroke="currentColor" stroke-width="1.6" opacity=".5"/><circle cx="12" cy="12" r="5.2" fill="none" stroke="currentColor" stroke-width="1.6" opacity=".85"/><circle cx="12" cy="12" r="2.2" fill="currentColor"/></svg></span>
+      <span class="term-title">SOLACORE</span>
+      <div class="term-tabs"><button data-term="bulletin">BOLLETTINO</button><button data-term="log">LOG</button></div>
+      <button class="term-dl" data-term-act="download" title="scarica log">⬇</button>
+      <button class="term-x" data-term-act="close" aria-label="chiudi">✕</button>
+    </div>
+    <div class="term-body" id="termBody"></div>
+  </div>
 </div>
 <div id="comms" class="chidden">
   <div class="common">
@@ -3550,7 +3598,7 @@ document.getElementById('advToggle').addEventListener('click', ()=>{
   function savePos(){ try{ localStorage.setItem('mb_advpos', JSON.stringify({x:parseFloat(adv.style.left), y:parseFloat(adv.style.top)})); }catch(e){} }
   function restorePos(){ try{ const p=JSON.parse(localStorage.getItem('mb_advpos')||'null'); if(p&&isFinite(p.x)&&isFinite(p.y)) clampApply(p.x,p.y); }catch(e){} }
   adv.addEventListener('pointerdown', e=>{
-    if(e.target.closest('.advclose')) return;      // il pulsante chiudi resta cliccabile
+    if(e.target.closest('.advclose')||e.target.closest('.advexpand')) return;  // chiudi/espandi restano cliccabili
     const r=adv.getBoundingClientRect();
     drag={dx:e.clientX-r.left, dy:e.clientY-r.top};
     adv.classList.add('dragging'); try{ adv.setPointerCapture(e.pointerId); }catch(_){}
@@ -3583,8 +3631,77 @@ function downloadLog(){
   a.download='millennium-log-'+mode+'-g'+Math.round(hour/24)+'.txt';
   document.body.appendChild(a); a.click(); a.remove();
 }
-document.getElementById('logDl').addEventListener('click', downloadLog);
-document.addEventListener('keydown', e=>{ if((e.key==='l'||e.key==='L') && !e.metaKey && !e.ctrlKey && !e.altKey){ const t=(e.target.tagName||''); if(t!=='INPUT'&&t!=='TEXTAREA') downloadLog(); } });
+/* ===== Terminale SOLACORE: Log + Bollettino (da gameLog) ===== */
+let termOpen=false, termTab='log';
+function termIdLabel(id){ const L=I18N[lang]; return (L.space.bodies&&L.space.bodies[id])||(L.prod.items&&L.prod.items[id])||(L.research.items&&L.research.items[id])||id; }
+const EVLAB={
+  'nuova-partita':{it:'Nuova partita avviata',en:'New game started',ic:'▸',b:1},
+  'mine-on':{it:'Miniere attivate',en:'Mining started',ic:'▸'},
+  'mine-off':{it:'Miniere fermate',en:'Mining stopped',ic:'▸'},
+  'prod-start':{it:'Produzione avviata:',en:'Production started:',ic:'▸',id:1},
+  'prod-done':{it:'Costruzione completata:',en:'Construction complete:',ic:'✦',id:1},
+  'gen-start':{it:'Generatore in cantiere:',en:'Generator building:',ic:'▸',id:1},
+  'gen-done':{it:'Generatore online:',en:'Generator online:',ic:'✦',id:1,b:1},
+  'research-start':{it:'Ricerca avviata:',en:'Research started:',ic:'▸',id:1},
+  'research-done':{it:'Ricerca completata:',en:'Research complete:',ic:'✦',id:1,b:1},
+  'probe-lancio':{it:'Sonda lanciata →',en:'Probe launched →',ic:'▸',id:1},
+  'probe-arrivo':{it:'Sonda arrivata su',en:'Probe reached',ic:'✦',id:1,b:1},
+  'probe-persa':{it:'Sonda persa:',en:'Probe lost:',ic:'⚠',id:1,b:1,cls:'warn'},
+  'colonia':{it:'Colonia fondata su',en:'Colony founded on',ic:'★',id:1,b:1,cls:'good'},
+  'marte-prerilevamento':{it:'Segnali a lungo raggio rilevati',en:'Long-range signals detected',ic:'⚑',b:1},
+  'marte-avviso':{it:'Avviso di minaccia marziana',en:'Martian threat warning',ic:'⚠',b:1,cls:'warn'},
+  'marte-attacco':{it:'Attacco marziano',en:'Martian attack',ic:'⚠',b:1,cls:'warn'},
+  'marte-conquista':{it:'Marte conquistato',en:'Mars conquered',ic:'★',b:1,cls:'good'},
+  'terraformer-consegnato':{it:'Terraformer consegnato sulla Terra',en:'Terraformer delivered to Earth',ic:'★',b:1,cls:'good'},
+  'asteroidi-minati':{it:'Grazer dispiegato sulla fascia di asteroidi',en:'Grazer deployed to the asteroid belt',ic:'✦',b:1},
+  'epidemia-inizio':{it:'Epidemia scoppiata',en:'Epidemic outbreak',ic:'☣',b:1,cls:'warn'},
+  'epidemia-fine':{it:'Epidemia debellata',en:'Epidemic eradicated',ic:'✦',b:1,cls:'good'},
+  'sabotaggio':{it:'Sabotaggio rilevato',en:'Sabotage detected',ic:'⚠',b:1,cls:'warn'},
+  'mk3-cede':{it:'Cedimento SolaGen Mark III',en:'SolaGen Mark III failure',ic:'⚠',b:1,cls:'warn'},
+  'sonde-segnale':{it:'Segnale dalle sonde',en:'Signal from probes',ic:'⚑'},
+  'trasporto-partenza':{it:'Trasporto partito →',en:'Transport departed →',ic:'▸',colony:1},
+  'trasporto-done':{it:'Carico consegnato alla Luna da',en:'Cargo delivered to the Moon from',ic:'✦',colony:1,b:1},
+  'terra-on':{it:'Terraformazione avviata',en:'Terraforming started',ic:'★',b:1,cls:'good'},
+  'terra-off':{it:'Terraformazione arrestata',en:'Terraforming stopped',ic:'▸'},
+  'win':{it:'VITTORIA — Terra terraformata',en:'VICTORY — Earth terraformed',ic:'★',b:1,cls:'good'},
+  'lose':{it:'SCONFITTA',en:'DEFEAT',ic:'✖',b:1,cls:'warn'}
+};
+function termLine(e){
+  const d=EVLAB[e.ev], IT=lang==='it';
+  let text = d?(IT?d.it:d.en):e.ev;
+  if(d){ if(d.id&&e.id!=null) text+=' '+termIdLabel(e.id); else if(d.colony&&e.colony!=null) text+=' '+termIdLabel(e.colony); }
+  const day=Math.floor(e.giorno!=null?e.giorno:(e.h||0)/24);
+  return {day, ic:(d&&d.ic)||'·', text, cls:(d&&d.cls)||''};
+}
+function renderTerminal(){
+  const IT=lang==='it', body=document.getElementById('termBody');
+  const tb=document.querySelector('#terminal [data-term="bulletin"]'), tl=document.querySelector('#terminal [data-term="log"]');
+  if(tb) tb.textContent=IT?'BOLLETTINO':'BULLETIN'; if(tl) tl.textContent='LOG';
+  document.querySelectorAll('#terminal .term-tabs button').forEach(b=>b.classList.toggle('on', b.dataset.term===termTab));
+  if(termTab==='bulletin'){
+    const rows=gameLog.filter(e=>EVLAB[e.ev]&&EVLAB[e.ev].b).slice(-16).reverse();
+    body.innerHTML = `<div class="term-intro">${IT?'SOLACORE · Bollettino di missione':'SOLACORE · Mission bulletin'}</div>`
+      + (rows.length ? rows.map(e=>{ const l=termLine(e); return `<div class="term-bull ${l.cls}"><span class="tb-day">${(IT?'G':'D')}${l.day}</span><span class="tb-ic">${l.ic}</span><span class="tb-tx">${l.text}</span></div>`; }).join('')
+        : `<div class="term-empty">${IT?'Nessun bollettino ancora. Gli eventi rilevanti della missione compariranno qui.':'No bulletin yet. Notable mission events will appear here.'}</div>`);
+  } else {
+    const rows=gameLog.slice(-500);
+    body.innerHTML = `<div class="term-intro">${IT?('REGISTRO DI COMANDO · '+gameLog.length+' voci'):('COMMAND LOG · '+gameLog.length+' entries')}</div>`
+      + (rows.length ? rows.map(e=>{ const l=termLine(e); return `<div class="term-row ${l.cls}"><span class="tr-day">${(IT?'G':'D')}${String(l.day).padStart(3,'0')}</span><span class="tr-ic">${l.ic}</span><span class="tr-tx">${l.text}</span></div>`; }).join('')
+        : `<div class="term-empty">${IT?'Registro vuoto.':'Log empty.'}</div>`);
+    body.scrollTop=body.scrollHeight;
+  }
+}
+function openTerminal(tab){ termTab=(tab==='bulletin')?'bulletin':'log'; termOpen=true; const t=document.getElementById('terminal'); t.classList.remove('chidden'); renderTerminal(); if(termTab==='log'){ const b=document.getElementById('termBody'); requestAnimationFrame(()=>{ b.scrollTop=b.scrollHeight; }); } }
+function closeTerminal(){ termOpen=false; document.getElementById('terminal').classList.add('chidden'); }
+document.getElementById('terminal').addEventListener('click', e=>{
+  const tab=e.target.closest('[data-term]'); if(tab){ termTab=tab.dataset.term; renderTerminal(); return; }
+  const act=e.target.closest('[data-term-act]'); if(act){ const a=act.dataset.termAct; if(a==='close') closeTerminal(); else if(a==='download') downloadLog(); return; }
+  if(e.target.id==='terminal') closeTerminal();
+});
+document.getElementById('logDl').addEventListener('click', ()=>openTerminal('log'));
+document.getElementById('advExpand').addEventListener('click', ()=>openTerminal('bulletin'));
+document.addEventListener('keydown', e=>{ if(e.key==='Escape' && termOpen){ closeTerminal(); return; }
+  if((e.key==='l'||e.key==='L') && !e.metaKey && !e.ctrlKey && !e.altKey){ const t=(e.target.tagName||''); if(t!=='INPUT'&&t!=='TEXTAREA'){ termOpen?closeTerminal():openTerminal('log'); } } });
 document.querySelector('.time').addEventListener('click', e=>{ const b=e.target.closest('button'); if(!b||!b.dataset.adv||over) return;
   const a=b.dataset.adv; let add;
   if(a==='event'){            // avanza fino al prossimo evento (avviso o ondata marziana), 6h–30g
