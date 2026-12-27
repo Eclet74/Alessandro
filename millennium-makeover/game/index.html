@@ -357,6 +357,19 @@
   .tcard .track.sm{height:4px;margin:5px 0}
   .tcard .tact{display:flex;gap:8px;margin-top:8px}
   .qpause{color:#ff9d4d;font-weight:600;letter-spacing:.02em}
+  /* ===== semaforo di sezione (discreto): verde=a regime · giallo=in attesa · rosso=critico ===== */
+  .nav button{position:relative}
+  .nav button .st{position:absolute;top:7px;right:8px;width:6px;height:6px;border-radius:50%;
+    background:transparent;pointer-events:none;transition:background .35s ease,box-shadow .35s ease,opacity .35s ease}
+  .nav button[data-stat="ok"]   .st{background:var(--ok);     box-shadow:0 0 5px rgba(95,227,161,.45);opacity:.7}
+  .nav button[data-stat="wait"] .st{background:var(--amber);  box-shadow:0 0 6px rgba(255,178,77,.5); animation:stPulse 2.6s ease-in-out infinite}
+  .nav button[data-stat="crit"] .st{background:var(--danger); box-shadow:0 0 7px rgba(255,95,82,.55);animation:stPulse 1.5s ease-in-out infinite}
+  @keyframes stPulse{0%,100%{opacity:.4}50%{opacity:1}}
+  /* intestazione di sezione: pulse lieve quando la sezione corrente richiede attenzione */
+  .phead .attncue{display:inline-flex;align-items:center;gap:6px;margin-left:12px;vertical-align:middle;
+    font-size:11px;letter-spacing:.03em;color:var(--amber);animation:stPulse 2.4s ease-in-out infinite}
+  .phead .attncue::before{content:"";width:7px;height:7px;border-radius:50%;background:currentColor;box-shadow:0 0 7px currentColor}
+  .phead.attn.crit .attncue{color:var(--danger);animation-duration:1.5s}
 
   /* ===== intro cinematica (overlay) ===== */
   #intro{position:fixed;inset:0;z-index:200;background:#000;color:#e6eef7;display:grid;place-items:center;
@@ -3047,6 +3060,7 @@ function renderScreen(){
       </div>`;
   }
   if(current==='space') requestAnimationFrame(updateMapArrows);
+  refreshStatus();
 }
 // Frecce di scorrimento della mappa del sistema: mostrate solo se la mappa trabocca, disabilitate ai bordi
 function updateMapArrows(){
@@ -3356,6 +3370,73 @@ document.getElementById('lang').addEventListener('click', e=>{ const b=e.target.
 let hour=0; const clock=document.getElementById('clock');
 function renderClock(){ const d=Math.floor(hour/24),h=hour%24; const w=(lang==='it')?'GIORNO':'DAY';
   clock.textContent=`${w} ${String(d).padStart(3,'0')} · ${String(h).padStart(2,'0')}:00`; }
+// ===== Semaforo di sezione: non lasciar sfuggire una sezione che richiede intervento =====
+// Ritorna {st:'ok'|'wait'|'crit'|'', why:{it,en}} · verde=a regime, giallo=in attesa, rosso=critico
+function sectionStatus(id){
+  const R=(it,en)=>({it,en}), def=energyNet()<0;
+  switch(id){
+    case 'energy':
+      if(def) return {st:'crit', why:R('Deficit energetico','Power deficit')};
+      if(genQueue.length) return {st:'wait', why:R('Generatore in cantiere','Generator under construction')};
+      { const cap=energyCapacity(); if(cap && energyDraw()/cap>0.9) return {st:'wait', why:R('Carico vicino al limite','Load near the limit')}; }
+      return {st:'ok'};
+    case 'res':
+      if(mining && def) return {st:'crit', why:R('Miniere ferme: energia insufficiente','Mining halted: insufficient power')};
+      if(!mining) return {st:'wait', why:R('Miniere ferme','Mining idle')};
+      return {st:'ok'};
+    case 'prod':
+      if(prodQueue.length && def) return {st:'crit', why:R('Produzione in pausa: energia insufficiente','Production paused: insufficient power')};
+      if(!prodQueue.length) return {st:'wait', why:R('Nessun progetto in coda','Nothing in the queue')};
+      return {st:'ok'};
+    case 'research':
+      if(researchQueue.length && def) return {st:'crit', why:R('Ricerca in pausa: energia insufficiente','Research paused: insufficient power')};
+      if(!researchQueue.length && researchDone.length<RESEARCH.length) return {st:'wait', why:R('Laboratorio inattivo','Lab idle')};
+      return {st:'ok'};
+    case 'life':
+      if(epidemic) return {st:'crit', why:R('Epidemia in corso','Epidemic in progress')};
+      if(pop.health<40||pop.morale<40) return {st:'crit', why:R('Salute o morale critici','Health or morale critical')};
+      if(pop.health<70||pop.morale<70) return {st:'wait', why:R('Salute o morale in calo','Health or morale slipping')};
+      return {st:'ok'};
+    case 'personnel':
+      if(recruits>0) return {st:'wait', why:R('Reclute da assegnare','Recruits to assign')};
+      return {st:'ok'};
+    case 'defence':
+      if(warned){
+        if(defenceStrength()<nextWave()) return {st:'crit', why:R('Difesa sotto la prossima ondata','Defence below next wave')};
+        const d2=daysToAttack(); if(d2!=null && d2<=5) return {st:'wait', why:R('Attacco in avvicinamento','Attack approaching')};
+      }
+      return {st:'ok'};
+    case 'space':
+      if(probesFlight.length) return {st:'wait', why:R('Sonde in viaggio','Probes in transit')};
+      return {st:'ok'};
+    default: return {st:''};
+  }
+}
+const SECT_IDS=['energy','res','prod','research','life','personnel','defence','space'];
+function refreshStatus(){
+  const nav=document.getElementById('nav');
+  if(nav){
+    nav.querySelectorAll('button[data-screen]').forEach(b=>{
+      const id=b.dataset.screen;
+      let st='';
+      if(id==='base'){ for(const x of SECT_IDS){ if(sectionStatus(x).st==='crit'){ st='crit'; break; } } }
+      else st=sectionStatus(id).st;
+      if(!b.querySelector('.st')){ const dot=document.createElement('span'); dot.className='st'; b.appendChild(dot); }
+      b.setAttribute('data-stat', st||'');
+    });
+  }
+  // pulse d'ingresso: evidenzia con discrezione l'intestazione della sezione corrente se richiede attenzione
+  if(current!=='base'){
+    const cue=sectionStatus(current);
+    if(cue.st==='wait'||cue.st==='crit'){
+      const ph=document.querySelector('#screen .phead');
+      if(ph && !ph.querySelector('.attncue')){
+        ph.classList.add('attn'); if(cue.st==='crit') ph.classList.add('crit');
+        ph.insertAdjacentHTML('beforeend', `<span class="attncue">${lang==='it'?cue.why.it:cue.why.en}</span>`);
+      }
+    }
+  }
+}
 function renderTop(){
   const IT=lang==='it', net=energyNet();
   const pw=document.getElementById('tbPower'); if(pw) pw.innerHTML=`${net>=0?'+':''}${fmt(net)}<u>kW</u>`;
