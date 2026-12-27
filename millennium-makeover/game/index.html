@@ -2150,6 +2150,10 @@ let hadEpidemic=false;      // una colonia guarita non la riprende
 let nextEventDay=null;      // giorno del prossimo tiro evento
 function eventProgress(){ const E=EVENTS_CFG[mode]||EVENTS_CFG.normal, el=Math.max(0, hour/24-E.startDay); return (1+Math.min(1.3, el/110))*E.sev; } // 1 → ~2.3×, scalato per difficoltà
 function eventGap(){ const E=EVENTS_CFG[mode]||EVENTS_CFG.normal, el=Math.max(0, hour/24-E.startDay); return Math.max(E.gapMin, E.gap0 - Math.floor(el/22)*3); } // intervallo che si accorcia
+// ===== morale: pressione gestibile con un pavimento di sopravvivenza (non punire la pazienza) =====
+// Livello di "comfort" verso cui il morale tende: gli Alloggi (noduli) lo migliorano; scalato per difficoltà.
+function moraleBaseline(){ const d = mode==='easy'?6 : mode==='hard'?-6 : 0; return 66 + d + Math.min(12,(built.nodule||0)*3); }
+function boostMorale(n){ pop.morale = Math.min(100, pop.morale + n); }   // ricompensa i progressi
 function fireRandomEvent(){
   const day=hour/24, prog=eventProgress(), opts=[];
   if(!epidemic && !hadEpidemic && !researchDone.includes('vaccine')) opts.push('epidemic');
@@ -2168,7 +2172,7 @@ function fireRandomEvent(){
       body:{it:'Le sonde in volo hanno smesso di trasmettere per un\'anomalia di comunicazione. Il rientro dei dati è ritardato.',en:'Probes in flight have stopped transmitting due to a comms anomaly. Their data return is delayed.'},
       advice:{it:'Nessuna azione immediata, Comandante: i contatti si ristabiliranno. Prosegui con gli altri settori nel frattempo.',en:'No immediate action, Commander: contact will re-establish. Carry on with the other sectors meanwhile.'}});
   } else {
-    pop.morale=Math.max(0, pop.morale-Math.round(5*prog));
+    pop.morale=Math.max(0, pop.morale-Math.round(5*prog*(0.55+pop.morale/220)));  // morsi più lievi quando il morale è già basso
     const ids=MINERALS.map(m=>m.id).filter(id=>(stock[id]||0)>8);
     if(ids.length){ const t=ids[Math.floor(Math.random()*ids.length)]; stock[t]=Math.max(0, stock[t]*(1-Math.min(.6,.3*prog))); }
     logEvent('sabotaggio');
@@ -2299,11 +2303,12 @@ function economyTick(h){
       advice:{it:'Ricostruisci subito Mark I→II→III: questa volta reggerà. Intanto spegni le miniere per non andare in deficit di energia.',en:'Rebuild Mark I→II→III now: this time it will hold. Meanwhile switch off the mines to avoid a power deficit.'}});
   }
   // ricerca
-  let hr=powered?h*teamSpeed('research'):0; while(hr>0 && researchQueue.length){ const it=researchQueue[0]; const dec=Math.min(hr,it.hLeft); it.hLeft-=dec; hr-=dec; if(it.hLeft<=0){ if(!researchDone.includes(it.id)){ researchDone.push(it.id); logEvent('research-done',{id:it.id}); advNote(it.id==='terra'?{it:'Terraformazione sbloccata! Ora costruisci il Terraformer (serve Cromo, che non c\'è sulla Luna: esplora e colonizza un mondo esterno), poi avvialo sulla Terra.',en:'Terraforming unlocked! Now build the Terraformer (needs Chromium, absent on the Moon: explore and colonise an outer world), then start it on Earth.'}:{it:'Ricerca completata: una nuova tecnologia è disponibile.',en:'Research complete: a new technology is available.'}); } researchQueue.shift(); } }
+  let hr=powered?h*teamSpeed('research'):0; while(hr>0 && researchQueue.length){ const it=researchQueue[0]; const dec=Math.min(hr,it.hLeft); it.hLeft-=dec; hr-=dec; if(it.hLeft<=0){ if(!researchDone.includes(it.id)){ researchDone.push(it.id); boostMorale(2); logEvent('research-done',{id:it.id}); advNote(it.id==='terra'?{it:'Terraformazione sbloccata! Ora costruisci il Terraformer (serve Cromo, che non c\'è sulla Luna: esplora e colonizza un mondo esterno), poi avvialo sulla Terra.',en:'Terraforming unlocked! Now build the Terraformer (needs Chromium, absent on the Moon: explore and colonise an outer world), then start it on Earth.'}:{it:'Ricerca completata: una nuova tecnologia è disponibile.',en:'Research complete: a new technology is available.'}); } researchQueue.shift(); } }
   // terraformazione della Terra
   if(terraforming && canTerraform() && goalTerraform<100 && energyNet()>=0 && terraUpkeepOk(h)){
     for(const id in TERRA_UP) stock[id]=Math.max(0, stock[id]-TERRA_UP[id]/24*h);
     goalTerraform=Math.min(100, goalTerraform+(TERRA_RATE/24)*h*dif.yield);
+    boostMorale((0.4/24)*h);   // la Terra che rinasce ridà speranza alla colonia
   }
   // popolazione e vitali
   if(pop.total<pop.cap) pop.total=Math.min(pop.cap, pop.total+(0.4/24)*h*dif.popGrow);
@@ -2322,7 +2327,12 @@ function economyTick(h){
       advNote({it:'Il deficit energetico si protrae: il calo di salute e morale sta accelerando. Intervieni subito sull\'energia, Comandante, o la colonia ne risentirà.',en:'The power deficit is dragging on: the fall in health and morale is accelerating. Act on power now, Commander, or the colony will suffer.'},'warn'); }
   } else {
     if(deficitHrs>0){ deficitHrs=0; deficitLvl=0; }
-    pop.health=Math.min(100, pop.health+(0.35/24)*h); pop.morale=Math.min(100, pop.morale+(0.25/24)*h);
+    pop.health=Math.min(100, pop.health+(0.35/24)*h);
+    // il morale tende a un livello di comfort: recupera più in fretta quando è basso (la colonia fa quadrato),
+    // così il solo logoramento da sabotaggio non lo trascina a zero, ma i colpi forti (attacchi, epidemie) mordono comunque
+    const _mb=moraleBaseline();
+    if(pop.morale<_mb){ const rate=Math.min(3, 0.5 + Math.max(0,_mb-pop.morale)*0.035); pop.morale=Math.min(_mb, pop.morale+rate*(h/24)); }
+    else pop.morale=Math.min(100, pop.morale+(0.15/24)*h);
   }
   // minaccia marziana (ondate crescenti; gli attacchi distruggono i generatori)
   if(!over && !tutorOn){
@@ -3354,10 +3364,10 @@ document.getElementById('screen').addEventListener('click', e=>{
           : {it:'Dati sonda analizzati — '+nm+': nessuna forma di vita, mondo non colonizzabile (solo sorvolo).',en:'Probe data analysed — '+nm+': no lifeform, not colonisable (fly-by only).'}); } }
     else if(a==='colonise'){ const id=act.dataset.id;
       if(researched[id] && (BODYDATA[id]||{}).hab && !colonies[id] && id!=='earth' && id!=='asteroids' && id!=='mars' && (built.sios||0)>0){
-        built.sios--; colonies[id]=true; logEvent('colonia',{id}); alertMars();
+        built.sios--; colonies[id]=true; boostMorale(4); logEvent('colonia',{id}); alertMars();
         const nm=(I18N[lang].space.bodies[id]||id); advNote({it:'Colonia fondata su '+nm+': inizia a estrarre. Costruisci navi CARRACK per spedire i minerali alla Luna.',en:'Colony founded on '+nm+': it starts mining. Build CARRACK ships to ship the minerals to the Moon.'}); } }
     else if(a==='attackMars'){ if((built.carrier||0)>0 && (built.fighter||0)>=FIGHTERS_FOR_MARS && !marsConquered){
-        built.carrier--; built.fighter=Math.max(0,(built.fighter||0)-FIGHTERS_FOR_MARS); marsConquered=true; logEvent('marte-conquista');
+        built.carrier--; built.fighter=Math.max(0,(built.fighter||0)-FIGHTERS_FOR_MARS); marsConquered=true; boostMorale(12); logEvent('marte-conquista');
         comms({kind:'event', title:{it:'MARTE CONQUISTATO',en:'MARS CONQUERED'},
           body:{it:'Il Fleet Carrier e i Caccia hanno piegato le difese marziane: Marte è nostro. Gli attacchi sulla base cessano. Ora si può portare il Terraformer sulla Terra.',en:'The Fleet Carrier and Fighters have broken the Martian defences: Mars is ours. Attacks on the base cease. The Terraformer can now be taken to Earth.'},
           advice:{it:'Costruisci il Terraformer (serve Cromo), poi consegnalo sulla Terra con un Carrier e avvia la terraformazione.',en:'Build the Terraformer (needs Chromium), then deliver it to Earth with a Carrier and start terraforming.'}}); } }
