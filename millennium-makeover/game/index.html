@@ -294,6 +294,9 @@
   .maparr.hide{opacity:0;pointer-events:none}
   .maparr.disabled{opacity:.25;pointer-events:none}
   .sysmap{display:block}
+  .orrerywrap{display:flex;justify-content:center;align-items:center;padding:4px 0;min-height:0}
+  .sysmap.orrery{width:100%;max-width:540px;height:auto;margin:0 auto}
+  .sysmap.orrery .bname{font-size:15px} .sysmap.orrery .bau{font-size:12.5px}
   .sysmap .bname{fill:var(--muted);font-size:12px;font-family:var(--f-ui);letter-spacing:.06em;text-transform:uppercase}
   .sysmap .bname.on{fill:#eaf6ff} .sysmap .bau{fill:var(--muted);font-size:10.5px;font-family:var(--f-ui);font-variant-numeric:tabular-nums}
   .sysmap .bnode:hover .bname{fill:var(--cyan)} .sysmap .bnode:hover circle{opacity:1}
@@ -2906,40 +2909,41 @@ function renderScreen(){
     const sel = SYSTEM.find(b=>b.id===spaceSel) || SYSTEM[4];
     const selSt = colonies[sel.id] ? 'colonised' : ((explored[sel.id] && sel.st==='unexplored') ? (researched[sel.id]?'explored':'scanned') : sel.st);
     const lifeKnown = (selSt==='home'||selSt==='dead'||selSt==='explored'||selSt==='colonised');
-    // mappa SVG orizzontale
-    const gap=128, x0=120, W=x0+RAIL.length*gap+40, H=360, yb=250;   // yb più in basso: spazio sopra per le parabole dei mezzi
-    let nodes='', rail=`<line x1="40" y1="${yb}" x2="${W-20}" y2="${yb}" stroke="#1b2a3a" stroke-width="1"/>`;
-    RAIL.forEach((b,i)=>{
-      const x=x0+i*gap, st=colonies[b.id]?'colonised':((explored[b.id]&&b.st==='unexplored')?(researched[b.id]?'explored':'scanned'):b.st), col=SPCOL[st];
-      const r=Math.max(5,Math.min(22,b.sz)), on=(b.id===spaceSel)||(sel.parent===b.id);
-      const hasMoons=moonsOf(b.id).length>0;
+    // mappa orrery: vista a orbita dall'alto, Sole al centro, ogni corpo sul proprio anello (D3)
+    const P = orreryPts();
+    let nodes='', rings='';
+    RAIL.forEach((b)=>{ const p=P[b.id]; if(p && !p.sat) rings += `<circle cx="${ORR_CX}" cy="${ORR_CY}" r="${p.R.toFixed(1)}" fill="none" stroke="#14273a" stroke-width="1"/>`; });
+    RAIL.forEach((b)=>{
+      const p=P[b.id]; if(!p) return;
+      const st=colonies[b.id]?'colonised':((explored[b.id]&&b.st==='unexplored')?(researched[b.id]?'explored':'scanned'):b.st), col=SPCOL[st];
+      const r=p.r, on=(b.id===spaceSel)||(sel.parent===b.id), cx=p.x.toFixed(1), cy=p.y.toFixed(1);
+      const hasMoons=moonsOf(b.id).length>0, ty=(p.y+r+14).toFixed(1);
       nodes += `<g class="bnode ${on?'sel':''}" data-act="selBody" data-id="${b.id}" data-tip="sBody" style="cursor:pointer">
-        <line x1="${x}" y1="${yb-28}" x2="${x}" y2="${yb}" stroke="#24384d" stroke-width="1"/>
-        ${on?`<circle cx="${x}" cy="${yb-54}" r="${r+9}" fill="none" stroke="${col}" stroke-width="1.5" opacity="0.8"/>`:''}
-        <circle cx="${x}" cy="${yb-54}" r="${r}" fill="${col}" opacity="${st==='unexplored'?0.65:1}"/>
-        ${(colonies[b.id]||moonsOf(b.id).some(m=>colonies[m.id])||(b.id==='asteroids'&&asteroidsMined)||(b.id==='mars'&&marsConquered))?`<circle cx="${x}" cy="${yb-54}" r="${r+4}" fill="none" stroke="#58d3e6" stroke-width="2" stroke-dasharray="3 3"/>`:''}
-        ${probesFlight.some(p=>p.id===b.id||(SYSTEM.find(s=>s.id===p.id)||{}).parent===b.id)?`<circle cx="${x}" cy="${yb-54}" r="${r+4}" fill="none" stroke="#ffb24d" stroke-width="1.5" stroke-dasharray="2 4"/>`:''}
-        <text x="${x}" y="${yb+18}" text-anchor="middle" class="bname ${on?'on':''}">${sp.bodies[b.id]}</text>
-        <text x="${x}" y="${yb+34}" text-anchor="middle" class="bau">${b.au} ${sp.au}</text>
-        ${hasMoons?`<text x="${x}" y="${yb+48}" text-anchor="middle" class="bau" style="fill:${moonsNeedAttn(b.id)?'#ffb24d':'#5f7a8a'}">◦ ${moonsOf(b.id).length} ${lang==='it'?'lune':'moons'}${moonsNeedAttn(b.id)?' ◆':''}</text>`:''}
+        ${on?`<circle cx="${cx}" cy="${cy}" r="${r+9}" fill="none" stroke="${col}" stroke-width="1.5" opacity="0.85"/>`:''}
+        <circle cx="${cx}" cy="${cy}" r="${r}" fill="${col}" opacity="${st==='unexplored'?0.68:1}"/>
+        ${(colonies[b.id]||moonsOf(b.id).some(m=>colonies[m.id])||(b.id==='asteroids'&&asteroidsMined)||(b.id==='mars'&&marsConquered))?`<circle cx="${cx}" cy="${cy}" r="${r+4}" fill="none" stroke="#58d3e6" stroke-width="2" stroke-dasharray="3 3"/>`:''}
+        ${probesFlight.some(p2=>p2.id===b.id||(SYSTEM.find(s=>s.id===p2.id)||{}).parent===b.id)?`<circle cx="${cx}" cy="${cy}" r="${r+4}" fill="none" stroke="#ffb24d" stroke-width="1.5" stroke-dasharray="2 4"/>`:''}
+        <text x="${cx}" y="${ty}" text-anchor="middle" class="bname ${on?'on':''}">${sp.bodies[b.id]}</text>
+        ${hasMoons?`<text x="${cx}" y="${(p.y+r+28).toFixed(1)}" text-anchor="middle" class="bau" style="fill:${moonsNeedAttn(b.id)?'#ffb24d':'#5f7a8a'}">◦ ${moonsOf(b.id).length} ${lang==='it'?'lune':'moons'}${moonsNeedAttn(b.id)?' ◆':''}</text>`:''}
       </g>`;
-      // lune selezionabili direttamente sulla mappa quando il pianeta è a fuoco
+      // lune del pianeta a fuoco: dot cliccabili disposti attorno al pianeta
       if(on && hasMoons){
-        const ms=moonsOf(b.id), n=ms.length, spread=Math.min(gap-14, Math.max(1,n-1)*15), step=n>1?spread/(n-1):0, mx0=x-spread/2, myy=yb-54-r-26;
-        ms.forEach((m,mi)=>{ const mxx=n>1?mx0+mi*step:x, mst=bodyStateOf(m.id), mc=SPCOL[mst], msel=(m.id===spaceSel);
+        const ms=moonsOf(b.id), n=ms.length;
+        ms.forEach((m,mi)=>{ const a2=(-90+mi*(360/Math.max(7,n)))*Math.PI/180, rr=r+15+(mi%2)*8, mxx=(p.x+rr*Math.cos(a2)).toFixed(1), myy=(p.y+rr*Math.sin(a2)).toFixed(1);
+          const mst=bodyStateOf(m.id), mc=SPCOL[mst], msel=(m.id===spaceSel);
           nodes += `<g data-act="selBody" data-id="${m.id}" data-tip="sBody" style="cursor:pointer">
-            <line x1="${x}" y1="${yb-54-r-2}" x2="${mxx}" y2="${myy+4}" stroke="#2a4157" stroke-width=".6"/>
-            <circle cx="${mxx}" cy="${myy}" r="${msel?5.5:3.4}" fill="${mc}" opacity="${mst==='unexplored'?0.75:1}" stroke="${msel?'#eaf6fa':'none'}" stroke-width="1.2"/>
+            <line x1="${cx}" y1="${cy}" x2="${mxx}" y2="${myy}" stroke="#2a4157" stroke-width=".6"/>
+            <circle cx="${mxx}" cy="${myy}" r="${msel?5:3.2}" fill="${mc}" opacity="${mst==='unexplored'?0.8:1}" stroke="${msel?'#eaf6fa':'none'}" stroke-width="1.1"/>
           </g>`;
         });
       }
     });
-    const sunG = `<g><circle cx="60" cy="${yb-54}" r="26" fill="url(#sun)"/><text x="60" y="${yb+18}" text-anchor="middle" class="bau">${sp.sun}</text></g>`;
+    const sunG = `<g><circle cx="${ORR_CX}" cy="${ORR_CY}" r="26" fill="url(#sun)"/><text x="${ORR_CX}" y="${ORR_CY+43}" text-anchor="middle" class="bau">${sp.sun}</text></g>`;
     const craft = movingCraft();
-    const craftG = craftMarkersSvg(craft, yb-54);
-    const svg = `<svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" class="sysmap">
+    const craftG = craftMarkersSvg(craft);
+    const svg = `<svg viewBox="0 0 ${ORR_SIZE} ${ORR_SIZE}" class="sysmap orrery" preserveAspectRatio="xMidYMid meet">
       <defs><radialGradient id="sun"><stop offset="0%" stop-color="#fff6d8"/><stop offset="55%" stop-color="#ffcf6a"/><stop offset="100%" stop-color="#d98b2a"/></radialGradient></defs>
-      ${rail}${sunG}${nodes}${craftG}</svg>`;
+      ${rings}${sunG}${nodes}${craftG}</svg>`;
     // azione dettaglio
     const IT = lang==='it';
     const nProbe=built.probe||0, nSios=built.sios||0, inFlight=probesFlight.find(p=>p.id===sel.id);
@@ -3064,15 +3068,14 @@ function renderScreen(){
           </div>
           <div class="col">
             <h3>${sp.map}</h3>
-            <div class="mapwrap"><button class="maparr left" data-act="mapScroll" data-dir="-1" aria-label="${IT?'scorri a sinistra':'scroll left'}">‹</button><div class="scroll scrollx">${svg}</div><button class="maparr right" data-act="mapScroll" data-dir="1" aria-label="${IT?'scorri a destra':'scroll right'}">›</button></div>
+            <div class="orrerywrap">${svg}</div>
             ${moonPanel}
             <h3 style="margin-top:16px">${IT?'MOVIMENTI':'TRAFFIC'}</h3>
             <div class="moves">${craft.length ? craft.map(c=>{
                 const col=c.kind==='enemy'?'#ff5f52':'#58d3e6';
                 const eta=c.etaDays<=0?(IT?'in arrivo':'arriving'):((IT?'tra ':'in ')+(c.etaDays<1?(IT?'<1 gg':'<1d'):(Math.ceil(c.etaDays)+(IT?' gg':'d'))));
                 const label=c.kind==='enemy'?(c.name+' · '+(IT?'ondata ':'wave ')+c.wave):((IT?'Sonda → ':'Probe → ')+c.name);
-                const mx=c.fromX+(c.toX-c.fromX)*c.frac;
-                return `<div class="moverow" data-act="locateCraft" data-x="${mx.toFixed(0)}"><span class="mvdot" style="background:${col};box-shadow:0 0 8px ${col}"></span><span class="mvname">${label}</span><span class="mveta">${eta}</span></div>`;
+                return `<div class="moverow" data-act="selBody" data-id="${c.targetId}"><span class="mvdot" style="background:${col};box-shadow:0 0 8px ${col}"></span><span class="mvname">${label}</span><span class="mveta">${eta}</span></div>`;
               }).join('') : `<div class="pnote">${IT?'Nessun mezzo in movimento':'No craft in transit'}</div>`}</div>
             <h3 style="margin-top:16px">${IT?'FLOTTA · CRAFT ROSTER':'CRAFT ROSTER'}</h3>
             <div class="roster">
@@ -3234,48 +3237,58 @@ function startGlobe(id, known){
 }
 
 /* ===== tracciamento mezzi in movimento sulla mappa (settore Spazio) ===== */
-const MAP_X0=120, MAP_GAP=128;   // stessi valori del rendering mappa
-function bodyX(id){ const b=SYSTEM.find(x=>x.id===id); const rid=(b&&b.parent)?b.parent:id; const i=RAIL.findIndex(x=>x.id===rid); return i<0?0:(MAP_X0+i*MAP_GAP); }
+// ===== geometria orrery (D3): Sole al centro, ogni corpo della rail sul proprio anello a spirale =====
+const ORR_SIZE=800, ORR_CX=400, ORR_CY=400, ORR_R0=66, ORR_RSTEP=30, ORR_ANG0=-90, ORR_ANGSTEP=137.5;
+function orreryPts(){
+  const pts={};
+  RAIL.forEach((b,i)=>{
+    const R=ORR_R0+i*ORR_RSTEP, a=(ORR_ANG0+i*ORR_ANGSTEP)*Math.PI/180;
+    pts[b.id]={ x:ORR_CX+R*Math.cos(a), y:ORR_CY+R*Math.sin(a), R, ang:a, r:Math.max(5,Math.min(17,b.sz*0.9)) };
+  });
+  // la Luna (base) accanto alla Terra, sullo stesso anello (satellite): niente anello proprio
+  if(pts.earth && pts.moon){ const e=pts.earth; pts.moon.x=e.x-26; pts.moon.y=e.y-20; pts.moon.R=e.R; pts.moon.r=5; pts.moon.sat=true; }
+  return pts;
+}
+function bodyPt(id){ const p=orreryPts(); const b=SYSTEM.find(x=>x.id===id); const rid=(b&&b.parent)?b.parent:id; return p[rid]||{x:ORR_CX,y:ORR_CY}; }
 function movingCraft(){
-  const out=[], day=hour/24;
-  // sonde nostre: Luna -> corpo bersaglio
+  const out=[], day=hour/24, P=orreryPts();
+  // sonde nostre: Luna -> corpo bersaglio (la luna di un pianeta usa la posizione del pianeta)
   probesFlight.forEach(pf=>{
     const body=SYSTEM.find(b=>b.id===pf.id); if(!body) return;
     const dep = (pf.depart!=null) ? pf.depart : (pf.arrive - Math.max(1, body.days*24));
     const frac = Math.max(0, Math.min(1, (pf.arrive>dep) ? (hour-dep)/(pf.arrive-dep) : 1));
-    const fromX=bodyX('moon'), toX=bodyX(pf.id);
+    const rid = body.parent||pf.id;
     out.push({kind:'probe', targetId:pf.id, name:(I18N[lang].space.bodies[pf.id]||pf.id),
-      fromX, toX, frac, etaDays:Math.max(0,(pf.arrive-hour)/24)});
+      from:P.moon||P.earth, to:P[rid]||P.earth, frac, etaDays:Math.max(0,(pf.arrive-hour)/24)});
   });
   // ondata marziana in arrivo: Marte -> Luna
   if(warned && !marsConquered && nextAtkDay!=null){
     const T=THREAT[mode]||THREAT.normal, win=Math.max(1,T.interval);
-    const fromX=bodyX('mars'), toX=bodyX('moon');
     const frac=Math.max(0, Math.min(1, 1-(nextAtkDay-day)/win));
     out.push({kind:'enemy', targetId:'moon', name:(lang==='it'?'Ondata marziana':'Martian wave'), wave:nextWave(),
-      fromX, toX, frac, etaDays:Math.max(0,nextAtkDay-day)});
+      from:P.mars, to:P.moon||P.earth, frac, etaDays:Math.max(0,nextAtkDay-day)});
   }
   return out;
 }
-/* traiettorie a parabola Luna->pianeta (arco tanto più alto quanto più lontana la meta) */
-function craftMarkersSvg(craft, nodeY){
+/* traiettoria curva fra due punti qualsiasi dell'orrery (arco perpendicolare ∝ distanza) */
+function craftMarkersSvg(craft){
   const qb =(a,b,c,t)=>{const u=1-t;return u*u*a+2*u*t*b+t*t*c;};
   const qd =(a,b,c,t)=>2*(1-t)*(b-a)+2*t*(c-b);
   return craft.map(c=>{
+    if(!c.from||!c.to) return '';
     const col=c.kind==='enemy'?'#ff5f52':'#58d3e6';
-    const fromX=c.fromX, toX=c.toX, dist=Math.abs(toX-fromX);
-    const arcH=Math.max(22, Math.min(180, dist*0.22));   // parabola ∝ distanza
-    const cx=(fromX+toX)/2, cy=nodeY-arcH, t=c.frac;
-    const mx=qb(fromX,cx,toX,t), my=qb(nodeY,cy,nodeY,t);
-    const ang=Math.atan2(qd(nodeY,cy,nodeY,t), qd(fromX,cx,toX,t))*180/Math.PI;
-    const wn=c.kind==='enemy'?`<text x="0" y="-13" text-anchor="middle" fill="${col}" font-size="11" font-family="var(--f-ui)">×${c.wave}</text>`:'';
-    return `<g data-act="locateCraft" data-x="${mx.toFixed(0)}" style="cursor:pointer">
-      <path d="M ${fromX} ${nodeY} Q ${cx} ${cy.toFixed(1)} ${toX} ${nodeY}" fill="none" stroke="${col}" stroke-width="1.5" stroke-dasharray="4 5" opacity="0.32"/>
-      <g transform="translate(${mx.toFixed(1)} ${my.toFixed(1)})"><circle r="10" fill="${col}" opacity="0.14"/><g transform="rotate(${ang.toFixed(1)})"><path d="M -5 -5 L 6 0 L -5 5 Z" fill="${col}"/></g>${wn}</g></g>`;
+    const ax=c.from.x, ay=c.from.y, bx=c.to.x, by=c.to.y;
+    const mx0=(ax+bx)/2, my0=(ay+by)/2, dx=bx-ax, dy=by-ay, len=Math.hypot(dx,dy)||1;
+    const bow=Math.max(14, Math.min(90, len*0.18));
+    const cx=mx0 - dy/len*bow, cy=my0 + dx/len*bow, t=c.frac;
+    const px=qb(ax,cx,bx,t), py=qb(ay,cy,by,t);
+    const ang=Math.atan2(qd(ay,cy,by,t), qd(ax,cx,bx,t))*180/Math.PI;
+    const wn=c.kind==='enemy'?`<text x="0" y="-13" text-anchor="middle" fill="${col}" font-size="12" font-family="var(--f-ui)">×${c.wave}</text>`:'';
+    return `<g style="cursor:default">
+      <path d="M ${ax.toFixed(1)} ${ay.toFixed(1)} Q ${cx.toFixed(1)} ${cy.toFixed(1)} ${bx.toFixed(1)} ${by.toFixed(1)}" fill="none" stroke="${col}" stroke-width="1.5" stroke-dasharray="4 5" opacity="0.34"/>
+      <g transform="translate(${px.toFixed(1)} ${py.toFixed(1)})"><circle r="11" fill="${col}" opacity="0.14"/><g transform="rotate(${ang.toFixed(1)})"><path d="M -5 -5 L 7 0 L -5 5 Z" fill="${col}"/></g>${wn}</g></g>`;
   }).join('');
 }
-function centerMapOn(x){ const sx=document.querySelector('.scrollx'); if(!sx) return;
-  sx.scrollTo({left:Math.max(0, x - sx.clientWidth/2), behavior:'smooth'}); setTimeout(updateMapArrows,320); }
 
 function applyLang(){
   const d = I18N[lang];
@@ -3339,8 +3352,6 @@ document.getElementById('screen').addEventListener('click', e=>{
   const act=e.target.closest('[data-act]');
   if(act){
     const a=act.dataset.act;
-    if(a==='mapScroll'){ const sx=document.querySelector('.scrollx'); if(sx){ sx.scrollLeft += (+act.dataset.dir)*Math.max(160, sx.clientWidth*0.7); setTimeout(updateMapArrows,10); } return; }
-    if(a==='locateCraft'){ centerMapOn(+act.dataset.x); return; }
     if(a==='shipInfo'){ openShipCard(act.dataset.id); return; }
     if(a==='mine'){ mining=!mining; logEvent('mine-'+(mining?'on':'off')); }
     else if(a==='buildItem'){ const it=PRODITEMS.find(x=>x.id===act.dataset.id); if(it && prodState(it)==='build' && canAfford(it.c)){ spend(it.c); const t=Math.max(1,it.h); prodQueue.push({id:it.id,total:t,hLeft:t}); logEvent('prod-start',{id:it.id, ore:t}); } }
