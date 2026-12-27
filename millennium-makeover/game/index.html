@@ -306,6 +306,19 @@
   .maphd .mtt{color:var(--steel)}
   .btnlink{font:inherit;color:var(--cyan);background:none;border:none;padding:0;cursor:pointer;text-decoration:none;border-bottom:1px dashed rgba(88,211,230,.5)}
   .btnlink:hover{color:#eaf6ff}
+  /* pannello dettaglio scrollabile: il riquadro azione/colonia non viene piu' tagliato in basso */
+  .detailscroll{flex:1 1 auto;min-height:0;overflow-y:auto;margin:-4px -6px 0;padding:4px 6px 2px}
+  .detailscroll::-webkit-scrollbar{width:7px}.detailscroll::-webkit-scrollbar-thumb{background:var(--edge);border-radius:4px}
+  /* elenco corpi noti accanto alla mappa */
+  .explist{display:flex;flex-direction:column;gap:5px;margin-top:8px}
+  .exprow{display:flex;align-items:center;gap:9px;padding:7px 10px;border:1px solid var(--edge);border-radius:7px;background:rgba(14,22,32,.45);cursor:pointer;transition:border-color .12s,background .12s}
+  .exprow:hover{border-color:var(--cyan-dim);background:rgba(88,211,230,.06)}
+  .exprow.sel{border-color:var(--cyan);background:rgba(88,211,230,.1)}
+  .exprow .md{width:9px;height:9px;border-radius:50%;flex:0 0 auto}
+  .exprow .exn{flex:1;color:var(--text);font-size:13px;letter-spacing:.02em}
+  .exprow .exn small{color:var(--muted);font-size:11px}
+  .exprow .exs{font-size:11px;letter-spacing:.06em;text-transform:uppercase;font-variant-numeric:tabular-nums}
+  .qwait .qprog{color:var(--cyan-dim);font-size:11px}
   .sysmap .bname{fill:var(--muted);font-size:12px;font-family:var(--f-ui);letter-spacing:.06em;text-transform:uppercase}
   .sysmap .bname.on{fill:#eaf6ff} .sysmap .bau{fill:var(--muted);font-size:10.5px;font-family:var(--f-ui);font-variant-numeric:tabular-nums}
   .sysmap .bnode:hover .bname{fill:var(--cyan)} .sysmap .bnode:hover circle{opacity:1}
@@ -2751,10 +2764,14 @@ function renderScreen(){
       queueHtml = `<div class="qidle"><div class="qic">◴</div><div class="qt">${p.idle}</div><div class="qs">${p.idleSub}</div></div>`;
     } else {
       const q0 = prodQueue[0], pct = Math.round((1 - q0.hLeft/q0.total)*100);
-      const wait = prodQueue.slice(1).map(q=>`<div class="qwait"><span>${p.items[q.id]}</span><span class="t">${hoursFmt(q.total)}</span></div>`).join('');
+      const canReorderP = chosenMode!=='hard';   // riordino priorità in Facile e Medio
+      const mvP = i => (canReorderP && prodQueue.length>1)
+        ? `<span class="qmv">${i>0?`<button data-act="prodMove" data-idx="${i}" data-dir="-1" aria-label="${lang==='it'?'Su':'Up'}">▲</button>`:''}${i<prodQueue.length-1?`<button data-act="prodMove" data-idx="${i}" data-dir="1" aria-label="${lang==='it'?'Giù':'Down'}">▼</button>`:''}</span>`
+        : '';
+      const wait = prodQueue.slice(1).map((q,k)=>{ const idx=k+1, started=q.hLeft<q.total; return `<div class="qwait"><span>${p.items[q.id]}${started?` <small class="qprog">· ${Math.round((1-q.hLeft/q.total)*100)}%</small>`:''}</span><span class="t">${hoursFmt(q.hLeft)}</span>${mvP(idx)}</div>`; }).join('');
       queueHtml = `
         <div class="qbuild">
-          <div class="qhead"><span class="l">${p.building}</span><span class="nm">${p.items[q0.id]}</span></div>
+          <div class="qhead"><span class="l">${p.building}</span><span class="nm">${p.items[q0.id]}</span>${mvP(0)}</div>
           <div class="qbar"><div class="qfill" style="width:${pct}%"></div></div>
           <div class="qmeta"><span>${pct}%</span>${energyNet()<0?`<span class="qpause">⏸ ${lang==='it'?'in pausa · energia insufficiente':'paused · insufficient power'}</span>`:`<span>${hoursFmt(q0.hLeft)} ${p.remaining}</span>`}</div>
         </div>${wait}
@@ -3052,6 +3069,13 @@ function renderScreen(){
     // suggerimento nel pannello dettaglio: se il corpo a fuoco ha lune e non sei in zoom, invita a entrarci
     const zoomHint = (!mapZoom && moonsOf(sel.id).length)
       ? `<div class="pnote" style="margin-top:8px"><button class="btnlink" data-act="zoomPlanet" data-id="${sel.id}" data-tip="sBody">${IT?'Esamina i satelliti ›':'View the moons ›'}</button></div>` : '';
+    // elenco dei corpi già noti (esplorati/colonizzati): così si vede lo stato delle lune senza entrare nel pianeta
+    const knownIds = SYSTEM.filter(b=>b.id!=='sun' && bodyStateOf(b.id)!=='unexplored').map(b=>b.id);
+    const exploredList = knownIds.length
+      ? knownIds.map(id=>{ const bb=SYSTEM.find(s=>s.id===id), st=bodyStateOf(id), c=SPCOL[st]||'#4a6176', par=bb.parent?sp.bodies[bb.parent]:null, inF=probesFlight.some(pf=>pf.id===id);
+          return `<div class="exprow${id===spaceSel?' sel':''}" data-act="focusBody" data-id="${id}" data-tip="sBody"><span class="md" style="background:${c};box-shadow:0 0 6px ${c}"></span><span class="exn">${sp.bodies[id]}${par?` <small>· ${par}</small>`:''}</span><span class="exs" style="color:${c}">${inF?(IT?'in viaggio':'in transit'):(sp.st[st]||st)}</span></div>`;
+        }).join('')
+      : `<div class="pnote">${IT?'Nessun corpo esplorato: lancia una sonda.':'No explored bodies: launch a probe.'}</div>`;
     // scheda ritratto della forma di vita nativa (nota dopo la ricerca: stato verde, oppure Luna/Marte)
     const lf = LIFEFORM[sel.id];
     let raceCard = '';
@@ -3065,6 +3089,7 @@ function renderScreen(){
         <div class="pbody">
           <div class="col">
             <h3>${sp.detail}</h3>
+            <div class="detailscroll">
             <div class="pglobe-wrap"><canvas class="pglobe" id="pGlobe" width="160" height="160"></canvas></div>
             <div class="statusbig"><span class="sdot" style="background:${SPCOL[selSt]};box-shadow:0 0 12px ${SPCOL[selSt]}"></span>
               <div><span class="l">${sp.st[selSt]}</span><span class="v">${sp.bodies[sel.id]}</span></div></div>
@@ -3079,12 +3104,15 @@ function renderScreen(){
             ${zoomHint}
             <div style="margin-top:18px">${action}</div>
             ${fleetLine}
+            </div>
           </div>
           <div class="col">
             <h3 class="maphd">${mapTitle}</h3>
             <div class="orrerywrap">${svg}</div>
             <div class="spacelists">
-            <h3 style="margin-top:14px">${IT?'MOVIMENTI':'TRAFFIC'}</h3>
+            <h3 style="margin-top:14px">${IT?'CORPI ESPLORATI':'EXPLORED BODIES'}</h3>
+            <div class="explist">${exploredList}</div>
+            <h3 style="margin-top:16px">${IT?'MOVIMENTI':'TRAFFIC'}</h3>
             <div class="moves">${craft.length ? craft.map(c=>{
                 const col=c.kind==='enemy'?'#ff5f52':'#58d3e6';
                 const eta=c.etaDays<=0?(IT?'in arrivo':'arriving'):((IT?'tra ':'in ')+(c.etaDays<1?(IT?'<1 gg':'<1d'):(Math.ceil(c.etaDays)+(IT?' gg':'d'))));
@@ -3381,6 +3409,8 @@ document.getElementById('screen').addEventListener('click', e=>{
     else if(a==='selBody') spaceSel=act.dataset.id;
     else if(a==='zoomPlanet'){ spaceSel=act.dataset.id; mapZoom=act.dataset.id; }
     else if(a==='mapSystem'){ mapZoom=null; }
+    else if(a==='focusBody'){ const id=act.dataset.id; spaceSel=id; const bb=SYSTEM.find(s=>s.id===id); mapZoom = (bb&&bb.parent)?bb.parent:(moonsOf(id).length?id:null); }
+    else if(a==='prodMove'){ if(chosenMode!=='hard'){ const i=+act.dataset.idx, j=i+(+act.dataset.dir); if(j>=0 && j<prodQueue.length){ const t=prodQueue[i]; prodQueue[i]=prodQueue[j]; prodQueue[j]=t; } } }
     else if(a==='terraform'){ if(canTerraform() && goalTerraform<100){ terraforming=!terraforming; logEvent('terra-'+(terraforming?'on':'off')); } }
     else if(a==='probe'){ launchProbe(act.dataset.id); }
     else if(a==='research'){ const id=act.dataset.id;
