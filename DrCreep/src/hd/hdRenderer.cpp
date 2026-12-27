@@ -1427,6 +1427,8 @@ void cHDRenderer::composeFrame(cScreenSurface *pSurface, cScreenSurface *pBitmap
     mFrameW = (int)pSurface->GetWidth() * S;
     mFrameH = (int)pSurface->GetHeight() * S;
     mFrame.assign((size_t)mFrameW * mFrameH, 0xFF000000u);
+    mHintRects.clear();                 // (0.78.3) filled again by this frame's hint bar, if any
+    mTouchChips.clear();
     mGpuFrame = sHDSettings::get().gpuOn();
     mGpuBgShown = false;
 
@@ -2641,7 +2643,21 @@ void cHDRenderer::present(SDL_Renderer *pRenderer, int pSrcX, int pSrcY, int pSr
     if (mPerfOn) perfDraw();
     SDL_UpdateTexture(mTexture, nullptr, mFrame.data(), mFrameW * 4);
     if (toast || pause || mPerfOn) mFrame.swap(keep);
+    if (cHDTouch::get().enabled() && touchCrop()) {
+        // (0.78.3, user) a phone screen is short: in the rooms only their 320x200 area (and a
+        // margin) is shown, the black above and below is left out, so the room is larger
+        pSrcX = 23; pSrcY = 47; pSrcW = 322; pSrcH = 205;
+    }
     SDL_Rect src = { pSrcX * mScale, pSrcY * mScale, pSrcW * mScale, pSrcH * mScale };
+    if (cHDTouch::get().enabled()) {
+        // touch: the logical size follows what is shown, so it keeps its proportions
+        const int vw = std::min(mFrameW, src.x + src.w) - std::max(0, src.x);
+        const int vh = std::min(mFrameH, src.y + src.h) - std::max(0, src.y);
+        int lw = 0, lh = 0;
+        SDL_RenderGetLogicalSize(pRenderer, &lw, &lh);
+        if (vw > 0 && vh > 0 && (lw != vw || lh != vh))
+            SDL_RenderSetLogicalSize(pRenderer, vw, vh);
+    }
     {   // what reaches the window: the source clipped to the frame, stretched over it (touch mapping)
         const int x0 = std::max(0, src.x), y0 = std::max(0, src.y);
         const int x1 = std::min(mFrameW, src.x + src.w), y1 = std::min(mFrameH, src.y + src.h);
@@ -2908,6 +2924,11 @@ void cHDRenderer::hintBar(int S, int pMode) {
     const bool touch = cHDTouch::get().enabled();
     if (touch)
         keys.erase(std::remove_if(keys.begin(), keys.end(), [](const K &k) { return std::string(k.key) == "F10"; }), keys.end());
+    if (touch && cHDTouch::get().sideRoom()) {           // (0.78.3, user) buttons at the sides
+        for (auto &k : keys)
+            mTouchChips.push_back({ k.text, k.key, k.lit });
+        return;
+    }
     const float ks = 5.6f, ts = 6.8f, gap = touch ? 9.0f : 6.0f, pad = 2.6f;
     std::vector<float> kw, tw;
     float total = 0;
@@ -2921,7 +2942,6 @@ void cHDRenderer::hintBar(int S, int pMode) {
     if (!pMenu)
         roundRect(4, y0 - 2, 362, y1 + 2, 3, 0x07060C, 0.72f);
     float x = 183 - total / 2;
-    mHintRects.clear();
     mHintTicks = SDL_GetTicks();
     for (size_t i = 0; i < keys.size(); ++i) {
         bool lit = keys[i].lit;
@@ -2942,10 +2962,14 @@ void cHDRenderer::hintBar(int S, int pMode) {
     }
 }
 
+// (0.78.3) Touch: rooms are shown without the black margins (the menus, map and screens whole)
+bool cHDRenderer::touchCrop() const {
+    return (mRoomMode || mIntroTitle) && !mTitleMode && !mMapMode && !mEscapeMode && !mScoresMode && !mMenuOn
+        && !mCredits && !mDialogOn && !mBivioOn;
+}
+
 // (0.78.0) Touch: the key of the hint bar chip at window position (pNx, pNy), 0..1, "" if none
 std::string cHDRenderer::hintHit(float pNx, float pNy) const {
-    if (SDL_GetTicks() - mHintTicks > 250)
-        return std::string();
     // window position (0..1) -> frame -> label units (labels draw at (8 + x, 15 + y) * scale)
     const float pX = mLastSrc[0] + pNx * mLastSrc[2] - 8, pY = mLastSrc[1] + pNy * mLastSrc[3] - 15;
     for (const sHintRect &r : mHintRects)
@@ -3089,17 +3113,17 @@ void cHDRenderer::menuDraw(int S) {
             struct TL { const char *head, *text; };
             static const TL tl[] = {
                 { "Pad",        "move, climb, choose" },
+                { "Pad up",     "go through an open door" },
                 { "ACTION",     "action / fire, select" },
-                { "DOOR",       "go through an open door" },
                 { "MENU",       "castles, pause, save on the map" },
                 { "BACK",       "close, restart the room" },
-                { "Bottom bar", "tap a button to open it" },
+                { "Side buttons", "what the screen offers" },
                 { "Gamepad",    "also works (Bluetooth / USB)" },
             };
             float ty = 75;
             for (const TL &t : tl) {
                 label(mFontBody, 2, t.head, COL_GREEN, 198, ty, 6.6f, 0);
-                label(mFontBody, 2, t.text, COL_PALE, 246, ty, 6.0f, 0);
+                label(mFontBody, 2, t.text, COL_PALE, hdLang::italian() ? 258 : 250, ty, 6.0f, 0);
                 ty += 21;
             }
             hintBar(S, 1);

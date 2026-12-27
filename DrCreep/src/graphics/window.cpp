@@ -224,6 +224,9 @@ void cWindow::EventCheck() {
 			break;
 
 		case SDL_QUIT:
+#ifdef __ANDROID__
+			exit( 0 );			// (0.78.3) the activity is being destroyed: end the process (see main)
+#endif
 			Event.mType = eEvent_Quit;
 			break;
 		}

@@ -147,6 +147,11 @@ int	main( int argc, char *argv[] ) {
 
 	cSteam* Steam = new cSteam();
 	gCreep->run( argc, argv );
+#ifdef __ANDROID__
+	// (0.78.3) Android keeps the process after the activity ends: a new start would run the game
+	// again over the old static state (the old audio still playing). End the process instead.
+	exit( 0 );
+#endif
 
 	delete Steam;
 	delete gCreep;

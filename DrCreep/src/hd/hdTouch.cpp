@@ -17,7 +17,8 @@
 #include <cstdlib>
 #include <fstream>
 
-static const float kGameAspect = 366.0f / 272.0f;
+// widest game picture: a room without its margins (0.78.3, cHDRenderer::touchCrop)
+static const float kGameAspect = 322.0f / 205.0f;
 
 void cHDTouch::init() {
 #ifdef __ANDROID__
@@ -55,19 +56,19 @@ void cHDTouch::layout(int pW, int pH) {
     mOverGame = b < 0.2f * H;
     float padR;
     if (!mOverGame) {
-        padR = std::min(0.42f * b, 0.21f * H);
-        const float lx = b / 2, rx = W - b / 2, br = padR * 0.56f;
-        mPad    = { lx, H * 0.64f, padR };
-        mBtn[0] = { rx, H * 0.76f, br };                                // action
-        mBtn[1] = { rx, H * 0.76f - br * 2.6f, br };                    // door
-        mBtn[2] = { lx, H * 0.13f, padR * 0.36f };                      // menu
-        mBtn[3] = { rx, H * 0.13f, padR * 0.36f };                      // back
+        padR = std::min(0.45f * b, 0.21f * H);
+        const float lx = b / 2, rx = W - b / 2, br = padR * 0.74f;   // (0.78.3) one big Action
+        mPad    = { lx, H * 0.70f, padR };
+        mBtn[0] = { rx, H * 0.74f, br };                                // action
+        mBtn[1] = { rx, H * 0.76f - br * 2.6f, 0 };                     // door: none (0.78.3)
+        mBtn[2] = { lx, H * 0.11f, padR * 0.4f };                       // menu
+        mBtn[3] = { rx, H * 0.11f, padR * 0.4f };                       // back
     } else {
         padR = 0.17f * H;
         const float br = padR * 0.56f;
         mPad    = { padR * 1.25f, H - padR * 1.3f, padR };
         mBtn[0] = { W - br * 1.6f, H - br * 1.7f, br };
-        mBtn[1] = { W - br * 1.6f, H - br * 4.3f, br };
+        mBtn[1] = { W - br * 1.6f, H - br * 4.3f, 0 };
         mBtn[2] = { padR * 0.6f, padR * 0.6f, padR * 0.36f };
         mBtn[3] = { W - padR * 0.6f, padR * 0.6f, padR * 0.36f };
     }
@@ -76,6 +77,7 @@ void cHDTouch::layout(int pW, int pH) {
 
 int cHDTouch::hit(float pX, float pY) const {
     for (int i = 0; i < 4; ++i) {
+        if (mBtn[i].r <= 0) continue;                   // (0.78.3) no Door button: the pad's up enters
         const float dx = pX - mBtn[i].x, dy = pY - mBtn[i].y, r = mBtn[i].r * 1.3f;
         if (dx * dx + dy * dy <= r * r)
             return 1 + i;
@@ -84,6 +86,25 @@ int cHDTouch::hit(float pX, float pY) const {
     if (dx * dx + dy * dy <= r * r)
         return 0;
     return -1;
+}
+
+SDL_Scancode cHDTouch::keyCode(const std::string &key) {
+    if (key == "Esc") return SDL_SCANCODE_ESCAPE;
+    if (key == "Action") return SDL_SCANCODE_SPACE;
+    if (key.size() >= 2 && key[0] == 'F' && isdigit((unsigned char)key[1])) {
+        const int n = atoi(key.c_str() + 1);
+        if (n >= 1 && n <= 12) return (SDL_Scancode)(SDL_SCANCODE_F1 + n - 1);
+    }
+    return SDL_SCANCODE_UNKNOWN;
+}
+
+// a key pressed now and released a few frames later (draw)
+void cHDTouch::keyTap(SDL_Scancode code) {
+    SDL_Event k = {};
+    k.type = SDL_KEYDOWN; k.key.state = SDL_PRESSED; k.key.keysym.scancode = code;
+    SDL_PushEvent(&k);
+    mKeyUp = code;
+    mKeyUpTicks = SDL_GetTicks() + 120;
 }
 
 int SDLCALL cHDTouch::rawWatch(void *pUser, SDL_Event *pEvent) {
@@ -119,6 +140,13 @@ void cHDTouch::finger(const sRaw &e) {
         return;
     const float x = e.x * mOutW, y = e.y * mOutH;          // window 0..1 -> output pixels
     if (e.type == SDL_FINGERDOWN) {
+        for (const sChip &c : mChips)                   // (0.78.3) a hint bar entry at the side
+            if (x >= c.x0 && x <= c.x1 && y >= c.y0 && y <= c.y1) {
+                const SDL_Scancode code = keyCode(c.key);
+                if (code != SDL_SCANCODE_UNKNOWN) keyTap(code);
+                mFingers[e.id] = { x, y, -2 };
+                return;
+            }
         const int t = hit(x, y);
         mFingers[e.id] = { x, y, t };
         if (t == -1) {                                  // a tap on the picture
@@ -133,19 +161,9 @@ void cHDTouch::finger(const sRaw &e) {
             const float ox = (mOutW - lw * sc) / 2, oy = (mOutH - lh * sc) / 2;
             // on a chip of the hint bar (F1 Castles, F2 Options...): that key
             const std::string key = cHDRenderer::get().hintHit((x - ox) / (lw * sc), (y - oy) / (lh * sc));
-            SDL_Scancode code = SDL_SCANCODE_UNKNOWN;
-            if (key == "Esc") code = SDL_SCANCODE_ESCAPE;
-            else if (key == "Action") code = SDL_SCANCODE_SPACE;
-            else if (key.size() >= 2 && key[0] == 'F' && isdigit((unsigned char)key[1])) {
-                const int n = atoi(key.c_str() + 1);
-                if (n >= 1 && n <= 12) code = (SDL_Scancode)(SDL_SCANCODE_F1 + n - 1);
-            }
+            const SDL_Scancode code = keyCode(key);
             if (code != SDL_SCANCODE_UNKNOWN) {
-                SDL_Event k = {};
-                k.type = SDL_KEYDOWN; k.key.state = SDL_PRESSED; k.key.keysym.scancode = code;
-                SDL_PushEvent(&k);
-                mKeyUp = code;                          // released a few frames later (draw)
-                mKeyUpTicks = SDL_GetTicks() + 120;
+                keyTap(code);
             } else {                                    // anywhere else: any key
                 cPlayerInput *in = g_Creep.inputGet();
                 if (in) in->touchKey(cPlayerInput::eTouchTap);
@@ -266,6 +284,112 @@ cHDTouch::sTex cHDTouch::circleTex(SDL_Renderer *pRenderer, int pR, uint32_t pFi
     return t;
 }
 
+// (0.78.3) A rounded button pW x pH with its text
+cHDTouch::sTex cHDTouch::pillTex(SDL_Renderer *pRenderer, int pW, int pH, uint32_t pFill, uint32_t pRing, uint32_t pInk,
+                                 const std::string &pText) {
+    sTex t;
+    std::vector<uint32_t> px((size_t)pW * pH, 0);
+    const float R = pH / 2.0f - 1, ring = std::max(2.0f, pH * 0.05f), half = pW / 2.0f - pH / 2.0f;
+    auto put = [&](int x, int y, uint32_t rgb, float a) {
+        if (a <= 0 || x < 0 || y < 0 || x >= pW || y >= pH) return;
+        uint32_t &d = px[(size_t)y * pW + x];
+        const float da = (d >> 24) / 255.0f, oa = a + da * (1 - a);
+        auto ch = [&](int sh) {
+            const float s = ((rgb >> sh) & 255), dd = ((d >> sh) & 255);
+            return (uint32_t)std::lround(oa > 0 ? (s * a + dd * da * (1 - a)) / oa : 0);
+        };
+        d = ((uint32_t)std::lround(oa * 255) << 24) | (ch(16) << 16) | (ch(8) << 8) | ch(0);
+    };
+    for (int y = 0; y < pH; ++y)
+        for (int x = 0; x < pW; ++x) {
+            const float dx = std::max(0.0f, std::fabs(x + 0.5f - pW / 2.0f) - half), dy = y + 0.5f - pH / 2.0f;
+            const float d = std::sqrt(dx * dx + dy * dy);
+            const float inside = std::min(1.0f, std::max(0.0f, R - d + 0.5f));
+            if (inside <= 0) continue;
+            const float shade = 1.0f - 0.25f * y / (float)pH;
+            const uint32_t r = (uint32_t)(((pFill >> 16) & 255) * shade), g = (uint32_t)(((pFill >> 8) & 255) * shade), b = (uint32_t)((pFill & 255) * shade);
+            put(x, y, (r << 16) | (g << 8) | b, 0.85f * inside);
+            const float rr = std::min(1.0f, std::max(0.0f, ring - std::fabs(d - (R - ring / 2)) + 0.5f));
+            put(x, y, pRing, rr * inside);
+        }
+    if (!pText.empty() && mFontOk) {
+        stbtt_fontinfo *fi = (stbtt_fontinfo *)mFontInfo.data();
+        const std::string text = hdLang::T(pText);
+        int px2 = (int)(pH * 0.46f);
+        float sc = stbtt_ScaleForPixelHeight(fi, (float)px2), w = 0;
+        auto width = [&]() {
+            w = 0;
+            for (unsigned char ch : text) { int adv, lsb; stbtt_GetCodepointHMetrics(fi, ch, &adv, &lsb); w += adv * sc; }
+        };
+        width();
+        while (w > pW - pH * 0.6f && px2 > 6) { --px2; sc = stbtt_ScaleForPixelHeight(fi, (float)px2); width(); }
+        int asc, desc, gap; stbtt_GetFontVMetrics(fi, &asc, &desc, &gap);
+        float x = pW / 2.0f - w / 2;
+        const int base = (int)std::lround(pH / 2.0f + (asc + desc) * sc / 2);
+        for (unsigned char ch : text) {
+            int adv, lsb, gw, gh, xo, yo;
+            stbtt_GetCodepointHMetrics(fi, ch, &adv, &lsb);
+            unsigned char *bm = stbtt_GetCodepointBitmap(fi, sc, sc, ch, &gw, &gh, &xo, &yo);
+            if (bm) {
+                for (int yy = 0; yy < gh; ++yy)
+                    for (int xx = 0; xx < gw; ++xx)
+                        put((int)std::lround(x) + xo + xx, base + yo + yy, pInk, bm[yy * gw + xx] / 255.0f);
+                stbtt_FreeBitmap(bm, nullptr);
+            }
+            x += adv * sc;
+        }
+    }
+    SDL_Surface *s = SDL_CreateRGBSurfaceWithFormatFrom(px.data(), pW, pH, 32, pW * 4, SDL_PIXELFORMAT_ARGB8888);
+    if (s) {
+        t.tex = SDL_CreateTextureFromSurface(pRenderer, s);
+        SDL_FreeSurface(s);
+        if (t.tex) SDL_SetTextureBlendMode(t.tex, SDL_BLENDMODE_BLEND);
+        t.w = pW; t.h = pH;
+    }
+    return t;
+}
+
+// (0.78.3, user) The hint bar's entries (Castles, Options... / Continue, End game...) as a column
+// of buttons in each side bar: the first half on the left between Menu and the pad, the rest on
+// the right between Back and Action
+void cHDTouch::chipsDraw(SDL_Renderer *pRenderer) {
+    mChips.clear();
+    const std::vector<cHDRenderer::sTouchChip> &chips = cHDRenderer::get().touchChips();
+    if (chips.empty() || mOverGame)
+        return;
+    const float W = (float)mOutW, H = (float)mOutH;
+    const float b = (W - std::min(W, H * kGameAspect)) / 2;
+    const size_t nl = (chips.size() + 1) / 2;
+    const float g = H * 0.025f;
+    struct Zone { float x, y0, y1; } zones[2] = {
+        { b / 2,     mBtn[2].y + mBtn[2].r + g, mPad.y - mPad.r - g },
+        { W - b / 2, mBtn[3].y + mBtn[3].r + g, mBtn[0].y - mBtn[0].r - g },
+    };
+    const float cw = std::floor(std::min(b * 0.86f, H * 0.34f));
+    for (int z = 0; z < 2; ++z) {
+        const size_t first = z ? nl : 0, n = z ? chips.size() - nl : nl;
+        if (!n) continue;
+        const Zone &zn = zones[z];
+        const float step = (zn.y1 - zn.y0) / n;
+        const float ch = std::floor(std::min(step - g * 0.5f, H * 0.085f));
+        if (ch < 12) continue;
+        for (size_t i = 0; i < n; ++i) {
+            const cHDRenderer::sTouchChip &c = chips[first + i];
+            const float cy = zn.y0 + step * (i + 0.5f);
+            const std::string id = c.text + (c.lit ? "|1|" : "|0|") + std::to_string((int)cw) + "x" + std::to_string((int)ch)
+                                 + (hdLang::italian() ? "it" : "");
+            auto it = mChipTex.find(id);
+            if (it == mChipTex.end())
+                it = mChipTex.emplace(id, pillTex(pRenderer, (int)cw, (int)ch, c.lit ? 0x1E4A26u : 0x2A2433u,
+                                                  c.lit ? 0x9CF09Cu : 0xC9A24Au, c.lit ? 0xFFFFFFu : 0xEDE3CCu, c.text)).first;
+            const sTex &t = it->second;
+            SDL_Rect d = { (int)std::lround(zn.x - cw / 2), (int)std::lround(cy - ch / 2), t.w, t.h };
+            if (t.tex) { SDL_SetTextureAlphaMod(t.tex, 235); SDL_RenderCopy(pRenderer, t.tex, nullptr, &d); }
+            mChips.push_back({ zn.x - cw / 2 - g * 0.3f, cy - step / 2, zn.x + cw / 2 + g * 0.3f, cy + step / 2, c.key });
+        }
+    }
+}
+
 // An arrow pointing right, pS x pS
 cHDTouch::sTex cHDTouch::arrowTex(SDL_Renderer *pRenderer, int pS, float pA) {
     sTex t;
@@ -299,6 +423,9 @@ void cHDTouch::texturesFree() {
         if (t->tex) SDL_DestroyTexture(t->tex);
         *t = sTex();
     }
+    for (auto &c : mChipTex)
+        if (c.second.tex) SDL_DestroyTexture(c.second.tex);
+    mChipTex.clear();
     mTexSize = 0;
 }
 
@@ -315,6 +442,7 @@ void cHDTouch::texturesMake(SDL_Renderer *pRenderer, int pPadR, int pBtnR) {
     static const uint32_t fills[4] = { 0x2E5A2Eu, 0x5A3A22u, 0x2A2433u, 0x2A2433u };
     static const uint32_t fillsOn[4] = { 0x4C8C4Cu, 0x8C5A34u, 0x3C3448u, 0x3C3448u };
     for (int i = 0; i < 4; ++i) {
+        if (mBtn[i].r <= 0) continue;
         const int r = (int)std::lround(mBtn[i].r);
         const int tpx = std::max(8, (int)(r * (i < 2 ? 0.42f : 0.48f)));
         mLabel[i]   = circleTex(pRenderer, r, fills[i], 0.8f, gold, names[i], tpx);
@@ -361,6 +489,8 @@ void cHDTouch::draw(SDL_Renderer *pRenderer) {
     blit(mState[B_LEFT]  ? mArrowOn : mArrow, mPad.x - off, mPad.y, 180);
     blit(mState[B_UP]    ? mArrowOn : mArrow, mPad.x, mPad.y - off, 270);
     for (int i = 0; i < 4; ++i)
-        blit(mState[B_ACTION + i] ? mLabelOn[i] : mLabel[i], mBtn[i].x, mBtn[i].y);
+        if (mBtn[i].r > 0)
+            blit(mState[B_ACTION + i] ? mLabelOn[i] : mLabel[i], mBtn[i].x, mBtn[i].y);
+    chipsDraw(pRenderer);
     SDL_RenderSetLogicalSize(pRenderer, lw, lh);
 }

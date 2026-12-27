@@ -19,6 +19,7 @@ public:
     static cHDTouch &get() { static cHDTouch t; return t; }
 
     bool enabled() const { return mEnabled; }
+    bool sideRoom() const { return mEnabled && mOutW > 0 && !mOverGame; }   // buttons in side bars
     void init();                                     // before the window is created (hints)
     void event(const SDL_Event &pEvent);             // SDL_FINGER* events
     void draw(SDL_Renderer *pRenderer);              // after the frame, before present
@@ -47,6 +48,14 @@ private:
     SDL_Renderer                 *mTexRenderer = nullptr;
     int                           mTexSize = 0;
     sTex                          mBase, mBaseOn, mArrow, mArrowOn, mLabel[4], mLabelOn[4];
+    // (0.78.3) the hint bar's entries as buttons in the side bars
+    struct sChip { float x0, y0, x1, y1; std::string key; };
+    std::vector<sChip>            mChips;                    // where they were last drawn
+    std::map<std::string, sTex>   mChipTex;                  // by text, state and size
+    sTex pillTex(SDL_Renderer *pRenderer, int pW, int pH, uint32_t pFill, uint32_t pRing, uint32_t pInk, const std::string &pText);
+    void chipsDraw(SDL_Renderer *pRenderer);
+    void keyTap(SDL_Scancode pCode);
+    static SDL_Scancode keyCode(const std::string &pKey);
 
     // (0.78.1) The renderer rewrites finger positions to its logical area and clamps those in
     // the side bars to its edges, where the buttons are: an event watch added before the
