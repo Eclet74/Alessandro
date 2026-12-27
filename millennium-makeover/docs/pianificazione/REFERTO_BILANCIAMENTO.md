@@ -219,3 +219,34 @@ completa funziona end-to-end, nessuna logica rotta. Milestone registrate:
 *Pilota non perfettamente ottimale (ha colonizzato Tritone per ultimo); un
 gioco umano ottimale potrebbe vincere prima (~450–500 gg), ma affronterebbe
 comunque la stessa clessidra morale.*
+
+---
+
+## Addendum 2026-12-27 (2) — Pacing: il gioco si auto-accelera già (leve fedeli)
+
+Dopo il ritocco morale, terza misura sul pacing. Scoperta: i due autoplay
+precedenti **ignoravano due acceleratori già presenti e fedeli**:
+- **Waverider** dimezza il viaggio di ogni sonda (Tritone 150→75 giorni). Va
+  ricercato *prima* di lanciare le sonde a lungo raggio.
+- **Addestramento team** Ricerca/Produzione (`teamSpeed`): fino a −50% sui
+  tempi di ricerca/costruzione; col bacino reclute finito (40) vale ~−25%.
+
+Rimisura con un pilota che usa entrambi (Normale): **vittoria al giorno 591**
+(da 661, −70 gg) e **morale finale 93, minimo ~61** — pacing e morale
+entrambi migliori **senza cambiare alcun valore canonico**. Tappe anticipate
+(asteroidi g124, Titano g199, Marte g473); Cromo abbondante a fine partita.
+
+### Conclusione
+L'arco lungo (~600 gg) è **fedele** a un 4X paziente, e il gioco **premia già
+il gioco esperto** con leve canoniche. Il vero divario è di **guida**: chi non
+scopre «Waverider prima delle sonde lunghe» e «addestra i team» subisce l'arco
+lento e stressato sul morale. Due strade (la seconda è una deviazione dalle
+fonti e richiede ok esplicito, cfr. D6):
+- **A (fedele, consigliata):** nessun valore cambiato; SOLACORE/tutor guidano
+  verso gli acceleratori al momento giusto (addestra i team presto; ricerca
+  Waverider prima di una sonda a lungo raggio). Rafforza il pilastro «mai
+  sentirsi perso».
+- **B (deviazione, richiede ok):** accorciare davvero l'arco cambiando valori
+  canonici — es. 2ª fonte di Cromo più vicina, o costo Argento/Ferro dei Fleet
+  Carrier ridotto, o viaggi/sonde più rapidi. Ogni scelta è una deviazione
+  documentata dalle fonti.
