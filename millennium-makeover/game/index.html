@@ -370,6 +370,15 @@
     font-size:11px;letter-spacing:.03em;color:var(--amber);animation:stPulse 2.4s ease-in-out infinite}
   .phead .attncue::before{content:"";width:7px;height:7px;border-radius:50%;background:currentColor;box-shadow:0 0 7px currentColor}
   .phead.attn.crit .attncue{color:var(--danger);animation-duration:1.5s}
+  /* ===== elenco lune (settore Spazio): selezione chiara e diretta ===== */
+  .moonlist{display:flex;flex-wrap:wrap;gap:7px;margin-top:9px}
+  .moonitem{display:inline-flex;align-items:center;gap:8px;padding:7px 11px;border-radius:8px;cursor:pointer;
+    border:1px solid #24384d;background:rgba(255,255,255,.02);color:#9fb4c2;font-size:12.5px;line-height:1;
+    transition:border-color .15s ease,background .15s ease,color .15s ease}
+  .moonitem:hover{border-color:#3a6076;background:rgba(88,211,230,.06);color:#d2e7ee}
+  .moonitem.sel{border-color:#58d3e6;background:rgba(88,211,230,.12);color:#e2f2f7}
+  .moonitem .md{width:9px;height:9px;border-radius:50%;flex:0 0 auto}
+  .moonitem .mh{font-size:10px;letter-spacing:.02em;opacity:.85;margin-left:1px}
 
   /* ===== intro cinematica (overlay) ===== */
   #intro{position:fixed;inset:0;z-index:200;background:#000;color:#e6eef7;display:grid;place-items:center;
@@ -1871,6 +1880,10 @@ const SPCOL = {home:"#58d3e6",dead:"#ff5f52",unexplored:"#4a6176",minable:"#ffb2
 /* corpi "ancora" sulla rail orizzontale (Sole/pianeti/fascia): le lune stanno sotto il pianeta padre (REGOLE §11) */
 const RAIL = SYSTEM.filter(b=>!b.parent);
 const moonsOf = pid => SYSTEM.filter(b=>b.parent===pid);
+// stato effettivo di un corpo (tiene conto di esplorazione/ricerca/colonia)
+function bodyStateOf(bid){ const b=SYSTEM.find(s=>s.id===bid)||{}; return colonies[bid]?'colonised':((explored[bid]&&b.st==='unexplored')?(researched[bid]?'explored':'scanned'):b.st); }
+// una luna "richiede attenzione" se è da analizzare (scansionata) o colonizzabile (verde, abitabile, senza colonia)
+function moonsNeedAttn(pid){ return moonsOf(pid).some(m=>{ const sc=explored[m.id]&&!researched[m.id]; const colzbl=explored[m.id]&&researched[m.id]&&((BODYDATA[m.id]||{}).hab)&&!colonies[m.id]; return sc||colzbl; }); }
 
 /* Risorse e abitabilità dei corpi (da docs/originale/corpi_lifeform.csv, a livello planetario).
    I minerali rari NON esistono sulla Luna: vanno colonizzati i mondi che li contengono.
@@ -2898,8 +2911,18 @@ function renderScreen(){
         ${probesFlight.some(p=>p.id===b.id||(SYSTEM.find(s=>s.id===p.id)||{}).parent===b.id)?`<circle cx="${x}" cy="${yb-54}" r="${r+4}" fill="none" stroke="#ffb24d" stroke-width="1.5" stroke-dasharray="2 4"/>`:''}
         <text x="${x}" y="${yb+18}" text-anchor="middle" class="bname ${on?'on':''}">${sp.bodies[b.id]}</text>
         <text x="${x}" y="${yb+34}" text-anchor="middle" class="bau">${b.au} ${sp.au}</text>
-        ${hasMoons?`<text x="${x}" y="${yb+48}" text-anchor="middle" class="bau" style="fill:#5f7a8a">◦ ${moonsOf(b.id).length} ${lang==='it'?'lune':'moons'}</text>`:''}
+        ${hasMoons?`<text x="${x}" y="${yb+48}" text-anchor="middle" class="bau" style="fill:${moonsNeedAttn(b.id)?'#ffb24d':'#5f7a8a'}">◦ ${moonsOf(b.id).length} ${lang==='it'?'lune':'moons'}${moonsNeedAttn(b.id)?' ◆':''}</text>`:''}
       </g>`;
+      // lune selezionabili direttamente sulla mappa quando il pianeta è a fuoco
+      if(on && hasMoons){
+        const ms=moonsOf(b.id), n=ms.length, spread=Math.min(gap-14, Math.max(1,n-1)*15), step=n>1?spread/(n-1):0, mx0=x-spread/2, myy=yb-54-r-26;
+        ms.forEach((m,mi)=>{ const mxx=n>1?mx0+mi*step:x, mst=bodyStateOf(m.id), mc=SPCOL[mst], msel=(m.id===spaceSel);
+          nodes += `<g data-act="selBody" data-id="${m.id}" data-tip="sBody" style="cursor:pointer">
+            <line x1="${x}" y1="${yb-54-r-2}" x2="${mxx}" y2="${myy+4}" stroke="#2a4157" stroke-width=".6"/>
+            <circle cx="${mxx}" cy="${myy}" r="${msel?5.5:3.4}" fill="${mc}" opacity="${mst==='unexplored'?0.75:1}" stroke="${msel?'#eaf6fa':'none'}" stroke-width="1.2"/>
+          </g>`;
+        });
+      }
     });
     const sunG = `<g><circle cx="60" cy="${yb-54}" r="26" fill="url(#sun)"/><text x="60" y="${yb+18}" text-anchor="middle" class="bau">${sp.sun}</text></g>`;
     const craft = movingCraft();
@@ -2987,14 +3010,20 @@ function renderScreen(){
     const focusPlanet = sel.parent || (moonsOf(sel.id).length ? sel.id : null);
     let moonPanel = '';
     if(focusPlanet){
-      const chip = (bid,label)=>{
-        const cst = colonies[bid]?'colonised':(explored[bid]?(researched[bid]?'explored':'scanned'):'unexplored');
-        const c = SPCOL[cst]||'#4a6176', act=(bid===spaceSel);
-        return `<span data-act="selBody" data-id="${bid}" data-tip="sBody" style="cursor:pointer;display:inline-flex;align-items:center;gap:5px;padding:3px 9px;margin:3px;border-radius:12px;font-size:12px;border:1px solid ${act?'#58d3e6':'#24384d'};background:${act?'rgba(88,211,230,0.12)':'rgba(255,255,255,0.02)'};color:${act?'#cde8ee':'#8fa6b4'}"><span style="width:8px;height:8px;border-radius:50%;background:${c};flex:0 0 auto"></span>${label}</span>`;
-      };
-      const planetChip = chip(focusPlanet, sp.bodies[focusPlanet]);
-      const moonChips = moonsOf(focusPlanet).map(m=>chip(m.id, sp.bodies[m.id])).join('');
-      moonPanel = `<h3 style="margin-top:16px">${IT?'LUNE DI ':'MOONS OF '}${(sp.bodies[focusPlanet]||'').toUpperCase()}</h3><div style="display:flex;flex-wrap:wrap;margin:-3px">${planetChip}${moonChips}</div>`;
+      const hintFor = bid=>{ const st=bodyStateOf(bid);
+        if(st==='colonised') return {t:IT?'colonia':'colony', c:'#58d3e6'};
+        if(st==='scanned')   return {t:IT?'da analizzare':'analyse', c:'#ffb24d'};
+        if(st==='explored')  return (BODYDATA[bid]||{}).hab ? {t:IT?'colonizzabile':'colonisable', c:'#5fe3a1'} : {t:IT?'sorvolo':'fly-by', c:'#6a7f8c'};
+        if(probesFlight.some(p=>p.id===bid)) return {t:IT?'in viaggio':'in transit', c:'#ffb24d'};
+        return {t:IT?'non esplorata':'unexplored', c:'#6a7f8c'}; };
+      const item = (bid,label,isPlanet)=>{ const st=bodyStateOf(bid), c=SPCOL[st]||'#4a6176', act=(bid===spaceSel), h=isPlanet?null:hintFor(bid);
+        return `<div class="moonitem${act?' sel':''}" data-act="selBody" data-id="${bid}" data-tip="sBody">`
+          + `<span class="md" style="background:${c};box-shadow:0 0 6px ${c}"></span>`
+          + `<span class="mn">${isPlanet?'↑ '+label:label}</span>`
+          + (h&&h.t?`<span class="mh" style="color:${h.c}">${h.t}</span>`:'')+`</div>`; };
+      const moonItems = moonsOf(focusPlanet).map(m=>item(m.id, sp.bodies[m.id], false)).join('');
+      moonPanel = `<h3 style="margin-top:16px">${IT?'LUNE DI ':'MOONS OF '}${(sp.bodies[focusPlanet]||'').toUpperCase()} · ${moonsOf(focusPlanet).length}</h3>`
+        + `<div class="moonlist">${item(focusPlanet, sp.bodies[focusPlanet], true)}${moonItems}</div>`;
     }
     // scheda ritratto della forma di vita nativa (nota dopo la ricerca: stato verde, oppure Luna/Marte)
     const lf = LIFEFORM[sel.id];
