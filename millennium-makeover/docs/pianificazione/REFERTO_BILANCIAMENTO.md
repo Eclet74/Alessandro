@@ -250,3 +250,26 @@ fonti e richiede ok esplicito, cfr. D6):
   canonici — es. 2ª fonte di Cromo più vicina, o costo Argento/Ferro dei Fleet
   Carrier ridotto, o viaggi/sonde più rapidi. Ogni scelta è una deviazione
   documentata dalle fonti.
+
+---
+
+## Addendum — Distribuzione minerali casuale per partita (27/12/2026)
+
+Ripristinato il comportamento dell'originale previsto da REGOLE.md §2: la
+posizione dei minerali non è più fissa. In **Normale** il **Cromo** (minerale
+che sblocca il Terraformer, quindi la vittoria) finisce in posizione casuale su
+una **luna colonizzabile** a ogni partita; gli altri minerali restano fissi. In
+**Difficile** i profili minerali sono permutati tra tutti i corpi colonizzabili.
+In **Facile** la distribuzione resta canonica (Cromo su Tritone, nota).
+
+Le **quantità canoniche dai CSV non cambiano**: si sposta solo *dove* si trovano
+i depositi (nessuna deviazione da D6). Il Cromo cade sempre su una luna, come
+nell'originale, garantendo che la partita resti vincibile.
+
+Impatto sul bilanciamento: la **distanza del Cromo** ora varia a ogni partita
+(da una luna di Marte/Giove vicina a una di Nettuno/Plutone lontana), quindi la
+lunghezza effettiva della fase «caccia al Cromo» cambia di partita in partita.
+Questo introduce variabilità di difficoltà e valore di rigiocabilità senza
+toccare i valori canonici — complementare alle leve di accelerazione fedeli
+(Waverider, addestramento team) già presenti. Il layout è salvato nella partita
+(reload-safe).
