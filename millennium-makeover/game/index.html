@@ -294,9 +294,18 @@
   .maparr.hide{opacity:0;pointer-events:none}
   .maparr.disabled{opacity:.25;pointer-events:none}
   .sysmap{display:block}
-  .orrerywrap{display:flex;justify-content:center;align-items:center;padding:4px 0;min-height:0}
-  .sysmap.orrery{width:100%;max-width:540px;height:auto;margin:0 auto}
-  .sysmap.orrery .bname{font-size:15px} .sysmap.orrery .bau{font-size:12.5px}
+  /* mappa orrery contenuta nel riquadro: altezza data, SVG che riempie e letterbox (niente overflow) */
+  .orrerywrap{flex:0 0 auto;height:60%;min-height:220px;max-height:580px;display:flex;justify-content:center;align-items:center;padding:2px 0}
+  .sysmap.orrery{width:100%;height:100%;display:block}
+  .sysmap.orrery .bname{font-size:21px} .sysmap.orrery .bau{font-size:16px}
+  .spacelists{flex:1 1 auto;min-height:0;overflow-y:auto;padding-right:4px;margin:-2px -4px 0;padding-left:4px}
+  .spacelists::-webkit-scrollbar{width:7px}.spacelists::-webkit-scrollbar-thumb{background:var(--edge);border-radius:4px}
+  .maphd{display:flex;align-items:center;gap:10px}
+  .maphd .btnback{font:inherit;font-size:11px;letter-spacing:.12em;color:var(--cyan);background:rgba(88,211,230,.08);border:1px solid rgba(88,211,230,.35);border-radius:6px;padding:3px 10px;cursor:pointer}
+  .maphd .btnback:hover{background:rgba(88,211,230,.18)}
+  .maphd .mtt{color:var(--steel)}
+  .btnlink{font:inherit;color:var(--cyan);background:none;border:none;padding:0;cursor:pointer;text-decoration:none;border-bottom:1px dashed rgba(88,211,230,.5)}
+  .btnlink:hover{color:#eaf6ff}
   .sysmap .bname{fill:var(--muted);font-size:12px;font-family:var(--f-ui);letter-spacing:.06em;text-transform:uppercase}
   .sysmap .bname.on{fill:#eaf6ff} .sysmap .bau{fill:var(--muted);font-size:10.5px;font-family:var(--f-ui);font-variant-numeric:tabular-nums}
   .sysmap .bnode:hover .bname{fill:var(--cyan)} .sysmap .bnode:hover circle{opacity:1}
@@ -702,6 +711,9 @@
   body.mob .phead .pnote{display:none}
   body.mob .pbody{grid-template-columns:1fr;gap:12px;margin-top:14px}
   body.mob .col{padding:14px 13px;min-width:0}
+  body.mob .orrerywrap{height:auto;max-height:none;min-height:0}
+  body.mob .sysmap.orrery{height:auto;max-height:68vh}
+  body.mob .spacelists{overflow:visible;max-height:none;flex:0 0 auto}
   body.mob .scroll{overflow:visible;margin:0;padding:0;flex:none}
   body.mob .scrollx{display:block;overflow-x:auto;overflow-y:hidden;-webkit-overflow-scrolling:touch;min-width:0;max-width:100%;width:100%;height:auto}
   body.mob .scrollx>svg{display:block}
@@ -1972,6 +1984,7 @@ let prodQueue = [];        // coda di produzione: {id,total,hLeft}
 let genQueue = [];         // coda costruzione generatori: {mk,out,pw,total,hLeft} (uno alla volta)
 let researchQueue = [];    // coda di ricerca: {id,total,hLeft}
 let spaceSel = 'mars';     // corpo selezionato (settore Space)
+let mapZoom = null;        // vista mappa: null = sistema (orrery); id pianeta = zoom sui suoi satelliti (D3)
 let explored = {};         // {id:true} corpi scansionati da una sonda (marrone)
 let researched = {};       // {id:true} corpi di cui sono stati analizzati i dati sonda (verde): abitabilità/forma di vita rivelate, colonizzabili (REGOLE §7)
 let colonies = {};         // {id:true} corpi con una colonia (producono minerali)
@@ -2436,7 +2449,7 @@ function resetGame(){
   goalTerraform=0; terraforming=false; over=null; overReason=null; seen={};
   warned=false; preWarned=false; marsAlertDay=null; attackNo=0; nextAtkDay=null; lastAtk=null; battleReel.length=0;
   epidemic=null; hadEpidemic=false; nextEventDay=null;
-  mining=false; prodQueue=[]; genQueue=[]; researchQueue=[]; hour=0; explored={}; researched={}; colonies={}; colonyStore={}; asteroidsMined=false; marsConquered=false; terraDelivered=false; probesFlight=[]; ships=[]; shipSeq={}; selShip=null; spaceSel='mars'; recruits=40; teams={research:{staff:0,rank:0},production:{staff:0,rank:0},mariners:{staff:0,rank:0}}; training={research:0,production:0,mariners:0}; trainProg={research:0,production:0,mariners:0}; deficitHrs=0; deficitLvl=0;
+  mining=false; prodQueue=[]; genQueue=[]; researchQueue=[]; hour=0; explored={}; researched={}; colonies={}; colonyStore={}; asteroidsMined=false; marsConquered=false; terraDelivered=false; probesFlight=[]; ships=[]; shipSeq={}; selShip=null; spaceSel='mars'; mapZoom=null; recruits=40; teams={research:{staff:0,rank:0},production:{staff:0,rank:0},mariners:{staff:0,rank:0}}; training={research:0,production:0,mariners:0}; trainProg={research:0,production:0,mariners:0}; deficitHrs=0; deficitLvl=0;
 }
 
 function solSet(r,expr,mode){
@@ -2909,43 +2922,58 @@ function renderScreen(){
     const sel = SYSTEM.find(b=>b.id===spaceSel) || SYSTEM[4];
     const selSt = colonies[sel.id] ? 'colonised' : ((explored[sel.id] && sel.st==='unexplored') ? (researched[sel.id]?'explored':'scanned') : sel.st);
     const lifeKnown = (selSt==='home'||selSt==='dead'||selSt==='explored'||selSt==='colonised');
-    // mappa orrery: vista a orbita dall'alto, Sole al centro, ogni corpo sul proprio anello (D3)
-    const P = orreryPts();
-    let nodes='', rings='';
-    RAIL.forEach((b)=>{ const p=P[b.id]; if(p && !p.sat) rings += `<circle cx="${ORR_CX}" cy="${ORR_CY}" r="${p.R.toFixed(1)}" fill="none" stroke="#14273a" stroke-width="1"/>`; });
-    RAIL.forEach((b)=>{
-      const p=P[b.id]; if(!p) return;
-      const st=colonies[b.id]?'colonised':((explored[b.id]&&b.st==='unexplored')?(researched[b.id]?'explored':'scanned'):b.st), col=SPCOL[st];
-      const r=p.r, on=(b.id===spaceSel)||(sel.parent===b.id), cx=p.x.toFixed(1), cy=p.y.toFixed(1);
-      const hasMoons=moonsOf(b.id).length>0, ty=(p.y+r+14).toFixed(1);
-      nodes += `<g class="bnode ${on?'sel':''}" data-act="selBody" data-id="${b.id}" data-tip="sBody" style="cursor:pointer">
-        ${on?`<circle cx="${cx}" cy="${cy}" r="${r+9}" fill="none" stroke="${col}" stroke-width="1.5" opacity="0.85"/>`:''}
-        <circle cx="${cx}" cy="${cy}" r="${r}" fill="${col}" opacity="${st==='unexplored'?0.68:1}"/>
-        ${(colonies[b.id]||moonsOf(b.id).some(m=>colonies[m.id])||(b.id==='asteroids'&&asteroidsMined)||(b.id==='mars'&&marsConquered))?`<circle cx="${cx}" cy="${cy}" r="${r+4}" fill="none" stroke="#58d3e6" stroke-width="2" stroke-dasharray="3 3"/>`:''}
-        ${probesFlight.some(p2=>p2.id===b.id||(SYSTEM.find(s=>s.id===p2.id)||{}).parent===b.id)?`<circle cx="${cx}" cy="${cy}" r="${r+4}" fill="none" stroke="#ffb24d" stroke-width="1.5" stroke-dasharray="2 4"/>`:''}
-        <text x="${cx}" y="${ty}" text-anchor="middle" class="bname ${on?'on':''}">${sp.bodies[b.id]}</text>
-        ${hasMoons?`<text x="${cx}" y="${(p.y+r+28).toFixed(1)}" text-anchor="middle" class="bau" style="fill:${moonsNeedAttn(b.id)?'#ffb24d':'#5f7a8a'}">◦ ${moonsOf(b.id).length} ${lang==='it'?'lune':'moons'}${moonsNeedAttn(b.id)?' ◆':''}</text>`:''}
-      </g>`;
-      // lune del pianeta a fuoco: dot cliccabili disposti attorno al pianeta
-      if(on && hasMoons){
-        const ms=moonsOf(b.id), n=ms.length;
-        ms.forEach((m,mi)=>{ const a2=(-90+mi*(360/Math.max(7,n)))*Math.PI/180, rr=r+15+(mi%2)*8, mxx=(p.x+rr*Math.cos(a2)).toFixed(1), myy=(p.y+rr*Math.sin(a2)).toFixed(1);
-          const mst=bodyStateOf(m.id), mc=SPCOL[mst], msel=(m.id===spaceSel);
-          nodes += `<g data-act="selBody" data-id="${m.id}" data-tip="sBody" style="cursor:pointer">
-            <line x1="${cx}" y1="${cy}" x2="${mxx}" y2="${myy}" stroke="#2a4157" stroke-width=".6"/>
-            <circle cx="${mxx}" cy="${myy}" r="${msel?5:3.2}" fill="${mc}" opacity="${mst==='unexplored'?0.8:1}" stroke="${msel?'#eaf6fa':'none'}" stroke-width="1.1"/>
-          </g>`;
-        });
-      }
-    });
-    const sunG = `<g><circle cx="${ORR_CX}" cy="${ORR_CY}" r="26" fill="url(#sun)"/><text x="${ORR_CX}" y="${ORR_CY+43}" text-anchor="middle" class="bau">${sp.sun}</text></g>`;
-    const craft = movingCraft();
-    const craftG = craftMarkersSvg(craft);
-    const svg = `<svg viewBox="0 0 ${ORR_SIZE} ${ORR_SIZE}" class="sysmap orrery" preserveAspectRatio="xMidYMid meet">
-      <defs><radialGradient id="sun"><stop offset="0%" stop-color="#fff6d8"/><stop offset="55%" stop-color="#ffcf6a"/><stop offset="100%" stop-color="#d98b2a"/></radialGradient></defs>
-      ${rings}${sunG}${nodes}${craftG}</svg>`;
-    // azione dettaglio
+    // ===== MAPPA: vista sistema (orrery) oppure vista pianeta (zoom sui satelliti) — D3 =====
     const IT = lang==='it';
+    const craft = movingCraft();
+    const zoomP = (mapZoom && moonsOf(mapZoom).length) ? mapZoom : null;
+    let svg, mapTitle;
+    if(zoomP){
+      // --- vista pianeta: il pianeta al centro, i satelliti attorno (cliccabili) ---
+      const ms=moonsOf(zoomP), n=ms.length, CX=400, CY=372, Rm=Math.min(252, 150+n*11);
+      const pst=bodyStateOf(zoomP), pcol=SPCOL[pst], psel=(spaceSel===zoomP), pr=34;
+      let pg = `<circle cx="${CX}" cy="${CY}" r="${Rm}" fill="none" stroke="#16283a" stroke-width="1"/>`
+        + `<g class="bnode ${psel?'sel':''}" data-act="selBody" data-id="${zoomP}" data-tip="sBody" style="cursor:pointer">`
+        + (psel?`<circle cx="${CX}" cy="${CY}" r="${pr+11}" fill="none" stroke="${pcol}" stroke-width="1.5" opacity="0.85"/>`:'')
+        + `<circle cx="${CX}" cy="${CY}" r="${pr}" fill="${pcol}" opacity="${pst==='unexplored'?0.7:1}"/>`
+        + ((colonies[zoomP]||moonsOf(zoomP).some(m=>colonies[m.id])||(zoomP==='mars'&&marsConquered))?`<circle cx="${CX}" cy="${CY}" r="${pr+5}" fill="none" stroke="#58d3e6" stroke-width="2" stroke-dasharray="3 3"/>`:'')
+        + `<text x="${CX}" y="${CY+pr+22}" text-anchor="middle" class="bname on">${sp.bodies[zoomP]}</text></g>`;
+      let mg='';
+      ms.forEach((m,i)=>{
+        const a=(-90 + i*(360/n))*Math.PI/180, mx=CX+Rm*Math.cos(a), my=CY+Rm*Math.sin(a);
+        const mst=bodyStateOf(m.id), mc=SPCOL[mst], msel=(spaceSel===m.id), mr=11, inF=probesFlight.some(pf=>pf.id===m.id);
+        const ly=(Math.sin(a)>=-0.25)?my+mr+16:my-mr-9;
+        mg += `<g class="bnode ${msel?'sel':''}" data-act="selBody" data-id="${m.id}" data-tip="sBody" style="cursor:pointer">`
+          + `<line x1="${CX}" y1="${CY}" x2="${mx.toFixed(1)}" y2="${my.toFixed(1)}" stroke="#1d2f42" stroke-width=".8"/>`
+          + (msel?`<circle cx="${mx.toFixed(1)}" cy="${my.toFixed(1)}" r="${mr+7}" fill="none" stroke="${mc}" stroke-width="1.5" opacity="0.85"/>`:'')
+          + `<circle cx="${mx.toFixed(1)}" cy="${my.toFixed(1)}" r="${mr}" fill="${mc}" opacity="${mst==='unexplored'?0.68:1}"/>`
+          + (colonies[m.id]?`<circle cx="${mx.toFixed(1)}" cy="${my.toFixed(1)}" r="${mr+4}" fill="none" stroke="#58d3e6" stroke-width="2" stroke-dasharray="3 3"/>`:'')
+          + (inF?`<circle cx="${mx.toFixed(1)}" cy="${my.toFixed(1)}" r="${mr+4}" fill="none" stroke="#ffb24d" stroke-width="1.3" stroke-dasharray="2 4"/>`:'')
+          + `<text x="${mx.toFixed(1)}" y="${ly.toFixed(1)}" text-anchor="middle" class="bname ${msel?'on':''}">${sp.bodies[m.id]}</text></g>`;
+      });
+      svg = `<svg viewBox="0 0 800 760" class="sysmap orrery" preserveAspectRatio="xMidYMid meet">${pg}${mg}</svg>`;
+      mapTitle = `<button class="btnback" data-act="mapSystem" data-tip="sBody">‹ ${IT?'Sistema':'System'}</button><span class="mtt">${IT?'LUNE DI ':'MOONS OF '}${(sp.bodies[zoomP]||'').toUpperCase()}</span>`;
+    } else {
+      // --- vista sistema: orrery (Sole + pianeti). I satelliti si vedono entrando nel pianeta ---
+      const P = orreryPts(); let rings='', nodes='';
+      RAIL.forEach(b=>{ const p=P[b.id]; if(p && !p.sat) rings += `<circle cx="${ORR_CX}" cy="${ORR_CY}" r="${p.R.toFixed(1)}" fill="none" stroke="#14273a" stroke-width="1"/>`; });
+      RAIL.forEach(b=>{
+        const p=P[b.id]; if(!p) return;
+        const st=bodyStateOf(b.id), col=SPCOL[st], r=p.r, on=(b.id===spaceSel)||(sel.parent===b.id), cx=p.x.toFixed(1), cy=p.y.toFixed(1);
+        const hasMoons=moonsOf(b.id).length>0, act=hasMoons?'zoomPlanet':'selBody', ty=(p.y+r+15).toFixed(1);
+        nodes += `<g class="bnode ${on?'sel':''}" data-act="${act}" data-id="${b.id}" data-tip="sBody" style="cursor:pointer">`
+          + (on?`<circle cx="${cx}" cy="${cy}" r="${r+9}" fill="none" stroke="${col}" stroke-width="1.5" opacity="0.85"/>`:'')
+          + `<circle cx="${cx}" cy="${cy}" r="${r}" fill="${col}" opacity="${st==='unexplored'?0.68:1}"/>`
+          + ((colonies[b.id]||moonsOf(b.id).some(m=>colonies[m.id])||(b.id==='asteroids'&&asteroidsMined)||(b.id==='mars'&&marsConquered))?`<circle cx="${cx}" cy="${cy}" r="${r+4}" fill="none" stroke="#58d3e6" stroke-width="2" stroke-dasharray="3 3"/>`:'')
+          + (probesFlight.some(p2=>p2.id===b.id||(SYSTEM.find(s=>s.id===p2.id)||{}).parent===b.id)?`<circle cx="${cx}" cy="${cy}" r="${r+4}" fill="none" stroke="#ffb24d" stroke-width="1.5" stroke-dasharray="2 4"/>`:'')
+          + `<text x="${cx}" y="${ty}" text-anchor="middle" class="bname ${on?'on':''}">${sp.bodies[b.id]}</text>`
+          + (hasMoons?`<text x="${cx}" y="${(p.y+r+29).toFixed(1)}" text-anchor="middle" class="bau" style="fill:${moonsNeedAttn(b.id)?'#ffb24d':'#5f7a8a'}">◦ ${moonsOf(b.id).length} ${IT?'lune':'moons'}${moonsNeedAttn(b.id)?' ◆':''}</text>`:'')
+          + `</g>`;
+      });
+      const sunG = `<g><circle cx="${ORR_CX}" cy="${ORR_CY}" r="26" fill="url(#sun)"/><text x="${ORR_CX}" y="${ORR_CY+43}" text-anchor="middle" class="bau">${sp.sun}</text></g>`;
+      svg = `<svg viewBox="0 0 ${ORR_SIZE} ${ORR_SIZE}" class="sysmap orrery" preserveAspectRatio="xMidYMid meet"><defs><radialGradient id="sun"><stop offset="0%" stop-color="#fff6d8"/><stop offset="55%" stop-color="#ffcf6a"/><stop offset="100%" stop-color="#d98b2a"/></radialGradient></defs>${rings}${sunG}${nodes}${craftMarkersSvg(craft)}</svg>`;
+      mapTitle = sp.map;
+    }
+    // azione dettaglio
     const nProbe=built.probe||0, nSios=built.sios||0, inFlight=probesFlight.find(p=>p.id===sel.id);
     const bd=BODYDATA[sel.id]||{res:{}};
     const mineralsKnown=(explored[sel.id]||selSt==='colonised'||(sel.id==='asteroids'&&asteroidsMined));
@@ -3020,25 +3048,10 @@ function renderScreen(){
     }
     else action = '';
     const fleetLine = `<div class="pnote" style="margin-top:10px">${IT?'Pronte':'Ready'}: ${nProbe} ${IT?'sonde':'probes'} · ${nSios} S.I.O.S.${probesFlight.length?' · '+probesFlight.length+(IT?' in viaggio':' in flight'):''}</div>`;
-    // pannello lune: le lune del pianeta a fuoco (il selezionato se è un pianeta con lune, o il padre se è una luna)
-    const focusPlanet = sel.parent || (moonsOf(sel.id).length ? sel.id : null);
-    let moonPanel = '';
-    if(focusPlanet){
-      const hintFor = bid=>{ const st=bodyStateOf(bid);
-        if(st==='colonised') return {t:IT?'colonia':'colony', c:'#58d3e6'};
-        if(st==='scanned')   return {t:IT?'da analizzare':'analyse', c:'#ffb24d'};
-        if(st==='explored')  return (BODYDATA[bid]||{}).hab ? {t:IT?'colonizzabile':'colonisable', c:'#5fe3a1'} : {t:IT?'sorvolo':'fly-by', c:'#6a7f8c'};
-        if(probesFlight.some(p=>p.id===bid)) return {t:IT?'in viaggio':'in transit', c:'#ffb24d'};
-        return {t:IT?'non esplorata':'unexplored', c:'#6a7f8c'}; };
-      const item = (bid,label,isPlanet)=>{ const st=bodyStateOf(bid), c=SPCOL[st]||'#4a6176', act=(bid===spaceSel), h=isPlanet?null:hintFor(bid);
-        return `<div class="moonitem${act?' sel':''}" data-act="selBody" data-id="${bid}" data-tip="sBody">`
-          + `<span class="md" style="background:${c};box-shadow:0 0 6px ${c}"></span>`
-          + `<span class="mn">${isPlanet?'↑ '+label:label}</span>`
-          + (h&&h.t?`<span class="mh" style="color:${h.c}">${h.t}</span>`:'')+`</div>`; };
-      const moonItems = moonsOf(focusPlanet).map(m=>item(m.id, sp.bodies[m.id], false)).join('');
-      moonPanel = `<h3 style="margin-top:16px">${IT?'LUNE DI ':'MOONS OF '}${(sp.bodies[focusPlanet]||'').toUpperCase()} · ${moonsOf(focusPlanet).length}</h3>`
-        + `<div class="moonlist">${item(focusPlanet, sp.bodies[focusPlanet], true)}${moonItems}</div>`;
-    }
+    // (le lune si esplorano entrando nel pianeta sulla mappa: vista zoom con satelliti attorno — D3)
+    // suggerimento nel pannello dettaglio: se il corpo a fuoco ha lune e non sei in zoom, invita a entrarci
+    const zoomHint = (!mapZoom && moonsOf(sel.id).length)
+      ? `<div class="pnote" style="margin-top:8px"><button class="btnlink" data-act="zoomPlanet" data-id="${sel.id}" data-tip="sBody">${IT?'Esamina i satelliti ›':'View the moons ›'}</button></div>` : '';
     // scheda ritratto della forma di vita nativa (nota dopo la ricerca: stato verde, oppure Luna/Marte)
     const lf = LIFEFORM[sel.id];
     let raceCard = '';
@@ -3063,14 +3076,15 @@ function renderScreen(){
             ${habHtml}${resHtml}
             ${raceCard}
             ${extra}
+            ${zoomHint}
             <div style="margin-top:18px">${action}</div>
             ${fleetLine}
           </div>
           <div class="col">
-            <h3>${sp.map}</h3>
+            <h3 class="maphd">${mapTitle}</h3>
             <div class="orrerywrap">${svg}</div>
-            ${moonPanel}
-            <h3 style="margin-top:16px">${IT?'MOVIMENTI':'TRAFFIC'}</h3>
+            <div class="spacelists">
+            <h3 style="margin-top:14px">${IT?'MOVIMENTI':'TRAFFIC'}</h3>
             <div class="moves">${craft.length ? craft.map(c=>{
                 const col=c.kind==='enemy'?'#ff5f52':'#58d3e6';
                 const eta=c.etaDays<=0?(IT?'in arrivo':'arriving'):((IT?'tra ':'in ')+(c.etaDays<1?(IT?'<1 gg':'<1d'):(Math.ceil(c.etaDays)+(IT?' gg':'d'))));
@@ -3085,6 +3099,7 @@ function renderScreen(){
                   const clk=r.dock?` data-act="openBay" data-uid="${r.uid}"`:'';
                   return `<div class="rosterrow${r.status==='enroute'?' enr':''}${r.dock?' clik':''}"${clk}><span class="rsname">${r.name}</span><span>${loc}</span><span>${st}</span><span>${r.dest||(IT?'—':'NONE')}</span></div>`;
                 }).join('') : `<div class="pnote">${IT?'Nessuna nave in flotta':'No ships in fleet'}</div>`; })()}
+            </div>
             </div>
           </div>
         </div>
@@ -3364,6 +3379,8 @@ document.getElementById('screen').addEventListener('click', e=>{
     else if(a==='clearResearch') researchQueue=[];
     else if(a==='resMove'){ if(chosenMode!=='hard'){ const i=+act.dataset.idx, j=i+(+act.dataset.dir); if(j>=0 && j<researchQueue.length){ const t=researchQueue[i]; researchQueue[i]=researchQueue[j]; researchQueue[j]=t; } } }
     else if(a==='selBody') spaceSel=act.dataset.id;
+    else if(a==='zoomPlanet'){ spaceSel=act.dataset.id; mapZoom=act.dataset.id; }
+    else if(a==='mapSystem'){ mapZoom=null; }
     else if(a==='terraform'){ if(canTerraform() && goalTerraform<100){ terraforming=!terraforming; logEvent('terra-'+(terraforming?'on':'off')); } }
     else if(a==='probe'){ launchProbe(act.dataset.id); }
     else if(a==='research'){ const id=act.dataset.id;
