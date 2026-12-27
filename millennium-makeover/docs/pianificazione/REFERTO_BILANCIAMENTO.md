@@ -163,3 +163,59 @@ rigiocabilità cresce con la difficoltà.
 *Referto generato da una partita simulata; i numeri possono variare tra partite
 per via degli eventi casuali. Il file `autoplay_result.json` contiene la
 cronologia completa.*
+
+---
+
+## Addendum 2026-12-27 — Seconda partita autonoma: la VIA SPAZIALE (Normale)
+
+Secondo autoplay (`scratchpad/autoplay_space3.js`) con un pilota che persegue
+esplicitamente la **catena di vittoria**: difesa → esplorazione → colonie →
+Cromo da Tritone → Terraformer → conquista di Marte → consegna → terraformazione.
+
+**ESITO: VITTORIA al giorno ~634** (Normale, salute finale 100). La catena
+completa funziona end-to-end, nessuna logica rotta. Milestone registrate:
+
+| Evento | Giorno |
+|---|---|
+| Fascia di asteroidi minata (Cu/Pt per le S.I.O.S.) | 157 |
+| Colonia Miranda (Argento) | 242 |
+| Colonia Titano (Argento) | 279 |
+| **Marte conquistato** (fine attacchi) | 407 |
+| Colonia Tritone (**Cromo**) | 527 |
+| Terraformer costruito | 555 |
+| Terraformer consegnato + terraformazione avviata | 600 |
+| **Terra terraformata — vittoria** | ~634 |
+
+### Osservazioni critiche
+
+1. **Il morale è il vero collo di bottiglia, non la salute.** Con difesa
+   adeguata la salute è rimasta a **100 per tutta la partita**, ma il morale è
+   sceso da 100 a **25** (minimi 25–33 nel finale): la vittoria è arrivata **al
+   limite**. Un giocatore meno ottimale perderebbe per morale prima di vincere.
+2. **Il sabotaggio da solo erode il morale anche a pericoli spenti.** Dopo la
+   conquista di Marte (giorno 407) gli attacchi cessano, eppure il morale cala
+   ancora di **~38 punti in ~227 giorni** per soli eventi di sabotaggio, contro
+   un recupero di appena +0,25/giorno. Conferma il findings del referto
+   principale: la clessidra morale/sabotaggio è la difficoltà dominante.
+3. **Partita molto lunga (~634 giorni) e Cromo tardivo.** Tritone (unica fonte
+   di Cromo per il Terraformer) è a 150 giorni di viaggio-sonda ed è stato
+   colonizzato solo al giorno 527. Il percorso è lungo soprattutto per i
+   colli di bottiglia **Argento** (2 Fleet Carrier = 800 Ag dalle colonie) e
+   **Ferro** (Fleet Carrier 2000 Fe l'uno, estratti quasi solo dalla Luna).
+4. **Regola dura "base persa".** Un'ondata ≥5 che colpisce **senza alcuna
+   difesa** (0 Caccia e 0 Laser) fa perdere la base all'istante
+   (`overReason='mars'`): la difesa minima precoce è obbligatoria.
+
+### Raccomandazioni (confermano/affinano il referto principale)
+- **Ritoccare morale/sabotaggio** (priorità): recupero morale più sensibile,
+  tetto al calo da sabotaggio, o leva anti-sabotaggio ricercabile/costruibile,
+  così che la via lunga non sia condannata dal solo logoramento morale.
+- **Accorciare/variare il pacing del Cromo** (es. una 2ª fonte di Cromo più
+  vicina, o Tritone meno lontano) per non rendere obbligatoria una singola
+  colonia a 150 giorni.
+- **Alleggerire il collo Argento/Ferro dei Fleet Carrier**, oppure giustificarlo
+  con contenuto (è anche una scelta strategica interessante).
+
+*Pilota non perfettamente ottimale (ha colonizzato Tritone per ultimo); un
+gioco umano ottimale potrebbe vincere prima (~450–500 gg), ma affronterebbe
+comunque la stessa clessidra morale.*
