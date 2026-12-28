@@ -2575,7 +2575,8 @@ function solMood(){
 const ROSTER_LOC={moon:{it:'LUNA',en:'MOON'},space:{it:'SPAZIO',en:'SPACE'},asteroids:{it:'ASTEROIDI',en:'ASTEROIDS'}};
 const ROSTER_ST={docked:{it:'IN DOCK',en:'DOCKED'},enroute:{it:'IN VIAGGIO',en:'EN ROUTE'},mining:{it:'MINA',en:'MINING'}};
 const FLEET_TYPES=['probe','grazer','carrack','waverider','carrier'];
-const SHIP_CAP={probe:0,grazer:600,carrack:1200,waverider:200,carrier:5000}; // capacità cargo (tons) — provvisorie, da verificare
+const SHIP_CAP={probe:0,grazer:250,carrack:1000,waverider:50,carrier:1050,sios:0,juggernaut:2065}; // capacità cargo (tons) — canoniche (manuale ufficiale 1991)
+const SHIP_CREW={probe:0,grazer:4,waverider:10,carrack:80,carrier:160,sios:0,juggernaut:0}; // equipaggio canonico (manuale ufficiale 1991); 0 = nave automatica/unmanned
 function mkShip(type){ shipSeq[type]=(shipSeq[type]||0)+1; const n=shipSeq[type];
   return {uid:'sh'+Math.random().toString(36).slice(2,9), type, name: type==='probe'?('PROBE '+n):(type.toUpperCase()+'-'+String(n).padStart(2,'0'))}; }
 function fleetTarget(t){ return (built[t]||0) + (t==='probe'?probesFlight.length:0); }
@@ -2655,10 +2656,11 @@ function bayHtml(){
   </div></div>`;
 }
 function bayInfoHtml(s){
-  const IT=lang==='it', cap=SHIP_CAP[s.type]||0, canLaunch=(s.type==='probe' && (built.probe||0)>0);
+  const IT=lang==='it', cap=SHIP_CAP[s.type]||0, crew=SHIP_CREW[s.type]||0, canLaunch=(s.type==='probe' && (built.probe||0)>0);
+  const crewTxt = crew>0 ? (crew+' / '+crew) : (IT?'automatica':'unmanned');
   const canTransport=TRANSPORT_TYPES.includes(s.type), hasCol=coloniesWithMinerals().length>0;
   return `<div class="baystats">
-      <div class="brow"><span>${IT?'EQUIPAGGIO':'CREW'}</span><span class="bv">0 / 0</span></div>
+      <div class="brow"><span>${IT?'EQUIPAGGIO':'CREW'}</span><span class="bv">${crewTxt}</span></div>
       <div class="brow"><span>${IT?'CAPACITÀ':'CAPACITY'}</span><span class="bv">${cap} t</span></div>
     </div>
     <div class="bayact">
@@ -2668,10 +2670,10 @@ function bayInfoHtml(s){
       <button class="btn sm warnbtn" data-act="scrapShip" data-uid="${s.uid}">${IT?'Demolisci':'Scrap Ship'}</button>
     </div>
     <div class="baynote">${s.type==='probe'
-      ? (IT?'Lancia la sonda verso un corpo da esplorare. Equipaggio/capacità: valori provvisori (da verificare).':'Launch the probe to a body to explore. Crew/capacity: provisional values (to verify).')
+      ? (IT?'Lancia la sonda verso un corpo da esplorare. Nave automatica, senza carico.':'Launch the probe to a body to explore. Unmanned craft, no cargo.')
       : canTransport
-      ? (IT?('Trasporto: invia la nave a una colonia, carica i minerali (fino a '+cap+' t) e li riporta alla Luna. In parallelo i Carrack automatici continuano a lavorare. Equipaggio: provvisorio.'):('Transport: send the ship to a colony, load minerals (up to '+cap+' t) and bring them to the Moon. Automatic Carracks keep working in parallel. Crew: provisional.'))
-      : (IT?'Nave a ruolo speciale. Equipaggio/capacità: valori provvisori.':'Special-role ship. Crew/capacity: provisional.')}</div>`;
+      ? (IT?('Trasporto: invia la nave a una colonia, carica i minerali (fino a '+cap+' t) e li riporta alla Luna. In parallelo i Carrack automatici continuano a lavorare.'):('Transport: send the ship to a colony, load minerals (up to '+cap+' t) and bring them to the Moon. Automatic Carracks keep working in parallel.'))
+      : (IT?'Nave a ruolo speciale.':'Special-role ship.')}</div>`;
 }
 // Picker colonia per il trasporto manuale (ibrido)
 function transportPickerHtml(s){
