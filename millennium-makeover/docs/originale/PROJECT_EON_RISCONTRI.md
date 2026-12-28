@@ -80,7 +80,40 @@ silver, chromium, platinum, uranium` — identico alla mappatura usata nei nostr
   nostri CSV `corpi_lifeform.csv`.
 - Navi come research-project: **Grazer, Waverider, Carrack** (e le altre) coerenti col manuale.
 
+## IMPORTANTE: è preservazione, NON una reimplementazione delle meccaniche
+
+Verificato il 28/12/2026 (richiesta: confrontare il codice e, se completo e conforme, adattare la
+nostra versione). **Il codice Millennium 2.2 di Project Eon NON contiene le meccaniche di gioco in
+forma leggibile/portabile.** È un harness di **preservazione** che identifica i media originali per
+hash, decodifica grafica/palette e **esegue/annota il binario originale** (`2200AD.EXE`/`2200AD4.BIN`)
+a livello di indirizzi macchina e memoria. Le regole del gioco restano **dentro il binario**, non
+riespresse come logica.
+
+Prove (dal repo stesso):
+- `docs/PARITY.md`: «This is a preservation status record, **not a compatibility claim**… It does
+  **not** mean that the original game is playable to completion.» Per Millennium 2.2 DOS/English:
+  «**UI, simulation, mutable state, saves… remain incomplete**», «bounded Eon policies **without a
+  historical DOS/BIOS execution claim**».
+- `src/engine/millennium_dos_resource_warning.hpp`: «$8233 branches to $830f on … population < 50» —
+  cioè **annotazione del disassembly** del binario (indirizzi $8233/$830f), non una regola
+  reimplementata. (Di passaggio conferma la soglia canonica **mining con popolazione ≥ 50**.)
+- Nessuna costante di bilanciamento (costi ricerca, potenza, ritmi) presente come codice: i valori
+  per-corpo sono letti a runtime dal binario posseduto.
+
+**Conclusione:** la condizione «se è completo e conforme» NON è soddisfatta per le meccaniche; non è
+possibile (né corretto) "adattare il nostro codice a quello di Project Eon", perché non esiste un
+codice-regole da cui conformarsi. Project Eon resta preziosissimo come fonte di **dati canonici**
+(nomi/indici/ordine corpi, ordine minerali, nomi navi/forme di vita) e per **conferme puntuali**
+(es. Tritone #37/Cromo, soglia mining 50).
+
+La via corretta verso la piena fedeltà è quindi un **audit meccanica-per-meccanica della NOSTRA
+versione** contro: il **manuale ufficiale** (regole autorevoli), il **longplay** (comportamento
+osservato), i **CSV** (quantità) e i **dati/conferme di Project Eon**, correggendo le deviazioni e
+mantenendo i miglioramenti che non alterano il gameplay originale.
+
 ## Come usarlo
 - Fonte di **struttura/nomi canonici** per il ripristino dei 38+ corpi e per l'audit di fedeltà.
+- NON usarlo come "implementazione di riferimento" da cui portare meccaniche: non le contiene (vedi
+  sopra).
 - Repo **fuori scope** della sessione (sola lettura via git proxy); eventuale `add_repo` per
   consultazioni future. Non copiare codice/asset: usare solo i fatti canonici (nomi, ordine, indici).
