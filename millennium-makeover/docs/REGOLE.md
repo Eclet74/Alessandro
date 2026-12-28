@@ -37,10 +37,18 @@ Punteggio pieno = tutti i pianeti abitabili colonizzati e pienamente sviluppati.
 | Tecnologia nota | Mark III + varie | solo base | solo Probe + Mark I |
 | Flotta iniziale | 5 Fighter, 1 Grazer, 1 Waverider, 5 Probe | nessuna | nessuna |
 | Difese | 5 Fighter | nessuna | nessuna |
-| Posizione Cromo | nota | casuale | casuale |
-| Altri minerali | fissi | fissi (come l'originale) | tutti casuali |
+| Posizione Cromo | fissa su Tritone | fissa su Tritone | fissa su Tritone |
+| Altri minerali | fissi | fissi | fissi |
 
 Normal è la modalità "fedele all'originale".
+
+> **Correzione (27/12/2026).** Una versione precedente di questa tabella indicava la
+> «posizione Cromo: casuale» in Normal/Expert e «altri minerali: tutti casuali» in Expert.
+> È un **errore**: nell'originale la distribuzione dei minerali è **fissa** e il **Cromo è
+> solo su Tritone**. Lo confermano, all'unanimità, il **manuale** del gioco ("Triton is the
+> only place that has Chromium"), la **guida di benchill** ("Triton is the only place to get
+> this", e la sua tabella dati assegna il Cromo — 3187 — solo a Tritone), la *Ami Cheats Page*
+> e il longplay/diario Detarame. Nessuna randomizzazione delle risorse nell'originale.
 
 ---
 

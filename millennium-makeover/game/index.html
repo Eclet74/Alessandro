@@ -1937,35 +1937,8 @@ const BODYDATA = {
   umbriel:  {hab:true, res:{O:1, S:4, Si:14}},
   titania:  {hab:true, res:{H:3, CH4:5, S:3, Cu:1, Si:8, Ag:2}},
   oberon:   {hab:true, res:{H:1, O:1, H2O:2, N:1, Ti:2, Al:1, Si:7, Fe:2, U:4}},
-  triton:   {hab:true, res:{H:3, O:3, H2O:4, N:1, CH4:1, Ti:7, Si:9, Cr:8}},
+  triton:   {hab:true, res:{H:3, O:3, H2O:4, N:1, CH4:1, Ti:7, Si:9, Cr:8}},   // il Cromo (per il Terraformer) e' SOLO qui, fisso: manuale + guida benchill
 };
-
-/* Distribuzione minerali casuale per partita (REGOLE §2): Facile fissa/nota,
-   Normale = posizione Cromo casuale (altri minerali fissi), Difficile = tutti i
-   profili permutati. Le QUANTITA' canoniche non cambiano: si sposta solo DOVE
-   si trovano (il Cromo sempre su una luna, come nell'originale). Il layout e'
-   salvato nella partita, cosi' un reload non lo altera. */
-const BODYDATA_CANON = JSON.parse(JSON.stringify(BODYDATA));
-function _cloneRes(r){ return JSON.parse(JSON.stringify(r)); }
-function restoreMineralsCanon(){ for(const id in BODYDATA_CANON){ if(BODYDATA[id]) BODYDATA[id].res = _cloneRes(BODYDATA_CANON[id].res); } }
-function colonisableIds(){ return Object.keys(BODYDATA).filter(id=>BODYDATA[id].hab && Object.keys(BODYDATA[id].res).length); }
-function colonisableMoonIds(){ return colonisableIds().filter(id=>{ const b=SYSTEM.find(x=>x.id===id); return b && b.parent; }); }
-function _pick(arr){ return arr[Math.floor(Math.random()*arr.length)]; }
-function randomizeMinerals(){
-  restoreMineralsCanon();
-  if(mode==='easy') return;                         // Facile: posizione nota/fissa (come l'originale)
-  let crAmt=0;                                       // stacca il Cromo dalla posizione canonica
-  for(const id in BODYDATA){ const r=BODYDATA[id].res; if(r.Cr){ crAmt=r.Cr; delete r.Cr; } }
-  if(mode==='hard'){                                 // Difficile: permuta i profili tra i corpi colonizzabili
-    const ids=colonisableIds(), profs=ids.map(id=>BODYDATA[id].res);
-    for(let i=profs.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); const t=profs[i]; profs[i]=profs[j]; profs[j]=t; }
-    ids.forEach((id,i)=>{ BODYDATA[id].res=profs[i]; });
-  }
-  const moons=colonisableMoonIds(), dest=_pick(moons);   // il Cromo finisce sempre su una luna colonizzabile
-  if(dest) BODYDATA[dest].res.Cr=(BODYDATA[dest].res.Cr||0)+(crAmt||8);
-}
-function snapshotMinerals(){ const m={}; for(const id in BODYDATA) m[id]=_cloneRes(BODYDATA[id].res); return m; }
-function applyMineralSave(map){ if(!map){ restoreMineralsCanon(); return; } for(const id in map){ if(BODYDATA[id]) BODYDATA[id].res=_cloneRes(map[id]); } }
 
 const LIFEFORM = {
   moon:     "human",
@@ -2490,7 +2463,6 @@ function resetGame(){
   warned=false; preWarned=false; marsAlertDay=null; attackNo=0; nextAtkDay=null; lastAtk=null; battleReel.length=0;
   epidemic=null; hadEpidemic=false; nextEventDay=null;
   mining=false; prodQueue=[]; genQueue=[]; researchQueue=[]; hour=0; explored={}; researched={}; colonies={}; colonyStore={}; asteroidsMined=false; marsConquered=false; terraDelivered=false; probesFlight=[]; ships=[]; shipSeq={}; selShip=null; spaceSel='mars'; mapZoom=null; recruits=40; teams={research:{staff:0,rank:0},production:{staff:0,rank:0},mariners:{staff:0,rank:0}}; training={research:0,production:0,mariners:0}; trainProg={research:0,production:0,mariners:0}; deficitHrs=0; deficitLvl=0;
-  randomizeMinerals();   // distribuzione minerali casuale per partita (dopo che mode e' impostato)
 }
 
 function solSet(r,expr,mode){
@@ -3647,7 +3619,7 @@ function startGame(){
 function saveGame(){
   try{ localStorage.setItem('mb_save', JSON.stringify({v:1,mode,current,hour,mining,terraforming,
     goalTerraform,stock,gensInstalled,researchDone,built,pop,prodQueue,genQueue,researchQueue,explored,researched,spaceSel,seen,
-    warned,preWarned,marsAlertDay,attackNo,nextAtkDay,lastAtk,colonies,colonyStore,asteroidsMined,marsConquered,terraDelivered,probesFlight,ships,shipSeq,recruits,teams,training,trainProg,epidemic,hadEpidemic,nextEventDay,assistOn,mk3Day,mk3Failed,minerals:snapshotMinerals()})); }catch(e){}
+    warned,preWarned,marsAlertDay,attackNo,nextAtkDay,lastAtk,colonies,colonyStore,asteroidsMined,marsConquered,terraDelivered,probesFlight,ships,shipSeq,recruits,teams,training,trainProg,epidemic,hadEpidemic,nextEventDay,assistOn,mk3Day,mk3Failed})); }catch(e){}
 }
 function readSave(){ try{ const r=JSON.parse(localStorage.getItem('mb_save')||'null'); return (r&&r.v===1&&r.stock&&r.mode)?r:null; }catch(e){ return null; } }
 function hasSave(){ return !!readSave(); }
@@ -3661,7 +3633,6 @@ function loadGame(){
   prodQueue=r.prodQueue||[]; genQueue=r.genQueue||[]; researchQueue=r.researchQueue||[];
   explored=r.explored||{}; researched=r.researched||{}; spaceSel=r.spaceSel||'mars'; seen=r.seen||{};
   colonies=r.colonies||{}; colonyStore=r.colonyStore||{}; asteroidsMined=!!r.asteroidsMined; marsConquered=!!r.marsConquered; terraDelivered=!!r.terraDelivered; probesFlight=r.probesFlight||[]; ships=r.ships||[]; shipSeq=r.shipSeq||{}; selShip=null;
-  applyMineralSave(r.minerals);   // ripristina la distribuzione minerali della partita salvata (o canonica per salvataggi vecchi)
   recruits=(r.recruits!=null?r.recruits:40); teams=r.teams||{research:{staff:0,rank:0},production:{staff:0,rank:0},mariners:{staff:0,rank:0}}; training=r.training||{research:0,production:0,mariners:0}; trainProg=r.trainProg||{research:0,production:0,mariners:0};
   warned=!!r.warned; preWarned=!!r.warned||!!r.preWarned; marsAlertDay=(r.marsAlertDay!=null?r.marsAlertDay:null); attackNo=r.attackNo||0; nextAtkDay=(r.nextAtkDay!=null?r.nextAtkDay:null); lastAtk=r.lastAtk||null; overReason=null;
   epidemic=r.epidemic||null; hadEpidemic=!!r.hadEpidemic; nextEventDay=(r.nextEventDay!=null?r.nextEventDay:null);
