@@ -80,8 +80,19 @@ Esito generale: rapporto **accurato**; quasi tutte le affermazioni di codice ris
 - **Bug 9 ✅ corretto**: `draw` applicato → i consumi variano con la difficoltà (Difficile ×1.25,
   Facile ×0.8). *Impatto bilanciamento: Difficile ha consumi più alti — da monitorare.*
 - **Bug 11 ✅ corretto**: testo tutorial "Modulo Abitativo" → descrizione corretta del Nodulo.
-- **Bug 10, 12–17**: non ancora affrontati (accessibilità tastiera, plurali bollettini, log salvato,
-  messaggio salvataggio non valido, ecc.) — minori/da valutare.
+- **Bug 10 ✅ corretto**: lista corpi del Sistema Solare ora focalizzabile (`tabindex`/`role`) e
+  attivabile da tastiera (Invio/Spazio) → mappa navigabile senza mouse.
+- **Bug 12 ✅ corretto**: plurali dei bollettini ("1 incursore ha…" / "3 incursori hanno…") via helper `plu`.
+- **Bug 13 ✅ corretto**: il registro di comando (`gameLog`, ultime 400 voci) è salvato e ripristinato
+  → bollettino e log non ripartono vuoti al reload.
+- **Bug 14 ✅ corretto**: ogni team ora ha una descrizione dell'effetto sempre visibile (anche a
+  organico 0), oltre alla riga "Bonus velocità".
+- **Bug 15 ✅ corretto**: un vaccino preventivo non azzera più l'epidemia in silenzio — compare un
+  bollettino "FOCOLAIO EVITATO". *Piccolo cambiamento narrativo, segnalato.*
+- **Bug 16 — scelta di design (non fatto)**: Marte/colonizzazione mostrano già bollettini (con suono),
+  ma manca una sequenza animata di viaggio/battaglia. Da decidere con l'utente (feature, non fix).
+- **Bug 17 ✅ corretto**: un salvataggio corrotto o di versione precedente non viene più ignorato in
+  silenzio — il menu mostra un avviso cliccabile per rimuoverlo.
 
 **Note di bilanciamento da monitorare** (segnalate, non "bug"): endgame Difficile lungo, varianza
 ondate sui generatori, morale binario. Non toccati: sono scelte di tuning da decidere con l'utente.

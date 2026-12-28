@@ -2061,6 +2061,7 @@ function personnelPanel(){
     const canAdd = recruits>0 && training[a] < TRAIN_AREA_MAX;
     return `<div class="tcard">
       <div class="th"><span class="tn">${AREA[a]}</span><span class="tr">${RANKS[a][t.rank]}</span></div>
+      <div class="tdesc" style="font-size:11px;color:var(--muted);margin:2px 0 6px;line-height:1.35">${({research:{it:'Accelera la coda di Ricerca: più personale e grado, più veloce.',en:'Speeds up the Research queue: more staff and rank, faster.'},production:{it:'Accelera la coda di Produzione: più personale e grado, più veloce.',en:'Speeds up the Production queue: more staff and rank, faster.'},mariners:{it:'Equipaggerà le navi della flotta (impiego in arrivo).',en:'Will crew the fleet ships (role coming soon).'}}[a])[IT?'it':'en']}</div>
       <div class="trow"><span>Team</span><span class="v ${t.staff>0?'cy':'dim'}">${t.staff} / ${TEAM_MAX[a]}</span></div>
       ${a!=='mariners'
         ? `<div class="trow"><span>${IT?'Bonus velocità':'Speed bonus'}</span><span class="v ${teamBonusPct(a)>0?'cy':'dim'}">${teamBonusPct(a)>0?'+'+teamBonusPct(a)+'%':'—'}</span></div>`
@@ -2194,7 +2195,7 @@ function moraleBaseline(){ const d = mode==='easy'?6 : mode==='hard'?-6 : 0; ret
 function boostMorale(n){ pop.morale = Math.min(100, pop.morale + n); }   // ricompensa i progressi
 function fireRandomEvent(){
   const day=hour/24, prog=eventProgress(), opts=[];
-  if(!epidemic && !hadEpidemic && !researchDone.includes('vaccine')) opts.push('epidemic');
+  if(!epidemic && !hadEpidemic){ if(!researchDone.includes('vaccine')) opts.push('epidemic'); else opts.push('averted'); }
   if(probesFlight.length) opts.push('signal');
   opts.push('sabotage'); opts.push('sabotage');
   const pick=opts[Math.floor(Math.random()*opts.length)];
@@ -2203,6 +2204,11 @@ function fireRandomEvent(){
     comms({kind:'alert', title:{it:'ALLARME BIOLOGICO',en:'BIO-ALARM'},
       body:{it:'Focolaio di febbre marziana nella colonia lunare. Il contagio si diffonde: la salute della popolazione calerà finché non interverremo.',en:'Martian fever outbreak in the lunar colony. The contagion is spreading: population health will fall until we act.'},
       advice:{it:'Apri il settore RICERCA e avvia subito il VACCINO. Finché non è pronto la salute continua a scendere; una volta distribuito l\'epidemia finisce e la colonia diventa immune.',en:'Open RESEARCH and start the VACCINE now. Until it\'s ready health keeps dropping; once deployed the epidemic ends and the colony becomes immune.'}});
+  } else if(pick==='averted'){
+    hadEpidemic=true; logEvent('epidemia-evitata');   // vaccino preventivo: il focolaio è soffocato sul nascere, ma lo diciamo (prima era silenzioso)
+    comms({kind:'info', title:{it:'FOCOLAIO EVITATO',en:'OUTBREAK AVERTED'},
+      body:{it:'Un focolaio di febbre marziana è stato soffocato sul nascere: il vaccino preventivo aveva già immunizzato la colonia. Nessun danno.',en:'A Martian fever outbreak was snuffed out at once: the pre-emptive vaccine had already immunised the colony. No damage.'},
+      advice:{it:'La ricerca preventiva ha pagato: la colonia è ora immune.',en:'Preventive research paid off: the colony is now immune.'}});
   } else if(pick==='signal'){
     const add=Math.round((4+Math.random()*8)*prog)*24; probesFlight.forEach(pf=>pf.arrive+=add);
     logEvent('sonde-segnale');
@@ -2274,6 +2280,7 @@ function alertMars(){ if(marsAlertDay===null && !warned && !marsConquered) marsA
 function hasBunker(){ return (built.bunker||0)>0; }
 function nextWave(){ return Math.min(10, attackNo+1); }
 function daysToAttack(){ return (warned && nextAtkDay!=null) ? Math.max(0, nextAtkDay - hour/24) : null; }
+function plu(n,s,p){ return n+' '+(Math.abs(n)===1?s:p); }   // concordanza singolare/plurale nei bollettini
 function resolveAttack(wave){
   const nf=(built.fighter||0);
   let incoming=wave-nf;              // i Fighter sono difesa permanente: neutralizzano fino a nf incursori
@@ -2297,17 +2304,17 @@ function resolveAttack(wave){
   // reel per la BattleGrid: l'overlay mette in scena l'esito già calcolato (fedele: "si guarda, non si pilota")
   battleReel.push({wave, nf, lasersFired, through, blocked:(wave-through), genLost, day:Math.floor(hour/24)});
   logEvent('marte-attacco',{id:'ondata'+wave});
-  const lIt = lasersFired ? (' '+lasersFired+' Laser orbitale'+(lasersFired>1?'/i':'')+' esaurito'+(lasersFired>1?'/i':'')+'.') : '';
-  const lEn = lasersFired ? (' '+lasersFired+' orbital laser'+(lasersFired>1?'s':'')+' spent.') : '';
+  const lIt = lasersFired ? (' '+plu(lasersFired,'Laser orbitale esaurito','Laser orbitali esauriti')+'.') : '';
+  const lEn = lasersFired ? (' '+plu(lasersFired,'orbital laser spent','orbital lasers spent')+'.') : '';
   if(through===0){
     comms({kind:'info', title:{it:'ATTACCO RESPINTO',en:'ATTACK REPELLED'},
-      body:{it:'Ondata di '+wave+' incursori neutralizzata dalle difese. Nessun danno alla colonia.'+lIt,en:'Wave of '+wave+' raiders neutralised by our defences. No damage to the colony.'+lEn},
+      body:{it:'Ondata di '+plu(wave,'incursore','incursori')+' neutralizzata dalle difese. Nessun danno alla colonia.'+lIt,en:'Wave of '+plu(wave,'raider','raiders')+' neutralised by our defences. No damage to the colony.'+lEn},
       advice:{it:'Difese efficaci. Le ondate crescono: mantieni Fighter al passo e tieni Laser di scorta (monouso).',en:'Defences held. Waves keep growing: keep Fighters ahead and hold spare Lasers (single-use).'}});
   } else {
-    const gIt = genLost ? (' '+genLost+' generatore/i distrutto/i.') : '';
-    const gEn = genLost ? (' '+genLost+' generator(s) destroyed.') : '';
+    const gIt = genLost ? (' '+plu(genLost,'generatore distrutto','generatori distrutti')+'.') : '';
+    const gEn = genLost ? (' '+plu(genLost,'generator destroyed','generators destroyed')+'.') : '';
     comms({kind:'alert', title:{it:'ATTACCO MARZIANO',en:'MARTIAN ATTACK'},
-      body:{it:through+' incursori hanno sfondato le difese e colpito la colonia: salute e morale in calo.'+gIt+lIt,en:through+' raiders broke through and struck the colony: health and morale down.'+gEn+lEn},
+      body:{it:plu(through,'incursore ha','incursori hanno')+' sfondato le difese e colpito la colonia: salute e morale in calo.'+gIt+lIt,en:plu(through,'raider broke','raiders broke')+' through and struck the colony: health and morale down.'+gEn+lEn},
       advice:{it:'Rinforza le difese: più Fighter, Laser orbitali (monouso) e un Bunker. Senza difese un\'ondata forte può essere fatale.',en:'Reinforce defences: more Fighters, orbital Lasers (single-use) and a Bunker. With no defences a strong wave can be fatal.'}});
   }
   if(nf===0 && lasersFired===0 && wave>=5 && !over){ over='lose'; overReason='mars'; logEvent('lose',{id:'mars'}); }
@@ -2990,8 +2997,8 @@ function renderScreen(){
     else { const dd=Math.ceil(daysToAttack()); statDot=(def>=nw?'warn':'bad'); statLab=IT?'PROSSIMO ATTACCO':'NEXT ATTACK'; statVal=(IT?('ondata '+nw+' · ~'+dd+'g'):('wave '+nw+' · ~'+dd+'d')); }
     const defReady = def>=nw;
     const lastTxt = lastAtk ? (lastAtk.through===0
-        ? (IT?('Giorno '+lastAtk.day+': ondata di '+lastAtk.wave+' respinta.'):('Day '+lastAtk.day+': wave of '+lastAtk.wave+' repelled.'))
-        : (IT?('Giorno '+lastAtk.day+': '+lastAtk.through+' incursori a segno'+(lastAtk.genLost?', '+lastAtk.genLost+' gen. distrutti':'')+'.'):('Day '+lastAtk.day+': '+lastAtk.through+' raiders hit'+(lastAtk.genLost?', '+lastAtk.genLost+' gen. lost':'')+'.')))
+        ? (IT?('Giorno '+lastAtk.day+': ondata di '+plu(lastAtk.wave,'incursore','incursori')+' respinta.'):('Day '+lastAtk.day+': wave of '+plu(lastAtk.wave,'raider','raiders')+' repelled.'))
+        : (IT?('Giorno '+lastAtk.day+': '+plu(lastAtk.through,'incursore a segno','incursori a segno')+(lastAtk.genLost?', '+plu(lastAtk.genLost,'gen. distrutto','gen. distrutti'):'')+'.'):('Day '+lastAtk.day+': '+plu(lastAtk.through,'raider hit','raiders hit')+(lastAtk.genLost?', '+lastAtk.genLost+' gen. lost':'')+'.')))
       : (IT?'Nessun attacco finora.':'No attacks yet.');
     const defRow = (id)=>{ const it=PRODITEMS.find(x=>x.id===id); const ps=prodState(it), aff=canAfford(it.c);
       const act = ps==='build'
@@ -3178,7 +3185,7 @@ function renderScreen(){
     const knownIds = SYSTEM.filter(b=>b.id!=='sun' && bodyStateOf(b.id)!=='unexplored').map(b=>b.id);
     const exploredList = knownIds.length
       ? knownIds.map(id=>{ const bb=SYSTEM.find(s=>s.id===id), st=bodyStateOf(id), c=SPCOL[st]||'#4a6176', par=bb.parent?sp.bodies[bb.parent]:null, inF=probesFlight.some(pf=>pf.id===id);
-          return `<div class="exprow${id===spaceSel?' sel':''}" data-act="focusBody" data-id="${id}" data-tip="sBody"><span class="md" style="background:${c};box-shadow:0 0 6px ${c}"></span><span class="exn">${sp.bodies[id]}${par?` <small>· ${par}</small>`:''}</span><span class="exs" style="color:${c}">${inF?(IT?'in viaggio':'in transit'):(sp.st[st]||st)}</span></div>`;
+          return `<div class="exprow${id===spaceSel?' sel':''}" tabindex="0" role="button" aria-pressed="${id===spaceSel}" data-act="focusBody" data-id="${id}" data-tip="sBody"><span class="md" style="background:${c};box-shadow:0 0 6px ${c}"></span><span class="exn">${sp.bodies[id]}${par?` <small>· ${par}</small>`:''}</span><span class="exs" style="color:${c}">${inF?(IT?'in viaggio':'in transit'):(sp.st[st]||st)}</span></div>`;
         }).join('')
       : `<div class="pnote">${IT?'Nessun corpo esplorato: lancia una sonda.':'No explored bodies: launch a probe.'}</div>`;
     // scheda ritratto della forma di vita nativa (nota dopo la ricerca: stato verde, oppure Luna/Marte)
@@ -3617,6 +3624,13 @@ function closeShipCard(){ const el=document.getElementById('shipcard'); if(el) e
   sc.addEventListener('click', e=>{ if(e.target.closest('#scClose')){ closeShipCard(); return; } if(e.target.closest('.scbox')) return; closeShipCard(); });
   document.addEventListener('keydown', e=>{ if(e.key==='Escape' && !sc.classList.contains('chidden')) closeShipCard(); });
 })();
+// accessibilita' da tastiera: Invio/Spazio su un elemento [data-act] focalizzato (es. lista corpi del Sistema Solare) equivale al clic
+document.getElementById('screen').addEventListener('keydown', e=>{
+  if(e.key!=='Enter' && e.key!==' ' && e.key!=='Spacebar') return;
+  const el=e.target.closest('[data-act]'); if(!el || el.tagName==='BUTTON' || el.tagName==='A') return;
+  if(el.tabIndex<0) return;
+  e.preventDefault(); el.click();
+});
 document.getElementById('screen').addEventListener('click', e=>{
   const act=e.target.closest('[data-act]');
   if(act){
@@ -3838,8 +3852,14 @@ function renderNewGame(){
   const rs=document.getElementById('ngResume'), sv=readSave();
   if(sv){ const dd=Math.floor((sv.hour||0)/24);
     rs.textContent=`▸ ${IT?'Riprendi partita':'Continue'} · ${IT?'Giorno':'Day'} ${dd} · ${modeName(sv.mode,IT)} · ${IT?'Terra':'Earth'} ${Math.round(sv.goalTerraform||0)}%`;
-    rs.classList.remove('chidden'); }
-  else rs.classList.add('chidden');
+    rs.dataset.invalid=''; rs.classList.remove('chidden'); }
+  else {
+    let raw=null; try{ raw=localStorage.getItem('mb_save'); }catch(e){}
+    if(raw){ // salvataggio presente ma illeggibile o di una versione precedente: avvisa invece di ignorarlo in silenzio
+      rs.textContent = IT?'⚠ Salvataggio non valido o di una versione precedente — tocca per rimuoverlo':'⚠ Invalid or outdated save — tap to remove';
+      rs.dataset.invalid='1'; rs.classList.remove('chidden');
+    } else { rs.dataset.invalid=''; rs.classList.add('chidden'); }
+  }
 }
 function showNewGame(){ renderNewGame(); document.getElementById('newgame').classList.remove('chidden'); }
 function startGame(){
@@ -3856,7 +3876,7 @@ function startGame(){
 function saveGame(){
   try{ localStorage.setItem('mb_save', JSON.stringify({v:1,mode,current,hour,mining,terraforming,
     goalTerraform,stock,gensInstalled,researchDone,built,pop,prodQueue,genQueue,researchQueue,explored,researched,spaceSel,seen,
-    warned,preWarned,marsAlertDay,attackNo,nextAtkDay,lastAtk,colonies,colonyStore,asteroidsMined,marsConquered,terraDelivered,juggernautBuilt,juggProposed,marsReturnDone,independents,nextIndepDay,earthReady,earthColonised,probesFlight,ships,shipSeq,recruits,teams,training,trainProg,epidemic,hadEpidemic,nextEventDay,assistOn,mk3Day,mk3Failed})); }catch(e){}
+    warned,preWarned,marsAlertDay,attackNo,nextAtkDay,lastAtk,colonies,colonyStore,asteroidsMined,marsConquered,terraDelivered,juggernautBuilt,juggProposed,marsReturnDone,independents,nextIndepDay,earthReady,earthColonised,probesFlight,ships,shipSeq,recruits,teams,training,trainProg,epidemic,hadEpidemic,nextEventDay,assistOn,mk3Day,mk3Failed,gameLog:gameLog.slice(-400)})); }catch(e){}
 }
 function readSave(){ try{ const r=JSON.parse(localStorage.getItem('mb_save')||'null'); return (r&&r.v===1&&r.stock&&r.mode)?r:null; }catch(e){ return null; } }
 function hasSave(){ return !!readSave(); }
@@ -3873,13 +3893,14 @@ function loadGame(){
   recruits=(r.recruits!=null?r.recruits:40); teams=r.teams||{research:{staff:0,rank:0},production:{staff:0,rank:0},mariners:{staff:0,rank:0}}; training=r.training||{research:0,production:0,mariners:0}; trainProg=r.trainProg||{research:0,production:0,mariners:0};
   warned=!!r.warned; preWarned=!!r.warned||!!r.preWarned; marsAlertDay=(r.marsAlertDay!=null?r.marsAlertDay:null); attackNo=r.attackNo||0; nextAtkDay=(r.nextAtkDay!=null?r.nextAtkDay:null); lastAtk=r.lastAtk||null; overReason=null;
   epidemic=r.epidemic||null; hadEpidemic=!!r.hadEpidemic; nextEventDay=(r.nextEventDay!=null?r.nextEventDay:null);
+  gameLog=Array.isArray(r.gameLog)?r.gameLog:[];   // registro di comando ripristinato (bollettino e log non ripartono vuoti al reload)
   tutorOn=false; assistOn=!!r.assistOn; clearTutHl(); tutEl.classList.add('chidden'); commReset();
   document.getElementById('newgame').classList.add('chidden');
   document.getElementById('endgame').classList.add('chidden');
   renderClock(); go(r.current||'base');
   return true;
 }
-document.getElementById('ngResume').addEventListener('click', loadGame);
+document.getElementById('ngResume').addEventListener('click', e=>{ if(e.currentTarget.dataset.invalid==='1'){ clearSave(); e.currentTarget.dataset.invalid=''; renderNewGame(); sysToast({it:'Salvataggio non valido rimosso',en:'Invalid save removed'}); return; } loadGame(); });
 document.querySelectorAll('#newgame .ngcard').forEach(c=>c.addEventListener('click',()=>{ chosenMode=c.dataset.mode; renderNewGame(); }));
 document.getElementById('ngStart').addEventListener('click', startGame);
 let tutorChoice = (localStorage.getItem('mb_tutorial')!=='off');
@@ -4196,6 +4217,7 @@ const EVLAB={
   'asteroidi-minati':{it:'Grazer dispiegato sulla fascia di asteroidi',en:'Grazer deployed to the asteroid belt',ic:'✦',b:1},
   'epidemia-inizio':{it:'Epidemia scoppiata',en:'Epidemic outbreak',ic:'☣',b:1,cls:'warn'},
   'epidemia-fine':{it:'Epidemia debellata',en:'Epidemic eradicated',ic:'✦',b:1,cls:'good'},
+  'epidemia-evitata':{it:'Focolaio evitato (vaccino)',en:'Outbreak averted (vaccine)',ic:'✦',b:1,cls:'good'},
   'sabotaggio':{it:'Sabotaggio rilevato',en:'Sabotage detected',ic:'⚠',b:1,cls:'warn'},
   'mk3-cede':{it:'Cedimento SolaGen Mark III',en:'SolaGen Mark III failure',ic:'⚠',b:1,cls:'warn'},
   'sonde-segnale':{it:'Segnale dalle sonde',en:'Signal from probes',ic:'⚑'},
