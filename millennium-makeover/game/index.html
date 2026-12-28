@@ -1636,7 +1636,7 @@ const I18N = {
       min:["Hydrogen","Oxygen","Water","Nitrogen","Methane","Sulphur","Titanium","Aluminium","Copper","Silica","Iron","Silver","Chromium","Platinum","Uranium"]},
     prod:{sub:"SHIP & TECHNOLOGY ASSEMBLY", queue:"BUILD QUEUE", idle:"NO ACTIVE PRODUCTION", idleSub:"pick an item from the catalog to begin",
       building:"BUILDING", remaining:"remaining", clear:"CLEAR QUEUE", catalog:"BUILD CATALOG", cost:"COST", build:"BUILD",
-      reqRes:"requires research", req:"requires", hangarFull:"hangar full (8/8)", note:"Production consumes stored minerals and power; items build over time.",
+      reqRes:"requires research", req:"requires", hangarFull:"hangar full (8/8)", nodulesFull:"max population (600)", note:"Production consumes stored minerals and power; items build over time.",
       groups:{struct:"STRUCTURES",ships:"SHIPS",special:"SPECIAL"},
       items:{nodule:"Nodule · Habitat",bunker:"Bunker",probe:"Probe",grazer:"Grazer",carrack:"Carrack",waverider:"Waverider",fighter:"Fighter",carrier:"Fleet Carrier",laser:"Orbital Laser",terra:"Terraformer",sios:"S.I.O.S."},
       reqs:{carrier:"Fleet Carrier research",uranium:"a Uranium colony",mars:"Mars conquered",mkix:"SolaGen Mark IX"}},
@@ -1710,7 +1710,7 @@ const I18N = {
       min:["Idrogeno","Ossigeno","Acqua","Azoto","Metano","Zolfo","Titanio","Alluminio","Rame","Silice","Ferro","Argento","Cromo","Platino","Uranio"]},
     prod:{sub:"ASSEMBLAGGIO NAVI E TECNOLOGIA", queue:"CODA DI PRODUZIONE", idle:"NESSUNA PRODUZIONE ATTIVA", idleSub:"scegli un elemento dal catalogo per iniziare",
       building:"IN COSTRUZIONE", remaining:"rimanenti", clear:"SVUOTA CODA", catalog:"CATALOGO", cost:"COSTO", build:"COSTRUISCI",
-      reqRes:"richiede ricerca", req:"richiede", hangarFull:"hangar pieno (8/8)", note:"La produzione consuma minerali ed energia; gli elementi si costruiscono nel tempo.",
+      reqRes:"richiede ricerca", req:"richiede", hangarFull:"hangar pieno (8/8)", nodulesFull:"popolazione max (600)", note:"La produzione consuma minerali ed energia; gli elementi si costruiscono nel tempo.",
       groups:{struct:"STRUTTURE",ships:"NAVI",special:"SPECIALE"},
       items:{nodule:"Nodulo · Alloggio",bunker:"Bunker",probe:"Sonda",grazer:"Grazer",carrack:"Carrack",waverider:"Waverider",fighter:"Caccia",carrier:"Fleet Carrier",laser:"Laser Orbitale",terra:"Terraformer",sios:"S.I.O.S."},
       reqs:{carrier:"ricerca Fleet Carrier",uranium:"una colonia con Uranio",mars:"conquista di Marte",mkix:"SolaGen Mark IX"}},
@@ -1806,7 +1806,7 @@ function matIcon(id, avail){ const s=MAT_SVG[id]; return s?('<span class="micon'
 
 /* catalogo di produzione: costi/tempi indicativi (da docs/originale/produzione.csv) */
 const PRODITEMS = [
-  {id:"nodule",   g:"struct", cost:"O 20 · N 40 · Ti 100 · Al 20 · Si 10 · Fe 10", h:792, pw:410, st:"build"},
+  {id:"nodule",   g:"struct", cost:"O 20 · N 40 · Ti 100 · Al 20 · Si 10 · Fe 10", h:792, pw:410, st:"build", max:5},
   {id:"bunker",   g:"struct", cost:"Ti 350 · Fe 50",           h:240,  pw:200,   st:"build"},
   {id:"probe",    g:"ships",  cost:"Ti 2 · Al 2 · Si 1 · Fe 1",h:125,  pw:200,   st:"research"},
   {id:"grazer",   g:"ships",  cost:"O 2 · H2O 2 · N 2 · Ti 10 · Al 5 · Si 4",h:198,  pw:200,   st:"research"},
@@ -2160,7 +2160,7 @@ const TERRA_UP = {O:8, H2O:1, N:1};    // volatili consumati / giorno (sostenibi
 const TERRA_MASS = 1060;        // tonnellate: il Terraformer e' troppo pesante per Carrack/Carrier (serve il Juggernaut) — fedele all'originale
 const INDEP_FIRST = 30;         // giorni dopo la consegna del Terraformer prima della prima dichiarazione d'indipendenza
 const INDEP_GAP = 24;           // giorni tra una dichiarazione d'indipendenza e la successiva
-const EFFECTS = { nodule:{popCap:40}, bunker:{defense:1} };
+const EFFECTS = { nodule:{popCap:100}, bunker:{defense:1} };   // nodulo = +100 persone (manuale ufficiale); la Luna arriva a 600
 
 /* ===== minaccia marziana (docs/REGOLE.md §8) =====
    Avviso del comando marziano, poi ondate che crescono (1, +1 per ondata, max 10).
@@ -2250,7 +2250,7 @@ function prodState(it){ if(it.max && (built[it.id]||0)>=it.max) return 'maxed'; 
 function researchState(it){ if(researchDone.includes(it.id)) return 'done'; if(!it.req || researchDone.includes(it.req)) return 'avail'; return 'lock'; }
 function genStateOf(g){ if(gensInstalled.includes(g.mk)) return 'installed'; if(!g.req || gensInstalled.includes(g.req)) return 'build'; return 'lock'; }
 
-function applyProdEffect(id){ built[id]=(built[id]||0)+1; const e=EFFECTS[id]; if(e){ if(e.popCap) pop.cap+=e.popCap; if(e.terra) goalTerraform=Math.min(100,goalTerraform+e.terra); } }
+function applyProdEffect(id){ built[id]=(built[id]||0)+1; const e=EFFECTS[id]; if(e){ if(e.popCap) pop.cap=Math.min(600, pop.cap+e.popCap); if(e.terra) goalTerraform=Math.min(100,goalTerraform+e.terra); } }  // tetto popolazione Luna = 600 (manuale)
 
 /* ===== difesa / minaccia marziana ===== */
 const LASER_MIN=3, LASER_MAX=10, LASER_AVG=6;   // il Laser orbitale è monouso: elimina 3–10 incursori e si consuma (REGOLE §12)
@@ -2872,7 +2872,7 @@ function renderScreen(){
           ? `<button class="btn" data-act="buildItem" data-id="${it.id}" data-tip="pBuild">${p.build}</button>`
           : `<button class="btn btn-blocked" data-act="whyBlocked" data-id="${it.id}">${p.build}</button>`;
         else if(ps==='research') act = `<span class="badge clk" data-act="whyBlocked" data-id="${it.id}">${p.reqRes}</span>`;
-        else if(ps==='maxed') act = `<span class="badge">${p.hangarFull}</span>`;
+        else if(ps==='maxed') act = `<span class="badge">${it.id==='nodule'?p.nodulesFull:p.hangarFull}</span>`;
         else act = `<span class="badge clk" data-act="whyBlocked" data-id="${it.id}">${p.req}: ${p.reqs[it.req]||'—'}</span>`;
         return `<div class="prow ${ps!=='build'?'lock':''}">
           <div class="pn">${FLEET_SVG[it.id]?`<span class="shiplink" data-act="shipInfo" data-id="${it.id}">${p.items[it.id]}</span>`:p.items[it.id]}<small>${hoursFmt(it.h)} · ${fmt(it.pw)} kW${built[it.id]?' · ×'+built[it.id]:''}</small></div>

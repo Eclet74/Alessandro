@@ -8,6 +8,40 @@ Legenda: ✅ fedele · ⚠️ semplificato/divergente · ❌ mancante.
 
 ---
 
+## Audit contro il MANUALE UFFICIALE + Project Eon (28/12/2026)
+
+Riverifica con le fonti autorevoli integrate (`originale/MANUALE_UFFICIALE.md`,
+`originale/PROJECT_EON_RISCONTRI.md`). Esito: il gioco è **ampiamente fedele** alle regole canoniche.
+
+**Confermati fedeli dal manuale:** 7 stazioni (Energy, Life Support, Production, Defense, Resources,
+Research, Flight Bays); SolaGen **MKI–MKX** (10 modelli, `GEN`); Fleet Carrier **escluso** dal
+trasporto minerali (`TRANSPORT_TYPES` = carrack+waverider → "solo equipaggiamento"); Laser orbitale
+**monouso**; **Juggernaut = Fleet Carrier modificato** per il Terraformer (end-game); Produzione
+**solo sulla Luna**; **Cromo su Tritone**; soglia mining **≥50 persone + 30 kW** (mostrata; sulla
+Luna pop iniziale 100, quindi sempre soddisfatta); sequenza di fine partita (ritorno marziano,
+indipendenza colonie, Terra pronta, ri-colonizzazione).
+
+**Deviazione CORRETTA (28/12/2026):**
+- **Capacità dei noduli.** Era `popCap:40` per nodulo, senza tetto. Il manuale: **1 nodulo = 100
+  persone**, Luna **fino a 600** (6 alloggi). Corretto: `EFFECTS.nodule.popCap=100`, `pop.cap`
+  limitato a **600**, nodulo `max:5` (stazione principale 100 + 5 noduli = 600). Badge "maxed"
+  dedicato (`nodulesFull`).
+
+**Deviazione DA DECIDERE (segnalata, non ancora cambiata):**
+- **Sonda pre-ricercata.** Manuale: all'inizio sono già costruibili **probe, SolaGen MKI, nodulo**
+  (già ricercati). Da noi probe è `st:"research"`: la "Tecnologia Sonda" è la **prima ricerca** e
+  nel nostro albero è **prerequisito del Grazer**, oltre a essere il passo con cui il tutorial
+  insegna la stazione Ricerca. Renderla pre-ricercata è canonico ma toglie quel passo didattico.
+  *Scelta aperta:* (a) fedele → probe già pronta da subito, Grazer prima ricerca reale; (b) tenere
+  com'è (miglioramento didattico che non altera il resto del gameplay).
+
+**Restano semplificazioni accettate (non violano le regole):** modello popolazione delle colonie non
+individuale (le colonie estraggono soltanto; soglia 50/30kW non applicata per-colonia, ma ogni
+colonia ha 1 nodulo=100 quindi sempre ≥50); albero di ricerca ridotto; propagazione epidemia
+semplificata; nessuna schermata punteggio C.T.R.; passo "Probe Data" come ricerca saltato. Vedi §9.
+
+---
+
 ## Già fedele (✅)
 
 - Ciclo Energia → Miniere → Produzione → Ricerca, avanzamento a ore/giorni, tasto EVENTO.
