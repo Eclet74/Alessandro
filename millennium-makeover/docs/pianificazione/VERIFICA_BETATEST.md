@@ -124,10 +124,12 @@ design. Verificati nel codice e corretti:
 - **#3 Tempi ricerca e costi scheda nave = base (minore) ✅**: la tile ricerca ora mostra il tempo
   ×difficoltà (Caccia "15d" in Difficile); la scheda nave (`shipInfo`) mostra il costo effettivo
   ×difficoltà (Carrack in Difficile: Ti 887.5, Al 400).
-- **#4 Priorità trasporto Carrack (minore/medio) — avviso ✅**: la logica di trasporto (ordine di
-  fondazione) **non** è stata cambiata (sarebbe bilanciamento); aggiunto l'avviso richiesto: il
-  pannello colonia segnala i minerali rari fermi e, se c'è **Cromo** in attesa, che serve per il
-  Terraformer. *Il cambio di priorità vero resta da decidere con l'utente.*
+- **#4 Priorità trasporto Carrack (minore/medio) ✅** *(fatto su richiesta dell'utente)*: il
+  trasporto ora fa un **primo passaggio ai minerali rari** (Cr/Pt/Ag/U) da tutte le colonie, poi
+  smaltisce i minerali comuni in ordine di fondazione con la capacità residua. Così il **Cromo** (per
+  il Terraformer) e gli altri rari non restano più fermi dietro ai minerali comuni delle colonie più
+  vecchie; la capacità resta comunque limitata dal numero di Carrack. Avviso colonia aggiornato di
+  conseguenza. *Cambiamento di bilanciamento concordato.*
 - **#5 Marinai addestrabili senza effetto (minore) ✅**: addestramento Marinai disabilitato finché
   non avranno un impiego (non sprecano più reclute).
 - **#5b Corpi inesplorati non selezionabili da tastiera ✅**: i nodi della mappa (SVG) sono ora
@@ -138,5 +140,5 @@ design. Verificati nel codice e corretti:
 - Inoltre: corretto un ultimo "/i" di plurale sfuggito in `marsReturnAssault` (generatori).
 
 **Restano scelte di design/bilanciamento (non "bug"), da decidere con l'utente**: #16 sequenza
-animata Marte/colonizzazione; priorità di trasporto Carrack per minerali rari; tuning fine
-dell'endgame Difficile.
+animata Marte/colonizzazione; tuning fine dell'endgame Difficile. *(La priorità di trasporto Carrack
+per i minerali rari è stata implementata su richiesta dell'utente — vedi #4.)*

@@ -2365,6 +2365,11 @@ function economyTick(h){
     if(colonyBufTotal(id)<COLONY_BUFFER_CAP){ for(const k in bd.res) buf[k]=(buf[k]||0)+(bd.res[k]/24)*h*dif.yield; } }
   // trasporto Carrack: la flotta sposta i minerali dai depositi delle colonie alle scorte lunari
   let cap=(built.carrack||0)*(CARRACK_RATE/24)*h;
+  // PRIMO PASSAGGIO: minerali rari (Cr/Pt/Ag/U) da TUTTE le colonie, con priorità — sono il collo di bottiglia
+  // (il Cromo serve per il Terraformer): così non restano fermi nelle colonie più nuove dietro ai minerali comuni.
+  const CARRACK_RARE=['Cr','Pt','Ag','U'];
+  for(const k of CARRACK_RARE){ if(cap<=1e-6) break; for(const id in colonies){ if(cap<=1e-6) break; const buf=colonyStore[id]; if(!buf||!buf[k]) continue; const mv=Math.min(buf[k],cap); if(mv>0){ buf[k]-=mv; stock[k]=(stock[k]||0)+mv; cap-=mv; } if(buf[k]<=1e-6) delete buf[k]; } }
+  // SECONDO PASSAGGIO: il resto (minerali comuni, abbondanti) in ordine di fondazione, con la capacità residua
   for(const id in colonies){ if(cap<=1e-6) break; const buf=colonyStore[id]; if(!buf) continue;
     for(const k in buf){ if(cap<=1e-6) break; const mv=Math.min(buf[k],cap); if(mv>0){ buf[k]-=mv; stock[k]=(stock[k]||0)+mv; cap-=mv; } if(buf[k]<=1e-6) delete buf[k]; } }
   // fascia di asteroidi minata da un Grazer: estrae Rame e Platino (REGOLE §12)
@@ -3154,7 +3159,7 @@ function renderScreen(){
         + `<div class="crow"><span class="l">${IT?'Estrazione':'Mining'}</span><span class="v">${fmt(Math.round(mineRate))}/g</span></div>`
         + (bufList?`<div class="crow"><span class="l">${IT?'In attesa di trasporto':'Awaiting transport'}</span><span class="v ${full?'amber':''}">${bufList}${full?(IT?' · PIENO':' · FULL'):''}</span></div>`:'')
         + (nCarr>0 && fleetRate<mineRate?`<div class="pnote" style="margin-top:4px">${IT?'La flotta non tiene il passo con l\'estrazione: costruisci altri Carrack.':'The fleet can\'t keep up with mining: build more Carracks.'}</div>`:'')
-        + (()=>{ const RARE=['Cr','Pt','Ag','U']; const stuck=RARE.filter(k=>(buf[k]||0)>0.5); if(!nCarr || !stuck.length) return ''; const hasCr=(buf.Cr||0)>0.5 && !terraDelivered; return `<div class="pnote" style="margin-top:4px;color:var(--amber)">${IT?('⚠ Minerali rari fermi qui in attesa di trasporto: '+stuck.join(', ')+'. La flotta Carrack serve prima le colonie più vecchie.'+(hasCr?' Il CROMO serve per il Terraformer: costruisci altri Carrack o dai priorità a questa colonia (meno colonie attive = flotta più concentrata).':'')):('⚠ Rare minerals stuck here awaiting transport: '+stuck.join(', ')+'. The Carrack fleet serves older colonies first.'+(hasCr?' CHROMIUM is needed for the Terraformer: build more Carracks or prioritise this colony (fewer active colonies = more focused fleet).':''))}</div>`; })();
+        + (()=>{ const RARE=['Cr','Pt','Ag','U']; const stuck=RARE.filter(k=>(buf[k]||0)>0.5); if(!nCarr || !stuck.length) return ''; const hasCr=(buf.Cr||0)>0.5 && !terraDelivered; return `<div class="pnote" style="margin-top:4px;color:var(--amber)">${IT?('⚠ Minerali rari in attesa di trasporto: '+stuck.join(', ')+'. Hanno priorità sui Carrack, ma la flotta non basta a smaltirli: costruisci altri Carrack.'+(hasCr?' Il CROMO serve per il Terraformer.':'')):('⚠ Rare minerals awaiting transport: '+stuck.join(', ')+'. They get Carrack priority, but the fleet can\'t clear them: build more Carracks.'+(hasCr?' CHROMIUM is needed for the Terraformer.':''))}</div>`; })();
     }
     else if(selSt==='scanned'){
       // sondato ma non ricercato (REGOLE §7): analizza i dati della sonda per rivelare abitabilità e forma di vita
