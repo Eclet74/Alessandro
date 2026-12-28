@@ -2004,7 +2004,14 @@ let colonies = {};         // {id:true} corpi con una colonia (producono mineral
 let colonyStore = {};      // {id:{mineral:qty}} minerali estratti in attesa di trasporto alla Luna (REGOLE §6,§11)
 let asteroidsMined = false; // fascia di asteroidi neutralizzata/minata da un Grazer (REGOLE §6,§12)
 let marsConquered = false;  // Marte conquistato con Fleet Carrier + Caccia: ferma gli attacchi e sblocca la terraformazione (REGOLE §1,§12)
-let terraDelivered = false; // Terraformer consegnato sulla Terra con un Carrier (sola andata, REGOLE §1,§6)
+let terraDelivered = false; // Terraformer consegnato sulla Terra col Juggernaut (sola andata, REGOLE §1,§6)
+let juggernautBuilt = false; // Fleet Carrier convertito in Juggernaut: il Terraformer (1060t) e' troppo pesante per qualunque nave normale, solo il Juggernaut lo porta sulla Terra (sola andata)
+let juggProposed = false;    // bollettino "Terraformer troppo pesante / convertire in Juggernaut" gia' emesso
+let marsReturnDone = false;  // assalto marziano scriptato alla conversione del Juggernaut gia' avvenuto (la flotta "immortale" torna una volta sola)
+let independents = {};       // colonie che hanno dichiarato indipendenza (id -> true): non contribuiscono piu' e non si rifondano
+let nextIndepDay = null;     // giorno della prossima dichiarazione d'indipendenza (parte dopo la consegna del Terraformer)
+let earthReady = false;      // terraformazione al 100%: la Terra e' pronta per la recolonizzazione finale
+let earthColonised = false;  // colonia terrestre stabilita: vittoria
 let probesFlight = [];      // sonde in viaggio [{id, arrive(ore)}]
 let ships = [];             // istanze navi-flotta (identità persistente): {uid,type,name} — Tappa 2
 let shipSeq = {};           // contatori per la numerazione dei nomi, per tipo
@@ -2150,6 +2157,9 @@ const MINE_DRAW = 30, LIFE_DRAW = 7;
 const TERRA_DRAW = 5000;        // kW richiesti dalla terraformazione: serve una rete fino al Mk VI
 const TERRA_RATE = 3;           // % / giorno a pieno regime
 const TERRA_UP = {O:8, H2O:1, N:1};    // volatili consumati / giorno (sostenibile dall'estrazione)
+const TERRA_MASS = 1060;        // tonnellate: il Terraformer e' troppo pesante per Carrack/Carrier (serve il Juggernaut) — fedele all'originale
+const INDEP_FIRST = 30;         // giorni dopo la consegna del Terraformer prima della prima dichiarazione d'indipendenza
+const INDEP_GAP = 24;           // giorni tra una dichiarazione d'indipendenza e la successiva
 const EFFECTS = { nodule:{popCap:40}, bunker:{defense:1} };
 
 /* ===== minaccia marziana (docs/REGOLE.md §8) =====
@@ -2295,6 +2305,34 @@ function resolveAttack(wave){
   }
   if(nf===0 && lasersFired===0 && wave>=5 && !over){ over='lose'; overReason='mars'; logEvent('lose',{id:'mars'}); }
 }
+// assalto marziano scriptato alla conversione del Juggernaut: la flotta "immortale" torna una volta sola e travolge la base.
+// Fedele all'originale (danno pesante e inevitabile), ma NON letale: gli equipaggi delle navi ripopolano, e salute/morale
+// restano sopra una soglia perche' la partita non e' persa a tavolino (la vittoria passa ancora dalla Terra).
+function marsReturnAssault(){
+  if(marsReturnDone) return;
+  marsReturnDone=true;
+  const hadBunker=hasBunker();
+  // perdite di popolazione (la base e' devastata), con un pavimento di superstiti
+  const survivors=Math.max(40, Math.floor(pop.total*(hadBunker?0.55:0.4)));
+  const casualties=Math.max(0, Math.floor(pop.total)-survivors);
+  pop.total=survivors;
+  // generatori distrutti: la rete crolla alla sola batteria Mk I, a meno che il Bunker non li protegga
+  let genLost=0;
+  if(!hadBunker){ genLost=Math.max(0, gensInstalled.length-1); gensInstalled=['I']; genQueue=[]; }
+  // razzia di risorse: platino e un po' di scorte rubate
+  const ptStolen=Math.round((stock.Pt||0)*0.6); if(ptStolen>0) stock.Pt=Math.max(0,(stock.Pt||0)-ptStolen);
+  // colpo a salute/morale, con pavimento (sopravvivi per ricostruire)
+  pop.health=Math.max(28, pop.health-35);
+  pop.morale=Math.max(25, pop.morale-30);
+  lastAtk={day:Math.floor(hour/24), wave:'∞', through:0, blocked:0, genLost, lasersFired:0, scripted:true};
+  logEvent('marte-ritorno');
+  const IT=lang==='it';
+  const gIt=genLost?(' '+genLost+' generatore/i distrutto/i.'):(''); const gEn=genLost?(' '+genLost+' generator(s) destroyed.'):('');
+  const bIt=hadBunker?' Il Bunker ha salvato i generatori.':''; const bEn=hadBunker?' The Bunker saved the generators.':'';
+  comms({kind:'alert', title:{it:'I MARZIANI SONO TORNATI',en:'THE MARTIANS HAVE RETURNED'},
+    body:{it:'Appena il Fleet Carrier è stato smontato per la conversione, un\'armata marziana è emersa da una base finora nascosta e ha travolto la Luna: '+casualties+' vittime, risorse razziate.'+gIt+bIt+' Era inevitabile — scriptato. Ma l\'umanità sopravvive: gli equipaggi delle navi ripopolano la base.',en:'The moment the Fleet Carrier was dismantled for conversion, a Martian armada emerged from a hidden base and overran the Moon: '+casualties+' casualties, resources plundered.'+gEn+bEn+' It was inevitable — scripted. But humankind survives: the ships\' crews repopulate the base.'},
+    advice:{it:'Ricostruisci generatore e Laser, poi consegna il Terraformer sulla Terra col Juggernaut. Il Juggernaut è pronto: la via alla Terra è aperta.',en:'Rebuild the generator and Lasers, then deliver the Terraformer to Earth with the Juggernaut. The Juggernaut is ready: the way to Earth is open.'}});
+}
 function economyTick(h){
   const dif=DIF();
   const powered = energyNet()>=0;   // in deficit la base va a batterie d'emergenza: miniere, produzione e ricerca si fermano
@@ -2395,9 +2433,40 @@ function economyTick(h){
     let eg=0;
     while(day>=nextEventDay && !over && eg++<20){ nextEventDay+=eventGap(); if(Math.random()<=E.chance) fireRandomEvent(); }
   }
+  // ===== sequenza end-game scriptata (docs/pianificazione/SEQUENZA_ENDGAME.md) =====
+  if(!over && !tutorOn){
+    const day=hour/24;
+    // 1) Terraformer costruito e Marte conquistato: il progetto e' troppo pesante (1060t) per qualunque nave -> proposta di conversione in Juggernaut
+    if((built.terra||0)>0 && marsConquered && !juggernautBuilt && !juggProposed){
+      juggProposed=true;
+      comms({kind:'event', title:{it:'TERRAFORMER · TROPPO PESANTE',en:'TERRAFORMER · TOO HEAVY'},
+        body:{it:'Il Terraformer pesa '+TERRA_MASS+' tonnellate: nessuna nave della flotta può sollevarlo. Il capo della ricerca propone di convertire un Fleet Carrier in JUGGERNAUT, un cargo pesante capace di portarlo sulla Terra — ma la massa extra gli impedirà di ripartire: sarà un viaggio di sola andata.',en:'The Terraformer weighs '+TERRA_MASS+' tons: no ship in the fleet can lift it. The head of research proposes converting a Fleet Carrier into a JUGGERNAUT, a heavy freighter able to carry it to Earth — but the extra mass will stop it taking off again: a one-way trip.'},
+        advice:{it:'Tieni pronto un Fleet Carrier, poi convertilo in Juggernaut dal pannello della Terra. Attenzione: la conversione potrebbe scatenare una reazione marziana.',en:'Keep a Fleet Carrier ready, then convert it to a Juggernaut from the Earth panel. Beware: the conversion may provoke a Martian reaction.'}}); }
+    // 2) indipendenza delle colonie: parte DOPO la consegna del Terraformer (la via alla vittoria e' gia' assicurata), una colonia alla volta
+    if(terraDelivered && nextIndepDay!=null){
+      let guard=0;
+      while(day>=nextIndepDay && guard++<20){
+        const left=Object.keys(colonies);
+        if(!left.length){ nextIndepDay=null; break; }
+        const id=left[Math.floor(Math.random()*left.length)];
+        delete colonies[id]; delete colonyStore[id]; independents[id]=true;
+        logEvent('colonia-indipendente',{id});
+        const nm=(I18N[lang].space.bodies[id]||id);
+        comms({kind:'alert', title:{it:'COLONIA INDIPENDENTE',en:'COLONY DECLARES INDEPENDENCE'},
+          body:{it:'La colonia di '+nm+' ha dichiarato l\'indipendenza: non invia più minerali alla Luna e non è più raggiungibile. Preferiscono restare dove sono anziché tornare sulla Terra.',en:'The colony on '+nm+' has declared independence: it no longer ships minerals to the Moon and can no longer be reached. They would rather stay where they are than return to Earth.'},
+          advice:{it:'La terraformazione è già in corso e non dipende più dalle colonie: prosegui. Tieni la Luna difesa e attendi che la Terra sia pronta.',en:'Terraforming is already under way and no longer depends on the colonies: carry on. Keep the Moon defended and wait for Earth to be ready.'}});
+        nextIndepDay = (Object.keys(colonies).length? day+INDEP_GAP : null);
+      }
+    }
+  }
   // fine partita
-  if(goalTerraform>=100){ over='win'; logEvent('win'); }
-  else if(pop.health<=0 || pop.morale<=0){ over='lose'; if(!overReason){ overReason = epidemic?'epidemic':null; logEvent('lose'); } }
+  if(goalTerraform>=100 && !earthReady && !over){      // la Terra e' pronta: non e' ancora vittoria, serve la recolonizzazione finale
+    earthReady=true; terraforming=false; logEvent('terra-pronta');
+    comms({kind:'event', title:{it:'LA TERRA È PRONTA',en:'EARTH IS READY'},
+      body:{it:'Bollettino speciale: il Terraformer ha terminato il suo lavoro. L\'atmosfera è stabile e libera dalle tempeste di polvere. Non è più la Terra di un tempo, ma la vita è tornata: qualche pianta e insetto è sopravvissuto, e la nostra banca dei semi farà il resto. Serve solo una colonia e qualche volontario.',en:'Special bulletin: the Terraformer has finished its work. The atmosphere is stable and clear of dust storms. It is not the Earth of old, but life has returned: a few hardy plants and insects survived, and our seed library will do the rest. All we need is a colony and a few volunteers.'},
+      advice:{it:'Costruisci una S.I.O.S. sulla Luna e inviala sulla Terra dal Sistema Solare per fondare la colonia e vincere la partita.',en:'Build a S.I.O.S. on the Moon and send it to Earth from the Solar System to found the colony and win the game.'}}); }
+  if(earthColonised && !over){ over='win'; logEvent('win'); }
+  else if((pop.health<=0 || pop.morale<=0) && !over){ over='lose'; if(!overReason){ overReason = epidemic?'epidemic':null; logEvent('lose'); } }
 }
 
 /* ===== log di gioco ===== */
@@ -2462,7 +2531,7 @@ function resetGame(){
   goalTerraform=0; terraforming=false; over=null; overReason=null; seen={};
   warned=false; preWarned=false; marsAlertDay=null; attackNo=0; nextAtkDay=null; lastAtk=null; battleReel.length=0;
   epidemic=null; hadEpidemic=false; nextEventDay=null;
-  mining=false; prodQueue=[]; genQueue=[]; researchQueue=[]; hour=0; explored={}; researched={}; colonies={}; colonyStore={}; asteroidsMined=false; marsConquered=false; terraDelivered=false; probesFlight=[]; ships=[]; shipSeq={}; selShip=null; spaceSel='mars'; mapZoom=null; recruits=40; teams={research:{staff:0,rank:0},production:{staff:0,rank:0},mariners:{staff:0,rank:0}}; training={research:0,production:0,mariners:0}; trainProg={research:0,production:0,mariners:0}; deficitHrs=0; deficitLvl=0;
+  mining=false; prodQueue=[]; genQueue=[]; researchQueue=[]; hour=0; explored={}; researched={}; colonies={}; colonyStore={}; asteroidsMined=false; marsConquered=false; terraDelivered=false; juggernautBuilt=false; juggProposed=false; marsReturnDone=false; independents={}; nextIndepDay=null; earthReady=false; earthColonised=false; probesFlight=[]; ships=[]; shipSeq={}; selShip=null; spaceSel='mars'; mapZoom=null; recruits=40; teams={research:{staff:0,rank:0},production:{staff:0,rank:0},mariners:{staff:0,rank:0}}; training={research:0,production:0,mariners:0}; trainProg={research:0,production:0,mariners:0}; deficitHrs=0; deficitLvl=0;
 }
 
 function solSet(r,expr,mode){
@@ -3003,13 +3072,23 @@ function renderScreen(){
     let action, extra='';
     if(sel.id==='earth'){
       extra = `<div class="load"><div class="lh"><span>${IT?'TERRAFORMAZIONE':'TERRAFORMING'}</span><span>${Math.round(goalTerraform)}%</span></div><div class="track"><div class="fill ok" style="width:${Math.round(goalTerraform)}%"></div></div></div>`;
-      if(goalTerraform>=100) action = `<div class="vulnbar"><span class="dot ok"></span>${IT?'Terra terraformata — vittoria':'Earth terraformed — victory'}</div>`;
+      if(earthColonised) action = `<div class="vulnbar"><span class="dot ok"></span>${IT?'Colonia terrestre stabilita — VITTORIA':'Earth colony established — VICTORY'}</div>`;
+      else if(earthReady){
+        extra += `<div class="pnote" style="margin-top:6px">${IT?'La Terra è pronta: atmosfera stabile. Serve una colonia di volontari per tornare a casa.':'Earth is ready: atmosphere stable. A colony of volunteers is needed to come home.'}</div>`;
+        action = (built.sios||0)>0
+          ? `<button class="btn" data-act="coloniseEarth" data-tip="sBody">${IT?'Invia una S.I.O.S. a recolonizzare la Terra':'Send a S.I.O.S. to recolonise Earth'}</button>`
+          : `<span class="badge">${IT?'Richiede una S.I.O.S. (costruiscila in Produzione) per fondare la colonia terrestre':'Requires a S.I.O.S. (build it in Production) to found the Earth colony'}</span>`;
+      }
       else if(!terraReady()) action = `<span class="badge">${IT?'Richiede: ricerca Terraformazione':'Requires: Terraforming research'}</span>`;
       else if((built.terra||0)<1) action = `<span class="badge">${IT?'Richiede: Terraformer costruito (serve Cromo dalle colonie)':'Requires: Terraformer built (needs Chromium from colonies)'}</span>`;
       else if(!marsConquered) action = `<span class="badge">${IT?'Richiede: Marte conquistato — i Marziani impediscono la terraformazione':'Requires: Mars conquered — the Martians prevent terraforming'}</span>`;
-      else if(!terraDelivered) action = (built.carrier||0)>0
-        ? `<button class="btn" data-act="deliverTerra" data-tip="sBody">${IT?'Consegna il Terraformer sulla Terra (Carrier, sola andata)':'Deliver the Terraformer to Earth (Carrier, one-way)'}</button>`
-        : `<span class="badge">${IT?'Richiede un Carrier per portare il Terraformer sulla Terra':'Requires a Carrier to carry the Terraformer to Earth'}</span>`;
+      else if(!juggernautBuilt){
+        extra += `<div class="pnote" style="margin-top:6px">${IT?('Il Terraformer pesa '+TERRA_MASS+' t: troppo per Carrack e Fleet Carrier. Va convertito un Fleet Carrier in JUGGERNAUT (sola andata).'):('The Terraformer weighs '+TERRA_MASS+' t: too much for a Carrack or Fleet Carrier. A Fleet Carrier must be converted into a JUGGERNAUT (one-way).')}</div>`;
+        action = (built.carrier||0)>0
+          ? `<button class="btn warnbtn" data-act="convertJuggernaut" data-tip="sBody">${IT?'Converti un Fleet Carrier in Juggernaut':'Convert a Fleet Carrier into a Juggernaut'}</button>`
+          : `<span class="badge">${IT?'Richiede un Fleet Carrier da convertire in Juggernaut':'Requires a Fleet Carrier to convert into a Juggernaut'}</span>`;
+      }
+      else if(!terraDelivered) action = `<button class="btn" data-act="deliverTerra" data-tip="sBody">${IT?'Consegna il Terraformer sulla Terra (Juggernaut, sola andata)':'Deliver the Terraformer to Earth (Juggernaut, one-way)'}</button>`;
       else action = `<button class="btn ${terraforming?'warnbtn':''}" data-act="terraform" data-tip="sBody">${terraforming?(IT?'ARRESTA TERRAFORMAZIONE':'STOP TERRAFORMING'):(IT?'AVVIA TERRAFORMAZIONE':'START TERRAFORMING')}</button>`;
     }
     else if(sel.id==='asteroids'){
@@ -3420,18 +3499,27 @@ document.getElementById('screen').addEventListener('click', e=>{
           ? {it:'Dati sonda analizzati — '+nm+': forma di vita '+raceName(lf)+(hab?', mondo abitabile: colonizzabile con una S.I.O.S.':', non abitabile (solo sorvolo).'),
              en:'Probe data analysed — '+nm+': '+raceName(lf)+' lifeform'+(hab?', habitable world: colonisable with a S.I.O.S.':', not habitable (fly-by only).')}
           : {it:'Dati sonda analizzati — '+nm+': nessuna forma di vita, mondo non colonizzabile (solo sorvolo).',en:'Probe data analysed — '+nm+': no lifeform, not colonisable (fly-by only).'}); } }
+    else if(a==='coloniseEarth'){ if(earthReady && !earthColonised && (built.sios||0)>0){
+        built.sios--; earthColonised=true; boostMorale(30); logEvent('terra-recolonizzata');
+        comms({kind:'event', title:{it:'COLONIA TERRESTRE STABILITA',en:'EARTH COLONY ESTABLISHED'},
+          body:{it:'La S.I.O.S. è atterrata sulla Terra rinata. I robot aprono la colonia e piantano i primi raccolti sotto un cielo di nuovo azzurro. Dopo mille anni, l\'umanità è tornata a casa.',en:'The S.I.O.S. has landed on the reborn Earth. The robots open the colony and plant the first crops under a sky blue once more. After a thousand years, humankind has come home.'},
+          advice:{it:'Hai riportato l\'umanità sulla Terra: hai vinto, Comandante.',en:'You have brought humankind back to Earth: you have won, Commander.'}}); } }
+    else if(a==='convertJuggernaut'){ if(marsConquered && (built.terra||0)>0 && (built.carrier||0)>0 && !juggernautBuilt){
+        built.carrier--; juggernautBuilt=true; built.juggernaut=1; logEvent('juggernaut-convertito');
+        marsReturnAssault();   // la conversione scatena il ritorno scriptato dei Marziani
+      } }
     else if(a==='colonise'){ const id=act.dataset.id;
-      if(researched[id] && (BODYDATA[id]||{}).hab && !colonies[id] && id!=='earth' && id!=='asteroids' && id!=='mars' && (built.sios||0)>0){
+      if(researched[id] && (BODYDATA[id]||{}).hab && !colonies[id] && !independents[id] && id!=='earth' && id!=='asteroids' && id!=='mars' && (built.sios||0)>0){
         built.sios--; colonies[id]=true; boostMorale(4); logEvent('colonia',{id}); alertMars();
         const nm=(I18N[lang].space.bodies[id]||id); advNote({it:'Colonia fondata su '+nm+': inizia a estrarre. Costruisci navi CARRACK per spedire i minerali alla Luna.',en:'Colony founded on '+nm+': it starts mining. Build CARRACK ships to ship the minerals to the Moon.'}); } }
     else if(a==='attackMars'){ if((built.carrier||0)>0 && (built.fighter||0)>=FIGHTERS_FOR_MARS && !marsConquered){
         built.carrier--; built.fighter=Math.max(0,(built.fighter||0)-FIGHTERS_FOR_MARS); marsConquered=true; boostMorale(12); logEvent('marte-conquista');
         comms({kind:'event', title:{it:'MARTE CONQUISTATO',en:'MARS CONQUERED'},
           body:{it:'Il Fleet Carrier e i Caccia hanno piegato le difese marziane: Marte è nostro. Gli attacchi sulla base cessano. Ora si può portare il Terraformer sulla Terra.',en:'The Fleet Carrier and Fighters have broken the Martian defences: Mars is ours. Attacks on the base cease. The Terraformer can now be taken to Earth.'},
-          advice:{it:'Costruisci il Terraformer (serve Cromo), poi consegnalo sulla Terra con un Carrier e avvia la terraformazione.',en:'Build the Terraformer (needs Chromium), then deliver it to Earth with a Carrier and start terraforming.'}}); } }
-    else if(a==='deliverTerra'){ if(marsConquered && (built.terra||0)>0 && (built.carrier||0)>0 && !terraDelivered){
-        built.carrier--; terraDelivered=true; logEvent('terraformer-consegnato');
-        advNote({it:'Terraformer consegnato sulla Terra con un Carrier (sola andata). Puoi avviare la terraformazione.',en:'Terraformer delivered to Earth by a Carrier (one-way). You can start terraforming.'}); } }
+          advice:{it:'Costruisci il Terraformer (serve Cromo): scoprirai che è troppo pesante e andrà convertito un Fleet Carrier in Juggernaut per portarlo sulla Terra.',en:'Build the Terraformer (needs Chromium): you will find it is too heavy, and a Fleet Carrier will have to be converted into a Juggernaut to carry it to Earth.'}}); } }
+    else if(a==='deliverTerra'){ if(marsConquered && (built.terra||0)>0 && juggernautBuilt && !terraDelivered){
+        built.juggernaut=0; terraDelivered=true; nextIndepDay=hour/24+INDEP_FIRST; logEvent('terraformer-consegnato');
+        advNote({it:'Terraformer consegnato sulla Terra col Juggernaut (sola andata: la nave resta a terra). Avvia la terraformazione dal pannello della Terra.',en:'Terraformer delivered to Earth by the Juggernaut (one-way: the ship stays grounded). Start terraforming from the Earth panel.'}); } }
     else if(a==='mineAsteroids'){ if((built.grazer||0)>0 && !asteroidsMined){ built.grazer--; asteroidsMined=true; logEvent('asteroidi-minati'); alertMars();
         advNote({it:'Grazer dispiegato sulla fascia di asteroidi: ora estrae Rame e Platino e li spedisce alla base. La fascia è neutralizzata — non minaccia più le sonde.',en:'Grazer deployed to the asteroid belt: it now mines Copper and Platinum and ships them to base. The belt is neutralised — it no longer threatens probes.'}); } }
     else if(a==='whyBlocked'){ const it=PRODITEMS.find(x=>x.id===act.dataset.id);
@@ -3619,7 +3707,7 @@ function startGame(){
 function saveGame(){
   try{ localStorage.setItem('mb_save', JSON.stringify({v:1,mode,current,hour,mining,terraforming,
     goalTerraform,stock,gensInstalled,researchDone,built,pop,prodQueue,genQueue,researchQueue,explored,researched,spaceSel,seen,
-    warned,preWarned,marsAlertDay,attackNo,nextAtkDay,lastAtk,colonies,colonyStore,asteroidsMined,marsConquered,terraDelivered,probesFlight,ships,shipSeq,recruits,teams,training,trainProg,epidemic,hadEpidemic,nextEventDay,assistOn,mk3Day,mk3Failed})); }catch(e){}
+    warned,preWarned,marsAlertDay,attackNo,nextAtkDay,lastAtk,colonies,colonyStore,asteroidsMined,marsConquered,terraDelivered,juggernautBuilt,juggProposed,marsReturnDone,independents,nextIndepDay,earthReady,earthColonised,probesFlight,ships,shipSeq,recruits,teams,training,trainProg,epidemic,hadEpidemic,nextEventDay,assistOn,mk3Day,mk3Failed})); }catch(e){}
 }
 function readSave(){ try{ const r=JSON.parse(localStorage.getItem('mb_save')||'null'); return (r&&r.v===1&&r.stock&&r.mode)?r:null; }catch(e){ return null; } }
 function hasSave(){ return !!readSave(); }
@@ -3632,7 +3720,7 @@ function loadGame(){
   built=r.built||{}; pop=r.pop||{total:100,cap:100,health:94,morale:88};
   prodQueue=r.prodQueue||[]; genQueue=r.genQueue||[]; researchQueue=r.researchQueue||[];
   explored=r.explored||{}; researched=r.researched||{}; spaceSel=r.spaceSel||'mars'; seen=r.seen||{};
-  colonies=r.colonies||{}; colonyStore=r.colonyStore||{}; asteroidsMined=!!r.asteroidsMined; marsConquered=!!r.marsConquered; terraDelivered=!!r.terraDelivered; probesFlight=r.probesFlight||[]; ships=r.ships||[]; shipSeq=r.shipSeq||{}; selShip=null;
+  colonies=r.colonies||{}; colonyStore=r.colonyStore||{}; asteroidsMined=!!r.asteroidsMined; marsConquered=!!r.marsConquered; terraDelivered=!!r.terraDelivered; juggernautBuilt=!!r.juggernautBuilt; juggProposed=!!r.juggProposed; marsReturnDone=!!r.marsReturnDone; independents=r.independents||{}; nextIndepDay=(r.nextIndepDay!=null?r.nextIndepDay:null); earthReady=!!r.earthReady; earthColonised=!!r.earthColonised; probesFlight=r.probesFlight||[]; ships=r.ships||[]; shipSeq=r.shipSeq||{}; selShip=null;
   recruits=(r.recruits!=null?r.recruits:40); teams=r.teams||{research:{staff:0,rank:0},production:{staff:0,rank:0},mariners:{staff:0,rank:0}}; training=r.training||{research:0,production:0,mariners:0}; trainProg=r.trainProg||{research:0,production:0,mariners:0};
   warned=!!r.warned; preWarned=!!r.warned||!!r.preWarned; marsAlertDay=(r.marsAlertDay!=null?r.marsAlertDay:null); attackNo=r.attackNo||0; nextAtkDay=(r.nextAtkDay!=null?r.nextAtkDay:null); lastAtk=r.lastAtk||null; overReason=null;
   epidemic=r.epidemic||null; hadEpidemic=!!r.hadEpidemic; nextEventDay=(r.nextEventDay!=null?r.nextEventDay:null);
@@ -3787,7 +3875,9 @@ const ADVRULES=[
  {id:'conquermars', kind:'tip', test:()=>(built.terra||0)>0 && !marsConquered,
   msg:{it:'Il Terraformer è pronto ma la Terra è ancora sotto minaccia: conquista MARTE con un Fleet Carrier carico di Caccia (almeno '+FIGHTERS_FOR_MARS+'). Fermerà gli attacchi e sbloccherà la terraformazione.',en:'The Terraformer is ready but Earth is still under threat: conquer MARS with a Fleet Carrier full of Fighters (at least '+FIGHTERS_FOR_MARS+'). It will stop the attacks and unlock terraforming.'}},
  {id:'deliverterra', kind:'tip', test:()=>marsConquered && (built.terra||0)>0 && !terraDelivered,
-  msg:{it:'Marte è nostro: ora consegna il Terraformer sulla Terra con un Carrier (sola andata), poi avvia il programma dal Sistema Solare.',en:'Mars is ours: now deliver the Terraformer to Earth with a Carrier (one-way), then start the programme from the Solar System.'}},
+  msg:{it:'Marte è nostro, ma il Terraformer è troppo pesante: converti un Fleet Carrier in Juggernaut (pannello della Terra) e consegnalo — preparati al ritorno scriptato dei Marziani.',en:'Mars is ours, but the Terraformer is too heavy: convert a Fleet Carrier into a Juggernaut (Earth panel) and deliver it — brace for the scripted Martian return.'}},
+ {id:'earthready', kind:'tip', test:()=>earthReady && !earthColonised,
+  msg:{it:'La Terra è pronta! Costruisci una S.I.O.S. e inviala a recolonizzare la Terra dal Sistema Solare per vincere.',en:'Earth is ready! Build a S.I.O.S. and send it to recolonise Earth from the Solar System to win.'}},
  {id:'idle', kind:'tip', test:()=>!prodQueue.length && !researchQueue.length && !terraforming && !researchDone.includes('terra'),
   msg:{it:'Nessun progetto in corso: avvia una Ricerca (verso la Terraformazione) o una Costruzione per avanzare.',en:'No project under way: start a Research (toward Terraforming) or a Construction to progress.'}},
 ];
@@ -3829,9 +3919,11 @@ const GUIDE=[
  {w:'prod',    t:{it:'Costruisci il TERRAFORMER nel cantiere di Produzione.',en:'Build the TERRAFORMER in the Production yard.'}, done:()=>(built.terra||0)>0},
  {w:'prod',    t:{it:'Prepara l\'assalto a Marte: ricerca e costruisci un FLEET CARRIER e almeno '+FIGHTERS_FOR_MARS+' CACCIA.',en:'Prepare the assault on Mars: research and build a FLEET CARRIER and at least '+FIGHTERS_FOR_MARS+' FIGHTERS.'}, done:()=>marsConquered || ((built.carrier||0)>0 && (built.fighter||0)>=FIGHTERS_FOR_MARS)},
  {w:'space',   t:{it:'Conquista MARTE (Fleet Carrier + Caccia): ferma gli attacchi e apre la Terraformazione.',en:'Conquer MARS (Fleet Carrier + Fighters): it stops the attacks and opens Terraforming.'}, done:()=>marsConquered},
- {w:'space',   t:{it:'Consegna il TERRAFORMER sulla Terra con un Carrier (sola andata).',en:'Deliver the TERRAFORMER to Earth with a Carrier (one-way).'}, done:()=>terraDelivered},
- {w:'space',   t:{it:'Apri il SISTEMA SOLARE, seleziona la Terra e avvia la terraformazione.',en:'Open the SOLAR SYSTEM, select Earth and start terraforming.'}, done:()=>terraforming || goalTerraform>0},
- {w:'space',   t:{it:'Fai avanzare il tempo fino al 100%: la Terra rinasce e hai vinto.',en:'Advance time to 100%: Earth is reborn and you win.'}, done:()=>goalTerraform>=100},
+ {w:'space',   t:{it:'Il Terraformer è troppo pesante: converti un Fleet Carrier in JUGGERNAUT (dal pannello della Terra).',en:'The Terraformer is too heavy: convert a Fleet Carrier into a JUGGERNAUT (from the Earth panel).'}, done:()=>juggernautBuilt || terraDelivered},
+ {w:'space',   t:{it:'Consegna il TERRAFORMER sulla Terra col Juggernaut (sola andata); resisti al ritorno dei Marziani.',en:'Deliver the TERRAFORMER to Earth with the Juggernaut (one-way); survive the Martian return.'}, done:()=>terraDelivered},
+ {w:'space',   t:{it:'Apri il SISTEMA SOLARE, seleziona la Terra e avvia la terraformazione.',en:'Open the SOLAR SYSTEM, select Earth and start terraforming.'}, done:()=>terraforming || goalTerraform>0 || earthReady},
+ {w:'space',   t:{it:'Difendi la Luna e attendi che la terraformazione raggiunga il 100%.',en:'Defend the Moon and wait for terraforming to reach 100%.'}, done:()=>earthReady || earthColonised},
+ {w:'space',   t:{it:'La Terra è pronta: invia una S.I.O.S. a recolonizzarla e vinci la partita.',en:'Earth is ready: send a S.I.O.S. to recolonise it and win the game.'}, done:()=>earthColonised},
 ];
 function currentObjective(){
   if(epidemic && !researchDone.includes('vaccine')) return {w:'research', alert:true, t:{it:'EMERGENZA: ricerca il VACCINO per fermare l\'epidemia.',en:'EMERGENCY: research the VACCINE to stop the epidemic.'}};
@@ -3946,7 +4038,12 @@ const EVLAB={
   'marte-avviso':{it:'Avviso di minaccia marziana',en:'Martian threat warning',ic:'⚠',b:1,cls:'warn'},
   'marte-attacco':{it:'Attacco marziano',en:'Martian attack',ic:'⚠',b:1,cls:'warn'},
   'marte-conquista':{it:'Marte conquistato',en:'Mars conquered',ic:'★',b:1,cls:'good'},
+  'juggernaut-convertito':{it:'Fleet Carrier convertito in Juggernaut',en:'Fleet Carrier converted into a Juggernaut',ic:'⚙',b:1},
+  'marte-ritorno':{it:'Ritorno dei Marziani — base lunare travolta',en:'The Martians returned — lunar base overrun',ic:'⚠',b:1,cls:'warn'},
   'terraformer-consegnato':{it:'Terraformer consegnato sulla Terra',en:'Terraformer delivered to Earth',ic:'★',b:1,cls:'good'},
+  'colonia-indipendente':{it:'Colonia dichiarata indipendente:',en:'Colony declared independence:',ic:'⚑',id:1,b:1,cls:'warn'},
+  'terra-pronta':{it:'La Terra è pronta per la recolonizzazione',en:'Earth is ready for recolonisation',ic:'⚑',b:1,cls:'good'},
+  'terra-recolonizzata':{it:'Colonia terrestre stabilita',en:'Earth colony established',ic:'★',b:1,cls:'good'},
   'asteroidi-minati':{it:'Grazer dispiegato sulla fascia di asteroidi',en:'Grazer deployed to the asteroid belt',ic:'✦',b:1},
   'epidemia-inizio':{it:'Epidemia scoppiata',en:'Epidemic outbreak',ic:'☣',b:1,cls:'warn'},
   'epidemia-fine':{it:'Epidemia debellata',en:'Epidemic eradicated',ic:'✦',b:1,cls:'good'},
