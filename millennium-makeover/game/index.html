@@ -3225,7 +3225,7 @@ function renderScreen(){
           </div>
         </div>
       </div>${bayHtml()}`;
-    startGlobe(sel.id, mineralsKnown || lifeKnown);
+    { const _k=mineralsKnown || lifeKnown; if(!startGlobeGL(sel.id, _k)) startGlobe(sel.id, _k); }
   } else {
     s.innerHTML = `
       <div class="ph">
@@ -3327,6 +3327,7 @@ function buildPlanetTex(id){
 let _globeRAF=null;
 function startGlobe(id, known){
   if(_globeRAF){ cancelAnimationFrame(_globeRAF); _globeRAF=null; }
+  if(typeof _glRAF!=='undefined' && _glRAF){ cancelAnimationFrame(_glRAF); _glRAF=null; }
   const cv=document.getElementById('pGlobe'); if(!cv) return;
   const st=PLANET_STYLE[id]||PLANET_STYLE.mercury;
   const dpr=Math.min(2, window.devicePixelRatio||1);
@@ -3370,6 +3371,82 @@ function startGlobe(id, known){
     _globeRAF=requestAnimationFrame(frame);
   }
   _globeRAF=requestAnimationFrame(frame);
+}
+/* ===== globo planetario in WebGL: sfera 3D vera con shader custom, NESSUNA libreria (~pochi KB).
+   Riusa le texture procedurali di buildPlanetTex. Fallback automatico a startGlobe (Canvas) se WebGL
+   non c'è; Saturno resta su Canvas per conservare gli anelli. Vincolo single-file rispettato (vedi PIANO_3D.md). */
+let _glRAF=null, _glSphere=null;
+function _glBuildSphere(gl, lat, lon){
+  if(_glSphere) return _glSphere;
+  const pos=[], idx=[];
+  for(let i=0;i<=lat;i++){ const th=i/lat*Math.PI, st=Math.sin(th), ct=Math.cos(th);
+    for(let j=0;j<=lon;j++){ const ph=j/lon*2*Math.PI; pos.push(st*Math.cos(ph), ct, st*Math.sin(ph)); } }
+  for(let i=0;i<lat;i++){ for(let j=0;j<lon;j++){ const a=i*(lon+1)+j, b=a+lon+1;
+    idx.push(a,b,a+1, b,b+1,a+1); } }
+  const pb=gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER,pb); gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(pos),gl.STATIC_DRAW);
+  const ib=gl.createBuffer(); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,ib); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,new Uint16Array(idx),gl.STATIC_DRAW);
+  _glSphere={pb, ib, count:idx.length};
+  return _glSphere;
+}
+function startGlobeGL(id, known){
+  if(!known) return false;                              // i corpi ignoti: effetto scansione del canvas (startGlobe)
+  const st=PLANET_STYLE[id]||PLANET_STYLE.mercury;
+  if(st.rings) return false;                            // Saturno: resta su Canvas per non perdere gli anelli
+  const cv=document.getElementById('pGlobe'); if(!cv) return false;
+  let gl=null; try{ gl=cv.getContext('webgl',{alpha:true,premultipliedAlpha:false,antialias:true})||cv.getContext('experimental-webgl'); }catch(e){}
+  if(!gl) return false;                                 // nessun WebGL: il chiamante usa startGlobe (Canvas 2D)
+  if(_globeRAF){ cancelAnimationFrame(_globeRAF); _globeRAF=null; }
+  if(_glRAF){ cancelAnimationFrame(_glRAF); _glRAF=null; }
+  _glSphere=null;                                        // mesh per-contesto (canvas ricreato a ogni render)
+  const dpr=Math.min(2, window.devicePixelRatio||1), css=160;
+  cv.width=Math.round(css*dpr); cv.height=Math.round(css*dpr);
+  const VS='attribute vec3 p; uniform mat3 rot; uniform float S; varying vec3 vGeo; varying vec3 vTex;'
+    +'void main(){ vGeo=p; vTex=rot*p; gl_Position=vec4(p.x*S, p.y*S, -p.z*S, 1.0); }';
+  const FS='precision mediump float; varying vec3 vGeo; varying vec3 vTex; uniform sampler2D tex; uniform vec3 rim;'
+    +'const float PI=3.14159265;'
+    +'void main(){ vec3 n=normalize(vGeo); vec3 t=normalize(vTex);'
+    +' float u=0.5+atan(t.z,t.x)/(2.0*PI); float v=0.5-asin(clamp(t.y,-1.0,1.0))/PI;'
+    +' vec3 col=texture2D(tex, vec2(u,v)).rgb;'
+    +' vec3 L=normalize(vec3(-0.55,0.5,0.75)); float d=max(dot(n,L),0.0);'
+    +' col*=(0.3 + d*0.95);'
+    +' float fres=pow(1.0-max(n.z,0.0),3.0); col+=rim*fres*0.65;'
+    +' gl_FragColor=vec4(col,1.0); }';
+  function sh(type,src){ const s=gl.createShader(type); gl.shaderSource(s,src); gl.compileShader(s);
+    if(!gl.getShaderParameter(s,gl.COMPILE_STATUS)) return null; return s; }
+  const vsh=sh(gl.VERTEX_SHADER,VS), fsh=sh(gl.FRAGMENT_SHADER,FS);
+  if(!vsh||!fsh) return false;
+  const prog=gl.createProgram(); gl.attachShader(prog,vsh); gl.attachShader(prog,fsh); gl.linkProgram(prog);
+  if(!gl.getProgramParameter(prog,gl.LINK_STATUS)) return false;
+  gl.useProgram(prog);
+  const sph=_glBuildSphere(gl,48,64);
+  const aP=gl.getAttribLocation(prog,'p'), uRot=gl.getUniformLocation(prog,'rot'), uS=gl.getUniformLocation(prog,'S'), uRim=gl.getUniformLocation(prog,'rim');
+  gl.bindBuffer(gl.ARRAY_BUFFER,sph.pb); gl.enableVertexAttribArray(aP); gl.vertexAttribPointer(aP,3,gl.FLOAT,false,0,0);
+  gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,sph.ib);
+  // texture dalla canvas procedurale
+  const texImg=buildPlanetTex(id);
+  const gltex=gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D,gltex);
+  gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,false);
+  gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,texImg);
+  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.REPEAT);
+  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
+  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
+  gl.uniform1f(uS, st.rings?0.6:0.82);
+  gl.uniform3f(uRim, 0.34,0.83,0.90);                   // bordo olografico ciano, come la versione Canvas
+  gl.enable(gl.DEPTH_TEST);
+  gl.clearColor(0,0,0,0);
+  const spd=st.spd||0.6;
+  function frame(now){
+    if(current!=='space'){ _glRAF=null; return; }
+    const live=document.getElementById('pGlobe'); if(live!==cv){ _glRAF=null; return; }
+    const a=now*0.00008*spd, c=Math.cos(a), s=Math.sin(a);
+    gl.uniformMatrix3fv(uRot,false,new Float32Array([c,0,-s, 0,1,0, s,0,c]));  // rotazione attorno all'asse Y
+    gl.viewport(0,0,cv.width,cv.height); gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
+    gl.drawElements(gl.TRIANGLES, sph.count, gl.UNSIGNED_SHORT, 0);
+    _glRAF=requestAnimationFrame(frame);
+  }
+  _glRAF=requestAnimationFrame(frame);
+  return true;
 }
 
 /* ===== tracciamento mezzi in movimento sulla mappa (settore Spazio) ===== */

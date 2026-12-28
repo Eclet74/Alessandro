@@ -69,7 +69,7 @@ semplici (coni/esagoni/sprite), traccianti laser ed esplosioni a particelle. Nes
 | Scena 3D | Approccio consigliato | Perché |
 |---|---|---|
 | Base / hub | **A** (già abbiamo il render fotorealistico) | Presentazione, fedeltà alta, peso basso |
-| Rapporto geologico pianeta | ✅ FATTO — sfera Canvas procedurale rotante (approccio A, variante Canvas) | Solo rotazione lenta |
+| Rapporto geologico pianeta | ✅ FATTO — **sfera 3D WebGL** (shader custom, NESSUNA libreria: ~pochi KB), con fallback automatico alla sfera Canvas procedurale dove WebGL manca; Saturno resta su Canvas per conservare gli anelli | Rotazione lenta; riusa le texture di `buildPlanetTex` |
 | Hangar / navi roster | **A** — sprite/render delle navi | Statico, riusabile |
 | **BattleGrid (combattimento)** | **C** — plancia olografica procedurale | È il momento "vivo"; lo stile tattico ciano la valorizza e pesa nulla |
 | Vista volo/viaggio | **A** o **C** leggera (campo stellare + overlay HUD) | Oggi è già coperta da sfondo + HUD |
