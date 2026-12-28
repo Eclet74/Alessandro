@@ -27,13 +27,14 @@ indipendenza colonie, Terra pronta, ri-colonizzazione).
   limitato a **600**, nodulo `max:5` (stazione principale 100 + 5 noduli = 600). Badge "maxed"
   dedicato (`nodulesFull`).
 
-**Deviazione DA DECIDERE (segnalata, non ancora cambiata):**
+**Deviazione CORRETTA (28/12/2026, scelta dell'utente: fedele):**
 - **Sonda pre-ricercata.** Manuale: all'inizio sono già costruibili **probe, SolaGen MKI, nodulo**
-  (già ricercati). Da noi probe è `st:"research"`: la "Tecnologia Sonda" è la **prima ricerca** e
-  nel nostro albero è **prerequisito del Grazer**, oltre a essere il passo con cui il tutorial
-  insegna la stazione Ricerca. Renderla pre-ricercata è canonico ma toglie quel passo didattico.
-  *Scelta aperta:* (a) fedele → probe già pronta da subito, Grazer prima ricerca reale; (b) tenere
-  com'è (miglioramento didattico che non altera il resto del gameplay).
+  (già ricercati). Prima la probe era `st:"research"`. Ora `researchDone` parte con `['probe']`:
+  la Sonda è **costruibile da subito** (come SolaGen MKI, già installato, e nodulo), e il nodo
+  "Tecnologia Sonda" risulta già completato — così il **gate del Grazer** (che la richiede) resta
+  valido e il Grazer diventa la prima ricerca reale. Il tutorial insegnava comunque la ricerca col
+  **Reattore** (non con la sonda), quindi nessuna perdita didattica; aggiornato l'hint del Grazer e
+  garantita la retro-compatibilità dei salvataggi (la probe viene aggiunta se assente).
 
 **Restano semplificazioni accettate (non violano le regole):** modello popolazione delle colonie non
 individuale (le colonie estraggono soltanto; soglia 50/30kW non applicata per-colonia, ma ogni
