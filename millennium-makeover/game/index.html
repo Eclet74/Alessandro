@@ -2242,11 +2242,14 @@ function effCost(c){ const k=DIF().cost, o={}; for(const id in c) o[id]=c[id]*k;
 function canAfford(c){ const e=effCost(c); for(const id in e){ if((stock[id]||0) < e[id]-1e-6) return false; } return true; }
 /* costo come stringa; con highlight=true evidenzia in rosso le sostanze sottoscorta (tasto inibito per mancanza di materiale) */
 function costTokens(obj, highlight){
-  if(!highlight) return obj.cost||'';
-  const eff=effCost(obj.c||{});
+  // mostra il costo EFFETTIVO (× moltiplicatore difficolta'), cioe' quello che spend() sottrarra'
+  // davvero: in Normale coincide col base, in Difficile e' ×1.25, in Facile ×0.8 (fix "costi mostrati != spesi")
+  const k=DIF().cost, eff=effCost(obj.c||{});
+  const fmt=v=>(Math.abs(v-Math.round(v))<1e-9)?String(Math.round(v)):v.toFixed(1);
   return (obj.cost||'').split('·').map(tok=>{ const t=tok.trim(); if(!t) return '';
-    const id=AB2ID[t.split(/\s+/)[0]]||t.split(/\s+/)[0];
-    return ((stock[id]||0) < (eff[id]||0)-1e-6) ? '<span class="short">'+t+'</span>' : t;
+    const parts=t.split(/\s+/), ab=parts[0], base=parseFloat(parts[1]);
+    const id=AB2ID[ab]||ab, shown = isNaN(base)? t : (ab+' '+fmt(base*k));
+    return (highlight && (stock[id]||0) < (eff[id]||0)-1e-6) ? '<span class="short">'+shown+'</span>' : shown;
   }).filter(Boolean).join(' · ');
 }
 function spend(c){ const e=effCost(c); for(const id in e) stock[id]=(stock[id]||0)-e[id]; }
@@ -2428,7 +2431,7 @@ function economyTick(h){
         body: byLaunch
           ? {it:'Il lancio delle nostre navi dalla Luna ha attirato l\'attenzione marziana: i sensori captano attività crescente proveniente da Marte. Conviene iniziare a predisporre le difese.',en:'Launching our ships from the Moon has drawn Martian attention: sensors detect growing activity from Mars. It is wise to start preparing defences.'}
           : {it:'I sensori captano attività crescente proveniente da Marte. Non è ancora una minaccia diretta, ma conviene iniziare a predisporre le difese.',en:'Sensors detect growing activity from Mars. Not a direct threat yet, but it is wise to start preparing defences.'},
-        advice:{it:'Avvia la ricerca Laser e accumula risorse: potrai costruire i Fighter quando arriverà l\'avviso.',en:'Start Laser research and stockpile resources so you can build Fighters when the warning comes.'}}); }
+        advice:{it:'Avvia la ricerca Caccia e accumula risorse: potrai costruire i Fighter quando arriverà l\'avviso.',en:'Start Fighter research and stockpile resources so you can build Fighters when the warning comes.'}}); }
     if(!warned && day>=effWarnDay){ warned=true; nextAtkDay=Math.ceil(day)+T.firstDelay;
       logEvent('marte-avviso');
       comms({kind:'alert', title:{it:'AVVISO DI MINACCIA',en:'THREAT WARNING'},
@@ -2996,7 +2999,7 @@ function renderScreen(){
       return `<div class="prow ${ps!=='build'?'lock':''}"><div class="pn">${FLEET_SVG[id]?`<span class="shiplink" data-act="shipInfo" data-id="${id}">${p.items[id]}</span>`:p.items[id]}<small>${hoursFmt(it.h)} · ${fmt(it.pw)} kW${built[id]?' · ×'+built[id]:''}</small></div><div class="pc"><span class="l">${p.cost}</span><span class="cv">${costTokens(it, ps==='build' && !aff)}</span></div><div class="pa">${act}</div></div>`; };
     s.innerHTML = `
       <div class="panel">
-        <div class="phead"><h2>${d.titles.defence}</h2><span class="psub">${f.sub}</span><span class="pnote">${IT?'I Marziani individuano la base e attaccano a ondate crescenti; gli attacchi non fermati colpiscono la colonia e distruggono i generatori. I Fighter (ricerca Laser) neutralizzano gli incursori, il Bunker mette al riparo i generatori.':'Martians locate the base and attack in growing waves; unblocked attacks hit the colony and destroy generators. Fighters (Laser research) neutralise raiders, a Bunker shelters the generators.'}</span></div>
+        <div class="phead"><h2>${d.titles.defence}</h2><span class="psub">${f.sub}</span><span class="pnote">${IT?'I Marziani individuano la base e attaccano a ondate crescenti; gli attacchi non fermati colpiscono la colonia e distruggono i generatori. I Fighter (ricerca Caccia) neutralizzano gli incursori, il Bunker mette al riparo i generatori.':'Martians locate the base and attack in growing waves; unblocked attacks hit the colony and destroy generators. Fighters (Fighter research) neutralise raiders, a Bunker shelters the generators.'}</span></div>
         <div class="pbody">
           <div class="col">
             <h3>${f.threat}</h3>
@@ -3019,7 +3022,7 @@ function renderScreen(){
             <div class="pgroup">${IT?'COSTRUISCI DIFESE':'BUILD DEFENCES'}</div>
             ${defRow('fighter')}
             ${defRow('bunker')}
-            <div class="pnote" style="margin-top:8px">${IT?'I Fighter richiedono la ricerca Laser (settore Ricerca) e sono difesa permanente. Il Laser orbitale (gruppo SPECIALE in Produzione, richiede Uranio) è un\'arma monouso: elimina 3–10 incursori e si consuma. Tienine di scorta per le ondate più forti.':'Fighters require Laser research (Research sector) and are permanent defence. The orbital Laser (SPECIAL group in Production, needs Uranium) is a single-use weapon: it eliminates 3–10 raiders and is spent. Keep some in reserve for the strongest waves.'}</div>
+            <div class="pnote" style="margin-top:8px">${IT?'I Fighter richiedono la ricerca Caccia (settore Ricerca) e sono difesa permanente. Il Laser orbitale (gruppo SPECIALE in Produzione, richiede Uranio) è un\'arma monouso: elimina 3–10 incursori e si consuma. Tienine di scorta per le ondate più forti.':'Fighters require Fighter research (Research sector) and are permanent defence. The orbital Laser (SPECIAL group in Production, needs Uranium) is a single-use weapon: it eliminates 3–10 raiders and is spent. Keep some in reserve for the strongest waves.'}</div>
           </div>
         </div>
       </div>`;
@@ -3616,6 +3619,7 @@ document.getElementById('screen').addEventListener('click', e=>{
   const act=e.target.closest('[data-act]');
   if(act){
     const a=act.dataset.act;
+    if(over){ showEnd(); return; }   // partita finita: blocca ogni azione di gioco e ri-mostra la schermata di fine (fix fine partita "zombie")
     if(a==='shipInfo'){ openShipCard(act.dataset.id); return; }
     if(a==='mine'){ mining=!mining; logEvent('mine-'+(mining?'on':'off')); }
     else if(a==='buildItem'){ const it=PRODITEMS.find(x=>x.id===act.dataset.id); if(it && prodState(it)==='build' && canAfford(it.c)){ spend(it.c); const t=Math.max(1,it.h); prodQueue.push({id:it.id,total:t,hLeft:t}); logEvent('prod-start',{id:it.id, ore:t}); } }
@@ -3685,7 +3689,7 @@ document.getElementById('screen').addEventListener('click', e=>{
     else if(a==='bayConfirm'){ launchProbe(act.dataset.id, selShip); spaceSel=act.dataset.id; selShip=null; bayMode='info'; bayDest=null; }
     else if(a==='bayTransport'){ bayMode='transport'; bayDest=null; }
     else if(a==='bayTransportConfirm'){ const s=shipByUid(selShip), id=act.dataset.id; if(s && colonies[id] && !s.mission){ const b=SYSTEM.find(x=>x.id===id)||{days:1}, wr=(s.type==='waverider')?0.5:1; s.mission={colony:id,phase:'out',loaded:{},arrive:hour+Math.max(1,Math.round(b.days*24*DIF().time*wr))}; logEvent('trasporto-partenza',{type:s.type,colony:id}); } selShip=null; bayMode='info'; bayDest=null; }
-    renderScreen(); tutorCheck(); advisorEval(); saveGame(); return;
+    renderScreen(); tutorCheck(); advisorEval(); if(over){ clearSave(); showEnd(); } else saveGame(); return;   // se l'azione ha concluso la partita (es. conversione Juggernaut fatale): chiudi subito invece di salvare uno stato "morto"
   }
   const n=e.target.closest('[data-screen]'); if(n) go(n.dataset.screen);
 });
@@ -3996,7 +4000,7 @@ const ADVRULES=[
  {id:'energy', kind:'alert', test:()=>energyNet()<0,
   msg:{it:'Allerta: energia in DEFICIT. Le attività si fermano e la colonia soffre. Spegni le miniere o costruisci un generatore.',en:'Alert: power DEFICIT. Activities stall and the colony suffers. Switch mines off or build a generator.'}},
  {id:'threat', kind:'alert', test:()=>warned && daysToAttack()!=null && daysToAttack()<=10 && defenceStrength()<nextWave(),
-  msg:{it:'Minaccia marziana: la prossima ondata supera le tue difese. Ricerca Laser e costruisci Fighter (o un Bunker per proteggere i generatori) nel settore Difesa.',en:'Martian threat: the next wave outnumbers your defences. Research Laser and build Fighters (or a Bunker to shield the generators) in the Defence sector.'}},
+  msg:{it:'Minaccia marziana: la prossima ondata supera le tue difese. Ricerca Caccia e costruisci i Fighter (o un Bunker per proteggere i generatori) nel settore Difesa.',en:'Martian threat: the next wave outnumbers your defences. Research Fighters and build them (or a Bunker to shield the generators) in the Defence sector.'}},
  {id:'terra', kind:'alert', test:()=>terraforming && energyNet()>=0 && !terraUpkeepOk(24),
   msg:{it:'Terraformazione rallentata: volatili insufficienti (O/H₂O/N). Tieni le miniere attive per rifornirli.',en:'Terraforming slowed: not enough volatiles (O/H₂O/N). Keep the mines running to resupply.'}},
  {id:'health', kind:'alert', test:()=>pop.health<40||pop.morale<40,
@@ -4032,7 +4036,7 @@ const SECTOR_INTRO={
  prod:{it:'Settore PRODUZIONE. Il cantiere dove costruisci strutture e navi spendendo minerali e tempo. Avvia un progetto solo quando puoi già permetterti il suo costo.',en:'PRODUCTION sector. The yard where you build structures and ships, spending minerals and time. Start a project only once you can already afford its cost.'},
  research:{it:'Settore RICERCA. Le tecnologie sbloccano navi e capacità e richiedono tempo. La catena chiave per vincere è Reattore → Terraformazione.',en:'RESEARCH sector. Technologies unlock ships and capabilities and take time. The key chain to win is Reactor → Terraforming.'},
  life:{it:'Settore SUPPORTO VITALE. Popolazione, salute e morale della colonia. La popolazione cresce fino al limite degli habitat; un deficit energetico fa calare salute e morale fino alla sconfitta.',en:'LIFE SUPPORT sector. Your colony\'s population, health and morale. Population grows up to the habitat cap; a power deficit drives health and morale down toward defeat.'},
- defence:{it:'Settore DIFESA. I Marziani individueranno la base e attaccheranno a ondate crescenti; gli attacchi non fermati colpiscono la colonia e distruggono i generatori. Ricerca Laser e costruisci Fighter per neutralizzarli, e un Bunker per mettere al riparo i generatori.',en:'DEFENCE sector. The Martians will locate the base and attack in growing waves; unblocked attacks hit the colony and destroy generators. Research Laser and build Fighters to neutralise them, and a Bunker to shelter your generators.'},
+ defence:{it:'Settore DIFESA. I Marziani individueranno la base e attaccheranno a ondate crescenti; gli attacchi non fermati colpiscono la colonia e distruggono i generatori. Ricerca Caccia e costruisci i Fighter per neutralizzarli, e un Bunker per mettere al riparo i generatori.',en:'DEFENCE sector. The Martians will locate the base and attack in growing waves; unblocked attacks hit the colony and destroy generators. Research Fighters and build them to neutralise them, and a Bunker to shelter your generators.'},
  space:{it:'SISTEMA SOLARE. Esplora i corpi celesti con le sonde e, soprattutto, raggiungi la TERRA: è lì che avvii la terraformazione, il tuo obiettivo finale.',en:'SOLAR SYSTEM. Explore the planets with probes and, above all, reach EARTH: that\'s where you start terraforming, your ultimate goal.'},
 };
 function firstTime(id, msg){ if(seen[id]) return; seen[id]=true; saveGame(); if(advisorOn && !tutorOn && !over) advEvents.push({kind:'tip', msg}); }
