@@ -2306,31 +2306,41 @@ function resolveAttack(wave){
   if(nf===0 && lasersFired===0 && wave>=5 && !over){ over='lose'; overReason='mars'; logEvent('lose',{id:'mars'}); }
 }
 // assalto marziano scriptato alla conversione del Juggernaut: la flotta "immortale" torna una volta sola e travolge la base.
-// Fedele all'originale (danno pesante e inevitabile), ma NON letale: gli equipaggi delle navi ripopolano, e salute/morale
-// restano sopra una soglia perche' la partita non e' persa a tavolino (la vittoria passa ancora dalla Terra).
+// Fedele all'originale (danno pesante e inevitabile). In NORMALE e DIFFICILE puo' essere FATALE se la base non e' preparata
+// (come nell'originale): niente pavimento su salute/morale. In FACILE e' attenuato (pavimenti + piu' superstiti) perche' la
+// modalita' assistita non deve far perdere a tavolino. Il Bunker protegge comunque i generatori.
 function marsReturnAssault(){
   if(marsReturnDone) return;
   marsReturnDone=true;
   const hadBunker=hasBunker();
-  // perdite di popolazione (la base e' devastata), con un pavimento di superstiti
-  const survivors=Math.max(40, Math.floor(pop.total*(hadBunker?0.55:0.4)));
+  const soft=(mode==='easy');   // Facile: versione attenuata, non letale
+  // perdite di popolazione (la base e' devastata) — piu' dure a difficolta' crescente
+  const survFrac = soft ? (hadBunker?0.55:0.40) : (mode==='hard' ? (hadBunker?0.22:0.12) : (hadBunker?0.35:0.20));
+  const survivors=Math.max(soft?40:8, Math.floor(pop.total*survFrac));
   const casualties=Math.max(0, Math.floor(pop.total)-survivors);
   pop.total=survivors;
   // generatori distrutti: la rete crolla alla sola batteria Mk I, a meno che il Bunker non li protegga
   let genLost=0;
   if(!hadBunker){ genLost=Math.max(0, gensInstalled.length-1); gensInstalled=['I']; genQueue=[]; }
-  // razzia di risorse: platino e un po' di scorte rubate
-  const ptStolen=Math.round((stock.Pt||0)*0.6); if(ptStolen>0) stock.Pt=Math.max(0,(stock.Pt||0)-ptStolen);
-  // colpo a salute/morale, con pavimento (sopravvivi per ricostruire)
-  pop.health=Math.max(28, pop.health-35);
-  pop.morale=Math.max(25, pop.morale-30);
+  // razzia di risorse: il platino (e in Difficile tutto) viene saccheggiato
+  const ptFrac = soft?0.6 : (mode==='hard'?1.0:0.8);
+  const ptStolen=Math.round((stock.Pt||0)*ptFrac); if(ptStolen>0) stock.Pt=Math.max(0,(stock.Pt||0)-ptStolen);
+  // colpo a salute/morale: in Facile con pavimento (sopravvivi per ricostruire); in Normale/Difficile senza rete (fedele)
+  const hHit = soft?35 : (mode==='hard'?70:55), mHit = soft?30 : (mode==='hard'?65:50);
+  pop.health = soft ? Math.max(28, pop.health-hHit) : Math.max(0, pop.health-hHit);
+  pop.morale = soft ? Math.max(25, pop.morale-mHit) : Math.max(0, pop.morale-mHit);
+  const fatal = !soft && (pop.health<=0 || pop.morale<=0);
+  if(fatal && !over){ over='lose'; overReason='mars'; }
   lastAtk={day:Math.floor(hour/24), wave:'∞', through:0, blocked:0, genLost, lasersFired:0, scripted:true};
-  logEvent('marte-ritorno');
-  const IT=lang==='it';
+  logEvent(fatal?'lose':'marte-ritorno', fatal?{id:'mars'}:undefined);
   const gIt=genLost?(' '+genLost+' generatore/i distrutto/i.'):(''); const gEn=genLost?(' '+genLost+' generator(s) destroyed.'):('');
   const bIt=hadBunker?' Il Bunker ha salvato i generatori.':''; const bEn=hadBunker?' The Bunker saved the generators.':'';
+  const endIt = fatal ? ' La base lunare è perduta: senza produzione, l\'umanità non ce la fa. È la fine.'
+    : ' L\'umanità sopravvive: gli equipaggi delle navi ripopolano la base.';
+  const endEn = fatal ? ' The lunar base is lost: with no production, humankind cannot make it. This is the end.'
+    : ' Humankind survives: the ships\' crews repopulate the base.';
   comms({kind:'alert', title:{it:'I MARZIANI SONO TORNATI',en:'THE MARTIANS HAVE RETURNED'},
-    body:{it:'Appena il Fleet Carrier è stato smontato per la conversione, un\'armata marziana è emersa da una base finora nascosta e ha travolto la Luna: '+casualties+' vittime, risorse razziate.'+gIt+bIt+' Era inevitabile — scriptato. Ma l\'umanità sopravvive: gli equipaggi delle navi ripopolano la base.',en:'The moment the Fleet Carrier was dismantled for conversion, a Martian armada emerged from a hidden base and overran the Moon: '+casualties+' casualties, resources plundered.'+gEn+bEn+' It was inevitable — scripted. But humankind survives: the ships\' crews repopulate the base.'},
+    body:{it:'Appena il Fleet Carrier è stato smontato per la conversione, un\'armata marziana è emersa da una base finora nascosta e ha travolto la Luna: '+casualties+' vittime, risorse razziate.'+gIt+bIt+' Era inevitabile — scriptato.'+endIt,en:'The moment the Fleet Carrier was dismantled for conversion, a Martian armada emerged from a hidden base and overran the Moon: '+casualties+' casualties, resources plundered.'+gEn+bEn+' It was inevitable — scripted.'+endEn},
     advice:{it:'Ricostruisci generatore e Laser, poi consegna il Terraformer sulla Terra col Juggernaut. Il Juggernaut è pronto: la via alla Terra è aperta.',en:'Rebuild the generator and Lasers, then deliver the Terraformer to Earth with the Juggernaut. The Juggernaut is ready: the way to Earth is open.'}});
 }
 function economyTick(h){
@@ -2441,7 +2451,7 @@ function economyTick(h){
       juggProposed=true;
       comms({kind:'event', title:{it:'TERRAFORMER · TROPPO PESANTE',en:'TERRAFORMER · TOO HEAVY'},
         body:{it:'Il Terraformer pesa '+TERRA_MASS+' tonnellate: nessuna nave della flotta può sollevarlo. Il capo della ricerca propone di convertire un Fleet Carrier in JUGGERNAUT, un cargo pesante capace di portarlo sulla Terra — ma la massa extra gli impedirà di ripartire: sarà un viaggio di sola andata.',en:'The Terraformer weighs '+TERRA_MASS+' tons: no ship in the fleet can lift it. The head of research proposes converting a Fleet Carrier into a JUGGERNAUT, a heavy freighter able to carry it to Earth — but the extra mass will stop it taking off again: a one-way trip.'},
-        advice:{it:'Tieni pronto un Fleet Carrier, poi convertilo in Juggernaut dal pannello della Terra. Attenzione: la conversione potrebbe scatenare una reazione marziana.',en:'Keep a Fleet Carrier ready, then convert it to a Juggernaut from the Earth panel. Beware: the conversion may provoke a Martian reaction.'}}); }
+        advice:{it:'Tieni pronto un Fleet Carrier, poi convertilo in Juggernaut dal pannello della Terra. ATTENZIONE: la conversione scatenerà un ultimo, violento ritorno marziano sulla Luna.'+(mode==='easy'?' Prepara comunque le difese.':' In questa modalità, se la base non è preparata l\'assalto può essere FATALE: prima di convertire, costruisci un BUNKER (protegge i generatori), tieni generatori di scorta e popolazione, e porta salute e morale al massimo.'),en:'Keep a Fleet Carrier ready, then convert it to a Juggernaut from the Earth panel. WARNING: the conversion will trigger one last, violent Martian return on the Moon.'+(mode==='easy'?' Prepare your defences anyway.':' In this mode, if the base is unprepared the assault can be FATAL: before converting, build a BUNKER (it shields the generators), keep spare generators and population, and bring health and morale to the maximum.')}}); }
     // 2) indipendenza delle colonie: parte DOPO la consegna del Terraformer (la via alla vittoria e' gia' assicurata), una colonia alla volta
     if(terraDelivered && nextIndepDay!=null){
       let guard=0;
@@ -2452,9 +2462,12 @@ function economyTick(h){
         delete colonies[id]; delete colonyStore[id]; independents[id]=true;
         logEvent('colonia-indipendente',{id});
         const nm=(I18N[lang].space.bodies[id]||id);
+        const firstIndep=(Object.keys(independents).length===1);   // la PRIMA volta SOLACORE spiega per esteso la meccanica nuova
         comms({kind:'alert', title:{it:'COLONIA INDIPENDENTE',en:'COLONY DECLARES INDEPENDENCE'},
-          body:{it:'La colonia di '+nm+' ha dichiarato l\'indipendenza: non invia più minerali alla Luna e non è più raggiungibile. Preferiscono restare dove sono anziché tornare sulla Terra.',en:'The colony on '+nm+' has declared independence: it no longer ships minerals to the Moon and can no longer be reached. They would rather stay where they are than return to Earth.'},
-          advice:{it:'La terraformazione è già in corso e non dipende più dalle colonie: prosegui. Tieni la Luna difesa e attendi che la Terra sia pronta.',en:'Terraforming is already under way and no longer depends on the colonies: carry on. Keep the Moon defended and wait for Earth to be ready.'}});
+          body: firstIndep
+            ? {it:'Comandante, accade qualcosa di nuovo: la colonia di '+nm+' ha dichiarato l\'INDIPENDENZA. Ora che la Terra sta rinascendo, i coloni preferiscono restare dove sono. Una colonia indipendente smette di inviare minerali alla Luna e non è più raggiungibile: le navi che vi atterrano sono perdute. Col tempo altre potrebbero seguirla.',en:'Commander, something new is happening: the colony on '+nm+' has declared INDEPENDENCE. Now that Earth is being reborn, the colonists would rather stay put. An independent colony stops shipping minerals to the Moon and can no longer be reached: ships that land there are lost. In time others may follow.'}
+            : {it:'Anche la colonia di '+nm+' ha dichiarato l\'indipendenza: non invia più minerali e non è più raggiungibile.',en:'The colony on '+nm+' has also declared independence: it no longer ships minerals and can no longer be reached.'},
+          advice:{it:'Non è un problema: la terraformazione è già in corso e non dipende più dalle colonie. Tieni la Luna difesa e attendi il bollettino che annuncia la Terra pronta.',en:'It is not a problem: terraforming is already under way and no longer depends on the colonies. Keep the Moon defended and wait for the bulletin announcing Earth is ready.'}});
         nextIndepDay = (Object.keys(colonies).length? day+INDEP_GAP : null);
       }
     }
@@ -3083,7 +3096,8 @@ function renderScreen(){
       else if((built.terra||0)<1) action = `<span class="badge">${IT?'Richiede: Terraformer costruito (serve Cromo dalle colonie)':'Requires: Terraformer built (needs Chromium from colonies)'}</span>`;
       else if(!marsConquered) action = `<span class="badge">${IT?'Richiede: Marte conquistato — i Marziani impediscono la terraformazione':'Requires: Mars conquered — the Martians prevent terraforming'}</span>`;
       else if(!juggernautBuilt){
-        extra += `<div class="pnote" style="margin-top:6px">${IT?('Il Terraformer pesa '+TERRA_MASS+' t: troppo per Carrack e Fleet Carrier. Va convertito un Fleet Carrier in JUGGERNAUT (sola andata).'):('The Terraformer weighs '+TERRA_MASS+' t: too much for a Carrack or Fleet Carrier. A Fleet Carrier must be converted into a JUGGERNAUT (one-way).')}</div>`;
+        extra += `<div class="pnote" style="margin-top:6px">${IT?('Il Terraformer pesa '+TERRA_MASS+' t: troppo per Carrack e Fleet Carrier. Va convertito un Fleet Carrier in JUGGERNAUT (sola andata).'):('The Terraformer weighs '+TERRA_MASS+' t: too much for a Carrack or Fleet Carrier. A Fleet Carrier must be converted into a JUGGERNAUT (one-way).')}</div>`
+          + `<div class="pnote" style="margin-top:6px;color:var(--amber)">${IT?('⚠ La conversione scatenerà un violento ritorno marziano sulla Luna.'+(mode!=='easy'?' Impreparata, la base può essere distrutta: prepara Bunker, generatori di scorta, popolazione e salute/morale alti PRIMA di convertire.':' Tieni su le difese.')):('⚠ The conversion will trigger a violent Martian return on the Moon.'+(mode!=='easy'?' Unprepared, the base can be destroyed: ready a Bunker, spare generators, population and high health/morale BEFORE converting.':' Keep your defences up.'))}</div>`;
         action = (built.carrier||0)>0
           ? `<button class="btn warnbtn" data-act="convertJuggernaut" data-tip="sBody">${IT?'Converti un Fleet Carrier in Juggernaut':'Convert a Fleet Carrier into a Juggernaut'}</button>`
           : `<span class="badge">${IT?'Richiede un Fleet Carrier da convertire in Juggernaut':'Requires a Fleet Carrier to convert into a Juggernaut'}</span>`;
