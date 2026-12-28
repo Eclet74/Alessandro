@@ -36,10 +36,22 @@ indipendenza colonie, Terra pronta, ri-colonizzazione).
   **Reattore** (non con la sonda), quindi nessuna perdita didattica; aggiornato l'hint del Grazer e
   garantita la retro-compatibilità dei salvataggi (la probe viene aggiunta se assente).
 
+**Deviazioni CORRETTE (28/12/2026, "semplificazioni"):**
+- **C.T.R. (Civilization Technology Rating).** Mancava del tutto (manuale, icona Log). Aggiunto:
+  `ctrStat()` = navi in servizio + colonie (Luna inclusa) + popolazione totale, con chip **CTR**
+  nella barra di stato in alto e tooltip bilingue. Parte da 101 e cresce con colonie/navi.
+- **Requisiti mining reali.** Erano hardcoded (`✓ 100 kW` / `✓ 100` fissi) e il toggle non aveva
+  vincoli. Ora il settore Risorse mostra energia e popolazione **effettive** (verde se ≥ soglia,
+  ambra se sotto) e `economyTick` produce solo con **pop ≥ 50 e capacità ≥ 30 kW** (manuale,
+  Resources Station). Sulla Luna di norma sempre soddisfatti; se la popolazione crolla (epidemia/
+  deficit) l'estrazione ora si ferma davvero.
+
 **Restano semplificazioni accettate (non violano le regole):** modello popolazione delle colonie non
-individuale (le colonie estraggono soltanto; soglia 50/30kW non applicata per-colonia, ma ogni
-colonia ha 1 nodulo=100 quindi sempre ≥50); albero di ricerca ridotto; propagazione epidemia
-semplificata; nessuna schermata punteggio C.T.R.; passo "Probe Data" come ricerca saltato. Vedi §9.
+individuale (le colonie estraggono soltanto; la soglia 50/30kW non è applicata per-singola-colonia,
+ma ogni colonia ha 1 nodulo=100 e una Energy Station, quindi sempre ≥50 e ≥30 kW); albero di ricerca
+a 12 tecnologie (copre navi/armi/energia/supplementi canonici, senza i molti sotto-livelli
+dell'originale); propagazione epidemia semplificata. Lo step "Analizza dati sonda" (Probe→Ricerca→
+Colonia) **è presente** e funzionante. Vedi §9.
 
 ---
 

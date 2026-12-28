@@ -219,6 +219,7 @@
   .statusbig .l{font-size:10.5px;letter-spacing:.24em;color:var(--muted);display:block}
   .statusbig .v{font-size:20px;letter-spacing:.14em;color:#eaf4ff;margin-top:3px;display:block}
   .crow .v.ok{color:var(--ok)}
+  .crow .v.warn{color:var(--amber)}   /* requisito non soddisfatto (es. mining: pop<50 o energia<30 kW) */
   .min{display:grid;grid-template-columns:1fr 120px 150px;align-items:center;gap:12px;padding:10px 10px;
     border:1px solid var(--edge);border-radius:7px;margin-bottom:7px;background:rgba(14,22,32,.45)}
   .min.absent{opacity:.5}
@@ -1408,6 +1409,7 @@ body.mob .solmon{display:none!important}
         <div class="chip energy" data-tip="pw"><div class="k" data-i18n="pwK">POWER</div><div class="v" id="tbPower">100<u>kW</u></div></div>
         <div class="chip" data-tip="pp"><div class="k" data-i18n="ppK">POPULATION</div><div class="v" id="tbPop">100</div></div>
         <div class="chip" data-tip="tf"><div class="k">TERRAFORM</div><div class="v" id="tbTerra">0%</div></div>
+        <div class="chip" data-tip="ctr"><div class="k">CTR</div><div class="v" id="tbCtr">—</div></div>
         <div class="chip" data-tip="md"><div class="k">MODE</div><div class="v" id="tbMode">—</div></div>
         <button class="advtoggle" id="advToggle" data-tip="adv" aria-label="SOLACORE"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.2" fill="none" stroke="currentColor" stroke-width="1.6" opacity=".5"/><circle cx="12" cy="12" r="5.2" fill="none" stroke="currentColor" stroke-width="1.6" opacity=".85"/><circle cx="12" cy="12" r="2.2" fill="currentColor"/></svg></button>
         <button class="sysbtn" id="sysBtn" data-tip="menu" aria-label="Menu">☰</button>
@@ -1676,7 +1678,7 @@ const I18N = {
       t1:"Advance time by one hour", t6:"Advance time by six hours",
       t24:"Advance time by one day", tev:"Run time until the next significant event",
       logdl:"Download the game log (events + state) — shortcut: L",
-      pw:"Power output available to the base (kW)", pp:"Colonists currently living in this base",
+      pw:"Power output available to the base (kW)", pp:"Colonists currently living in this base", ctr:"Civilization Technology Rating: ships in service + colonies + total colony population",
       al:"Base status: NOMINAL, WARNING or CRITICAL", lang:"Interface language", menu:"Game menu: save, load, new game",
       gBuild:"Build and install this generator (consumes minerals)",
       gLock:"Install the previous Mark first to unlock this one",
@@ -1750,7 +1752,7 @@ const I18N = {
       t1:"Avanza il tempo di un'ora", t6:"Avanza il tempo di sei ore",
       t24:"Avanza il tempo di un giorno", tev:"Avanza fino al prossimo evento rilevante",
       logdl:"Scarica il log di gioco (eventi + stato) — scorciatoia: L",
-      pw:"Energia disponibile per la base (kW)", pp:"Coloni attualmente presenti in questa base",
+      pw:"Energia disponibile per la base (kW)", pp:"Coloni attualmente presenti in questa base", ctr:"Civilization Technology Rating: navi in servizio + colonie + popolazione totale delle colonie",
       al:"Stato della base: NOMINALE, AVVISO o CRITICO", lang:"Lingua dell'interfaccia", menu:"Menu partita: salva, carica, nuova partita",
       gBuild:"Costruisci e installa questo generatore (consuma minerali)",
       gLock:"Installa prima il Mark precedente per sbloccare questo",
@@ -2230,6 +2232,9 @@ function terraReady(){ return researchDone.includes('terra'); }
 function canTerraform(){ return terraReady() && (built.terra||0)>0 && marsConquered && terraDelivered; }   // serve: Terraformer costruito (Cromo), Marte conquistato e Terraformer consegnato sulla Terra (REGOLE §1)
 function terraUpkeepOk(h){ for(const id in TERRA_UP){ if((stock[id]||0) < TERRA_UP[id]/24*h) return false; } return true; }
 function energyNet(){ return energyCapacity()-energyDraw(); }
+/* C.T.R. — Civilization Technology Rating (manuale, icona Log): navi in servizio + colonie + popolazione totale delle colonie.
+   La Luna conta come colonia fondatrice; ogni colonia esterna ospita 100 persone (1 nodulo). */
+function ctrStat(){ const co=Object.keys(colonies).length; const ships_=ships.length; const popTot=Math.floor(pop.total)+100*co; return {ships:ships_, colonies:co+1, pop:popTot, total:ships_+(co+1)+popTot}; }
 function totalStock(){ let t=0; for(const id in stock) t+=stock[id]; return t; }
 function totalRate(){ return Math.round(MINERALS.reduce((a,m)=>a+mrate(m.moon),0)*DIF().yield); }
 
@@ -2346,7 +2351,7 @@ function marsReturnAssault(){
 function economyTick(h){
   const dif=DIF();
   const powered = energyNet()>=0;   // in deficit la base va a batterie d'emergenza: miniere, produzione e ricerca si fermano
-  if(mining && powered){ MINERALS.forEach(m=>{ if(m.moon>0) stock[m.id]+=(mrate(m.moon)/24)*h*dif.yield; }); }
+  if(mining && powered && pop.total>=50 && energyCapacity()>=30){ MINERALS.forEach(m=>{ if(m.moon>0) stock[m.id]+=(mrate(m.moon)/24)*h*dif.yield; }); }   // vincoli canonici (manuale, Resources Station): >=50 persone e >=30 kW
   // colonie fuori dalla Luna: estraggono soltanto, in un deposito locale (REGOLE §6,§11); i minerali
   // raggiungono la Luna solo quando una nave da trasporto Carrack li spedisce (sotto)
   for(const id in colonies){ const bd=BODYDATA[id]; if(!bd||!bd.res) continue;
@@ -2825,8 +2830,8 @@ function renderScreen(){
             <div class="statusbig"><span class="dot ${stDot}"></span><div><span class="l">${r.status}</span><span class="v">${stTxt}</span></div></div>
             <div class="divz"></div>
             <div class="cons">${r.req}</div>
-            <div class="crow"><span class="l">${r.reqPower}</span><span class="v ok">✓ 100 kW</span></div>
-            <div class="crow"><span class="l">${r.reqPop}</span><span class="v ok">✓ 100</span></div>
+            <div class="crow"><span class="l">${r.reqPower}</span><span class="v ${energyCapacity()>=30?'ok':'warn'}">${energyCapacity()>=30?'✓':'✕'} ${Math.round(energyCapacity())} kW</span></div>
+            <div class="crow"><span class="l">${r.reqPop}</span><span class="v ${pop.total>=50?'ok':'warn'}">${pop.total>=50?'✓':'✕'} ${Math.floor(pop.total)}</span></div>
             <div style="margin-top:16px">
               <button class="btn ${mining?'warnbtn':''}" data-act="mine" data-tip="resAct">${mining?r.deactivate:r.activate}</button>
             </div>
@@ -3764,6 +3769,7 @@ function renderTop(){
   const pw=document.getElementById('tbPower'); if(pw) pw.innerHTML=`${net>=0?'+':''}${fmt(net)}<u>kW</u>`;
   const pp=document.getElementById('tbPop'); if(pp) pp.textContent=Math.floor(pop.total);
   const tf=document.getElementById('tbTerra'); if(tf) tf.textContent=Math.round(goalTerraform)+'%';
+  const ct=document.getElementById('tbCtr'); if(ct) ct.textContent=ctrStat().total;
   const md=document.getElementById('tbMode'); if(md){ md.textContent=modeName(mode,IT); md.style.color=MODE_COL[mode]; }
   const at=document.getElementById('advToggle'); if(at) at.classList.toggle('on', advisorOn);
   const al=document.getElementById('tbAlert'); if(al){
