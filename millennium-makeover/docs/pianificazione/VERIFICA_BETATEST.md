@@ -61,6 +61,31 @@ Esito generale: rapporto **accurato**; quasi tutte le affermazioni di codice ris
 - Tempi di viaggio compressi e Fleet Carrier/Terraformer con costi ridotti: coerenti coi nostri dati
   (già noti/accettati come semplificazioni moderne).
 
+## Stato correzioni (28/12/2026) — tutte applicate
+
+- **Bug 1 ✅ corretto**: le azioni sono bloccate quando `over` è attivo; se un'azione conclude la
+  partita (conversione Juggernaut fatale) si chiude subito (clearSave + showEnd) invece di salvare
+  uno stato "morto". Niente più resurrezione al reload né softlock.
+- **Bug 2 ✅ corretto**: potenza di cantiere della Sonda 200→**50 kW** (fedele all'originale): la prima
+  sonda non manda più in deficit.
+- **Bug 3 ✅ corretto**: `costTokens` mostra il costo **effettivo** (×difficoltà), non più il base.
+- **Bug 4 ✅ corretto**: `researchState` restituisce `queued` se già in coda → niente duplicati.
+- **Bug 5 ✅ corretto (rimozione)**: tolte dall'albero `shield`, `fusion`, `habitat` (inerti, non
+  canoniche). *Alternativa possibile: dar loro un effetto reale — da valutare con l'utente.*
+- **Bug 6 ✅ corretto**: 5 testi "Fighter = ricerca Laser" → "ricerca Caccia".
+- **Bug 7 ✅ corretto**: annullare coda produzione/generatori **rimborsa** i materiali; aggiunto il
+  pulsante **Annulla** sul generatore in cantiere.
+- **Bug 8 ✅ corretto**: riserve vitali (O₂/acqua/cibo/riciclo) ora **dinamiche** (legate a salute ed
+  energia), non più valori fissi.
+- **Bug 9 ✅ corretto**: `draw` applicato → i consumi variano con la difficoltà (Difficile ×1.25,
+  Facile ×0.8). *Impatto bilanciamento: Difficile ha consumi più alti — da monitorare.*
+- **Bug 11 ✅ corretto**: testo tutorial "Modulo Abitativo" → descrizione corretta del Nodulo.
+- **Bug 10, 12–17**: non ancora affrontati (accessibilità tastiera, plurali bollettini, log salvato,
+  messaggio salvataggio non valido, ecc.) — minori/da valutare.
+
+**Note di bilanciamento da monitorare** (segnalate, non "bug"): endgame Difficile lungo, varianza
+ondate sui generatori, morale binario. Non toccati: sono scelte di tuning da decidere con l'utente.
+
 ## Priorità di correzione suggerita
 
 1. **Bug 1** (fine partita zombie) — l'unico che rompe la campagna in modo irreversibile.

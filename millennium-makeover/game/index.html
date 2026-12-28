@@ -1830,10 +1830,7 @@ const RESEARCH = [
   {id:"carrack",g:"ships",   h:480, st:"lock", req:"grazer"},
   {id:"fighter",g:"weapons", h:300, st:"avail"},
   {id:"laser",  g:"weapons", h:420, st:"avail"},
-  {id:"shield", g:"weapons", h:540, st:"lock", req:"laser"},
   {id:"reactor",g:"energy",  h:200, st:"avail"},
-  {id:"fusion", g:"energy",  h:600, st:"lock", req:"reactor"},
-  {id:"habitat",g:"colony",  h:180, st:"avail"},
   {id:"vaccine",g:"colony",  h:200, st:"avail"},
   {id:"terra",  g:"colony",  h:720, st:"lock", req:"reactor"},
 ];
@@ -2227,7 +2224,7 @@ function seedStock(){ const base={Al:30,Si:30,Fe:20,Ti:12}, k=DIF().seed; MINERA
 seedStock();
 
 function energyCapacity(){ return gensInstalled.reduce((a,mk)=>{ const g=GEN.find(x=>x.mk===mk); return a+(g?g.out:0); },0); }
-function energyDraw(){ let d=LIFE_DRAW; if(mining) d+=MINE_DRAW; if(terraforming) d+=TERRA_DRAW; if(prodQueue.length){ const it=PRODITEMS.find(x=>x.id===prodQueue[0].id); if(it) d+=it.pw; } if(genQueue.length) d+=genQueue[0].pw; return d; }
+function energyDraw(){ let d=LIFE_DRAW; if(mining) d+=MINE_DRAW; if(terraforming) d+=TERRA_DRAW; if(prodQueue.length){ const it=PRODITEMS.find(x=>x.id===prodQueue[0].id); if(it) d+=it.pw; } if(genQueue.length) d+=genQueue[0].pw; return d*DIF().draw; }   // moltiplicatore consumi per difficolta' (Difficile ×1.25, Facile ×0.8): prima dichiarato ma non applicato
 function terraReady(){ return researchDone.includes('terra'); }
 function canTerraform(){ return terraReady() && (built.terra||0)>0 && marsConquered && terraDelivered; }   // serve: Terraformer costruito (Cromo), Marte conquistato e Terraformer consegnato sulla Terra (REGOLE §1)
 function terraUpkeepOk(h){ for(const id in TERRA_UP){ if((stock[id]||0) < TERRA_UP[id]/24*h) return false; } return true; }
@@ -2253,6 +2250,8 @@ function costTokens(obj, highlight){
   }).filter(Boolean).join(' · ');
 }
 function spend(c){ const e=effCost(c); for(const id in e) stock[id]=(stock[id]||0)-e[id]; }
+// rimborso dei materiali quando si annulla una coda (produzione o generatori): restituisce il costo effettivo di ogni elemento
+function refundItems(list){ (list||[]).forEach(en=>{ const it=(en.id?PRODITEMS.find(x=>x.id===en.id):null)||(en.mk?GEN.find(g=>g.mk===en.mk):null); if(it){ const eff=effCost(it.c||{}); for(const id in eff) stock[id]=(stock[id]||0)+eff[id]; } }); }
 
 function prodState(it){ if(it.max && (built[it.id]||0)>=it.max) return 'maxed'; if(it.st==='build') return 'build'; if(it.st==='research'){ const key=it.gate||it.id; return researchDone.includes(key)?'build':'research'; } return 'milestone'; }
 function researchState(it){ if(researchDone.includes(it.id)) return 'done'; if(researchQueue.some(q=>q.id===it.id)) return 'queued'; if(!it.req || researchDone.includes(it.req)) return 'avail'; return 'lock'; }   // 'queued' evita di accodare la stessa ricerca piu' volte (il dispatch avvia solo se 'avail')
@@ -2762,7 +2761,7 @@ function renderScreen(){
     const rows = GEN.map(g=>{
       const gs = genStateOf(g), building = (g.mk===bmk);
       let act;
-      if(building){ const q=genQueue[0], pct=Math.round((1-q.hLeft/q.total)*100); act = `<span class="badge on">⏳ ${pct}% · ${hoursFmt(q.hLeft)}</span>`; }
+      if(building){ const q=genQueue[0], pct=Math.round((1-q.hLeft/q.total)*100); act = `<span class="badge on">⏳ ${pct}% · ${hoursFmt(q.hLeft)}</span> <button class="btn sm warnbtn" data-act="clearGen">${IT?'Annulla':'Cancel'}</button>`; }
       else if(gs==='installed') act = `<span class="badge on">${e.installed}</span>`;
       else if(gs==='build') act = (!busy && canAfford(g.c))
         ? `<button class="btn" data-act="buildGen" data-mk="${g.mk}" data-tip="gBuild">${e.build}</button>`
@@ -2961,10 +2960,11 @@ function renderScreen(){
             <div class="bro hero"><span class="l">${l.population}</span><span class="v">${Math.floor(pop.total)}</span></div>
             <div class="load"><div class="lh"><span>${l.occupancy}</span><span>${Math.floor(pop.total)} / ${pop.cap}</span></div><div class="track"><div class="fill" style="width:${Math.min(100,Math.round(pop.total/pop.cap*100))}%"></div></div></div>
             <div class="divz"></div>
-            <div class="crow"><span class="l">${l.oxygen}</span><span class="v ok">98%</span></div>
-            <div class="crow"><span class="l">${l.water}</span><span class="v ok">96%</span></div>
-            <div class="crow"><span class="l">${l.food}</span><span class="v">82%</span></div>
-            <div class="crow"><span class="l">${l.recycling}</span><span class="v ok">99.2%</span></div>
+            ${(()=>{ const h=pop.health, pw=energyNet()>=0; const ox=pw?Math.min(99,Math.round(h+5)):Math.max(0,Math.round(h-20)), wa=pw?Math.min(99,Math.round(h+2)):Math.max(0,Math.round(h-22)), fo=Math.max(0,Math.round(h*(pop.total/Math.max(1,pop.cap))-8)); const cl=v=>v>=50?'ok':'warn'; return `
+            <div class="crow"><span class="l">${l.oxygen}</span><span class="v ${cl(ox)}">${ox}%</span></div>
+            <div class="crow"><span class="l">${l.water}</span><span class="v ${cl(wa)}">${wa}%</span></div>
+            <div class="crow"><span class="l">${l.food}</span><span class="v ${cl(fo)}">${fo}%</span></div>`; })()}
+            ${(()=>{ const rc=energyNet()>=0?Math.min(99.5,90+pop.morale*0.1):Math.max(40,70-(-energyNet()/20)); return `<div class="crow"><span class="l">${l.recycling}</span><span class="v ${rc>=50?'ok':'warn'}">${rc.toFixed(1)}%</span></div>`; })()}
           </div>
           <div class="col">
             <h3>${l.vitals}</h3>
@@ -3626,8 +3626,8 @@ document.getElementById('screen').addEventListener('click', e=>{
     if(a==='mine'){ mining=!mining; logEvent('mine-'+(mining?'on':'off')); }
     else if(a==='buildItem'){ const it=PRODITEMS.find(x=>x.id===act.dataset.id); if(it && prodState(it)==='build' && canAfford(it.c)){ spend(it.c); const t=Math.max(1,it.h); prodQueue.push({id:it.id,total:t,hLeft:t}); logEvent('prod-start',{id:it.id, ore:t}); } }
     else if(a==='buildGen'){ const g=GEN.find(x=>x.mk===act.dataset.mk); if(g && genStateOf(g)==='build' && !genQueue.length && canAfford(g.c)){ spend(g.c); const t=Math.max(1,g.h); genQueue.push({mk:g.mk,out:g.out,pw:g.pw,total:t,hLeft:t}); logEvent('gen-start',{id:'Mk'+g.mk, ore:t}); } }
-    else if(a==='clearGen') genQueue=[];
-    else if(a==='clearQueue') prodQueue=[];
+    else if(a==='clearGen'){ refundItems(genQueue); genQueue=[]; }
+    else if(a==='clearQueue'){ refundItems(prodQueue); prodQueue=[]; }
     else if(a==='trainAdd'){ const ar=act.dataset.area; const room=Math.min(TRAIN_AREA_MAX-training[ar], recruits, 10); if(room>0){ training[ar]+=room; recruits-=room; } }
     else if(a==='trainClear'){ const ar=act.dataset.area; recruits+=training[ar]; training[ar]=0; trainProg[ar]=0; }
     else if(a==='startResearch'){ const it=RESEARCH.find(x=>x.id===act.dataset.id); if(it && researchState(it)==='avail'){ const t=Math.max(1,Math.round(it.h*DIF().time)); researchQueue.push({id:it.id,total:t,hLeft:t}); logEvent('research-start',{id:it.id, ore:t}); } }
@@ -3902,7 +3902,7 @@ const TUT=[
  {txt:{it:'La ricerca richiede tempo: il Reattore circa 200 ore. Avanza l\'orologio per completarla — ma non saltare sempre al +1 GIORNO: con balzi lunghi rischi di non accorgerti dell\'energia che va in rosso o della salute che cala. Alterna +6H e +1G e controlla sempre lo stato in alto.',en:'Research takes time: the Reactor about 200 hours. Advance the clock to finish it — but don\'t always jump +1 DAY: long leaps can hide power going red or health dropping. Alternate +6H and +1D and always watch the top bar.'}, target:'.time'},
  {txt:{it:'Fai passare alcuni giorni finché la ricerca del Reattore è completata: comparirà la spunta ✓.',en:'Let a few days pass until Reactor research is complete: a ✓ will appear.'}, target:'.time', cond:()=>researchDone.includes('reactor')},
  {txt:{it:'Apri il cantiere di PRODUZIONE: qui costruisci strutture e navi spendendo minerali e tempo.',en:'Open the PRODUCTION yard: here you build structures and ships, spending minerals and time.'}, target:'#nav [data-screen="prod"]', cond:()=>current==='prod'},
- {txt:{it:'Esempio concreto: il MODULO ABITATIVO costa Al 200 · Si 150 e richiede circa 60 ore. Se il costo è in rosso non hai abbastanza minerali: continua a estrarre e avanzare finché diventa disponibile, poi costruiscilo — aumenterà la popolazione ospitabile.',en:'A concrete example: the HABITAT MODULE costs Al 200 · Si 150 and takes about 60 hours. If the cost is red you lack minerals: keep mining and advancing until it becomes available, then build it — it raises your population cap.'}, target:'[data-act="buildItem"][data-id="nodule"]', cond:()=>built.nodule||prodQueue.some(q=>q.id==='nodule')},
+ {txt:{it:'Esempio concreto: il NODULO è l\'alloggio che aumenta la popolazione ospitabile (fino a 600 sulla Luna). Costa diversi minerali e molto tempo: se il costo è in rosso non hai abbastanza minerali — continua a estrarre e avanzare finché diventa disponibile, poi costruiscilo.',en:'A concrete example: the NODULE is the habitat that raises your population cap (up to 600 on the Moon). It costs several minerals and a lot of time: if the cost is red you lack minerals — keep mining and advancing until it becomes available, then build it.'}, target:'[data-act="buildItem"][data-id="nodule"]', cond:()=>built.nodule||prodQueue.some(q=>q.id==='nodule')},
  {txt:{it:'Apri il SUPPORTO VITALE: qui vedi popolazione, salute e morale. Ricorda: se l\'energia va in deficit, salute e morale calano fino alla sconfitta.',en:'Open LIFE SUPPORT: here you see population, health and morale. Remember: if power goes into deficit, health and morale fall toward defeat.'}, target:'#nav [data-screen="life"]', cond:()=>current==='life'},
  {txt:{it:'Apri il SISTEMA SOLARE. La Luna da sola non basta: per vincere servono minerali e volatili che qui non trovi — li ottieni esplorando e colonizzando gli altri mondi.',en:'Open the SOLAR SYSTEM. The Moon alone is not enough: victory needs minerals and volatiles you can\'t get here — you obtain them by exploring and colonising other worlds.'}, target:'#nav [data-screen="space"]', cond:()=>current==='space'},
  {txt:{it:'Ogni mondo parte "inesplorato". Per esplorarlo costruisci una SONDA (settore Produzione) e lanciala dal pannello del mondo selezionato: viaggia qualche giorno, poi rivela i minerali presenti e se è abitabile.',en:'Each world starts "unexplored". To explore it, build a PROBE (Production sector) and launch it from the selected world\'s panel: it travels for a few days, then reveals the world\'s minerals and whether it is habitable.'}, target:'.sysmap'},
