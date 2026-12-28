@@ -1643,7 +1643,7 @@ const I18N = {
       items:{nodule:"Nodule · Habitat",bunker:"Bunker",probe:"Probe",grazer:"Grazer",carrack:"Carrack",waverider:"Waverider",fighter:"Fighter",carrier:"Fleet Carrier",laser:"Orbital Laser",terra:"Terraformer",sios:"S.I.O.S."},
       reqs:{carrier:"Fleet Carrier research",uranium:"a Uranium colony",mars:"Mars conquered",mkix:"SolaGen Mark IX"}},
     research:{sub:"TECHNOLOGY RESEARCH & DEVELOPMENT", lab:"RESEARCH LAB", idle:"NO ACTIVE RESEARCH", idleSub:"select a technology to begin study",
-      researching:"RESEARCHING", remaining:"remaining", clear:"CANCEL", tree:"TECHNOLOGY TREE", start:"RESEARCH", req:"requires",
+      researching:"RESEARCHING", remaining:"remaining", clear:"CANCEL", tree:"TECHNOLOGY TREE", start:"RESEARCH", req:"requires", queued:"queued",
       moveUp:"higher priority", moveDown:"lower priority", reorderHint:"Use ▲▼ to change priority — work in progress is paused and kept, not lost.",
       note:"Research unlocks ships, weapons, reactors and colony technology; each project takes time.",
       groups:{ships:"PROPULSION & SHIPS",weapons:"WEAPONS & DEFENCE",energy:"ENERGY",colony:"COLONY & TERRAFORMING"},
@@ -1717,7 +1717,7 @@ const I18N = {
       items:{nodule:"Nodulo · Alloggio",bunker:"Bunker",probe:"Sonda",grazer:"Grazer",carrack:"Carrack",waverider:"Waverider",fighter:"Caccia",carrier:"Fleet Carrier",laser:"Laser Orbitale",terra:"Terraformer",sios:"S.I.O.S."},
       reqs:{carrier:"ricerca Fleet Carrier",uranium:"una colonia con Uranio",mars:"conquista di Marte",mkix:"SolaGen Mark IX"}},
     research:{sub:"RICERCA E SVILUPPO TECNOLOGICO", lab:"LABORATORIO", idle:"NESSUNA RICERCA ATTIVA", idleSub:"scegli una tecnologia per iniziare lo studio",
-      researching:"IN STUDIO", remaining:"rimanenti", clear:"ANNULLA", tree:"ALBERO TECNOLOGICO", start:"RICERCA", req:"richiede",
+      researching:"IN STUDIO", remaining:"rimanenti", clear:"ANNULLA", tree:"ALBERO TECNOLOGICO", start:"RICERCA", req:"richiede", queued:"in coda",
       moveUp:"priorità più alta", moveDown:"priorità più bassa", reorderHint:"Usa ▲▼ per cambiare priorità — il lavoro in corso si mette in pausa e non va perso.",
       note:"La ricerca sblocca navi, armi, reattori e tecnologie coloniali; ogni progetto richiede tempo.",
       groups:{ships:"PROPULSIONE E NAVI",weapons:"ARMI E DIFESA",energy:"ENERGIA",colony:"COLONIA E TERRAFORMAZIONE"},
@@ -1810,7 +1810,7 @@ function matIcon(id, avail){ const s=MAT_SVG[id]; return s?('<span class="micon'
 const PRODITEMS = [
   {id:"nodule",   g:"struct", cost:"O 20 · N 40 · Ti 100 · Al 20 · Si 10 · Fe 10", h:792, pw:410, st:"build", max:5},
   {id:"bunker",   g:"struct", cost:"Ti 350 · Fe 50",           h:240,  pw:200,   st:"build"},
-  {id:"probe",    g:"ships",  cost:"Ti 2 · Al 2 · Si 1 · Fe 1",h:125,  pw:200,   st:"research"},
+  {id:"probe",    g:"ships",  cost:"Ti 2 · Al 2 · Si 1 · Fe 1",h:125,  pw:50,    st:"research"},   // potenza di cantiere ridotta a 50 kW (fedele all'originale): con SolaGen Mk I (100 kW) la prima sonda non manda piu' in deficit
   {id:"grazer",   g:"ships",  cost:"O 2 · H2O 2 · N 2 · Ti 10 · Al 5 · Si 4",h:198,  pw:200,   st:"research"},
   {id:"carrack",  g:"ships",  cost:"H 30 · O 40 · Ti 710 · Al 320 · Cu 150 · Si 250", h:168,  pw:2200,  st:"research", max:8},
   {id:"waverider",g:"ships",  cost:"O 10 · H2O 10 · N 10 · Ti 42 · Cu 8 · Si 15",     h:120,  pw:760,   st:"research"},
@@ -2255,7 +2255,7 @@ function costTokens(obj, highlight){
 function spend(c){ const e=effCost(c); for(const id in e) stock[id]=(stock[id]||0)-e[id]; }
 
 function prodState(it){ if(it.max && (built[it.id]||0)>=it.max) return 'maxed'; if(it.st==='build') return 'build'; if(it.st==='research'){ const key=it.gate||it.id; return researchDone.includes(key)?'build':'research'; } return 'milestone'; }
-function researchState(it){ if(researchDone.includes(it.id)) return 'done'; if(!it.req || researchDone.includes(it.req)) return 'avail'; return 'lock'; }
+function researchState(it){ if(researchDone.includes(it.id)) return 'done'; if(researchQueue.some(q=>q.id===it.id)) return 'queued'; if(!it.req || researchDone.includes(it.req)) return 'avail'; return 'lock'; }   // 'queued' evita di accodare la stessa ricerca piu' volte (il dispatch avvia solo se 'avail')
 function genStateOf(g){ if(gensInstalled.includes(g.mk)) return 'installed'; if(!g.req || gensInstalled.includes(g.req)) return 'build'; return 'lock'; }
 
 function applyProdEffect(id){ built[id]=(built[id]||0)+1; const e=EFFECTS[id]; if(e){ if(e.popCap) pop.cap=Math.min(600, pop.cap+e.popCap); if(e.terra) goalTerraform=Math.min(100,goalTerraform+e.terra); } }  // tetto popolazione Luna = 600 (manuale)
@@ -2930,6 +2930,8 @@ function renderScreen(){
           ? `<button class="btn" data-act="startResearch" data-id="${it.id}" data-tip="rStart">${rc.start}</button>`
           : rs==='done'
           ? `<span class="badge on">✓</span>`
+          : rs==='queued'
+          ? `<span class="badge">${rc.queued}</span>`
           : `<span class="badge">${rc.req}: ${rc.items[it.req]}</span>`;
         const tipAttr = advisorOn && rdesc[it.id] ? ` data-tip="rDesc" data-tiptext="${rdesc[it.id].replace(/"/g,'&quot;')}"` : '';
         return `<div class="prow rtech ${rs==='lock'?'lock':''}">
