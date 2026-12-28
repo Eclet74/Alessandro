@@ -1647,7 +1647,7 @@ const I18N = {
       moveUp:"higher priority", moveDown:"lower priority", reorderHint:"Use ▲▼ to change priority — work in progress is paused and kept, not lost.",
       note:"Research unlocks ships, weapons, reactors and colony technology; each project takes time.",
       groups:{ships:"PROPULSION & SHIPS",weapons:"WEAPONS & DEFENCE",energy:"ENERGY",colony:"COLONY & TERRAFORMING"},
-      items:{probe:"Probe Technology",grazer:"Grazer Freighter",waverider:"Waverider Courier",carrack:"Carrack Cruiser",fighter:"Fighter Craft",laser:"Laser Weaponry",shield:"Deflector Shields",reactor:"Fusion Reactor",fusion:"Advanced Fusion",terra:"Terraforming",habitat:"Habitat Modules",vaccine:"Vaccine · Med Bay"}},
+      items:{probe:"Probe Technology",grazer:"Grazer Freighter",waverider:"Waverider Courier",carrack:"Carrack Cruiser",fighter:"Fighter Craft",laser:"Laser Weaponry",reactor:"Fusion Reactor",terra:"Terraforming",vaccine:"Vaccine · Med Bay"}},
     life:{sub:"POPULATION & LIFE SUPPORT", support:"LIFE SUPPORT", status:"STATUS", nominal:"NOMINAL",
       population:"POPULATION", capacity:"capacity", oxygen:"Oxygen reserve", water:"Water reserve", food:"Food reserve",
       recycling:"Air recycling", occupancy:"HABITAT OCCUPANCY", vitals:"COLONY VITALS", health:"HEALTH", morale:"MORALE",
@@ -1721,7 +1721,7 @@ const I18N = {
       moveUp:"priorità più alta", moveDown:"priorità più bassa", reorderHint:"Usa ▲▼ per cambiare priorità — il lavoro in corso si mette in pausa e non va perso.",
       note:"La ricerca sblocca navi, armi, reattori e tecnologie coloniali; ogni progetto richiede tempo.",
       groups:{ships:"PROPULSIONE E NAVI",weapons:"ARMI E DIFESA",energy:"ENERGIA",colony:"COLONIA E TERRAFORMAZIONE"},
-      items:{probe:"Tecnologia Sonda",grazer:"Trasporto Grazer",waverider:"Corriere Waverider",carrack:"Incrociatore Carrack",fighter:"Caccia",laser:"Armi Laser",shield:"Scudi Deflettori",reactor:"Reattore a Fusione",fusion:"Fusione Avanzata",terra:"Terraformazione",habitat:"Moduli Alloggio",vaccine:"Vaccino · Infermeria"}},
+      items:{probe:"Tecnologia Sonda",grazer:"Trasporto Grazer",waverider:"Corriere Waverider",carrack:"Incrociatore Carrack",fighter:"Caccia",laser:"Armi Laser",reactor:"Reattore a Fusione",terra:"Terraformazione",vaccine:"Vaccino · Infermeria"}},
     life:{sub:"POPOLAZIONE E SUPPORTO VITALE", support:"SUPPORTO VITALE", status:"STATO", nominal:"NOMINALE",
       population:"POPOLAZIONE", capacity:"capienza", oxygen:"Riserva ossigeno", water:"Riserva acqua", food:"Riserva cibo",
       recycling:"Riciclo aria", occupancy:"OCCUPAZIONE ALLOGGI", vitals:"VITALITÀ COLONIA", health:"SALUTE", morale:"MORALE",
@@ -1842,10 +1842,7 @@ const RESEARCH_DESC = {
     carrack:'Sblocca l\'incrociatore Carrack: nave da trasporto che spedisce i minerali delle colonie alla Luna; prerequisito anche per S.I.O.S. e Fleet Carrier.',
     fighter:'Sblocca la produzione dei Caccia: droni da combattimento per la difesa orbitale dagli attacchi marziani.',
     laser:'Sblocca il Laser Orbitale (arma monouso che elimina 3–10 incursori e si consuma): difesa fissa fondamentale contro gli attacchi marziani.',
-    shield:'Scudi Deflettori: rinforzano la difesa della base contro gli attacchi.',
-    reactor:'Reattore a Fusione: prerequisito per la Fusione Avanzata e per la Terraformazione.',
-    fusion:'Fusione Avanzata: generazione di energia molto più efficiente.',
-    habitat:'Moduli Alloggio: aumentano la capacità di popolazione della base.',
+    reactor:'Reattore a Fusione: prerequisito per la Terraformazione.',
     vaccine:'Vaccino · Infermeria: previene e cura le epidemie.',
     terra:'Terraformazione: sblocca il Terraformer per riportare in vita la Terra (serve Cromo dalle colonie). È la via per la vittoria.' },
   en:{ probe:'Unlocks building Probes to explore the system\'s worlds and reveal minerals and habitability.',
@@ -1854,10 +1851,7 @@ const RESEARCH_DESC = {
     carrack:'Unlocks the Carrack cruiser: a transport ship that ships the colonies\' minerals to the Moon; also a prerequisite for S.I.O.S. and the Fleet Carrier.',
     fighter:'Unlocks building Fighters: AI combat drones for orbital defence against Martian attacks.',
     laser:'Unlocks the Orbital Laser (a single-use weapon that eliminates 3–10 raiders and is spent): a key fixed defence against Martian attacks.',
-    shield:'Deflector Shields: strengthen the base\'s defence against attacks.',
-    reactor:'Fusion Reactor: prerequisite for Advanced Fusion and for Terraforming.',
-    fusion:'Advanced Fusion: much more efficient power generation.',
-    habitat:'Habitat Modules: increase the base\'s population capacity.',
+    reactor:'Fusion Reactor: prerequisite for Terraforming.',
     vaccine:'Vaccine · Med Bay: prevents and cures epidemics.',
     terra:'Terraforming: unlocks the Terraformer to revive Earth (needs Chromium from colonies). The path to victory.' } };
 
@@ -2058,7 +2052,7 @@ function personnelPanel(){
   const RANKS = IT?RANKS_IT:RANKS_EN, AREA = IT?AREA_IT:AREA_EN;
   const areaCard = (a)=>{
     const t=teams[a], inT=training[a], pr=inT>0?Math.round(trainProg[a]/TRAIN_HOURS*100):0;
-    const canAdd = recruits>0 && training[a] < TRAIN_AREA_MAX;
+    const canAdd = recruits>0 && training[a] < TRAIN_AREA_MAX && a!=='mariners';   // Marinai: addestramento disabilitato finche' non hanno un impiego (non sprecare reclute)
     return `<div class="tcard">
       <div class="th"><span class="tn">${AREA[a]}</span><span class="tr">${RANKS[a][t.rank]}</span></div>
       <div class="tdesc" style="font-size:11px;color:var(--muted);margin:2px 0 6px;line-height:1.35">${({research:{it:'Accelera la coda di Ricerca: più personale e grado, più veloce.',en:'Speeds up the Research queue: more staff and rank, faster.'},production:{it:'Accelera la coda di Produzione: più personale e grado, più veloce.',en:'Speeds up the Production queue: more staff and rank, faster.'},mariners:{it:'Equipaggerà le navi della flotta (impiego in arrivo).',en:'Will crew the fleet ships (role coming soon).'}}[a])[IT?'it':'en']}</div>
@@ -2327,7 +2321,9 @@ function marsReturnAssault(){
   if(marsReturnDone) return;
   marsReturnDone=true;
   const hadBunker=hasBunker();
+  const popBefore=Math.floor(pop.total);
   const soft=(mode==='easy');   // Facile: versione attenuata, non letale
+  const prepared = !soft && hadBunker && popBefore>=200;   // base preparata (Bunker + popolazione alta): pavimento al colpo, sopravvivi per ricostruire
   // perdite di popolazione (la base e' devastata) — piu' dure a difficolta' crescente
   const survFrac = soft ? (hadBunker?0.55:0.40) : (mode==='hard' ? (hadBunker?0.22:0.12) : (hadBunker?0.35:0.20));
   const survivors=Math.max(soft?40:8, Math.floor(pop.total*survFrac));
@@ -2341,13 +2337,14 @@ function marsReturnAssault(){
   const ptStolen=Math.round((stock.Pt||0)*ptFrac); if(ptStolen>0) stock.Pt=Math.max(0,(stock.Pt||0)-ptStolen);
   // colpo a salute/morale: in Facile con pavimento (sopravvivi per ricostruire); in Normale/Difficile senza rete (fedele)
   const hHit = soft?35 : (mode==='hard'?70:55), mHit = soft?30 : (mode==='hard'?65:50);
-  pop.health = soft ? Math.max(28, pop.health-hHit) : Math.max(0, pop.health-hHit);
-  pop.morale = soft ? Math.max(25, pop.morale-mHit) : Math.max(0, pop.morale-mHit);
+  const floorHM = prepared?10:0;   // pavimento salute/morale per una base preparata (Bunker + popolazione): non letale, ma devastante
+  pop.health = soft ? Math.max(28, pop.health-hHit) : Math.max(floorHM, pop.health-hHit);
+  pop.morale = soft ? Math.max(25, pop.morale-mHit) : Math.max(floorHM, pop.morale-mHit);
   const fatal = !soft && (pop.health<=0 || pop.morale<=0);
   if(fatal && !over){ over='lose'; overReason='mars'; }
   lastAtk={day:Math.floor(hour/24), wave:'∞', through:0, blocked:0, genLost, lasersFired:0, scripted:true};
   logEvent(fatal?'lose':'marte-ritorno', fatal?{id:'mars'}:undefined);
-  const gIt=genLost?(' '+genLost+' generatore/i distrutto/i.'):(''); const gEn=genLost?(' '+genLost+' generator(s) destroyed.'):('');
+  const gIt=genLost?(' '+plu(genLost,'generatore distrutto','generatori distrutti')+'.'):(''); const gEn=genLost?(' '+plu(genLost,'generator destroyed','generators destroyed')+'.'):('');
   const bIt=hadBunker?' Il Bunker ha salvato i generatori.':''; const bEn=hadBunker?' The Bunker saved the generators.':'';
   const endIt = fatal ? ' La base lunare è perduta: senza produzione, l\'umanità non ce la fa. È la fine.'
     : ' L\'umanità sopravvive: gli equipaggi delle navi ripopolano la base.';
@@ -2941,7 +2938,7 @@ function renderScreen(){
           : `<span class="badge">${rc.req}: ${rc.items[it.req]}</span>`;
         const tipAttr = advisorOn && rdesc[it.id] ? ` data-tip="rDesc" data-tiptext="${rdesc[it.id].replace(/"/g,'&quot;')}"` : '';
         return `<div class="prow rtech ${rs==='lock'?'lock':''}">
-          <div class="pn"${tipAttr}>${rc.items[it.id]}<small>${hoursFmt(it.h)}</small></div>
+          <div class="pn"${tipAttr}>${rc.items[it.id]}<small>${hoursFmt(Math.round(it.h*DIF().time))}</small></div>
           <div class="pa">${act}</div>
         </div>`;
       }).join('');
@@ -3050,7 +3047,7 @@ function renderScreen(){
       const ms=moonsOf(zoomP), n=ms.length, CX=400, CY=372, Rm=Math.min(252, 150+n*11);
       const pst=bodyStateOf(zoomP), pcol=SPCOL[pst], psel=(spaceSel===zoomP), pr=34;
       let pg = `<circle cx="${CX}" cy="${CY}" r="${Rm}" fill="none" stroke="#16283a" stroke-width="1"/>`
-        + `<g class="bnode ${psel?'sel':''}" data-act="selBody" data-id="${zoomP}" data-tip="sBody" style="cursor:pointer">`
+        + `<g class="bnode ${psel?'sel':''}" data-act="selBody" data-id="${zoomP}" data-tip="sBody" tabindex="0" role="button" aria-label="${sp.bodies[zoomP]||zoomP}" style="cursor:pointer">`
         + (psel?`<circle cx="${CX}" cy="${CY}" r="${pr+11}" fill="none" stroke="${pcol}" stroke-width="1.5" opacity="0.85"/>`:'')
         + `<circle cx="${CX}" cy="${CY}" r="${pr}" fill="${pcol}" opacity="${pst==='unexplored'?0.7:1}"/>`
         + ((colonies[zoomP]||moonsOf(zoomP).some(m=>colonies[m.id])||(zoomP==='mars'&&marsConquered))?`<circle cx="${CX}" cy="${CY}" r="${pr+5}" fill="none" stroke="#58d3e6" stroke-width="2" stroke-dasharray="3 3"/>`:'')
@@ -3060,7 +3057,7 @@ function renderScreen(){
         const a=(-90 + i*(360/n))*Math.PI/180, mx=CX+Rm*Math.cos(a), my=CY+Rm*Math.sin(a);
         const mst=bodyStateOf(m.id), mc=SPCOL[mst], msel=(spaceSel===m.id), mr=11, inF=probesFlight.some(pf=>pf.id===m.id);
         const ly=(Math.sin(a)>=-0.25)?my+mr+16:my-mr-9;
-        mg += `<g class="bnode ${msel?'sel':''}" data-act="selBody" data-id="${m.id}" data-tip="sBody" style="cursor:pointer">`
+        mg += `<g class="bnode ${msel?'sel':''}" data-act="selBody" data-id="${m.id}" data-tip="sBody" tabindex="0" role="button" aria-label="${sp.bodies[m.id]||m.id}" style="cursor:pointer">`
           + `<line x1="${CX}" y1="${CY}" x2="${mx.toFixed(1)}" y2="${my.toFixed(1)}" stroke="#1d2f42" stroke-width=".8"/>`
           + (msel?`<circle cx="${mx.toFixed(1)}" cy="${my.toFixed(1)}" r="${mr+7}" fill="none" stroke="${mc}" stroke-width="1.5" opacity="0.85"/>`:'')
           + `<circle cx="${mx.toFixed(1)}" cy="${my.toFixed(1)}" r="${mr}" fill="${mc}" opacity="${mst==='unexplored'?0.68:1}"/>`
@@ -3078,7 +3075,7 @@ function renderScreen(){
         const p=P[b.id]; if(!p) return;
         const st=bodyStateOf(b.id), col=SPCOL[st], r=p.r, on=(b.id===spaceSel)||(sel.parent===b.id), cx=p.x.toFixed(1), cy=p.y.toFixed(1);
         const hasMoons=moonsOf(b.id).length>0, act=hasMoons?'zoomPlanet':'selBody', ty=(p.y+r+15).toFixed(1);
-        nodes += `<g class="bnode ${on?'sel':''}" data-act="${act}" data-id="${b.id}" data-tip="sBody" style="cursor:pointer">`
+        nodes += `<g class="bnode ${on?'sel':''}" data-act="${act}" data-id="${b.id}" data-tip="sBody" tabindex="0" role="button" aria-label="${sp.bodies[b.id]||b.id}" style="cursor:pointer">`
           + (on?`<circle cx="${cx}" cy="${cy}" r="${r+9}" fill="none" stroke="${col}" stroke-width="1.5" opacity="0.85"/>`:'')
           + `<circle cx="${cx}" cy="${cy}" r="${r}" fill="${col}" opacity="${st==='unexplored'?0.68:1}"/>`
           + ((colonies[b.id]||moonsOf(b.id).some(m=>colonies[m.id])||(b.id==='asteroids'&&asteroidsMined)||(b.id==='mars'&&marsConquered))?`<circle cx="${cx}" cy="${cy}" r="${r+4}" fill="none" stroke="#58d3e6" stroke-width="2" stroke-dasharray="3 3"/>`:'')
@@ -3116,7 +3113,8 @@ function renderScreen(){
       else if(!marsConquered) action = `<span class="badge">${IT?'Richiede: Marte conquistato — i Marziani impediscono la terraformazione':'Requires: Mars conquered — the Martians prevent terraforming'}</span>`;
       else if(!juggernautBuilt){
         extra += `<div class="pnote" style="margin-top:6px">${IT?('Il Terraformer pesa '+TERRA_MASS+' t: troppo per Carrack e Fleet Carrier. Va convertito un Fleet Carrier in JUGGERNAUT (sola andata).'):('The Terraformer weighs '+TERRA_MASS+' t: too much for a Carrack or Fleet Carrier. A Fleet Carrier must be converted into a JUGGERNAUT (one-way).')}</div>`
-          + `<div class="pnote" style="margin-top:6px;color:var(--amber)">${IT?('⚠ La conversione scatenerà un violento ritorno marziano sulla Luna.'+(mode!=='easy'?' Impreparata, la base può essere distrutta: prepara Bunker, generatori di scorta, popolazione e salute/morale alti PRIMA di convertire.':' Tieni su le difese.')):('⚠ The conversion will trigger a violent Martian return on the Moon.'+(mode!=='easy'?' Unprepared, the base can be destroyed: ready a Bunker, spare generators, population and high health/morale BEFORE converting.':' Keep your defences up.'))}</div>`;
+          + `<div class="pnote" style="margin-top:6px;color:var(--amber)">${IT?('⚠ La conversione scatenerà un violento ritorno marziano sulla Luna.'+(mode!=='easy'?' Impreparata, la base può essere distrutta: prepara Bunker, generatori di scorta, popolazione e salute/morale alti PRIMA di convertire.':' Tieni su le difese.')):('⚠ The conversion will trigger a violent Martian return on the Moon.'+(mode!=='easy'?' Unprepared, the base can be destroyed: ready a Bunker, spare generators, population and high health/morale BEFORE converting.':' Keep your defences up.'))}</div>`
+          + (mode!=='easy' ? (()=>{ const mHitNow=mode==='hard'?65:50, after=Math.max(0,Math.round(pop.morale)-mHitNow), bunkerOk=hasBunker(), popOk=Math.floor(pop.total)>=200, prep=bunkerOk&&popOk; return `<div class="pnote" style="margin-top:6px;color:${prep?'var(--cyan)':(after<=0?'var(--danger)':'var(--amber)')}">`+(prep?(IT?('✓ Base preparata (Bunker + popolazione ≥200): l\'assalto sarà devastante ma non letale — morale e salute non scenderanno sotto 10.'):('✓ Base prepared (Bunker + population ≥200): the assault will be devastating but not lethal — morale and health will not drop below 10.')):(IT?('Morale attuale '+Math.round(pop.morale)+' · il colpo al morale è −'+mHitNow+' → resterebbe '+after+(after<=0?' — SAREBBE FATALE':'')+'. Per il pavimento di sopravvivenza servono: Bunker '+(bunkerOk?'✓':'✗')+' · popolazione ≥200 '+(popOk?'✓':'✗')+'.'):('Current morale '+Math.round(pop.morale)+' · the morale hit is −'+mHitNow+' → would leave '+after+(after<=0?' — WOULD BE FATAL':'')+'. The survival floor needs: Bunker '+(bunkerOk?'✓':'✗')+' · population ≥200 '+(popOk?'✓':'✗')+'.')))+`</div>`; })() : '');
         action = (built.carrier||0)>0
           ? `<button class="btn warnbtn" data-act="convertJuggernaut" data-tip="sBody">${IT?'Converti un Fleet Carrier in Juggernaut':'Convert a Fleet Carrier into a Juggernaut'}</button>`
           : `<span class="badge">${IT?'Richiede un Fleet Carrier da convertire in Juggernaut':'Requires a Fleet Carrier to convert into a Juggernaut'}</span>`;
@@ -3155,7 +3153,8 @@ function renderScreen(){
       extra = `<div class="crow"><span class="l">${IT?'Flotta Carrack':'Carrack fleet'}</span><span class="v ${nCarr>0?'cy':'amber'}">${nCarr}/${MAX_CARRACK} · ${fmt(fleetRate)}/g</span></div>`
         + `<div class="crow"><span class="l">${IT?'Estrazione':'Mining'}</span><span class="v">${fmt(Math.round(mineRate))}/g</span></div>`
         + (bufList?`<div class="crow"><span class="l">${IT?'In attesa di trasporto':'Awaiting transport'}</span><span class="v ${full?'amber':''}">${bufList}${full?(IT?' · PIENO':' · FULL'):''}</span></div>`:'')
-        + (nCarr>0 && fleetRate<mineRate?`<div class="pnote" style="margin-top:4px">${IT?'La flotta non tiene il passo con l\'estrazione: costruisci altri Carrack.':'The fleet can\'t keep up with mining: build more Carracks.'}</div>`:'');
+        + (nCarr>0 && fleetRate<mineRate?`<div class="pnote" style="margin-top:4px">${IT?'La flotta non tiene il passo con l\'estrazione: costruisci altri Carrack.':'The fleet can\'t keep up with mining: build more Carracks.'}</div>`:'')
+        + (()=>{ const RARE=['Cr','Pt','Ag','U']; const stuck=RARE.filter(k=>(buf[k]||0)>0.5); if(!nCarr || !stuck.length) return ''; const hasCr=(buf.Cr||0)>0.5 && !terraDelivered; return `<div class="pnote" style="margin-top:4px;color:var(--amber)">${IT?('⚠ Minerali rari fermi qui in attesa di trasporto: '+stuck.join(', ')+'. La flotta Carrack serve prima le colonie più vecchie.'+(hasCr?' Il CROMO serve per il Terraformer: costruisci altri Carrack o dai priorità a questa colonia (meno colonie attive = flotta più concentrata).':'')):('⚠ Rare minerals stuck here awaiting transport: '+stuck.join(', ')+'. The Carrack fleet serves older colonies first.'+(hasCr?' CHROMIUM is needed for the Terraformer: build more Carracks or prioritise this colony (fewer active colonies = more focused fleet).':''))}</div>`; })();
     }
     else if(selSt==='scanned'){
       // sondato ma non ricercato (REGOLE §7): analizza i dati della sonda per rivelare abitabilità e forma di vita
@@ -3613,7 +3612,7 @@ function openShipCard(id){
   const it=PRODITEMS.find(x=>x.id===id)||{}, n=built[id]||0;
   const rows=[[IT?'Tempo':'Time', hoursFmt(it.h||0)],
     [IT?'Energia':'Power', fmt(it.pw||0)+' kW'],
-    [IT?'Costo':'Cost', it.cost||'—'],
+    [IT?'Costo':'Cost', it.id?costTokens(it):(it.cost||'—')],
     [IT?'In flotta':'In fleet', n]];
   document.getElementById('scStats').innerHTML=rows.map(s=>`<div class="scstat"><div class="k">${s[0]}</div><div class="v">${s[1]}</div></div>`).join('');
   document.getElementById('shipcard').classList.remove('chidden');
@@ -3629,7 +3628,7 @@ document.getElementById('screen').addEventListener('keydown', e=>{
   if(e.key!=='Enter' && e.key!==' ' && e.key!=='Spacebar') return;
   const el=e.target.closest('[data-act]'); if(!el || el.tagName==='BUTTON' || el.tagName==='A') return;
   if(el.tabIndex<0) return;
-  e.preventDefault(); el.click();
+  e.preventDefault(); el.dispatchEvent(new MouseEvent('click',{bubbles:true,cancelable:true}));   // dispatchEvent, non el.click(): funziona anche sui nodi SVG della mappa (SVGElement non ha click())
 });
 document.getElementById('screen').addEventListener('click', e=>{
   const act=e.target.closest('[data-act]');
@@ -3638,7 +3637,10 @@ document.getElementById('screen').addEventListener('click', e=>{
     if(over){ showEnd(); return; }   // partita finita: blocca ogni azione di gioco e ri-mostra la schermata di fine (fix fine partita "zombie")
     if(a==='shipInfo'){ openShipCard(act.dataset.id); return; }
     if(a==='mine'){ mining=!mining; logEvent('mine-'+(mining?'on':'off')); }
-    else if(a==='buildItem'){ const it=PRODITEMS.find(x=>x.id===act.dataset.id); if(it && prodState(it)==='build' && canAfford(it.c)){ spend(it.c); const t=Math.max(1,it.h); prodQueue.push({id:it.id,total:t,hLeft:t}); logEvent('prod-start',{id:it.id, ore:t}); } }
+    else if(a==='buildItem'){ const it=PRODITEMS.find(x=>x.id===act.dataset.id); if(it && prodState(it)==='build' && canAfford(it.c)){ spend(it.c); const t=Math.max(1,it.h); prodQueue.push({id:it.id,total:t,hLeft:t}); logEvent('prod-start',{id:it.id, ore:t});
+        const projDraw=Math.round((LIFE_DRAW+(mining?MINE_DRAW:0)+it.pw)*DIF().draw), cap=energyCapacity();
+        if(projDraw>cap){ advNote({it:'⚠ Questo cantiere richiede ~'+projDraw+' kW ma la capacità è '+cap+' kW: la produzione resterà IN PAUSA (energia insufficiente) finché non aumenti la capacità con un nuovo generatore. Intanto salute e morale possono calare.',en:'⚠ This build needs ~'+projDraw+' kW but capacity is '+cap+' kW: production will stay PAUSED (insufficient power) until you raise capacity with a new generator. Meanwhile health and morale can fall.'}); }
+      } }
     else if(a==='buildGen'){ const g=GEN.find(x=>x.mk===act.dataset.mk); if(g && genStateOf(g)==='build' && !genQueue.length && canAfford(g.c)){ spend(g.c); const t=Math.max(1,g.h); genQueue.push({mk:g.mk,out:g.out,pw:g.pw,total:t,hLeft:t}); logEvent('gen-start',{id:'Mk'+g.mk, ore:t}); } }
     else if(a==='clearGen'){ refundItems(genQueue); genQueue=[]; }
     else if(a==='clearQueue'){ refundItems(prodQueue); prodQueue=[]; }

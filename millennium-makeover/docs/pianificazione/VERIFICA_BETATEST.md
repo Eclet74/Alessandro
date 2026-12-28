@@ -104,3 +104,39 @@ ondate sui generatori, morale binario. Non toccati: sono scelte di tuning da dec
 3. **Bug 4** (duplicati ricerca) e **Bug 2** (avviso/energia sonda).
 4. **Bug 5/8/9** — decidere: dare un effetto reale o togliere dalla UI (tecnologie, riserve, `draw`).
 5. **Bug 7** (rimborso + pulsante annulla generatori), **Bug 11** (tutorial), minori.
+
+---
+
+## Betatest v3 (28/12/2026) — rilievi residui/nuovi: tutti affrontati
+
+Secondo rapporto esterno (`rapporto-betatest-3.md`): conferma 13/17 fix pieni, 3 parziali, 1 di
+design. Verificati nel codice e corretti:
+
+- **#1 Morale Juggernaut in Difficile (grave) ✅**: scelta utente "avviso + pavimento". Ora
+  `marsReturnAssault` applica un **pavimento a 10** di salute/morale se la base è preparata (Bunker +
+  popolazione ≥200): l'assalto resta devastante ma non letale per chi si prepara; impreparati
+  (niente Bunker o pop bassa) si muore ancora. Aggiunto nel **pannello Terra** un avviso concreto
+  morale-vs-colpo ("morale 55 · colpo −65 → resterebbe 0, SAREBBE FATALE; servono Bunker ✓/✗ ·
+  pop ≥200 ✓/✗"). *Cambiamento di bilanciamento concordato.*
+- **#2 Nessun avviso anti-deficit (medio) ✅**: accodando un oggetto che chiede più potenza della
+  capacità (es. Nodulo 410 kW con Mk I 100 kW) compare un avviso "questo cantiere richiede ~X kW ma
+  la capacità è Y kW: la produzione resterà IN PAUSA…". Chiude la trappola generale, non solo la sonda.
+- **#3 Tempi ricerca e costi scheda nave = base (minore) ✅**: la tile ricerca ora mostra il tempo
+  ×difficoltà (Caccia "15d" in Difficile); la scheda nave (`shipInfo`) mostra il costo effettivo
+  ×difficoltà (Carrack in Difficile: Ti 887.5, Al 400).
+- **#4 Priorità trasporto Carrack (minore/medio) — avviso ✅**: la logica di trasporto (ordine di
+  fondazione) **non** è stata cambiata (sarebbe bilanciamento); aggiunto l'avviso richiesto: il
+  pannello colonia segnala i minerali rari fermi e, se c'è **Cromo** in attesa, che serve per il
+  Terraformer. *Il cambio di priorità vero resta da decidere con l'utente.*
+- **#5 Marinai addestrabili senza effetto (minore) ✅**: addestramento Marinai disabilitato finché
+  non avranno un impiego (non sprecano più reclute).
+- **#5b Corpi inesplorati non selezionabili da tastiera ✅**: i nodi della mappa (SVG) sono ora
+  focalizzabili (`tabindex`/`role`/`aria-label`) e attivabili con Invio/Spazio → si può lanciare la
+  prima sonda su una luna senza mouse.
+- **#6 Descrizioni orfane Scudi/Fusione/Alloggi (cosmetico) ✅**: rimosse da `RESEARCH_DESC` e dalle
+  etichette i18n `items` (tenute solo le voci in uso, es. reactor).
+- Inoltre: corretto un ultimo "/i" di plurale sfuggito in `marsReturnAssault` (generatori).
+
+**Restano scelte di design/bilanciamento (non "bug"), da decidere con l'utente**: #16 sequenza
+animata Marte/colonizzazione; priorità di trasporto Carrack per minerali rari; tuning fine
+dell'endgame Difficile.
