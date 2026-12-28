@@ -3351,6 +3351,32 @@ function startGlobe(id, known){
   const size=cv.width; cv.width=size*dpr; cv.height=size*dpr;
   const ctx=cv.getContext('2d'); ctx.scale(dpr,dpr);
   const S=size, cx=S/2, cy=S/2, R=(st.rings?0.3:0.38)*S;
+  if(id==='asteroids'){   // render dedicato: campo di rocce in fascia ellittica (non una sfera)
+    const ax=0.42*S, ay=0.16*S, N=22, rocks=[];
+    for(let i=0;i<N;i++){ const nv=6+Math.floor(Math.random()*4), rad=[];
+      for(let j=0;j<nv;j++) rad.push(0.6+Math.random()*0.5);
+      rocks.push({ th:Math.random()*6.2832, band:0.72+Math.random()*0.42, size:1.6+Math.random()*5.4,
+        spin:(Math.random()-0.5)*1.6, ph:Math.random()*6.2832, rad }); }
+    function arf(now){
+      if(current!=='space'){ _globeRAF=null; return; }
+      const live=document.getElementById('pGlobe'); if(live!==cv){ _globeRAF=null; return; }
+      ctx.clearRect(0,0,S,S);
+      ctx.save(); ctx.translate(cx,cy); ctx.strokeStyle='rgba(88,211,230,0.13)'; ctx.lineWidth=1;  // fascia (orbita) olografica
+      [0.74,1.16].forEach(m=>{ ctx.beginPath(); ctx.ellipse(0,0,ax*m,ay*m,0,0,6.2832); ctx.stroke(); }); ctx.restore();
+      const drawn=rocks.map(rk=>{ const th=rk.th+now*0.00006, dep=0.65+0.5*(Math.sin(th)*0.5+0.5);
+        return {rk, x:cx+Math.cos(th)*ax*rk.band, y:cy+Math.sin(th)*ay*rk.band, dep}; });
+      drawn.sort((a,b)=>a.y-b.y);  // fronte (basso) disegnato per ultimo
+      drawn.forEach(d=>{ const rk=d.rk, sz=rk.size*d.dep; ctx.save(); ctx.translate(d.x,d.y); ctx.rotate(rk.ph+now*0.0004*rk.spin);
+        ctx.beginPath(); rk.rad.forEach((rr,j)=>{ const a=j/rk.rad.length*6.2832, px=Math.cos(a)*rr*sz, py=Math.sin(a)*rr*sz; j?ctx.lineTo(px,py):ctx.moveTo(px,py); }); ctx.closePath();
+        if(known){ const br=0.55+0.45*d.dep, g=ctx.createLinearGradient(-sz,-sz,sz,sz);
+          g.addColorStop(0,'rgb('+(169*br|0)+','+(154*br|0)+','+(136*br|0)+')'); g.addColorStop(1,'rgb('+(64*br|0)+','+(58*br|0)+','+(52*br|0)+')');
+          ctx.fillStyle=g; ctx.fill(); ctx.strokeStyle='rgba(30,26,22,0.7)'; ctx.lineWidth=0.6; ctx.stroke(); }
+        else { ctx.fillStyle='rgba(12,20,29,0.9)'; ctx.fill(); ctx.strokeStyle='rgba(88,211,230,0.5)'; ctx.lineWidth=0.8; ctx.stroke(); }
+        ctx.restore(); });
+      _globeRAF=requestAnimationFrame(arf);
+    }
+    _globeRAF=requestAnimationFrame(arf); return;
+  }
   const tex = known ? buildPlanetTex(id) : null;
   function frame(now){
     if(current!=='space'){ _globeRAF=null; return; }
@@ -3407,6 +3433,7 @@ function _glBuildSphere(gl, lat, lon){
 }
 function startGlobeGL(id, known){
   if(!known) return false;                              // i corpi ignoti: effetto scansione del canvas (startGlobe)
+  if(id==='asteroids') return false;                    // la fascia ha un render dedicato (campo di rocce) in startGlobe
   const st=PLANET_STYLE[id]||PLANET_STYLE.mercury;
   if(st.rings) return false;                            // Saturno: resta su Canvas per non perdere gli anelli
   const cv=document.getElementById('pGlobe'); if(!cv) return false;
