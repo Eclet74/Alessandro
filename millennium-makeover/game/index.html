@@ -353,21 +353,33 @@
   .rosterrow.enr{opacity:.6} .rosterrow.enr .rsname{color:#9fd0ff}
   .rosterrow.clik{cursor:pointer;transition:border-color .15s,background .15s}
   .rosterrow.clik:hover{border-color:var(--cyan-dim);background:rgba(88,211,230,.08)}
-  .fbays{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:8px}
-  .fbay{border:1px solid var(--edge);border-radius:8px;background:rgba(11,19,29,.6);padding:7px;min-height:94px;display:flex;flex-direction:column;gap:4px}
-  .fbay .fbl{display:flex;justify-content:space-between;font-size:9px;letter-spacing:.09em;color:var(--muted)}
-  .fbay .fbt{color:var(--steel)}
-  .fbay .fbimg{flex:1;display:flex;align-items:center;justify-content:center;min-height:42px;overflow:hidden}
-  .fbay .fbimg img{max-height:50px;max-width:94%;object-fit:contain;filter:drop-shadow(0 2px 7px rgba(88,211,230,.35)) brightness(1.25)}
-  .fbay .fbn{font-size:10.5px;color:#cfe2f2;letter-spacing:.02em;display:flex;justify-content:space-between;align-items:center;gap:4px}
-  .fbay .fbnm{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  .fbay .fbcrew{font-size:9px;padding:1px 5px;border-radius:10px;flex:none}
-  .fbay .fbcrew.ok{color:var(--ok);background:rgba(95,227,161,.12)}
-  .fbay .fbcrew.warn{color:var(--amber);background:rgba(255,178,77,.12)}
-  .fbay.occ{cursor:pointer;transition:border-color .15s,background .15s}
-  .fbay.occ:hover{border-color:var(--cyan-dim);background:rgba(88,211,230,.08)}
-  .fbay.empty{border-style:dashed;border-color:#22323f;align-items:center;justify-content:center;color:#3c5161;font-size:10px;gap:2px}
-  .fbay.empty span:first-child{font-size:9px;letter-spacing:.09em;color:#45596b}
+  /* Flight Bays — raggiera circolare vista dall'alto (come l'originale): 8 alloggiamenti
+     a corona attorno al nucleo; settore AMBRA = occupato, spento = libero. */
+  .hangarwrap{display:flex;justify-content:center;margin-top:10px}
+  .hangardial{position:relative;width:300px;max-width:74vw;aspect-ratio:1/1}
+  .hangardial svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+  .hangardial .wring{fill:none;stroke:var(--edge)}
+  .hangardial .wdiv{stroke:#1a2836}
+  .hangardial .wedge{transition:fill .25s,stroke .2s}
+  .hangardial .wedge.empty{fill:rgba(11,19,29,.55);stroke:#22323f}
+  .hangardial .wedge.occ{fill:rgba(255,178,77,.20);stroke:var(--amber)}
+  .hangardial g.hbay.occ{cursor:pointer}
+  .hangardial g.hbay.occ:hover .wedge{fill:rgba(255,178,77,.34)}
+  .hangardial .whub{fill:rgba(8,15,23,.92);stroke:var(--cyan-dim)}
+  .hangardial .whubn{fill:#cfe2f2;font:700 17px var(--f-ui,sans-serif);text-anchor:middle}
+  .hangardial .whubl{fill:var(--muted);font:600 7px var(--f-ui,sans-serif);letter-spacing:.14em;text-anchor:middle}
+  .hangardial .wbno{fill:#6f8699;font:600 8px var(--f-ui,sans-serif);text-anchor:middle}
+  .hangardial .wbno.on{fill:var(--amber)}
+  .hangardial .wempt{fill:#3c5161;font:600 7px var(--f-ui,sans-serif);letter-spacing:.1em;text-anchor:middle}
+  /* slot grafico riutilizzabile: oggi <img> SVG flotta, domani bitmap o render 3D */
+  .hangardial .hslot{position:absolute;transform:translate(-50%,-50%);width:58px;text-align:center;pointer-events:none}
+  .hangardial .hslot .hsimg{height:36px;display:flex;align-items:center;justify-content:center}
+  .hangardial .hslot .hsimg img{max-height:36px;max-width:100%;object-fit:contain;filter:drop-shadow(0 2px 6px rgba(255,178,77,.4)) brightness(1.18)}
+  .hangardial .hslot .hsnm{font-size:9px;color:#e7d6b0;letter-spacing:.02em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:1px}
+  .hangardial .hslot .hscrew{font-size:8px;padding:0 4px;border-radius:9px}
+  .hangardial .hslot .hscrew.ok{color:var(--ok);background:rgba(95,227,161,.14)}
+  .hangardial .hslot .hscrew.warn{color:var(--amber);background:rgba(255,178,77,.16)}
+  .hangardial .hslot.empty{color:#45596b;font-size:7.5px;letter-spacing:.12em;text-transform:uppercase}
   .bunkerbar{margin-top:10px;display:flex;align-items:center;gap:10px;border-radius:8px;padding:9px 12px;font-size:11px;line-height:1.4}
   .bunkerbar.on{border:1px solid #3a2f1a;background:linear-gradient(180deg,#1a1508,#120f06);color:var(--amber)}
   .bunkerbar.off{border:1px solid #3a2330;background:linear-gradient(180deg,#1a0d10,#120a0c);color:#e58da0}
@@ -2751,17 +2763,38 @@ function fleetRoster(){
 function flightBaysHtml(){
   const IT=lang==='it';
   const docked=fleetRoster().filter(r=>r.dock).map(r=>{ const s=shipByUid(r.uid); return {uid:r.uid, name:r.name, type:s?s.type:'', crew:s?(s.crew||0):0}; });
-  const slots=[];
-  for(let i=0;i<8;i++){ const d=docked[i];
-    if(d){ const tn=(I18N[lang].prod.items[d.type]||d.type), max=SHIP_CREW[d.type]||0;
-      const crewTag = max>0 ? `<span class="fbcrew ${d.crew>=max?'ok':'warn'}">${d.crew}/${max}</span>` : '';
-      slots.push(`<div class="fbay occ" data-act="openBay" data-uid="${d.uid}" title="${d.name}"><div class="fbl"><span>BAY ${i+1}</span><span class="fbt">${tn.toUpperCase()}</span></div><div class="fbimg">${SHIP_IMG[d.type]?`<img src="${SHIP_IMG[d.type]}" alt="${tn}" draggable="false">`:''}</div><div class="fbn"><span class="fbnm">${d.name}</span>${crewTag}</div></div>`);
-    } else { slots.push(`<div class="fbay empty"><span>BAY ${i+1}</span><span class="fbe">${IT?'vuoto':'empty'}</span></div>`); }
+  // raggiera: 8 alloggiamenti a corona attorno al nucleo, settore occupato in ambra
+  const N=8, cx=150, cy=150, Ri=52, Ro=140, Rc=98, Rn=128;
+  const pol=(r,deg)=>{ const a=(deg-90)*Math.PI/180; return [cx+r*Math.cos(a), cy+r*Math.sin(a)]; };
+  const f=n=>n.toFixed(1);
+  const wedges=[], divs=[], slots=[];
+  for(let i=0;i<N;i++){
+    const mid=i*45, d0=mid-22.5, d1=mid+22.5, d=docked[i], occ=!!d;
+    const [x0i,y0i]=pol(Ri,d0),[x0o,y0o]=pol(Ro,d0),[x1o,y1o]=pol(Ro,d1),[x1i,y1i]=pol(Ri,d1);
+    const path=`M${f(x0i)} ${f(y0i)} L${f(x0o)} ${f(y0o)} A${Ro} ${Ro} 0 0 1 ${f(x1o)} ${f(y1o)} L${f(x1i)} ${f(y1i)} A${Ri} ${Ri} 0 0 0 ${f(x0i)} ${f(y0i)} Z`;
+    const [xn,yn]=pol(Rn,mid), num=`<text class="wbno ${occ?'on':''}" x="${f(xn)}" y="${f(yn+3)}">${i+1}</text>`;
+    const [xc,yc]=pol(Rc,mid), posL=f(xc/3), posT=f(yc/3);
+    if(occ){
+      wedges.push(`<g class="hbay occ" data-act="openBay" data-uid="${d.uid}"><path class="wedge occ" d="${path}"/>${num}</g>`);
+      const tn=(I18N[lang].prod.items[d.type]||d.type), maxc=SHIP_CREW[d.type]||0;
+      const crewTag = maxc>0 ? `<span class="hscrew ${d.crew>=maxc?'ok':'warn'}">${d.crew}/${maxc}</span>` : '';
+      const img = SHIP_IMG[d.type] ? `<img src="${SHIP_IMG[d.type]}" alt="${tn}" draggable="false">` : '';
+      slots.push(`<div class="hslot occ" data-act="openBay" data-uid="${d.uid}" title="${d.name}" style="left:${posL}%;top:${posT}%"><div class="hsimg">${img}</div><div class="hsnm">${d.name}</div>${crewTag}</div>`);
+    } else {
+      wedges.push(`<g class="hbay empty"><path class="wedge empty" d="${path}"/>${num}</g>`);
+      slots.push(`<div class="hslot empty" style="left:${posL}%;top:${posT}%">${IT?'libero':'empty'}</div>`);
+    }
+    const [dx0,dy0]=pol(Ri,d0),[dx1,dy1]=pol(Ro,d0);
+    divs.push(`<line class="wdiv" x1="${f(dx0)}" y1="${f(dy0)}" x2="${f(dx1)}" y2="${f(dy1)}"/>`);
   }
+  const nOcc=Math.min(docked.length,8);
+  const hub=`<circle class="whub" cx="150" cy="150" r="${Ri-4}"/><text class="whubn" x="150" y="147">${nOcc}/8</text><text class="whubl" x="150" y="161">HANGAR</text>`;
+  const svg=`<svg viewBox="0 0 300 300" aria-hidden="true">${wedges.join('')}${divs.join('')}<circle class="wring" cx="150" cy="150" r="${Ro}"/><circle class="wring" cx="150" cy="150" r="${Ri}"/>${hub}</svg>`;
+  const dial=`<div class="hangarwrap"><div class="hangardial">${svg}${slots.join('')}</div></div>`;
   const extra = docked.length>8 ? `<div class="pnote" style="margin-top:6px">${IT?('+'+(docked.length-8)+' navi oltre gli 8 dock'):('+'+(docked.length-8)+' ships beyond the 8 bays')}</div>` : '';
   const bk=hasBunker();
   const bunker=`<div class="bunkerbar ${bk?'on':'off'}"><span class="bki">🛡</span><div>${bk?(IT?'<b>BUNKER</b> attivo: protegge le navi in hangar durante gli attacchi nemici.':'<b>BUNKER</b> active: protects hangared ships during enemy attacks.'):(IT?'<b>BUNKER</b> non costruito: le navi in hangar sono vulnerabili. Costruiscilo in Produzione.':'<b>BUNKER</b> not built: hangared ships are vulnerable. Build it in Production.')}</div></div>`;
-  return `<h3 style="margin-top:16px">${IT?'FLIGHT BAYS · HANGAR':'FLIGHT BAYS'}</h3><div class="fbays">${slots.join('')}</div>${extra}${bunker}`;
+  return `<h3 style="margin-top:16px">${IT?'FLIGHT BAYS · HANGAR':'FLIGHT BAYS'}</h3>${dial}${extra}${bunker}`;
 }
 // Service Bay (hangar di una nave in dock): overlay modale
 function bayHtml(){
