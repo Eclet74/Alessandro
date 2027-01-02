@@ -2404,10 +2404,11 @@ function economyTick(h){
   for(const id in colonies){ if(cap<=1e-6) break; const buf=colonyStore[id]; if(!buf) continue;
     for(const k in buf){ if(cap<=1e-6) break; const mv=Math.min(buf[k],cap); if(mv>0){ buf[k]-=mv; stock[k]=(stock[k]||0)+mv; cap-=mv; } if(buf[k]<=1e-6) delete buf[k]; } }
   // fascia di asteroidi minata da un Grazer: estrae Rame e Platino (REGOLE §12)
-  if(asteroidsMined){ const ab=BODYDATA.asteroids; if(ab&&ab.res){ for(const k in ab.res) stock[k]=(stock[k]||0)+(ab.res[k]/24)*h*dif.yield; } }
+  if(asteroidsMined){ const ab=BODYDATA.asteroids; if(ab&&ab.res){ const g=Math.max(1,grazersActive()); for(const k in ab.res) stock[k]=(stock[k]||0)+(ab.res[k]/24)*h*dif.yield*g; } }  // rendimento della fascia: scala col numero di Grazer dispiegati (min 1 per compatibilità coi vecchi salvataggi)
   // sonde in viaggio: all'arrivo il corpo è scansionato (minerali e abitabilità rivelati)
   if(probesFlight.length){ probesFlight = probesFlight.filter(pf=>{ if(hour>=pf.arrive){ explored[pf.id]=true; logEvent('probe-arrivo',{id:pf.id}); if(pf.uid){ const i=ships.findIndex(s=>s.uid===pf.uid); if(i>=0) ships.splice(i,1); } const nm=(I18N[lang].space.bodies[pf.id]||pf.id); advNote({it:'Sonda arrivata su '+nm+': minerali rilevati. Analizza i dati sonda (DESTINAZIONE) per rivelare abitabilità e forma di vita.',en:'Probe reached '+nm+': minerals detected. Analyse the probe data (DESTINATION) to reveal habitability and lifeform.'}); return false; } return true; }); }
   tickMissions();   // trasporto manuale (navi cargo in missione)
+  tickGrazers();    // autopilota dei Grazer (ciclo fascia: andata/mining/ritorno/scarico)
   trainTick(h);     // addestramento personale (Tappa 1)
   // produzione
   let hp=powered?h*teamSpeed('production'):0; while(hp>0 && prodQueue.length){ const it=prodQueue[0]; const dec=Math.min(hp,it.hLeft); it.hLeft-=dec; hp-=dec; if(it.hLeft<=0){ applyProdEffect(it.id); logEvent('prod-done',{id:it.id}); advNote({it:'Costruzione completata: una nuova unità è pronta.',en:'Construction complete: a new unit is ready.'}); prodQueue.shift(); } }
@@ -2681,6 +2682,21 @@ function tickMissions(){
     }
   }
 }
+// --- Grazer: harvester autopilota della fascia di asteroidi (manuale + trascrizione) ---
+const GRAZE_MINE_DAYS=1;                                   // sosta di mining alla fascia
+function grazersActive(){ return ships.filter(s=>s.type==='grazer'&&s.graze).length; }
+function grazeTravel(){ const b=SYSTEM.find(x=>x.id==='asteroids')||{days:14}; return Math.max(1,Math.round(b.days*24*DIF().time)); }
+function grazeReady(){ return ships.some(s=>s.type==='grazer' && !s.graze && (s.crew||0)>=SHIP_CREW.grazer); }
+// Dispiega un Grazer con equipaggio al completo verso la fascia (NON viene consumato: entra in autopilota).
+function grazeDeploy(){ const g=ships.find(s=>s.type==='grazer' && !s.graze && (s.crew||0)>=SHIP_CREW.grazer); if(!g) return false; g.graze={phase:'out', arrive:hour+grazeTravel(), passes:0}; return true; }
+// Avanza il ciclo di ogni Grazer: andata alla fascia -> mining -> ritorno -> scarico automatico alla base -> ripete.
+function tickGrazers(){ const t=grazeTravel(), mine=Math.max(1,Math.round(GRAZE_MINE_DAYS*24*DIF().time));
+  for(const s of ships){ const m=s.graze; if(!m) continue;
+    if(m.phase==='out' && hour>=m.arrive){ m.phase='mine'; m.arrive=hour+mine; }
+    else if(m.phase==='mine' && hour>=m.arrive){ m.phase='in'; m.arrive=hour+t; }
+    else if(m.phase==='in' && hour>=m.arrive){ m.passes=(m.passes||0)+1; logEvent('grazer-scarico',{passes:m.passes}); m.phase='out'; m.arrive=hour+t; }
+  }
+}
 function fleetRoster(){
   reconcileShips();
   const rows=[], bn=id=>((I18N[lang].space.bodies||{})[id]||id);
@@ -2694,7 +2710,10 @@ function fleetRoster(){
   let gi=0;
   ['grazer','waverider','carrack','carrier'].forEach(t=>ships.filter(s=>s.type===t).forEach(s=>{
     if(s.mission){ const m=s.mission; rows.push({uid:s.uid,name:s.name,loc:'space',status:'enroute',dest:m.phase==='out'?bn(m.colony):(lang==='it'?'Luna':'Moon'),dock:false}); return; }
-    if(t==='grazer'){ const mn=(gi++===0&&mining); rows.push({uid:s.uid,name:s.name,loc:mn?'asteroids':'moon',status:mn?'mining':'docked',dest:null,dock:!mn}); }
+    if(t==='grazer'){ const g=s.graze;
+      if(g){ const loc=g.phase==='mine'?'asteroids':'space', status=g.phase==='mine'?'mining':'enroute', dest=g.phase==='in'?(lang==='it'?'Luna':'Moon'):(lang==='it'?'Fascia':'Belt');
+        rows.push({uid:s.uid,name:s.name,loc,status,dest:dest+(g.passes?' · '+g.passes+(lang==='it'?' passaggi':' passes'):''),dock:false}); }
+      else rows.push({uid:s.uid,name:s.name,loc:'moon',status:'docked',dest:null,dock:true}); }
     else rows.push({uid:s.uid,name:s.name,loc:'moon',status:'docked',dest:null,dock:true});
   }));
   return rows;
@@ -3199,10 +3218,13 @@ function renderScreen(){
     }
     else if(sel.id==='asteroids'){
       action = asteroidsMined
-        ? `<div class="vulnbar"><span class="dot ok"></span>${IT?'Fascia neutralizzata — un Grazer estrae Rame e Platino':'Belt neutralised — a Grazer mines Copper and Platinum'}</div>`
-        : (built.grazer||0)>0
+        ? `<div class="vulnbar"><span class="dot ok"></span>${IT?('Fascia neutralizzata — '+grazersActive()+' Grazer in estrazione'):('Belt neutralised — '+grazersActive()+' Grazer mining')}</div>`
+          + (grazeReady()?`<div style="margin-top:8px"><button class="btn" data-act="mineAsteroids" data-tip="sBody">${IT?'Dispiega un altro Grazer':'Deploy another Grazer'}</button></div><div class="pnote" style="margin-top:6px">${IT?'Più Grazer equipaggiati = più Rame e Platino.':'More crewed Grazers = more Copper and Platinum.'}</div>`:'')
+        : grazeReady()
           ? `<button class="btn" data-act="mineAsteroids" data-tip="sBody">${IT?'Dispiega un Grazer — mina la fascia':'Deploy a Grazer — mine the belt'}</button>`
-          : `<div class="vulnbar"><span class="dot warn"></span>${sp.probeNote}</div><div class="pnote" style="margin-top:8px">${IT?'Serve un Grazer (Produzione) per minarla.':'Needs a Grazer (Production) to mine it.'}</div>`;
+          : (built.grazer||0)>0
+            ? `<div class="vulnbar"><span class="dot warn"></span>${sp.probeNote}</div><div class="pnote" style="margin-top:8px">${IT?'Il Grazer serve 4 di equipaggio al completo: assegnalo nel Service Bay (clic sul dock in FLIGHT BAYS).':'The Grazer needs full crew (4): assign it in the Service Bay (click its dock in FLIGHT BAYS).'}</div>`
+            : `<div class="vulnbar"><span class="dot warn"></span>${sp.probeNote}</div><div class="pnote" style="margin-top:8px">${IT?'Serve un Grazer (Produzione) per minarla.':'Needs a Grazer (Production) to mine it.'}</div>`;
     }
     else if(sel.id==='mars'){
       if(marsConquered){
@@ -3760,8 +3782,11 @@ document.getElementById('screen').addEventListener('click', e=>{
     else if(a==='deliverTerra'){ if(marsConquered && (built.terra||0)>0 && juggernautBuilt && !terraDelivered){
         built.juggernaut=0; terraDelivered=true; nextIndepDay=hour/24+INDEP_FIRST; logEvent('terraformer-consegnato');
         advNote({it:'Terraformer consegnato sulla Terra col Juggernaut (sola andata: la nave resta a terra). Avvia la terraformazione dal pannello della Terra.',en:'Terraformer delivered to Earth by the Juggernaut (one-way: the ship stays grounded). Start terraforming from the Earth panel.'}); } }
-    else if(a==='mineAsteroids'){ if((built.grazer||0)>0 && !asteroidsMined){ built.grazer--; asteroidsMined=true; logEvent('asteroidi-minati'); alertMars();
-        advNote({it:'Grazer dispiegato sulla fascia di asteroidi: ora estrae Rame e Platino e li spedisce alla base. La fascia è neutralizzata — non minaccia più le sonde.',en:'Grazer deployed to the asteroid belt: it now mines Copper and Platinum and ships them to base. The belt is neutralised — it no longer threatens probes.'}); } }
+    else if(a==='mineAsteroids'){
+      if(grazeReady()){ const first=!asteroidsMined; if(grazeDeploy()){ asteroidsMined=true; logEvent('grazer-dispiegato');
+        if(first){ alertMars(); advNote({it:'Grazer dispiegato sulla fascia: estrae Rame e Platino, li scarica automaticamente alla base e riparte (ciclo andata/mining/ritorno). La fascia è neutralizzata — non minaccia più le sonde. Equipaggia e dispiega altri Grazer per estrarre di più.',en:'Grazer deployed to the belt: it mines Copper and Platinum, auto-unloads at base and sets off again (travel/mine/return cycle). The belt is neutralised — it no longer threatens probes. Crew and deploy more Grazers to mine faster.'}); }
+        else { advNote({it:'Un altro Grazer è ora in missione sulla fascia: più Grazer, più Rame e Platino alla base.',en:'Another Grazer is now harvesting the belt: more Grazers, more Copper and Platinum to base.'}); } } }
+      else { sysToast({it:'Serve un Grazer con equipaggio al completo (4). Costruiscilo in Produzione e assegna l\'equipaggio nel Service Bay.',en:'Need a Grazer with full crew (4). Build it in Production and assign crew in the Service Bay.'}); } }
     else if(a==='whyBlocked'){ const it=PRODITEMS.find(x=>x.id===act.dataset.id);
       if(it){ const dd=I18N[lang], pp=dd.prod, ps=prodState(it); let msg;
         if(ps==='research'){ const key=it.gate||it.id, rn=dd.research.items[key]||key;
