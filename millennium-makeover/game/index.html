@@ -348,6 +348,26 @@
   .rosterrow.enr{opacity:.6} .rosterrow.enr .rsname{color:#9fd0ff}
   .rosterrow.clik{cursor:pointer;transition:border-color .15s,background .15s}
   .rosterrow.clik:hover{border-color:var(--cyan-dim);background:rgba(88,211,230,.08)}
+  .fbays{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:8px}
+  .fbay{border:1px solid var(--edge);border-radius:8px;background:rgba(11,19,29,.6);padding:7px;min-height:94px;display:flex;flex-direction:column;gap:4px}
+  .fbay .fbl{display:flex;justify-content:space-between;font-size:9px;letter-spacing:.09em;color:var(--muted)}
+  .fbay .fbt{color:var(--steel)}
+  .fbay .fbimg{flex:1;display:flex;align-items:center;justify-content:center;min-height:42px;overflow:hidden}
+  .fbay .fbimg img{max-height:50px;max-width:94%;object-fit:contain;filter:drop-shadow(0 2px 7px rgba(88,211,230,.35)) brightness(1.25)}
+  .fbay .fbn{font-size:10.5px;color:#cfe2f2;letter-spacing:.02em;display:flex;justify-content:space-between;align-items:center;gap:4px}
+  .fbay .fbnm{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .fbay .fbcrew{font-size:9px;padding:1px 5px;border-radius:10px;flex:none}
+  .fbay .fbcrew.ok{color:var(--ok);background:rgba(95,227,161,.12)}
+  .fbay .fbcrew.warn{color:var(--amber);background:rgba(255,178,77,.12)}
+  .fbay.occ{cursor:pointer;transition:border-color .15s,background .15s}
+  .fbay.occ:hover{border-color:var(--cyan-dim);background:rgba(88,211,230,.08)}
+  .fbay.empty{border-style:dashed;border-color:#22323f;align-items:center;justify-content:center;color:#3c5161;font-size:10px;gap:2px}
+  .fbay.empty span:first-child{font-size:9px;letter-spacing:.09em;color:#45596b}
+  .bunkerbar{margin-top:10px;display:flex;align-items:center;gap:10px;border-radius:8px;padding:9px 12px;font-size:11px;line-height:1.4}
+  .bunkerbar.on{border:1px solid #3a2f1a;background:linear-gradient(180deg,#1a1508,#120f06);color:var(--amber)}
+  .bunkerbar.off{border:1px solid #3a2330;background:linear-gradient(180deg,#1a0d10,#120a0c);color:#e58da0}
+  .bunkerbar b{color:#ffcf8a} .bunkerbar.off b{color:#ffb0c0}
+  .bunkerbar .bki{font-size:16px;flex:none}
   .bayov{position:fixed;inset:0;background:rgba(6,10,16,.72);display:flex;align-items:center;justify-content:center;z-index:200;backdrop-filter:blur(2px)}
   .baycard{width:min(420px,88vw);background:linear-gradient(180deg,#0e1620,#0a1119);border:1px solid var(--cyan-dim);border-radius:12px;padding:20px 22px;box-shadow:0 20px 60px rgba(0,0,0,.6)}
   .bayhead{display:flex;align-items:center;justify-content:space-between}
@@ -363,7 +383,7 @@
   .btn.sm{padding:7px 14px;font-size:12.5px}
   .baynote{margin-top:12px;font-size:10.5px;line-height:1.5;color:var(--muted);opacity:.85}
   .bayrender{margin-top:14px;height:120px;border:1px solid var(--edge);border-radius:9px;background:radial-gradient(120% 120% at 50% 28%,#10202c,#0a121a);display:flex;align-items:center;justify-content:center;overflow:hidden}
-  .bayrender img{height:90%;max-width:88%;object-fit:contain;filter:drop-shadow(0 4px 14px rgba(88,211,230,.25))}
+  .bayrender img{height:90%;max-width:88%;object-fit:contain;filter:drop-shadow(0 4px 14px rgba(88,211,230,.3)) brightness(1.22)}
   .baycrew{margin-top:14px}
   .baycrew .bcl{display:flex;justify-content:space-between;font-size:11px;letter-spacing:.1em;color:var(--muted);margin-bottom:6px}
   .baycrew .bcl .bv{font-variant-numeric:tabular-nums;color:var(--text)}
@@ -2679,6 +2699,22 @@ function fleetRoster(){
   }));
   return rows;
 }
+// Flight Bays: gli 8 dock fisici dell'hangar lunare (manuale pag. 22-23). Le navi in dock occupano uno slot con la loro illustrazione; click = Service Bay. Sotto, il Bunker.
+function flightBaysHtml(){
+  const IT=lang==='it';
+  const docked=fleetRoster().filter(r=>r.dock).map(r=>{ const s=shipByUid(r.uid); return {uid:r.uid, name:r.name, type:s?s.type:'', crew:s?(s.crew||0):0}; });
+  const slots=[];
+  for(let i=0;i<8;i++){ const d=docked[i];
+    if(d){ const tn=(I18N[lang].prod.items[d.type]||d.type), max=SHIP_CREW[d.type]||0;
+      const crewTag = max>0 ? `<span class="fbcrew ${d.crew>=max?'ok':'warn'}">${d.crew}/${max}</span>` : '';
+      slots.push(`<div class="fbay occ" data-act="openBay" data-uid="${d.uid}" title="${d.name}"><div class="fbl"><span>BAY ${i+1}</span><span class="fbt">${tn.toUpperCase()}</span></div><div class="fbimg">${SHIP_IMG[d.type]?`<img src="${SHIP_IMG[d.type]}" alt="${tn}" draggable="false">`:''}</div><div class="fbn"><span class="fbnm">${d.name}</span>${crewTag}</div></div>`);
+    } else { slots.push(`<div class="fbay empty"><span>BAY ${i+1}</span><span class="fbe">${IT?'vuoto':'empty'}</span></div>`); }
+  }
+  const extra = docked.length>8 ? `<div class="pnote" style="margin-top:6px">${IT?('+'+(docked.length-8)+' navi oltre gli 8 dock'):('+'+(docked.length-8)+' ships beyond the 8 bays')}</div>` : '';
+  const bk=hasBunker();
+  const bunker=`<div class="bunkerbar ${bk?'on':'off'}"><span class="bki">🛡</span><div>${bk?(IT?'<b>BUNKER</b> attivo: protegge le navi in hangar durante gli attacchi nemici.':'<b>BUNKER</b> active: protects hangared ships during enemy attacks.'):(IT?'<b>BUNKER</b> non costruito: le navi in hangar sono vulnerabili. Costruiscilo in Produzione.':'<b>BUNKER</b> not built: hangared ships are vulnerable. Build it in Production.')}</div></div>`;
+  return `<h3 style="margin-top:16px">${IT?'FLIGHT BAYS · HANGAR':'FLIGHT BAYS'}</h3><div class="fbays">${slots.join('')}</div>${extra}${bunker}`;
+}
 // Service Bay (hangar di una nave in dock): overlay modale
 function bayHtml(){
   const s=shipByUid(selShip); if(!s) return '';
@@ -3278,6 +3314,7 @@ function renderScreen(){
                   return `<div class="rosterrow${r.status==='enroute'?' enr':''}${r.dock?' clik':''}"${clk}><span class="rsname">${r.name}</span><span>${loc}</span><span>${st}</span><span>${r.dest||(IT?'—':'NONE')}</span></div>`;
                 }).join('') : `<div class="pnote">${IT?'Nessuna nave in flotta':'No ships in fleet'}</div>`; })()}
             </div>
+            ${flightBaysHtml()}
             </div>
           </div>
         </div>
