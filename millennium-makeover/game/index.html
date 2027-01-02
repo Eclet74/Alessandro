@@ -397,6 +397,8 @@
   .paklist{margin-top:8px;max-height:min(46vh,320px);overflow-y:auto;display:flex;flex-direction:column;gap:3px}
   .pakrow{display:flex;justify-content:space-between;align-items:center;padding:7px 11px;border:1px solid var(--edge);border-radius:6px;cursor:pointer;font-size:12.5px;color:var(--text);background:rgba(14,22,32,.4);transition:border-color .12s,background .12s}
   .pakrow:hover{border-color:var(--cyan-dim);background:rgba(88,211,230,.08)}
+  .pakrow.dis{opacity:.45;cursor:default;pointer-events:none}
+  .pakrow.dis:hover{border-color:var(--edge);background:rgba(14,22,32,.4)}
   .pakrow .paketa{font-size:11px;color:var(--muted);font-variant-numeric:tabular-nums}
   .bayconf{margin-top:12px;font-size:14px;line-height:1.6;color:#cfe2f2}
   .bayconf b{color:var(--cyan)}
@@ -2026,6 +2028,7 @@ let explored = {};         // {id:true} corpi scansionati da una sonda (marrone)
 let researched = {};       // {id:true} corpi di cui sono stati analizzati i dati sonda (verde): abitabilità/forma di vita rivelate, colonizzabili (REGOLE §7)
 let colonies = {};         // {id:true} corpi con una colonia (producono minerali)
 let colonyStore = {};      // {id:{mineral:qty}} minerali estratti in attesa di trasporto alla Luna (REGOLE §6,§11)
+let colonyEquip = {};      // {id:true} colonie con un generatore consegnato via Transfer Cargo: estraggono più in fretta
 let asteroidsMined = false; // fascia di asteroidi neutralizzata/minata da un Grazer (REGOLE §6,§12)
 let marsConquered = false;  // Marte conquistato con Fleet Carrier + Caccia: ferma gli attacchi e sblocca la terraformazione (REGOLE §1,§12)
 let terraDelivered = false; // Terraformer consegnato sulla Terra col Juggernaut (sola andata, REGOLE §1,§6)
@@ -2042,6 +2045,7 @@ let shipSeq = {};           // contatori per la numerazione dei nomi, per tipo
 let selShip = null;         // nave aperta nel Service Bay (uid), o null
 let bayMode = 'info';       // 'info' | 'launch' (selezione destinazione)
 let bayDest = null;         // destinazione scelta nel picker di lancio (id corpo)
+let bayCargoKind = null;    // trasporto: null=scegli tipo · 'min'=minerali (colonia→Luna) · 'equip'=generatore (Luna→colonia)
 
 /* ===== Personale & Team (Tappa 1 — evoluzione Deuteros) ===== */
 let recruits = 40;                                                 // bacino reclute disponibile (finito)
@@ -2298,6 +2302,9 @@ const FIGHTERS_FOR_MARS = 10;   // Caccia minimi per l'assalto a Marte col Fleet
 const MAX_CARRACK = 8;          // hangar: al massimo 8 navi da trasporto (REGOLE §11)
 const CARRACK_RATE = 24;        // unità di minerale che un Carrack spedisce alla Luna al giorno
 const COLONY_BUFFER_CAP = 600;  // oltre questo il deposito della colonia è pieno: senza Carrack l'estrazione si spreca
+const COLGEN_COST = {Ti:60, Al:40, Si:20, Cu:10};  // materiali per costruire e caricare un generatore da colonia sulla Carrack (Transfer Cargo)
+const COLGEN_FILL = 1.6;    // moltiplicatore di estrazione per una colonia che ha ricevuto un generatore
+const COLGEN_CAPMUL = 1.5;  // deposito locale più capiente con il generatore installato
 function colonyBufTotal(id){ const b=colonyStore[id]; if(!b) return 0; let t=0; for(const k in b) t+=b[k]; return t; }
 function carrackBacklog(){ let t=0; for(const id in colonyStore) t+=colonyBufTotal(id); return t; }
 // Lanciare navi dalla Luna (sonde, Grazer, S.I.O.S., Carrier) allerta i Marziani: fissa il giorno del primo lancio (REGOLE §12)
@@ -2393,7 +2400,8 @@ function economyTick(h){
   // raggiungono la Luna solo quando una nave da trasporto Carrack li spedisce (sotto)
   for(const id in colonies){ const bd=BODYDATA[id]; if(!bd||!bd.res) continue;
     const buf=colonyStore[id]||(colonyStore[id]={});
-    if(colonyBufTotal(id)<COLONY_BUFFER_CAP){ for(const k in bd.res) buf[k]=(buf[k]||0)+(bd.res[k]/24)*h*dif.yield; } }
+    const gm=colonyEquip[id]?COLGEN_FILL:1, capm=colonyEquip[id]?COLGEN_CAPMUL:1;   // generatore consegnato (Transfer Cargo): estrazione e deposito maggiorati
+    if(colonyBufTotal(id)<COLONY_BUFFER_CAP*capm){ for(const k in bd.res) buf[k]=(buf[k]||0)+(bd.res[k]/24)*h*dif.yield*gm; } }
   // trasporto Carrack: la flotta sposta i minerali dai depositi delle colonie alle scorte lunari
   let cap=(built.carrack||0)*(CARRACK_RATE/24)*h;
   // PRIMO PASSAGGIO: minerali rari (Cr/Pt/Ag/U) da TUTTE le colonie, con priorità — sono il collo di bottiglia
@@ -2592,7 +2600,7 @@ function resetGame(){
   goalTerraform=0; terraforming=false; over=null; overReason=null; seen={};
   warned=false; preWarned=false; marsAlertDay=null; attackNo=0; nextAtkDay=null; lastAtk=null; battleReel.length=0;
   epidemic=null; hadEpidemic=false; nextEventDay=null;
-  mining=false; prodQueue=[]; genQueue=[]; researchQueue=[]; hour=0; explored={}; researched={}; colonies={}; colonyStore={}; asteroidsMined=false; marsConquered=false; terraDelivered=false; juggernautBuilt=false; juggProposed=false; marsReturnDone=false; independents={}; nextIndepDay=null; earthReady=false; earthColonised=false; probesFlight=[]; ships=[]; shipSeq={}; selShip=null; spaceSel='mars'; mapZoom=null; recruits=40; teams={research:{staff:0,rank:0},production:{staff:0,rank:0},mariners:{staff:0,rank:0}}; training={research:0,production:0,mariners:0}; trainProg={research:0,production:0,mariners:0}; deficitHrs=0; deficitLvl=0;
+  mining=false; prodQueue=[]; genQueue=[]; researchQueue=[]; hour=0; explored={}; researched={}; colonies={}; colonyStore={}; colonyEquip={}; asteroidsMined=false; marsConquered=false; terraDelivered=false; juggernautBuilt=false; juggProposed=false; marsReturnDone=false; independents={}; nextIndepDay=null; earthReady=false; earthColonised=false; probesFlight=[]; ships=[]; shipSeq={}; selShip=null; spaceSel='mars'; mapZoom=null; recruits=40; teams={research:{staff:0,rank:0},production:{staff:0,rank:0},mariners:{staff:0,rank:0}}; training={research:0,production:0,mariners:0}; trainProg={research:0,production:0,mariners:0}; deficitHrs=0; deficitLvl=0;
 }
 
 function solSet(r,expr,mode){
@@ -2670,15 +2678,20 @@ function coloniesWithMinerals(){ return Object.keys(colonies).filter(id=>colonie
 function tickMissions(){
   for(const s of ships){
     const m=s.mission; if(!m) continue;
+    const body=SYSTEM.find(x=>x.id===m.colony)||{days:1}, wr=(s.type==='waverider')?0.5:1;
     if(m.phase==='out' && hour>=m.arrive){
-      const buf=colonyStore[m.colony]||(colonyStore[m.colony]={}); let tot=0; for(const k in buf) tot+=buf[k];
-      const cap=SHIP_CAP[s.type]||0, take=Math.min(cap, tot); m.loaded={};
-      if(tot>0 && take>0){ const f=take/tot; for(const k in buf){ const amt=buf[k]*f; m.loaded[k]=(m.loaded[k]||0)+amt; buf[k]-=amt; if(buf[k]<0.01) delete buf[k]; } }
-      const body=SYSTEM.find(x=>x.id===m.colony)||{days:1}, wr=(s.type==='waverider')?0.5:1;
+      if(m.cargoKind==='gen'){                                  // Transfer Cargo: consegna il generatore alla colonia, poi torna a vuoto
+        if(colonies[m.colony]) colonyEquip[m.colony]=true;
+        logEvent('equip-consegnato',{type:s.type,colony:m.colony});
+      } else {                                                  // trasporto minerali: carica dal deposito della colonia
+        const buf=colonyStore[m.colony]||(colonyStore[m.colony]={}); let tot=0; for(const k in buf) tot+=buf[k];
+        const cap=SHIP_CAP[s.type]||0, take=Math.min(cap, tot); m.loaded={};
+        if(tot>0 && take>0){ const f=take/tot; for(const k in buf){ const amt=buf[k]*f; m.loaded[k]=(m.loaded[k]||0)+amt; buf[k]-=amt; if(buf[k]<0.01) delete buf[k]; } }
+      }
       m.phase='in'; m.arrive=hour+Math.max(1,Math.round(body.days*24*DIF().time*wr));
     } else if(m.phase==='in' && hour>=m.arrive){
-      let any=0; for(const k in (m.loaded||{})){ stock[k]=(stock[k]||0)+m.loaded[k]; any+=m.loaded[k]; }
-      logEvent('trasporto-done',{type:s.type,colony:m.colony}); delete s.mission;
+      if(m.cargoKind!=='gen'){ for(const k in (m.loaded||{})) stock[k]=(stock[k]||0)+m.loaded[k]; }
+      logEvent('trasporto-done',{type:s.type,colony:m.colony,kind:m.cargoKind||'min'}); delete s.mission;
     }
   }
 }
@@ -2754,6 +2767,8 @@ function bayInfoHtml(s){
   const crewOk=shipCrewOk(s), avail=Math.floor(pop.total);
   const canLaunch=(s.type==='probe' && (built.probe||0)>0);
   const canTransport=TRANSPORT_TYPES.includes(s.type), hasCol=coloniesWithMinerals().length>0;
+  const hasAnyCol=Object.keys(colonies).length>0, canEquip=(s.type==='carrack'&&hasAnyCol);   // Carrack: può consegnare un generatore a una colonia anche senza minerali in attesa
+  const canStartTransport=(hasCol||canEquip)&&crewOk;
   const img = SHIP_IMG[s.type] ? `<div class="bayrender"><img src="${SHIP_IMG[s.type]}" alt="${tname}" draggable="false"></div>` : '';
   const crewBlock = manned ? `<div class="baycrew">
       <div class="bcl"><span>${IT?'EQUIPAGGIO':'CREW'}</span><span class="bv ${crewOk?'ok':'warn'}">${cur} / ${max}</span></div>
@@ -2768,7 +2783,7 @@ function bayInfoHtml(s){
     <div class="baystats"><div class="brow"><span>${IT?'CAPACITÀ':'CAPACITY'}</span><span class="bv">${cap} t</span></div></div>
     <div class="bayact">
       ${s.type==='probe'?`<button class="btn sm" data-act="bayLaunch"${canLaunch?'':' disabled'}>${IT?'Lancia':'Launch'}</button>`:''}
-      ${canTransport?`<button class="btn sm" data-act="bayTransport"${(hasCol&&crewOk)?'':' disabled'}>${IT?'Trasporto':'Transport'}</button>`:''}
+      ${canTransport?`<button class="btn sm" data-act="bayTransport"${canStartTransport?'':' disabled'}>${IT?'Trasporto':'Transport'}</button>`:''}
       <button class="btn sm" data-act="nameShip" data-uid="${s.uid}">${IT?'Rinomina':'Name Ship'}</button>
       <button class="btn sm warnbtn" data-act="scrapShip" data-uid="${s.uid}">${IT?'Demolisci':'Scrap Ship'}</button>
     </div>
@@ -2776,7 +2791,7 @@ function bayInfoHtml(s){
       ? (IT?'Lancia la sonda verso un corpo da esplorare. Nave automatica, senza carico.':'Launch the probe to a body to explore. Unmanned craft, no cargo.')
       : canTransport
       ? (crewOk
-         ? (IT?('Trasporto: invia la nave a una colonia, carica i minerali (fino a '+cap+' t) e li riporta alla Luna. In parallelo i Carrack automatici continuano a lavorare.'):('Transport: send the ship to a colony, load minerals (up to '+cap+' t) and bring them to the Moon. Automatic Carracks keep working in parallel.'))
+         ? ((IT?('Trasporto: invia la nave a una colonia, carica i minerali (fino a '+cap+' t) e li riporta alla Luna. In parallelo i Carrack automatici continuano a lavorare.'):('Transport: send the ship to a colony, load minerals (up to '+cap+' t) and bring them to the Moon. Automatic Carracks keep working in parallel.'))+(s.type==='carrack'?(IT?' Solo il Carrack può inoltre consegnare un generatore a una colonia (Transfer Cargo): quella colonia estrae più in fretta.':' Only the Carrack can also deliver a generator to a colony (Transfer Cargo): that colony then mines faster.'):''))
          : (IT?('Assegna l\'equipaggio al completo ('+max+') prima di poterla lanciare: viene preso dalla popolazione lunare. Demolendo la nave i civili tornano alla base.'):('Assign full crew ('+max+') before launch: it is drawn from the Moon population. Scrapping the ship returns the civilians to base.')))
       : (IT?'Nave con equipaggio: assegna l\'equipaggio dalla popolazione lunare prima di impiegarla.':'Crewed ship: assign crew from the Moon population before deploying it.')}</div>`;
 }
@@ -2785,17 +2800,44 @@ function transportPickerHtml(s){
   const IT=lang==='it', bn=id=>((I18N[lang].space.bodies||{})[id]||id);
   const wr=(s.type==='waverider')?0.5:1, cap=SHIP_CAP[s.type]||0;
   const eta=id=>{ const b=SYSTEM.find(x=>x.id===id)||{days:1}; return Math.max(1,Math.round(b.days*24*DIF().time*wr)); };
+  const costStr=Object.keys(COLGEN_COST).map(k=>k+' '+COLGEN_COST[k]).join(' · ');
+  const kind=(s.type==='carrack')?bayCargoKind:'min';   // solo il Carrack può trasferire equipaggiamento (manuale: "you can only do that with Carrick's")
+  // 1) scelta tipo di carico (solo Carrack)
+  if(s.type==='carrack' && !kind){
+    return `<div class="baysub2">${IT?'TIPO DI CARICO':'CARGO TYPE'}</div>
+      <div class="paklist">
+        <div class="pakrow" data-act="bayTransportKind" data-kind="min"><span>${IT?'Minerali':'Minerals'}</span><span class="paketa">${IT?'colonia → Luna':'colony → Moon'}</span></div>
+        <div class="pakrow" data-act="bayTransportKind" data-kind="equip"><span>${IT?'Equipaggiamento · Generatore':'Equipment · Generator'}</span><span class="paketa">${IT?'Luna → colonia':'Moon → colony'}</span></div>
+      </div>
+      <div class="pnote">${IT?('Il generatore costa '+costStr+' e fa estrarre più in fretta la colonia che lo riceve.'):('The generator costs '+costStr+' and makes the receiving colony mine faster.')}</div>
+      <div class="bayact"><button class="btn sm" data-act="bayLaunchCancel">${IT?'Indietro':'Back'}</button></div>`;
+  }
+  // 2) EQUIPAGGIAMENTO (generatore): lista colonie + conferma
+  if(kind==='equip'){
+    const afford=canAfford(COLGEN_COST);
+    if(bayDest){
+      const rt=eta(bayDest)*2;
+      return `<div class="baysub2">${IT?'CONFERMA TRASPORTO':'CONFIRM TRANSPORT'}</div>
+        <div class="bayconf">${IT?'Generatore: Luna →':'Generator: Moon →'} <b>${bn(bayDest)}</b><br>${IT?'Costo':'Cost'}: ${costStr} · ${IT?'A/R':'round trip'} ${hoursFmt(rt)}${afford?'':`<div class="baywarn">${IT?'⚠ Materiali insufficienti.':'⚠ Not enough materials.'}</div>`}</div>
+        <div class="bayact"><button class="btn sm" data-act="bayTransportConfirm" data-id="${bayDest}" data-kind="equip"${afford?'':' disabled'}>${IT?'Conferma':'Confirm'}</button><button class="btn sm" data-act="bayPickCancel">${IT?'Annulla':'Cancel'}</button></div>`;
+    }
+    const cols=Object.keys(colonies).filter(id=>colonies[id]);
+    return `<div class="baysub2">${IT?'CONSEGNA GENERATORE A':'DELIVER GENERATOR TO'}</div>
+      <div class="paklist">${cols.length?cols.map(id=>{ const has=!!colonyEquip[id]; return `<div class="pakrow${has?' dis':''}"${has?'':` data-act="bayPick" data-id="${id}"`}><span>${bn(id)}</span><span class="paketa">${has?(IT?'già dotata':'has generator'):hoursFmt(eta(id)*2)}</span></div>`; }).join(''):`<div class="pnote">${IT?'Nessuna colonia.':'No colony.'}</div>`}</div>
+      <div class="bayact"><button class="btn sm" data-act="bayTransportKindBack">${IT?'Indietro':'Back'}</button></div>`;
+  }
+  // 3) MINERALI (colonia → Luna)
   if(bayDest){
     const buf=colonyStore[bayDest]||{}; let tot=0; for(const k in buf) tot+=buf[k];
     const load=Math.min(cap,tot), rt=eta(bayDest)*2;
     return `<div class="baysub2">${IT?'CONFERMA TRASPORTO':'CONFIRM TRANSPORT'}</div>
       <div class="bayconf"><b>${bn(bayDest)}</b> → ${IT?'Luna':'Moon'}<br>${IT?'Carico stimato':'Est. load'}: ~${Math.round(load)} t · ${IT?'A/R':'round trip'} ${hoursFmt(rt)}</div>
-      <div class="bayact"><button class="btn sm" data-act="bayTransportConfirm" data-id="${bayDest}">${IT?'Conferma':'Confirm'}</button><button class="btn sm" data-act="bayPickCancel">${IT?'Annulla':'Cancel'}</button></div>`;
+      <div class="bayact"><button class="btn sm" data-act="bayTransportConfirm" data-id="${bayDest}" data-kind="min">${IT?'Conferma':'Confirm'}</button><button class="btn sm" data-act="bayPickCancel">${IT?'Annulla':'Cancel'}</button></div>`;
   }
   const cols=coloniesWithMinerals().slice().sort((a,b)=>colonyBufTotal(b)-colonyBufTotal(a));
   return `<div class="baysub2">${IT?'SELEZIONA COLONIA':'SELECT COLONY'}</div>
     <div class="paklist">${cols.length?cols.map(id=>`<div class="pakrow" data-act="bayPick" data-id="${id}"><span>${bn(id)}</span><span class="paketa">${Math.round(colonyBufTotal(id))} t · ${hoursFmt(eta(id)*2)}</span></div>`).join(''):`<div class="pnote">${IT?'Nessuna colonia con minerali in attesa.':'No colony with minerals waiting.'}</div>`}</div>
-    <div class="bayact"><button class="btn sm" data-act="bayLaunchCancel">${IT?'Indietro':'Back'}</button></div>`;
+    <div class="bayact"><button class="btn sm" data-act="${s.type==='carrack'?'bayTransportKindBack':'bayLaunchCancel'}">${IT?'Indietro':'Back'}</button></div>`;
 }
 // Picker di destinazione (stile "Select Destination" dell'originale) + conferma con ETA
 function launchPickerHtml(s){
@@ -3240,7 +3282,8 @@ function renderScreen(){
     }
     else if(selSt==='colonised'){
       const nCarr=(built.carrack||0), buf=colonyStore[sel.id]||{}, bufTot=colonyBufTotal(sel.id);
-      const mineRate=Object.values(bd.res||{}).reduce((a,v)=>a+v,0)*DIF().yield;  // estrazione/giorno
+      const hasGen=!!colonyEquip[sel.id];
+      const mineRate=Object.values(bd.res||{}).reduce((a,v)=>a+v,0)*DIF().yield*(hasGen?COLGEN_FILL:1);  // estrazione/giorno (maggiorata col generatore)
       const fleetRate=nCarr*CARRACK_RATE;  // capacità flotta/giorno (condivisa tra le colonie)
       const bufList=Object.keys(buf).filter(k=>buf[k]>0.5).map(k=>(MINERALS.find(m=>m.id===k)?.ab||k)+' '+Math.round(buf[k])).join(' · ');
       const full = bufTot>=COLONY_BUFFER_CAP-1;
@@ -3248,7 +3291,8 @@ function renderScreen(){
         ? `<div class="vulnbar"><span class="dot ok"></span>${IT?'Colonia attiva — estrae; i Carrack spediscono alla Luna':'Colony active — mining; Carracks ship to the Moon'}</div>`
         : `<div class="vulnbar"><span class="dot warn"></span>${IT?'Colonia attiva, ma nessun Carrack: i minerali restano fermi qui':'Colony active, but no Carrack: minerals pile up here'}</div>`;
       extra = `<div class="crow"><span class="l">${IT?'Flotta Carrack':'Carrack fleet'}</span><span class="v ${nCarr>0?'cy':'amber'}">${nCarr}/${MAX_CARRACK} · ${fmt(fleetRate)}/g</span></div>`
-        + `<div class="crow"><span class="l">${IT?'Estrazione':'Mining'}</span><span class="v">${fmt(Math.round(mineRate))}/g</span></div>`
+        + `<div class="crow"><span class="l">${IT?'Estrazione':'Mining'}</span><span class="v">${fmt(Math.round(mineRate))}/g${hasGen?(IT?' · ⚡generatore':' · ⚡generator'):''}</span></div>`
+        + (hasGen?`<div class="crow"><span class="l">${IT?'Generatore':'Generator'}</span><span class="v cy">${IT?'installato (+'+Math.round((COLGEN_FILL-1)*100)+'% estrazione)':'installed (+'+Math.round((COLGEN_FILL-1)*100)+'% mining)'}</span></div>`:'')
         + (bufList?`<div class="crow"><span class="l">${IT?'In attesa di trasporto':'Awaiting transport'}</span><span class="v ${full?'amber':''}">${bufList}${full?(IT?' · PIENO':' · FULL'):''}</span></div>`:'')
         + (nCarr>0 && fleetRate<mineRate?`<div class="pnote" style="margin-top:4px">${IT?'La flotta non tiene il passo con l\'estrazione: costruisci altri Carrack.':'The fleet can\'t keep up with mining: build more Carracks.'}</div>`:'')
         + (()=>{ const RARE=['Cr','Pt','Ag','U']; const stuck=RARE.filter(k=>(buf[k]||0)>0.5); if(!nCarr || !stuck.length) return ''; const hasCr=(buf.Cr||0)>0.5 && !terraDelivered; return `<div class="pnote" style="margin-top:4px;color:var(--amber)">${IT?('⚠ Minerali rari in attesa di trasporto: '+stuck.join(', ')+'. Hanno priorità sui Carrack, ma la flotta non basta a smaltirli: costruisci altri Carrack.'+(hasCr?' Il CROMO serve per il Terraformer.':'')):('⚠ Rare minerals awaiting transport: '+stuck.join(', ')+'. They get Carrack priority, but the fleet can\'t clear them: build more Carracks.'+(hasCr?' CHROMIUM is needed for the Terraformer.':''))}</div>`; })();
@@ -3796,20 +3840,27 @@ document.getElementById('screen').addEventListener('click', e=>{
         else { const ec=effCost(it.c); const miss=Object.keys(ec).filter(k=>(stock[k]||0)<ec[k]-1e-6).map(k=>k+' '+Math.ceil(ec[k]-(stock[k]||0)));
           msg={it:'Minerali insufficienti — manca: '+(miss.join(' · ')||'—')+'. Continua a estrarre dalle miniere.', en:'Not enough minerals — missing: '+(miss.join(' · ')||'—')+'. Keep mining.'}; }
         sysToast(msg); } }
-    else if(a==='openBay'){ selShip=act.dataset.uid; bayMode='info'; bayDest=null; }
-    else if(a==='closeBay'){ selShip=null; bayMode='info'; bayDest=null; }
+    else if(a==='openBay'){ selShip=act.dataset.uid; bayMode='info'; bayDest=null; bayCargoKind=null; }
+    else if(a==='closeBay'){ selShip=null; bayMode='info'; bayDest=null; bayCargoKind=null; }
     else if(a==='bayNoop'){ /* click sulla card: non chiude */ }
     else if(a==='nameShip'){ const s=shipByUid(act.dataset.uid); if(s){ const nm=prompt(lang==='it'?'Nome nave:':'Ship name:', s.name); if(nm&&nm.trim()) s.name=nm.trim().slice(0,24); } }
     else if(a==='scrapShip'){ const s=shipByUid(act.dataset.uid); if(s && confirm(lang==='it'?('Demolire '+s.name+'?'):('Scrap '+s.name+'?'))){ if(s.crew){ pop.total=Math.min(pop.cap, pop.total+s.crew); } const i=ships.indexOf(s); if(i>=0) ships.splice(i,1); if((built[s.type]||0)>0) built[s.type]--; selShip=null; bayMode='info'; } }
     else if(a==='crewFill'){ crewFill(act.dataset.uid); }
     else if(a==='crewEmpty'){ crewEmpty(act.dataset.uid); }
     else if(a==='bayLaunch'){ bayMode='launch'; bayDest=null; }
-    else if(a==='bayLaunchCancel'){ bayMode='info'; bayDest=null; }
+    else if(a==='bayLaunchCancel'){ bayMode='info'; bayDest=null; bayCargoKind=null; }
     else if(a==='bayPick'){ bayDest=act.dataset.id; }
     else if(a==='bayPickCancel'){ bayDest=null; }
     else if(a==='bayConfirm'){ launchProbe(act.dataset.id, selShip); spaceSel=act.dataset.id; selShip=null; bayMode='info'; bayDest=null; }
-    else if(a==='bayTransport'){ bayMode='transport'; bayDest=null; }
-    else if(a==='bayTransportConfirm'){ const s=shipByUid(selShip), id=act.dataset.id; if(s && colonies[id] && !s.mission && shipCrewOk(s)){ const b=SYSTEM.find(x=>x.id===id)||{days:1}, wr=(s.type==='waverider')?0.5:1; s.mission={colony:id,phase:'out',loaded:{},arrive:hour+Math.max(1,Math.round(b.days*24*DIF().time*wr))}; logEvent('trasporto-partenza',{type:s.type,colony:id}); } selShip=null; bayMode='info'; bayDest=null; }
+    else if(a==='bayTransport'){ bayMode='transport'; bayDest=null; bayCargoKind=null; }
+    else if(a==='bayTransportKind'){ bayCargoKind=act.dataset.kind; bayDest=null; }
+    else if(a==='bayTransportKindBack'){ bayCargoKind=null; bayDest=null; }
+    else if(a==='bayTransportConfirm'){ const s=shipByUid(selShip), id=act.dataset.id, kind=act.dataset.kind||'min';
+      if(s && colonies[id] && !s.mission && shipCrewOk(s)){
+        const b=SYSTEM.find(x=>x.id===id)||{days:1}, wr=(s.type==='waverider')?0.5:1, eta=hour+Math.max(1,Math.round(b.days*24*DIF().time*wr));
+        if(kind==='equip'){ if(s.type==='carrack' && !colonyEquip[id] && canAfford(COLGEN_COST)){ spend(COLGEN_COST); s.mission={colony:id,phase:'out',cargoKind:'gen',arrive:eta}; logEvent('equip-partenza',{type:s.type,colony:id}); advNote({it:'Generatore caricato sul Carrack e in rotta verso la colonia: all\'arrivo la colonia estrarrà più in fretta.',en:'Generator loaded on the Carrack and en route to the colony: on arrival the colony will mine faster.'}); } }
+        else { s.mission={colony:id,phase:'out',loaded:{},arrive:eta}; logEvent('trasporto-partenza',{type:s.type,colony:id}); }
+      } selShip=null; bayMode='info'; bayDest=null; bayCargoKind=null; }
     renderScreen(); tutorCheck(); advisorEval(); if(over){ clearSave(); showEnd(); } else saveGame(); return;   // se l'azione ha concluso la partita (es. conversione Juggernaut fatale): chiudi subito invece di salvare uno stato "morto"
   }
   const n=e.target.closest('[data-screen]'); if(n) go(n.dataset.screen);
@@ -3981,7 +4032,7 @@ function startGame(){
 function saveGame(){
   try{ localStorage.setItem('mb_save', JSON.stringify({v:1,mode,current,hour,mining,terraforming,
     goalTerraform,stock,gensInstalled,researchDone,built,pop,prodQueue,genQueue,researchQueue,explored,researched,spaceSel,seen,
-    warned,preWarned,marsAlertDay,attackNo,nextAtkDay,lastAtk,colonies,colonyStore,asteroidsMined,marsConquered,terraDelivered,juggernautBuilt,juggProposed,marsReturnDone,independents,nextIndepDay,earthReady,earthColonised,probesFlight,ships,shipSeq,recruits,teams,training,trainProg,epidemic,hadEpidemic,nextEventDay,assistOn,mk3Day,mk3Failed,gameLog:gameLog.slice(-400)})); }catch(e){}
+    warned,preWarned,marsAlertDay,attackNo,nextAtkDay,lastAtk,colonies,colonyStore,colonyEquip,asteroidsMined,marsConquered,terraDelivered,juggernautBuilt,juggProposed,marsReturnDone,independents,nextIndepDay,earthReady,earthColonised,probesFlight,ships,shipSeq,recruits,teams,training,trainProg,epidemic,hadEpidemic,nextEventDay,assistOn,mk3Day,mk3Failed,gameLog:gameLog.slice(-400)})); }catch(e){}
 }
 function readSave(){ try{ const r=JSON.parse(localStorage.getItem('mb_save')||'null'); return (r&&r.v===1&&r.stock&&r.mode)?r:null; }catch(e){ return null; } }
 function hasSave(){ return !!readSave(); }
@@ -3994,7 +4045,7 @@ function loadGame(){
   built=r.built||{}; pop=r.pop||{total:100,cap:100,health:94,morale:88};
   prodQueue=r.prodQueue||[]; genQueue=r.genQueue||[]; researchQueue=r.researchQueue||[];
   explored=r.explored||{}; researched=r.researched||{}; spaceSel=r.spaceSel||'mars'; seen=r.seen||{};
-  colonies=r.colonies||{}; colonyStore=r.colonyStore||{}; asteroidsMined=!!r.asteroidsMined; marsConquered=!!r.marsConquered; terraDelivered=!!r.terraDelivered; juggernautBuilt=!!r.juggernautBuilt; juggProposed=!!r.juggProposed; marsReturnDone=!!r.marsReturnDone; independents=r.independents||{}; nextIndepDay=(r.nextIndepDay!=null?r.nextIndepDay:null); earthReady=!!r.earthReady; earthColonised=!!r.earthColonised; probesFlight=r.probesFlight||[]; ships=r.ships||[]; shipSeq=r.shipSeq||{}; selShip=null;
+  colonies=r.colonies||{}; colonyStore=r.colonyStore||{}; colonyEquip=r.colonyEquip||{}; asteroidsMined=!!r.asteroidsMined; marsConquered=!!r.marsConquered; terraDelivered=!!r.terraDelivered; juggernautBuilt=!!r.juggernautBuilt; juggProposed=!!r.juggProposed; marsReturnDone=!!r.marsReturnDone; independents=r.independents||{}; nextIndepDay=(r.nextIndepDay!=null?r.nextIndepDay:null); earthReady=!!r.earthReady; earthColonised=!!r.earthColonised; probesFlight=r.probesFlight||[]; ships=r.ships||[]; shipSeq=r.shipSeq||{}; selShip=null;
   recruits=(r.recruits!=null?r.recruits:40); teams=r.teams||{research:{staff:0,rank:0},production:{staff:0,rank:0},mariners:{staff:0,rank:0}}; training=r.training||{research:0,production:0,mariners:0}; trainProg=r.trainProg||{research:0,production:0,mariners:0};
   warned=!!r.warned; preWarned=!!r.warned||!!r.preWarned; marsAlertDay=(r.marsAlertDay!=null?r.marsAlertDay:null); attackNo=r.attackNo||0; nextAtkDay=(r.nextAtkDay!=null?r.nextAtkDay:null); lastAtk=r.lastAtk||null; overReason=null;
   epidemic=r.epidemic||null; hadEpidemic=!!r.hadEpidemic; nextEventDay=(r.nextEventDay!=null?r.nextEventDay:null);
