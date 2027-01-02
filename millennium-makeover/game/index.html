@@ -359,9 +359,20 @@
   .baystats{margin-top:14px;display:flex;flex-direction:column;gap:7px}
   .baystats .brow{display:flex;justify-content:space-between;font-size:12.5px;color:var(--muted);letter-spacing:.06em;border-bottom:1px solid var(--edge);padding-bottom:6px}
   .baystats .brow .bv{color:var(--text);font-variant-numeric:tabular-nums}
-  .bayact{margin-top:16px;display:flex;gap:10px}
+  .bayact{margin-top:16px;display:flex;gap:10px;flex-wrap:wrap}
   .btn.sm{padding:7px 14px;font-size:12.5px}
   .baynote{margin-top:12px;font-size:10.5px;line-height:1.5;color:var(--muted);opacity:.85}
+  .bayrender{margin-top:14px;height:120px;border:1px solid var(--edge);border-radius:9px;background:radial-gradient(120% 120% at 50% 28%,#10202c,#0a121a);display:flex;align-items:center;justify-content:center;overflow:hidden}
+  .bayrender img{height:90%;max-width:88%;object-fit:contain;filter:drop-shadow(0 4px 14px rgba(88,211,230,.25))}
+  .baycrew{margin-top:14px}
+  .baycrew .bcl{display:flex;justify-content:space-between;font-size:11px;letter-spacing:.1em;color:var(--muted);margin-bottom:6px}
+  .baycrew .bcl .bv{font-variant-numeric:tabular-nums;color:var(--text)}
+  .baycrew .bcl .bv.ok{color:var(--ok)}
+  .baycrew .bcl .bv.warn{color:var(--amber)}
+  .bctrack{height:9px;background:#0a121b;border:1px solid var(--line);border-radius:6px;overflow:hidden}
+  .bcfill{height:100%;background:linear-gradient(90deg,#3a6f4f,var(--ok));border-radius:6px;transition:width .2s}
+  .bcbtns{display:flex;align-items:center;gap:8px;margin-top:9px;flex-wrap:wrap}
+  .bchint{font-size:10.5px;color:var(--muted)}
   .baysub2{margin-top:14px;font-size:11px;letter-spacing:.14em;color:var(--cyan);border-bottom:1px solid var(--edge);padding-bottom:7px}
   .paklist{margin-top:8px;max-height:min(46vh,320px);overflow-y:auto;display:flex;flex-direction:column;gap:3px}
   .pakrow{display:flex;justify-content:space-between;align-items:center;padding:7px 11px;border:1px solid var(--edge);border-radius:6px;cursor:pointer;font-size:12.5px;color:var(--text);background:rgba(14,22,32,.4);transition:border-color .12s,background .12s}
@@ -2593,8 +2604,12 @@ const ROSTER_ST={docked:{it:'IN DOCK',en:'DOCKED'},enroute:{it:'IN VIAGGIO',en:'
 const FLEET_TYPES=['probe','grazer','carrack','waverider','carrier'];
 const SHIP_CAP={probe:0,grazer:250,carrack:1000,waverider:50,carrier:1050,sios:0,juggernaut:2065}; // capacità cargo (tons) — canoniche (manuale ufficiale 1991)
 const SHIP_CREW={probe:0,grazer:4,waverider:10,carrack:80,carrier:160,sios:0,juggernaut:0}; // equipaggio canonico (manuale ufficiale 1991); 0 = nave automatica/unmanned
+// Illustrazioni vettoriali della flotta (nostre, assets/fleet/*.svg; inlinate dal build). Segnaposto finché non arrivano i render 3D.
+const SHIP_IMG={probe:'../assets/fleet/01_probe.svg',grazer:'../assets/fleet/02_grazer.svg',waverider:'../assets/fleet/03_waverider.svg',carrack:'../assets/fleet/04_carrack.svg',carrier:'../assets/fleet/05_fleet_carrier.svg',laser:'../assets/fleet/06_orbital_laser.svg',sios:'../assets/fleet/07_sios.svg',terra:'../assets/fleet/08_terraformer.svg',fighter:'../assets/fleet/09_fighter.svg'};
+const shipManned=t=>(SHIP_CREW[t]||0)>0;                    // nave con equipaggio richiesto
+const shipCrewOk=s=>!shipManned(s.type)||(s.crew||0)>=SHIP_CREW[s.type]; // equipaggio al completo (requisito per operare, fedele all'originale)
 function mkShip(type){ shipSeq[type]=(shipSeq[type]||0)+1; const n=shipSeq[type];
-  return {uid:'sh'+Math.random().toString(36).slice(2,9), type, name: type==='probe'?('PROBE '+n):(type.toUpperCase()+'-'+String(n).padStart(2,'0'))}; }
+  return {uid:'sh'+Math.random().toString(36).slice(2,9), type, crew:0, name: type==='probe'?('PROBE '+n):(type.toUpperCase()+'-'+String(n).padStart(2,'0'))}; }
 function fleetTarget(t){ return (built[t]||0) + (t==='probe'?probesFlight.length:0); }
 // allinea ships[] ai conteggi autorevoli, preservando l'identità delle navi che restano
 function reconcileShips(){
@@ -2605,6 +2620,13 @@ function reconcileShips(){
   }
 }
 function shipByUid(u){ return ships.find(s=>s.uid===u)||null; }
+// Assegna equipaggio: consuma la popolazione lunare (fedele: il crew lascia la base). Completa fino al massimo, nei limiti della pop disponibile.
+function crewFill(uid){ const s=shipByUid(uid); if(!s||!shipManned(s.type)) return false;
+  const max=SHIP_CREW[s.type], need=max-(s.crew||0), take=Math.min(need, Math.floor(pop.total));
+  if(take<=0) return false; s.crew=(s.crew||0)+take; pop.total-=take; logEvent('crew-assign',{type:s.type,n:take}); return true; }
+// Sbarca equipaggio: restituisce i civili alla popolazione lunare.
+function crewEmpty(uid){ const s=shipByUid(uid); if(!s) return false; const back=s.crew||0;
+  if(back<=0) return false; pop.total=Math.min(pop.cap, pop.total+back); s.crew=0; logEvent('crew-return',{type:s.type,n:back}); return true; }
 // Lancio sonda condiviso (bottone Spazio e Service Bay). uid: istanza nave che parte (opzionale).
 // Mantiene la meccanica attuale: la sonda è consumata (al lancio per gli asteroidi, all'arrivo altrove).
 function launchProbe(id, uid){
@@ -2672,24 +2694,36 @@ function bayHtml(){
   </div></div>`;
 }
 function bayInfoHtml(s){
-  const IT=lang==='it', cap=SHIP_CAP[s.type]||0, crew=SHIP_CREW[s.type]||0, canLaunch=(s.type==='probe' && (built.probe||0)>0);
-  const crewTxt = crew>0 ? (crew+' / '+crew) : (IT?'automatica':'unmanned');
+  const IT=lang==='it', cap=SHIP_CAP[s.type]||0, max=SHIP_CREW[s.type]||0, cur=s.crew||0, manned=max>0;
+  const tname=(I18N[lang].prod.items[s.type]||s.type);
+  const crewOk=shipCrewOk(s), avail=Math.floor(pop.total);
+  const canLaunch=(s.type==='probe' && (built.probe||0)>0);
   const canTransport=TRANSPORT_TYPES.includes(s.type), hasCol=coloniesWithMinerals().length>0;
-  return `<div class="baystats">
-      <div class="brow"><span>${IT?'EQUIPAGGIO':'CREW'}</span><span class="bv">${crewTxt}</span></div>
-      <div class="brow"><span>${IT?'CAPACITÀ':'CAPACITY'}</span><span class="bv">${cap} t</span></div>
-    </div>
+  const img = SHIP_IMG[s.type] ? `<div class="bayrender"><img src="${SHIP_IMG[s.type]}" alt="${tname}" draggable="false"></div>` : '';
+  const crewBlock = manned ? `<div class="baycrew">
+      <div class="bcl"><span>${IT?'EQUIPAGGIO':'CREW'}</span><span class="bv ${crewOk?'ok':'warn'}">${cur} / ${max}</span></div>
+      <div class="bctrack"><div class="bcfill" style="width:${Math.round(cur/max*100)}%"></div></div>
+      <div class="bcbtns">
+        <button class="btn sm" data-act="crewFill" data-uid="${s.uid}"${(cur<max&&avail>0)?'':' disabled'}>${IT?'Equipaggia':'Assign crew'}</button>
+        <button class="btn sm" data-act="crewEmpty" data-uid="${s.uid}"${cur>0?'':' disabled'}>${IT?'Sbarca':'Stand down'}</button>
+        <span class="bchint">${IT?('pop. disponibile '+avail):('pop. available '+avail)}</span>
+      </div>
+    </div>` : `<div class="baystats"><div class="brow"><span>${IT?'EQUIPAGGIO':'CREW'}</span><span class="bv">${IT?'automatica':'unmanned'}</span></div></div>`;
+  return `${img}${crewBlock}
+    <div class="baystats"><div class="brow"><span>${IT?'CAPACITÀ':'CAPACITY'}</span><span class="bv">${cap} t</span></div></div>
     <div class="bayact">
       ${s.type==='probe'?`<button class="btn sm" data-act="bayLaunch"${canLaunch?'':' disabled'}>${IT?'Lancia':'Launch'}</button>`:''}
-      ${canTransport?`<button class="btn sm" data-act="bayTransport"${hasCol?'':' disabled'}>${IT?'Trasporto':'Transport'}</button>`:''}
+      ${canTransport?`<button class="btn sm" data-act="bayTransport"${(hasCol&&crewOk)?'':' disabled'}>${IT?'Trasporto':'Transport'}</button>`:''}
       <button class="btn sm" data-act="nameShip" data-uid="${s.uid}">${IT?'Rinomina':'Name Ship'}</button>
       <button class="btn sm warnbtn" data-act="scrapShip" data-uid="${s.uid}">${IT?'Demolisci':'Scrap Ship'}</button>
     </div>
     <div class="baynote">${s.type==='probe'
       ? (IT?'Lancia la sonda verso un corpo da esplorare. Nave automatica, senza carico.':'Launch the probe to a body to explore. Unmanned craft, no cargo.')
       : canTransport
-      ? (IT?('Trasporto: invia la nave a una colonia, carica i minerali (fino a '+cap+' t) e li riporta alla Luna. In parallelo i Carrack automatici continuano a lavorare.'):('Transport: send the ship to a colony, load minerals (up to '+cap+' t) and bring them to the Moon. Automatic Carracks keep working in parallel.'))
-      : (IT?'Nave a ruolo speciale.':'Special-role ship.')}</div>`;
+      ? (crewOk
+         ? (IT?('Trasporto: invia la nave a una colonia, carica i minerali (fino a '+cap+' t) e li riporta alla Luna. In parallelo i Carrack automatici continuano a lavorare.'):('Transport: send the ship to a colony, load minerals (up to '+cap+' t) and bring them to the Moon. Automatic Carracks keep working in parallel.'))
+         : (IT?('Assegna l\'equipaggio al completo ('+max+') prima di poterla lanciare: viene preso dalla popolazione lunare. Demolendo la nave i civili tornano alla base.'):('Assign full crew ('+max+') before launch: it is drawn from the Moon population. Scrapping the ship returns the civilians to base.')))
+      : (IT?'Nave con equipaggio: assegna l\'equipaggio dalla popolazione lunare prima di impiegarla.':'Crewed ship: assign crew from the Moon population before deploying it.')}</div>`;
 }
 // Picker colonia per il trasporto manuale (ibrido)
 function transportPickerHtml(s){
@@ -3704,14 +3738,16 @@ document.getElementById('screen').addEventListener('click', e=>{
     else if(a==='closeBay'){ selShip=null; bayMode='info'; bayDest=null; }
     else if(a==='bayNoop'){ /* click sulla card: non chiude */ }
     else if(a==='nameShip'){ const s=shipByUid(act.dataset.uid); if(s){ const nm=prompt(lang==='it'?'Nome nave:':'Ship name:', s.name); if(nm&&nm.trim()) s.name=nm.trim().slice(0,24); } }
-    else if(a==='scrapShip'){ const s=shipByUid(act.dataset.uid); if(s && confirm(lang==='it'?('Demolire '+s.name+'?'):('Scrap '+s.name+'?'))){ const i=ships.indexOf(s); if(i>=0) ships.splice(i,1); if((built[s.type]||0)>0) built[s.type]--; selShip=null; bayMode='info'; } }
+    else if(a==='scrapShip'){ const s=shipByUid(act.dataset.uid); if(s && confirm(lang==='it'?('Demolire '+s.name+'?'):('Scrap '+s.name+'?'))){ if(s.crew){ pop.total=Math.min(pop.cap, pop.total+s.crew); } const i=ships.indexOf(s); if(i>=0) ships.splice(i,1); if((built[s.type]||0)>0) built[s.type]--; selShip=null; bayMode='info'; } }
+    else if(a==='crewFill'){ crewFill(act.dataset.uid); }
+    else if(a==='crewEmpty'){ crewEmpty(act.dataset.uid); }
     else if(a==='bayLaunch'){ bayMode='launch'; bayDest=null; }
     else if(a==='bayLaunchCancel'){ bayMode='info'; bayDest=null; }
     else if(a==='bayPick'){ bayDest=act.dataset.id; }
     else if(a==='bayPickCancel'){ bayDest=null; }
     else if(a==='bayConfirm'){ launchProbe(act.dataset.id, selShip); spaceSel=act.dataset.id; selShip=null; bayMode='info'; bayDest=null; }
     else if(a==='bayTransport'){ bayMode='transport'; bayDest=null; }
-    else if(a==='bayTransportConfirm'){ const s=shipByUid(selShip), id=act.dataset.id; if(s && colonies[id] && !s.mission){ const b=SYSTEM.find(x=>x.id===id)||{days:1}, wr=(s.type==='waverider')?0.5:1; s.mission={colony:id,phase:'out',loaded:{},arrive:hour+Math.max(1,Math.round(b.days*24*DIF().time*wr))}; logEvent('trasporto-partenza',{type:s.type,colony:id}); } selShip=null; bayMode='info'; bayDest=null; }
+    else if(a==='bayTransportConfirm'){ const s=shipByUid(selShip), id=act.dataset.id; if(s && colonies[id] && !s.mission && shipCrewOk(s)){ const b=SYSTEM.find(x=>x.id===id)||{days:1}, wr=(s.type==='waverider')?0.5:1; s.mission={colony:id,phase:'out',loaded:{},arrive:hour+Math.max(1,Math.round(b.days*24*DIF().time*wr))}; logEvent('trasporto-partenza',{type:s.type,colony:id}); } selShip=null; bayMode='info'; bayDest=null; }
     renderScreen(); tutorCheck(); advisorEval(); if(over){ clearSave(); showEnd(); } else saveGame(); return;   // se l'azione ha concluso la partita (es. conversione Juggernaut fatale): chiudi subito invece di salvare uno stato "morto"
   }
   const n=e.target.closest('[data-screen]'); if(n) go(n.dataset.screen);
