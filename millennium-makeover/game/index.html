@@ -4682,14 +4682,16 @@ applyLang();
 /* ===== intro cinematica (overlay d'avvio) ===== */
 const INTRO = {
   en:{ year:"2200 A.D.",
-    p1:"An asteroid wounded the Earth to its core. The volcanoes woke all at once, and a poisoned breath sealed the sky. Nothing of human civilisation remains on the surface of the planet.",
+    p1:"An asteroid impact, detected too late, has devastated the Earth: the crust split open, the volcanoes woke, and a toxic atmosphere smothered the planet. Nothing of human civilisation remains on its surface.",
     p2:"The only survivors are the colonists of a small scientific outpost on the Moon, built to seek new worlds to shape in the image of the Earth.",
-    p3:"Now that craft — <span class=\"iem\">terraforming</span> — will serve a single purpose: to bring life back to the world that was our cradle. But the base is fragile, resources are scarce, and the Martians already lay claim to what is left of the Earth&hellip;",
+    p3:"Now <span class=\"iem\">terraforming</span> is the only hope: to bring life back to the world that was humanity's cradle. But the lunar base is inadequate, resources are scarce — and we are not alone.",
+    p4:"The Martians have already planted their flag on the Earth. They claim the planet as their own and do not recognise our right to reclaim it. No accord seems possible.",
     final:"The fate of humanity is in your hands.", press:"— begin —", replay:"↻ Replay", enter:"Enter ▶" },
   it:{ year:"2200 d.C.",
-    p1:"Un asteroide ha ferito la Terra nel profondo. I vulcani si sono risvegliati tutti insieme e un respiro velenoso ha chiuso il cielo. Della civiltà umana non resta più nulla sulla superficie del pianeta.",
+    p1:"L'impatto di un asteroide, individuato troppo tardi, ha sconvolto la Terra: la crosta si è spaccata, i vulcani si sono risvegliati e un'atmosfera tossica ha soffocato il pianeta. Della civiltà umana non resta più nulla sulla sua superficie.",
     p2:"Gli unici sopravvissuti sono i coloni di un piccolo avamposto scientifico sulla Luna, costruito per cercare nuovi mondi da plasmare a immagine della Terra.",
-    p3:"Ora quell'arte — la <span class=\"iem\">terraformazione</span> — avrà un solo scopo: riportare la vita sul pianeta che fu la nostra culla. Ma la base è fragile, le risorse scarse, e i Marziani già rivendicano ciò che resta della Terra&hellip;",
+    p3:"Ora la <span class=\"iem\">terraformazione</span> è l'unica speranza: riportare la vita sul pianeta che fu la culla dell'umanità. Ma la base lunare è inadeguata, le risorse scarse — e non siamo soli.",
+    p4:"I Marziani hanno già piantato la loro bandiera sulla Terra. Rivendicano il pianeta come proprio e non riconoscono il nostro diritto di reclamarlo. Nessun accordo sembra possibile.",
     final:"Il destino dell'umanità è nelle tue mani.", press:"— inizia —", replay:"↻ Rivedi", enter:"Entra ▶" }
 };
 const intro=document.getElementById('intro'), iseq=document.getElementById('iseq');
@@ -4700,11 +4702,12 @@ function buildIntro(){
     <div class="icard" data-at="10.2"><p>${t.p1}</p></div>
     <div class="icard" data-at="20.6"><p>${t.p2}</p></div>
     <div class="icard" data-at="31.0"><p>${t.p3}</p></div>
-    <div class="iphrase" data-at="41.4"><p>${t.final}</p></div>
+    <div class="icard" data-at="41.4"><p>${t.p4}</p></div>
+    <div class="iphrase" data-at="51.8"><p>${t.final}</p></div>
     <div class="ilogo">
-      <span class="iword iword1" data-at="54.0">MILLENNIUM</span>
-      <span class="iword iword2" data-at="57.6">BEYOND</span>
-      <span class="ipress" data-at="61.0">${t.press}</span>
+      <span class="iword iword1" data-at="64.4">MILLENNIUM</span>
+      <span class="iword iword2" data-at="68.0">BEYOND</span>
+      <span class="ipress" data-at="71.4">${t.press}</span>
     </div>`;
   document.getElementById('iReplay').textContent=t.replay;
   document.getElementById('iEnter').textContent=t.enter;
@@ -4741,7 +4744,7 @@ function scheduleIntroFade(){
     if(introGone) return;
     stopBgm(12000);                                                // il titolo si assesta, poi la musica sfuma molto lentamente fino a uscire
     ctrlLockTimer=setTimeout(()=>{ if(!introGone){ clearTimeout(ctrlTimer); intro.classList.add('ctrl-lock','ctrl-show'); } }, 12000); // a musica sfumata i pulsanti restano fissi
-  }, 56500);
+  }, 66900);
 }
 /* pulsantiera dell'intro: nascosta durante la presentazione, compare al tocco/movimento e si ri-nasconde dopo qualche secondo */
 function showControls(){
