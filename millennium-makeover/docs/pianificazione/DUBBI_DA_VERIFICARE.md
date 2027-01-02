@@ -15,6 +15,8 @@
 >
 > **Resync fatto (voci pulite):** riallineati al CSV materiali+energia di **carrack, waverider, fighter, laser, sios** (prima avevano valori inventati). Bunker e generatori Mk II→X **già combaciavano**. **Da verificare ancora a schermo:** Terraformer (❓allineamento colonne), Fleet Carrier (tempo "~60g"), SolaGen Mk V (massa "60*"), e **i tempi** di tutte le voci non ancora confermate (restano quelli del CSV, non affidabili).
 
+> **Esito analisi del codice originale 02/01/2027** (vedi `docs/originale/MECCANICHE_DAL_CODICE.md`): i **tempi** non sono memorizzati come tempi ma come una **velocità** per oggetto; la produzione dura **25600 / velocità** ore. I 4 tempi verificati a schermo combaciano entro 1–3 ore. ⇒ Colonna Tempo di `produzione.csv` e tabelle `GEN`/`PRODITEMS` del gioco **aggiornate per tutte le voci** (valori verificati a schermo mantenuti; gli oggetti con la stessa velocità hanno lo stesso tempo). Dal codice risultano anche: **SolaGen Mk V massa 70** (non 60), Terraformer con colonne corrette (590Ti 80Cu 35Ag 220Cr 100Pt 35U, come nel CSV), tempi uguali in tutte le difficoltà. **Resta aperto:** la Probe a schermo 25/200 contro 6/50 nel codice (nessuna routine modifica quei valori).
+
 | Elemento | Massa | Energia | Tempo | Materiali | ✎ valori originali (se diversi) |
 |---|---|---|---|---|---|
 | Probe | 6 | 50 | 4g15h | 2Ti 2Al 1Si 1Fe | ✅ VERIFICATO: Massa **25**, Energia **200**, **5g5h**, materiali ok → corretto nel gioco |
